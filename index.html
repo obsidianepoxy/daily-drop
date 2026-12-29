@@ -3,177 +3,277 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The Daily Drop — a printed index of small tools</title>
-<meta name="description" content="A small, useful, single-file HTML tool every hour. Printed and shipped automatically." />
-<meta name="theme-color" content="#f2ece0" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ece0'/%3E%3Crect x='5' y='5' width='22' height='22' fill='none' stroke='%2316130f' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23b3261e'/%3E%3C/svg%3E" />
+<title>Daily Drop — Index</title>
+<meta name="description" content="A small, useful, single-file HTML tool every hour." />
+<meta name="theme-color" content="#008080" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23008080'/%3E%3Crect x='5' y='6' width='22' height='20' fill='%23c0c0c0' stroke='%23000'/%3E%3Crect x='7' y='8' width='18' height='4' fill='%23000080'/%3E%3Crect x='7' y='15' width='18' height='8' fill='%23fff'/%3E%3C/svg%3E" />
 <style>
-  :root {
-    --paper: #f2ece0;
-    --paper-2: #e9e1d1;
-    --ink: #16130f;
-    --ink-soft: #4a443a;
-    --red: #b3261e;
-    --serif: Georgia, "Iowan Old Style", "Times New Roman", Times, serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --pad: clamp(16px, 4vw, 64px);
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;padding:16px 14px 48px;
+    font-family:Tahoma,Verdana,Geneva,"DejaVu Sans",sans-serif;
+    font-size:12px;color:#000;
+    background-color:#008080;
+    background-image:repeating-linear-gradient(45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 4px);
+    min-height:100vh;
   }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; color: var(--ink); line-height: 1.45;
-    font-family: var(--serif);
-    background-color: var(--paper);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='1' cy='1' r='.5' fill='%23d9d0bd'/%3E%3C/svg%3E");
-  }
-  ::selection { background: var(--ink); color: var(--paper); }
-  a { color: inherit; }
+  ::selection{background:#000080;color:#fff}
 
-  /* ---------- masthead ---------- */
-  .masthead { padding: 18px var(--pad) 0; }
-  .strip {
-    display: flex; justify-content: space-between; gap: 12px;
-    font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: var(--ink-soft); padding-bottom: 8px; border-bottom: 1px solid var(--ink);
-  }
-  .title {
-    margin: 0; text-align: center; font-weight: 400;
-    font-size: clamp(2.6rem, 9vw, 6.6rem); letter-spacing: -0.03em; line-height: 0.92;
-    padding: 14px 0 6px; text-transform: uppercase;
-  }
-  .title em { font-style: italic; color: var(--red); }
-  .deck {
-    text-align: center; margin: 0 0 14px; color: var(--ink-soft);
-    font-size: clamp(13px, 1.4vw, 15px); font-style: italic;
-  }
-  .rule { border: 0; border-top: 3px double var(--ink); margin: 0; }
+  .desk{max-width:1020px;margin:0 auto}
 
-  /* ---------- search line ---------- */
-  .bar {
-    display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline; justify-content: space-between;
-    padding: 14px var(--pad); border-bottom: 1px solid var(--ink);
+  /* ---------- window chrome ---------- */
+  .win{
+    background:#c0c0c0;
+    border-top:2px solid #dfdfdf;border-left:2px solid #dfdfdf;
+    border-right:2px solid #404040;border-bottom:2px solid #404040;
+    box-shadow:0 0 0 1px #000, 3px 3px 0 rgba(0,0,0,.28);
+    padding:3px;
   }
-  .search { display: flex; align-items: baseline; gap: 10px; flex: 1 1 280px; max-width: 520px; }
-  .search span { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
-  .search input {
-    flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent;
-    font-family: var(--serif); font-size: 17px; color: var(--ink); padding: 4px 0; outline: none;
-  }
-  .search input::placeholder { color: #a79d89; font-style: italic; }
-  .search input:focus { border-bottom-width: 2px; }
-  .count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft); }
+  .tbar{display:flex;align-items:center;gap:6px;height:22px;padding:0 3px 0 5px;
+    background:linear-gradient(90deg,#000080 0%,#1084d0 100%);color:#fff;user-select:none}
+  .tbar .ticon{width:14px;height:14px;flex:none;
+    background:
+      linear-gradient(#000080,#000080) 0 0/14px 4px no-repeat,
+      linear-gradient(#fff,#fff) 0 4px/14px 10px no-repeat;
+    border:1px solid #fff;outline:1px solid #000}
+  .tbar .ttl{flex:1;font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wbtn{width:17px;height:15px;padding:0;font-family:inherit;font-size:11px;line-height:1;
+    background:#c0c0c0;color:#000;cursor:default;
+    border-top:1px solid #fff;border-left:1px solid #fff;
+    border-right:1px solid #404040;border-bottom:1px solid #404040;
+    display:grid;place-items:center}
 
-  /* ---------- clippings ---------- */
-  main { padding: 0 var(--pad) 70px; }
-  .clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 34px; }
-  .clip {
-    display: block; padding: 22px 0 20px; border-bottom: 1px solid var(--ink);
-    text-decoration: none; position: relative; transition: background 0.15s, padding 0.2s;
-  }
-  .clip:hover { background: var(--paper-2); padding-left: 10px; padding-right: 10px; }
-  .clip-top {
-    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
-    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft);
-  }
-  .clip-top .cat { color: var(--red); }
-  .clip h2 {
-    margin: 8px 0 6px; font-size: clamp(1.3rem, 2.4vw, 1.75rem); font-weight: 400;
-    line-height: 1.1; letter-spacing: -0.01em;
-  }
-  .clip:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
-  .clip p { margin: 0 0 12px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.5; }
-  .clip .more { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
-  .clip .more::after { content: " →"; }
+  .menubar{display:flex;gap:1px;padding:2px 3px;font-size:12px}
+  .menubar span{padding:2px 8px;cursor:default}
+  .menubar span:hover{background:#000080;color:#fff}
 
-  .empty { padding: 60px 0; text-align: center; font-style: italic; color: var(--ink-soft); }
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:4px 4px 6px;border-bottom:1px solid #808080;margin-bottom:4px}
+  .find{display:flex;align-items:center;gap:6px;flex:1 1 260px;min-width:0}
+  .find label{white-space:nowrap}
+  .find input{flex:1;min-width:0;font-family:inherit;font-size:12px;padding:3px 6px;background:#fff;
+    border-top:2px solid #808080;border-left:2px solid #808080;
+    border-right:2px solid #fff;border-bottom:2px solid #fff;outline:none;color:#000}
+  .find input::placeholder{color:#8a8a8a}
+  .count{font-size:11px;white-space:nowrap}
 
-  footer {
-    border-top: 1px solid var(--ink); padding: 14px var(--pad) 26px;
-    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
-    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft);
-  }
-  @media (max-width: 620px) {
-    .strip { font-size: 9px; letter-spacing: 0.12em; }
-    .clip { padding: 18px 0 16px; }
+  .view{background:#fff;margin:0 3px;
+    border-top:2px solid #808080;border-left:2px solid #808080;
+    border-right:2px solid #fff;border-bottom:2px solid #fff;
+    max-height:min(70vh,660px);overflow:auto}
+
+  /* ---------- list items ---------- */
+  .item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:11px;align-items:start;
+    padding:9px 11px;text-decoration:none;color:#000;border-bottom:1px solid #e4e4e4}
+  .item:last-child{border-bottom:0}
+  .item:hover,.item:focus-visible{background:#000080;color:#fff;outline:none}
+  .item:hover .blurb,.item:focus-visible .blurb{color:#cfe0ff}
+  .item:hover .meta,.item:focus-visible .meta{color:#cfe0ff}
+  .item:hover .meta b,.item:focus-visible .meta b{color:#9fe8e8}
+  .item:hover .icon,.item:focus-visible .icon{border-color:#fff}
+
+  .icon{width:38px;height:38px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);
+    gap:1px;padding:2px;background:#fff;border:1px solid #000}
+  .icon i{display:block;background:transparent}
+  .icon i.on{background:var(--c)}
+
+  .ttl2{margin:0 0 3px;font-size:13px;font-weight:700;line-height:1.3}
+  .blurb{margin:0;font-size:11.5px;line-height:1.5;color:#3c3c3c}
+  .meta{font-size:10px;color:#555;white-space:nowrap;text-align:right;padding-top:2px}
+  .meta b{display:block;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:9px;color:#008080}
+  .meta .d{display:block;margin-top:2px}
+
+  .empty{padding:34px 16px;text-align:center;font-size:12px;color:#555}
+  .empty strong{display:block;font-size:13px;margin-bottom:4px;color:#000}
+
+  /* ---------- status bar ---------- */
+  .statusbar{display:flex;gap:3px;padding:3px;font-size:11px}
+  .statusbar span{flex:1 1 auto;min-width:0;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border-top:1px solid #808080;border-left:1px solid #808080;
+    border-right:1px solid #fff;border-bottom:1px solid #fff}
+  .statusbar span:last-child{flex:0 0 auto}
+
+  /* ---------- taskbar ---------- */
+  .taskbar{position:fixed;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;gap:6px;
+    padding:0 6px;background:#c0c0c0;border-top:2px solid #fff;box-shadow:0 -1px 0 #808080;z-index:10}
+  .start{font-family:inherit;font-size:12px;font-weight:700;padding:3px 11px;background:#c0c0c0;color:#000;
+    border-top:2px solid #fff;border-left:2px solid #fff;
+    border-right:2px solid #404040;border-bottom:2px solid #404040;cursor:default}
+  .taskitem{font-size:12px;padding:3px 12px;background:#c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border-top:2px solid #fff;border-left:2px solid #fff;
+    border-right:2px solid #404040;border-bottom:2px solid #404040}
+  .clock{margin-left:auto;font-size:12px;padding:3px 10px;white-space:nowrap;
+    border-top:2px solid #808080;border-left:2px solid #808080;
+    border-right:2px solid #fff;border-bottom:2px solid #fff}
+
+  @media (max-width:560px){
+    body{padding:8px 8px 44px}
+    .item{grid-template-columns:38px minmax(0,1fr);gap:9px;padding:8px 9px}
+    .meta{grid-column:2;text-align:left;padding-top:0}
+    .meta b{display:inline;margin-right:6px}
+    .meta .d{display:inline}
+    .taskitem{display:none}
   }
 </style>
 </head>
 <body>
 
-<header class="masthead">
-  <div class="strip">
-    <span>Vol. 1 &middot; Issue 01</span>
-    <span id="issueDate">—</span>
-    <span>Free to keep</span>
-  </div>
-  <h1 class="title">The Daily <em>Drop</em></h1>
-  <p class="deck">One small, useful, single-file tool every hour &mdash; written by hand, printed by machine.</p>
-  <hr class="rule" />
-</header>
+<div class="desk">
+  <div class="win" role="application" aria-label="Daily Drop index">
 
-<div class="bar">
-  <label class="search">
-    <span>Search</span>
-    <input id="q" type="search" placeholder="look for a tool…" aria-label="Search drops" autocomplete="off" />
-  </label>
-  <span class="count" id="count">loading…</span>
+    <div class="tbar">
+      <span class="ticon" aria-hidden="true"></span>
+      <span class="ttl">Daily Drop — Index</span>
+      <span class="wbtn" aria-hidden="true">_</span>
+      <span class="wbtn" aria-hidden="true">&#9633;</span>
+      <span class="wbtn" aria-hidden="true">&times;</span>
+    </div>
+
+    <div class="menubar" aria-hidden="true">
+      <span>File</span><span>Edit</span><span>View</span><span>Help</span>
+    </div>
+
+    <div class="toolbar">
+      <span class="find">
+        <label for="q">Find:</label>
+        <input id="q" type="search" placeholder="type a word — e.g. fret, time, guitar" aria-label="Search drops" autocomplete="off" spellcheck="false" />
+      </span>
+      <span class="count" id="count">loading…</span>
+    </div>
+
+    <div class="view" id="view"></div>
+
+    <div class="statusbar">
+      <span id="status">Ready</span>
+      <span id="stamp">—</span>
+    </div>
+  </div>
 </div>
 
-<main>
-  <div class="clips" id="clips"></div>
-  <div class="empty" id="empty" hidden>Nothing in this edition matches that word.</div>
-</main>
-
-<footer>
-  <span>obsidianepoxy &middot; daily drop</span>
-  <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener" style="text-decoration:none">source &rarr;</a>
-</footer>
+<div class="taskbar">
+  <span class="start">Start</span>
+  <span class="taskitem">Daily Drop — Index</span>
+  <span class="clock" id="clock">--:--</span>
+</div>
 
 <script>
-(async function () {
-  var clips = document.getElementById('clips');
+(function () {
+  'use strict';
+
+  var view = document.getElementById('view');
   var count = document.getElementById('count');
-  var empty = document.getElementById('empty');
   var q = document.getElementById('q');
+  var status = document.getElementById('status');
+  var stamp = document.getElementById('stamp');
+  var clock = document.getElementById('clock');
   var drops = [];
 
   function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
+  }
+
+  function hash(str) {
+    var h = 2166136261;
+    str = String(str || '');
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  var PALETTE = ['#000080', '#008080', '#800080', '#808000', '#c00000', '#004080', '#006060', '#800000'];
+
+  function iconHTML(d) {
+    var seed = hash(d.slug || d.title || 'x');
+    var color = PALETTE[hash(d.category || d.slug || 'x') % PALETTE.length];
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    var out = '<span class="icon" style="--c:' + color + '" aria-hidden="true">';
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 6; c++) {
+        var on = false;
+        if (r === 0) on = true;                       // title bar
+        else if (r === 5 || c === 0 || c === 5) on = true;  // window frame
+        else on = rnd() > 0.68;                       // contents
+        out += '<i' + (on ? ' class="on"' : '') + '></i>';
+      }
+    }
+    return out + '</span>';
   }
 
   function render() {
     var needle = q.value.trim().toLowerCase();
     var shown = drops.filter(function (d) {
       if (!needle) return true;
-      return (d.title + ' ' + d.blurb + ' ' + (d.category || '') + ' ' + (d.theme || '')).toLowerCase().indexOf(needle) !== -1;
+      var hay = [d.title, d.blurb, d.category, d.theme, d.slug, d.date].join(' ').toLowerCase();
+      return hay.indexOf(needle) !== -1;
     });
-    clips.innerHTML = shown.map(function (d) {
-      return '<a class="clip" href="' + esc(d.file) + '">' +
-        '<span class="clip-top"><span class="cat">' + esc(d.category || 'tool') + '</span><span>' + esc(d.date || '') + '</span></span>' +
-        '<h2>' + esc(d.title) + '</h2>' +
-        '<p>' + esc(d.blurb) + '</p>' +
-        '<span class="more">read the tool</span>' +
-      '</a>';
-    }).join('');
-    clips.hidden = shown.length === 0;
-    empty.hidden = shown.length !== 0;
-    count.textContent = shown.length + ' of ' + drops.length + (drops.length === 1 ? ' drop' : ' drops');
+
+    if (!drops.length) {
+      view.innerHTML = '<div class="empty"><strong>No objects.</strong>drops.json could not be read.</div>';
+      count.textContent = '0 object(s)';
+      status.textContent = 'Error reading drops.json';
+      return;
+    }
+
+    if (!shown.length) {
+      view.innerHTML = '<div class="empty"><strong>No items match that search.</strong>' +
+        'Clear the Find box to see all ' + drops.length + ' object(s).</div>';
+    } else {
+      view.innerHTML = shown.map(function (d) {
+        return '<a class="item" href="' + esc(d.file) + '">' +
+          iconHTML(d) +
+          '<span class="body">' +
+            '<span class="ttl2" style="display:block">' + esc(d.title) + '</span>' +
+            '<span class="blurb" style="display:block">' + esc(d.blurb) + '</span>' +
+          '</span>' +
+          '<span class="meta"><b>' + esc(d.category || 'tool') + '</b>' +
+            '<span class="d">' + esc(d.date || '') + '</span></span>' +
+        '</a>';
+      }).join('');
+    }
+
+    count.textContent = shown.length + ' of ' + drops.length + ' object(s)';
+    status.textContent = needle
+      ? 'Search: "' + needle + '" — ' + shown.length + ' found'
+      : 'Ready — ' + drops.length + ' object(s). Click one to open.';
   }
 
-  try {
-    var res = await fetch('drops.json', { cache: 'no-store' });
-    drops = await res.json();
-    if (!Array.isArray(drops)) drops = [];
-    drops.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
-  } catch (e) {
-    drops = [];
+  function tick() {
+    var now = new Date();
+    var hh = now.getHours();
+    var mm = now.getMinutes();
+    clock.textContent = (hh % 12 === 0 ? 12 : hh % 12) + ':' + (mm < 10 ? '0' + mm : mm) + (hh < 12 ? ' AM' : ' PM');
   }
 
-  document.getElementById('issueDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  (async function load() {
+    try {
+      var res = await fetch('drops.json', { cache: 'no-store' });
+      var data = await res.json();
+      drops = Array.isArray(data) ? data : [];
+      drops.sort(function (a, b) {
+        var c = String(b.date || '').localeCompare(String(a.date || ''));
+        return c !== 0 ? c : String(a.title || '').localeCompare(String(b.title || ''));
+      });
+    } catch (e) {
+      drops = [];
+    }
+    stamp.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    render();
+    tick();
+    setInterval(tick, 20000);
+  })();
+
   q.addEventListener('input', render);
-  render();
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { q.value = ''; render(); }
+  });
 })();
 </script>
 </body>
