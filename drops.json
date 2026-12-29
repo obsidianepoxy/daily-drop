@@ -79,5 +79,14 @@
     "theme": "goofy-toy",
     "date": "2026-12-30",
     "file": "drops/mandala-matic/index.html"
+  },
+  {
+    "slug": "watt-bill",
+    "title": "Watt Bill — what each appliance costs on the meter",
+    "blurb": "Add the appliances you run, set your unit rate, and it prices each one by the month — ranked biggest-draw first, with a yearly total printed as a receipt.",
+    "category": "power",
+    "theme": "risograph-print",
+    "date": "2026-12-30",
+    "file": "drops/watt-bill/index.html"
   }
 ]

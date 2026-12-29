@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watt Bill — what each appliance costs on the meter</title>
+<meta name="description" content="Add the appliances you run, set your unit rate, and see what each one costs per month — ranked, totalled and printed as a receipt.">
+<meta name="theme-color" content="#f3ecdc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff4d8d'/%3E%3Cpath d='M18 4 L9 18 h6 l-2 10 9-14 h-6 z' fill='%231b1626'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#f3ecdc;
+    --paper-2:#ebe1cb;
+    --card:#fbf7ea;
+    --ink:#1b1626;
+    --pink:#ff4d8d;
+    --teal:#0e9c94;
+    --mustard:#ffc93c;
+    --disp:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow","DejaVu Sans Condensed","Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif;
+    --pad:clamp(14px,3.6vw,44px);
+  }
+  html,body{ overflow-x:hidden; }
+  body{
+    margin:0; position:relative; min-height:100vh;
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(14,156,148,.16) 1.1px, transparent 1.2px);
+    background-size:7px 7px;
+    color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* two big overprinted ink discs */
+  body::before{
+    content:""; position:fixed; z-index:-1; pointer-events:none;
+    top:-220px; right:-180px; width:min(62vw,620px); aspect-ratio:1; border-radius:50%;
+    background:var(--pink); opacity:.85; mix-blend-mode:multiply;
+  }
+  body::after{
+    content:""; position:fixed; z-index:-1; pointer-events:none;
+    bottom:-260px; left:-200px; width:min(54vw,520px); aspect-ratio:1; border-radius:50%;
+    background:var(--teal); opacity:.32; mix-blend-mode:multiply;
+  }
+  .grain{
+    position:fixed; inset:0; z-index:40; pointer-events:none; opacity:.22; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  ::selection{ background:var(--ink); color:var(--pink); }
+  :focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+  button,input{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+
+  .wrap{ max-width:1280px; margin:0 auto; padding:0 var(--pad); }
+
+  /* ---------------- masthead ---------------- */
+  .topline{
+    display:flex; justify-content:space-between; gap:6px 20px; flex-wrap:wrap;
+    padding:14px 0 10px; border-bottom:2px solid var(--ink);
+    font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+  }
+  .topline b{ font-weight:700; }
+  .mast{ position:relative; padding:clamp(18px,3vw,34px) 0 clamp(14px,2.4vw,26px); border-bottom:3px solid var(--ink); }
+  .mast h1{
+    margin:0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
+    font-size:clamp(74px,15.5vw,208px); line-height:.8; letter-spacing:-.015em;
+    text-shadow:7px 7px 0 var(--pink);
+  }
+  .mast h1 span{ display:block; }
+  .mast h1 .b{ color:var(--ink); }
+  .mast .tag{
+    max-width:46ch; margin:clamp(14px,2.4vw,24px) 0 0; font-size:clamp(15px,1.5vw,18px);
+    line-height:1.4; color:var(--ink);
+  }
+  .mast .tag em{ font-style:normal; background:var(--teal); color:var(--card); padding:0 .18em; }
+  .stamp{
+    position:absolute; right:0; top:clamp(20px,4vw,52px);
+    border:3px solid var(--ink); border-radius:50%;
+    width:clamp(88px,11vw,138px); aspect-ratio:1; display:grid; place-content:center; text-align:center;
+    font-family:var(--mono); font-size:clamp(8px,0.95vw,11px); letter-spacing:.14em; text-transform:uppercase; line-height:1.5;
+    transform:rotate(9deg); mix-blend-mode:multiply; color:var(--ink);
+    background:var(--mustard); padding:10px;
+  }
+  .stamp b{ display:block; font-size:1.7em; letter-spacing:.02em; }
+
+  /* ---------------- layout ---------------- */
+  main{
+    display:grid; grid-template-columns:minmax(0,1.45fr) minmax(300px,.78fr);
+    gap:clamp(20px,3vw,42px); align-items:start; padding:clamp(20px,3vw,38px) 0 clamp(30px,4vw,50px);
+  }
+
+  /* ---------------- ledger ---------------- */
+  .ledger h2{
+    margin:0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
+    font-size:clamp(30px,4.2vw,52px); line-height:.9; letter-spacing:-.01em;
+  }
+  .ledger .hint{ margin:6px 0 0; max-width:56ch; font-size:13.5px; color:#3c3549; }
+  .headrow{ display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+  .wipe{
+    border:2px solid var(--ink); background:transparent; padding:6px 11px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    box-shadow:3px 3px 0 var(--ink);
+  }
+  .wipe:hover{ background:var(--ink); color:var(--paper); }
+
+  .ratebox{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;
+    margin:18px 0 4px; padding:12px 14px; border:2px solid var(--ink); background:var(--card);
+    box-shadow:5px 5px 0 var(--ink);
+  }
+  .ratebox .lab{ font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+  .ratebox input[type=range]{
+    -webkit-appearance:none; appearance:none; flex:1 1 150px; min-width:120px; height:10px;
+    background:var(--ink); border:0; cursor:pointer; margin:0;
+  }
+  .ratebox input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:22px; height:22px; background:var(--pink);
+    border:2px solid var(--ink); border-radius:0;
+  }
+  .ratebox input[type=range]::-moz-range-thumb{
+    width:20px; height:20px; background:var(--pink); border:2px solid var(--ink); border-radius:0;
+  }
+  .ratebox .num{
+    width:78px; border:0; border-bottom:2px solid var(--ink); background:transparent;
+    font-family:var(--mono); font-size:19px; font-weight:700; text-align:right; padding:2px 4px;
+  }
+  .ratebox .unit{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; }
+  .ratebox .fixed{ margin-left:auto; display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+  .ratebox .fixed input{
+    width:64px; border:0; border-bottom:2px solid var(--ink); background:transparent;
+    font-family:var(--mono); font-size:15px; text-align:right; padding:2px 4px;
+  }
+
+  .colhead{
+    display:grid; grid-template-columns:minmax(0,1fr) 78px 74px 52px 86px 90px 32px; gap:8px;
+    padding:18px 0 6px; font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:#4a4257;
+    border-bottom:2px solid var(--ink);
+  }
+  .colhead span:nth-child(n+5){ text-align:right; }
+
+  #rows{ display:block; }
+  .row{
+    display:grid; grid-template-columns:minmax(0,1fr) 78px 74px 52px 86px 90px 32px; gap:8px; align-items:end;
+    padding:9px 0 8px; border-bottom:1.5px dashed rgba(27,22,38,.4);
+  }
+  .row .f{ display:block; min-width:0; }
+  .row .lbl{ display:none; }
+  .row input{
+    width:100%; border:0; border-bottom:2px solid rgba(27,22,38,.55); background:transparent;
+    padding:4px 2px 3px; font-size:15px; border-radius:0;
+  }
+  .row input.nm{ font-family:var(--sans); font-weight:700; }
+  .row input.w,.row input.h,.row input.q{ font-family:var(--mono); text-align:right; }
+  .row input:focus{ outline:none; border-bottom-color:var(--teal); box-shadow:0 3px 0 -1px var(--teal); }
+  .row input::-webkit-outer-spin-button,.row input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .row input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+  .row .out{ text-align:right; font-family:var(--mono); padding-bottom:5px; white-space:nowrap; }
+  .row .out .kwh{ font-weight:700; color:var(--teal); font-size:14px; }
+  .row .out .cost{ font-weight:700; font-size:15px; }
+  .row .del{
+    width:30px; height:30px; border:2px solid var(--ink); background:transparent; padding:0;
+    font-family:var(--mono); font-size:17px; line-height:1; align-self:end; margin-bottom:2px;
+  }
+  .row .del:hover{ background:var(--pink); }
+  .row.is-new{ animation:slap .32s cubic-bezier(.2,1.4,.5,1) both; }
+  @keyframes slap{ from{ transform:translateY(-8px) rotate(-.8deg); opacity:0; } to{ transform:none; opacity:1; } }
+
+  .empty{
+    padding:26px 18px; border:2px dashed var(--ink); margin-top:14px; background:rgba(251,247,234,.6);
+  }
+  .empty b{ display:block; font-family:var(--disp); text-transform:uppercase; font-size:26px; line-height:1; margin-bottom:6px; }
+  .empty p{ margin:0; max-width:48ch; font-size:13.5px; }
+
+  .presets{ margin-top:24px; }
+  .presets h3{
+    margin:0 0 10px; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; font-weight:700;
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button{
+    border:2px dashed var(--ink); background:transparent; padding:7px 11px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .chips button:hover{ background:var(--ink); color:var(--paper); border-style:solid; transform:rotate(-1.2deg); }
+  .chips button:active{ transform:scale(.95); }
+  .chips button i{ font-style:normal; opacity:.55; margin-left:6px; }
+
+  /* ---------------- receipt ---------------- */
+  .receipt{ position:sticky; top:18px; }
+  .receipt-in{
+    position:relative; background:var(--card); border:2px solid var(--ink);
+    box-shadow:7px 7px 0 var(--ink); padding:20px 20px 16px;
+  }
+  .receipt-in::before{
+    content:""; position:absolute; left:0; right:0; top:0; height:7px;
+    background:repeating-linear-gradient(90deg, var(--pink) 0 14px, transparent 14px 22px);
+  }
+  .r-head{
+    display:flex; justify-content:space-between; gap:10px; padding-top:10px;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase;
+  }
+  .r-title{ font-family:var(--disp); text-transform:uppercase; font-weight:900; font-size:clamp(24px,2.4vw,32px); line-height:1; margin:10px 0 2px; }
+  .r-big{ display:flex; align-items:baseline; gap:2px; font-family:var(--disp); font-weight:900; line-height:.9; letter-spacing:-.01em; }
+  .r-big .rupee{ font-size:clamp(28px,3vw,40px); }
+  .r-big .amt{ font-size:clamp(54px,6vw,78px); color:var(--ink); text-shadow:4px 4px 0 var(--pink); }
+  .r-big small{ font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; margin-left:8px; font-weight:400; }
+  .r-lines{ margin:14px 0 0; padding:0; }
+  .r-lines div{ display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px dashed rgba(27,22,38,.45); font-family:var(--mono); font-size:12px; }
+  .r-lines dt{ letter-spacing:.1em; text-transform:uppercase; color:#4a4257; }
+  .r-lines dd{ margin:0; font-weight:700; }
+  .cut{ display:flex; align-items:center; gap:8px; margin:14px 0 10px; font-family:var(--mono); font-size:11px; }
+  .cut::before,.cut::after{ content:""; flex:1; border-top:2px dashed var(--ink); }
+  .rankhead{ font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; margin-bottom:4px; }
+  .rank{ list-style:none; margin:0; padding:0; }
+  .rank li{ display:grid; grid-template-columns:1fr auto; gap:3px 10px; padding:7px 0; }
+  .rank .rk-name{ font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rank .rk-val{ font-family:var(--mono); font-size:12.5px; font-weight:700; }
+  .rank .rk-bar{ grid-column:1/-1; height:9px; background:rgba(27,22,38,.1); border:1px solid var(--ink); }
+  .rank .rk-bar i{ display:block; height:100%; background:var(--teal); }
+  .rank li:first-child .rk-bar i{ background:var(--pink); }
+  .rank .rk-none{ font-family:var(--mono); font-size:11.5px; color:#4a4257; padding:6px 0; }
+  .r-note{ margin:12px 0 0; font-size:11.5px; line-height:1.45; color:#4a4257; }
+
+  /* mobile mini total */
+  .mini{
+    display:none; position:sticky; bottom:0; z-index:20; margin:0 calc(var(--pad) * -1);
+    padding:10px var(--pad); background:var(--ink); color:var(--paper);
+    font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+    border-top:3px solid var(--pink); justify-content:space-between; gap:10px;
+  }
+  .mini b{ color:var(--pink); font-size:16px; letter-spacing:0; }
+
+  footer{
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 24px;
+    padding:16px 0 30px; border-top:2px solid var(--ink);
+    font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+  }
+
+  @media (max-width:900px){
+    main{ grid-template-columns:1fr; }
+    .receipt{ position:static; }
+    .colhead{ display:none; }
+    .row{
+      grid-template-columns:1fr 1fr 1fr;
+      grid-template-areas:
+        "nm nm nm"
+        "w h q"
+        "kwh cost del";
+      gap:6px 10px; padding:14px 0 12px; align-items:end;
+    }
+    .row .f-name{ grid-area:nm; }
+    .row .f-w{ grid-area:w; } .row .f-h{ grid-area:h; } .row .f-q{ grid-area:q; }
+    .row .o-kwh{ grid-area:kwh; } .row .o-cost{ grid-area:cost; }
+    .row .del{ grid-area:del; justify-self:end; align-self:end; }
+    .row .lbl{
+      display:block; font-family:var(--mono); font-size:8.5px; letter-spacing:.14em;
+      text-transform:uppercase; color:#4a4257; margin-bottom:1px;
+    }
+    .row .out{ text-align:left; padding-bottom:6px; }
+    .row input.nm{ font-size:16px; }
+    .ratebox .fixed{ margin-left:0; }
+    .mini{ display:flex; }
+    .stamp{ position:static; display:inline-grid; margin:16px 0 2px; transform:rotate(-3deg); }
+  }
+  @media (max-width:420px){
+    .mast h1{ text-shadow:4px 4px 0 var(--pink); }
+    .r-big .amt{ text-shadow:3px 3px 0 var(--pink); }
+    .stamp{ width:78px; font-size:8px; }
+    .ratebox{ padding:10px 12px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="topline">
+    <span><b>Daily Drop</b> &middot; No. 10</span>
+    <span>Watt Bill &middot; print in two inks</span>
+    <span>30 Dec 2026 &middot; IST</span>
+  </div>
+
+  <header class="mast">
+    <h1><span>Watt</span><span class="b">Bill</span></h1>
+    <p class="tag">Add what you run, set your <em>unit rate</em>, and the receipt prices every appliance by the month — ranked, so you see the hog.</p>
+    <div class="stamp" aria-hidden="true"><b>1 unit</b>= 1 kWh</div>
+  </header>
+
+  <main>
+    <section class="ledger" aria-labelledby="ledger-h">
+      <div class="headrow">
+        <div>
+          <h2 id="ledger-h">The ledger</h2>
+          <p class="hint">Watts are printed on the back or the box. Hours is your average per day. One month = 30 days.</p>
+        </div>
+        <button class="wipe" type="button" id="wipe">Clear all</button>
+      </div>
+
+      <div class="ratebox">
+        <label class="lab" for="rate">Unit rate</label>
+        <input id="rate" type="range" min="2" max="20" step="0.25" value="8" aria-label="Unit rate slider, rupees per kWh">
+        <input id="rateNum" class="num" type="number" min="0" max="60" step="0.05" value="8" inputmode="decimal" aria-label="Unit rate in rupees per kWh">
+        <span class="unit">&#8377; / kWh</span>
+        <label class="fixed" for="fixed">Fixed &#8377;/mo
+          <input id="fixed" type="number" min="0" max="100000" step="10" value="0" inputmode="numeric">
+        </label>
+      </div>
+
+      <div class="colhead" aria-hidden="true">
+        <span>appliance</span><span>watts</span><span>hrs/day</span><span>qty</span><span>kWh/mo</span><span>&#8377;/mo</span><span></span>
+      </div>
+
+      <div id="rows"></div>
+
+      <div class="empty" id="empty" hidden>
+        <b>Ledger&rsquo;s empty</b>
+        <p>Nothing on the meter yet. Tap a preset below to drop an appliance in, or add your own with the button.</p>
+      </div>
+
+      <div class="presets">
+        <h3>Quick add &mdash; tap to put it on the ledger</h3>
+        <div class="chips" id="chips"></div>
+      </div>
+    </section>
+
+    <aside class="receipt" aria-label="Monthly estimate">
+      <div class="receipt-in">
+        <div class="r-head"><span>Daily Drop</span><span>Estimate</span></div>
+        <div class="r-title">Your meter, monthly</div>
+        <div class="r-big"><span class="rupee">&#8377;</span><span class="amt" id="totRupee" aria-live="polite">0</span><small>/ month</small></div>
+        <dl class="r-lines">
+          <div><dt>Units</dt><dd id="totKwh">0 kWh</dd></div>
+          <div><dt>A day</dt><dd id="totDay">&#8377;0</dd></div>
+          <div><dt>A year</dt><dd id="totYear">&#8377;0</dd></div>
+          <div><dt>Fixed charge</dt><dd id="totFixed">&#8377;0</dd></div>
+        </dl>
+        <div class="cut" aria-hidden="true">&#9986; cut here</div>
+        <div class="rankhead">Biggest draw</div>
+        <ol class="rank" id="rank"></ol>
+        <p class="r-note">Estimate only. Slab rates, duty, taxes and standing charges differ by discom &mdash; check your bill for the real number.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>Daily Drop &middot; one tool an hour</span>
+    <span>Nothing leaves this page</span>
+  </footer>
+</div>
+
+<div class="mini" id="mini" aria-hidden="true"><span>Monthly</span><b id="miniAmt">&#8377;0</b></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var rowsEl = document.getElementById('rows');
+  var emptyEl = document.getElementById('empty');
+  var chipsEl = document.getElementById('chips');
+  var rateEl = document.getElementById('rate');
+  var rateNumEl = document.getElementById('rateNum');
+  var fixedEl = document.getElementById('fixed');
+  var rankEl = document.getElementById('rank');
+  var MAX_ROWS = 40;
+
+  var PRESETS = [
+    ['Air conditioner', 1500, 6, 1],
+    ['Refrigerator', 180, 24, 1],
+    ['Geyser', 2000, 0.5, 1],
+    ['Ceiling fan', 70, 8, 3],
+    ['LED bulb', 9, 5, 6],
+    ['Television', 100, 4, 1],
+    ['Washing machine', 500, 1, 1],
+    ['Induction cooktop', 1800, 1, 1],
+    ['Air cooler', 200, 8, 1],
+    ['Clothes iron', 1000, 0.5, 1],
+    ['Mixer-grinder', 750, 0.25, 1],
+    ['Wi-Fi router', 8, 24, 1],
+    ['Water pump', 750, 1, 1],
+    ['Microwave', 1200, 0.3, 1],
+    ['Laptop', 65, 6, 1],
+    ['Phone charger', 10, 3, 4]
+  ];
+
+  var STARTER = [
+    ['Air conditioner', 1500, 6, 1],
+    ['Refrigerator', 180, 24, 1],
+    ['Geyser', 2000, 0.5, 1],
+    ['Ceiling fan', 70, 8, 3],
+    ['LED bulb', 9, 5, 6],
+    ['Television', 100, 4, 1]
+  ];
+
+  function clampNum(v, max) {
+    var n = parseFloat(String(v).replace(',', '.'));
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > max) return max;
+    return n;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function inr(n) { return Math.round(n).toLocaleString('en-IN'); }
+  function kwhTxt(n) {
+    if (n >= 1000) return Math.round(n).toLocaleString('en-IN');
+    if (n >= 100) return Math.round(n).toString();
+    return (Math.round(n * 10) / 10).toFixed(1);
+  }
+  function rowCount() { return rowsEl.querySelectorAll('.row').length; }
+
+  function addRow(name, watts, hours, qty, animate) {
+    if (rowCount() >= MAX_ROWS) return;
+    var row = document.createElement('div');
+    row.className = 'row' + (animate ? ' is-new' : '');
+    row.innerHTML =
+      '<label class="f f-name"><span class="lbl">appliance</span>' +
+        '<input class="nm" type="text" maxlength="48" aria-label="Appliance name" value="' + esc(name) + '"></label>' +
+      '<label class="f f-w"><span class="lbl">watts</span>' +
+        '<input class="w" type="number" min="0" max="100000" step="1" inputmode="decimal" aria-label="Watts" value="' + watts + '"></label>' +
+      '<label class="f f-h"><span class="lbl">hrs/day</span>' +
+        '<input class="h" type="number" min="0" max="24" step="0.5" inputmode="decimal" aria-label="Hours per day" value="' + hours + '"></label>' +
+      '<label class="f f-q"><span class="lbl">qty</span>' +
+        '<input class="q" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="Quantity" value="' + qty + '"></label>' +
+      '<div class="out o-kwh"><span class="lbl">kWh/mo</span><output class="kwh">0</output></div>' +
+      '<div class="out o-cost"><span class="lbl">&#8377;/mo</span><output class="cost">0</output></div>' +
+      '<button class="del" type="button" aria-label="Remove this appliance">&times;</button>';
+    rowsEl.appendChild(row);
+    if (animate) {
+      setTimeout(function () { row.classList.remove('is-new'); }, 400);
+    }
+    return row;
+  }
+
+  function readRate() { return clampNum(rateEl.value, 60); }
+  function readFixed() { return clampNum(fixedEl.value, 100000); }
+
+  function compute() {
+    var rate = readRate();
+    var fixed = readFixed();
+    var rows = rowsEl.querySelectorAll('.row');
+    var items = [];
+    var totalKwh = 0;
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var nm = (r.querySelector('.nm').value || '').trim() || 'Unnamed';
+      var w = clampNum(r.querySelector('.w').value, 100000);
+      var h = clampNum(r.querySelector('.h').value, 24);
+      var q = clampNum(r.querySelector('.q').value, 999);
+      var kwh = (w / 1000) * h * q * 30;
+      var cost = kwh * rate;
+      r.querySelector('.kwh').textContent = kwhTxt(kwh);
+      r.querySelector('.cost').textContent = '\u20b9' + inr(cost);
+      totalKwh += kwh;
+      if (kwh > 0) items.push({ name: nm, cost: cost, kwh: kwh });
+    }
+
+    var totalCost = totalKwh * rate + fixed;
+    document.getElementById('totRupee').textContent = inr(totalCost);
+    document.getElementById('miniAmt').textContent = '\u20b9' + inr(totalCost);
+    document.getElementById('totKwh').textContent = kwhTxt(totalKwh) + ' kWh';
+    document.getElementById('totDay').textContent = '\u20b9' + inr(totalCost / 30);
+    document.getElementById('totYear').textContent = '\u20b9' + inr(totalCost * 12);
+    document.getElementById('totFixed').textContent = '\u20b9' + inr(fixed);
+
+    emptyEl.hidden = rows.length > 0;
+
+    items.sort(function (a, b) { return b.cost - a.cost; });
+    if (!items.length) {
+      rankEl.innerHTML = '<li class="rk-none">No appliances with a draw yet. Add one to see who hogs the most.</li>';
+      return;
+    }
+    var top = items[0].cost;
+    var shown = items.slice(0, 6);
+    var html = '';
+    for (var k = 0; k < shown.length; k++) {
+      var it = shown[k];
+      var pct = top > 0 ? Math.max(2, (it.cost / top) * 100) : 0;
+      html += '<li>' +
+        '<span class="rk-name">' + esc(it.name) + '</span>' +
+        '<span class="rk-val">\u20b9' + inr(it.cost) + '</span>' +
+        '<span class="rk-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
+      '</li>';
+    }
+    if (items.length > shown.length) {
+      html += '<li class="rk-none">+ ' + (items.length - shown.length) + ' more on the ledger</li>';
+    }
+    rankEl.innerHTML = html;
+  }
+
+  // ---- presets
+  var chipHtml = '';
+  for (var p = 0; p < PRESETS.length; p++) {
+    chipHtml += '<button type="button" data-p="' + p + '">' + esc(PRESETS[p][0]) + '<i>' + PRESETS[p][1] + 'W</i></button>';
+  }
+  chipsEl.innerHTML = chipHtml;
+
+  chipsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    var idx = parseInt(b.getAttribute('data-p'), 10);
+    if (!(idx >= 0 && idx < PRESETS.length)) return;
+    var pr = PRESETS[idx];
+    var row = addRow(pr[0], pr[1], pr[2], pr[3], true);
+    compute();
+    if (row) {
+      var nmInput = row.querySelector('.nm');
+      if (nmInput) nmInput.focus({ preventScroll: true });
+    }
+  });
+
+  // ---- row edits / deletes
+  rowsEl.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.type === 'number') {
+      // live-clamp only the hard ceilings so typing stays possible
+      var max = t.classList.contains('h') ? 24 : t.classList.contains('q') ? 999 : 100000;
+      var n = parseFloat(t.value);
+      if (isFinite(n) && n > max) t.value = max;
+      if (isFinite(n) && n < 0) t.value = 0;
+    }
+    compute();
+  });
+  rowsEl.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.type === 'number') {
+      var max = t.classList.contains('h') ? 24 : t.classList.contains('q') ? 999 : 100000;
+      t.value = clampNum(t.value, max);
+    }
+    compute();
+  });
+  rowsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.del') : null;
+    if (!b) return;
+    var row = b.closest('.row');
+    if (row) row.parentNode.removeChild(row);
+    compute();
+  });
+
+  // ---- rate + fixed
+  rateEl.addEventListener('input', function () {
+    rateNumEl.value = rateEl.value;
+    compute();
+  });
+  rateNumEl.addEventListener('input', function () {
+    var v = clampNum(rateNumEl.value, 60);
+    rateEl.value = Math.min(20, Math.max(2, v));
+    compute();
+  });
+  rateNumEl.addEventListener('change', function () {
+    var v = clampNum(rateNumEl.value, 60);
+    rateNumEl.value = v;
+    rateEl.value = Math.min(20, Math.max(2, v));
+    compute();
+  });
+  fixedEl.addEventListener('input', compute);
+  fixedEl.addEventListener('change', function () {
+    fixedEl.value = clampNum(fixedEl.value, 100000);
+    compute();
+  });
+
+  // ---- clear all
+  document.getElementById('wipe').addEventListener('click', function () {
+    rowsEl.innerHTML = '';
+    compute();
+  });
+
+  // ---- boot
+  for (var s = 0; s < STARTER.length; s++) {
+    addRow(STARTER[s][0], STARTER[s][1], STARTER[s][2], STARTER[s][3], false);
+  }
+  compute();
+})();
+</script>
+</body>
+</html>
