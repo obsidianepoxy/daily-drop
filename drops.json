@@ -61,5 +61,14 @@
     "theme": "brutalist",
     "date": "2026-12-30",
     "file": "drops/groutline/index.html"
+  },
+  {
+    "slug": "roof-rain",
+    "title": "Roof Rain — how much rainwater your roof can catch",
+    "blurb": "Set your roof area, pick your city's rainfall and a tank size: it works out the litres your roof catches in a year, how often the tank fills, how long a full tank lasts and how much of your yearly water need that covers.",
+    "category": "water",
+    "theme": "advanced-minimal",
+    "date": "2026-12-30",
+    "file": "drops/roof-rain/index.html"
   }
 ]

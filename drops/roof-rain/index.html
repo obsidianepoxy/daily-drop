@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roof Rain — how much rainwater your roof can catch</title>
+<meta name="description" content="Set your roof area, pick your city's rainfall and a tank size: see the litres your roof catches in a year, how often the tank fills and how long it lasts.">
+<meta name="theme-color" content="#f4f4f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4f4f1'/%3E%3Cpath d='M5 15 L16 6 L27 15' fill='none' stroke='%230d0d0e' stroke-width='1.6'/%3E%3Crect x='12' y='18' width='8' height='9' fill='none' stroke='%230d0d0e' stroke-width='1.6'/%3E%3Crect x='13' y='23' width='6' height='4' fill='%231f2bff'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#f4f4f1;
+    --ink:#0d0d0e;
+    --acc:#1f2bff;
+    --mut:#8a8a85;
+    --sans:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","DejaVu Sans",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --pad:clamp(16px,4vw,56px);
+    --hair:1px solid var(--ink);
+  }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.4;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  ::selection{ background:var(--acc); color:#fff; }
+  button,input,select{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--acc); outline-offset:3px; }
+
+  .wrap{ max-width:1340px; margin:0 auto; padding:0 var(--pad); }
+
+  /* ---------- top strip ---------- */
+  .topbar{ display:flex; justify-content:space-between; gap:8px 24px; flex-wrap:wrap;
+    border-bottom:var(--hair); padding:13px 0;
+    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+  .topbar b{ font-weight:600; }
+  .topbar .acc{ color:var(--acc); }
+
+  /* ---------- hero ---------- */
+  .hero{ display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+    gap:clamp(20px,4vw,64px); padding:clamp(22px,4vw,52px) 0 clamp(18px,3vw,36px); align-items:end; }
+  .kicker{ font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--acc); margin:0 0 14px; }
+  h1{ margin:0; font-size:clamp(44px,8.6vw,118px); line-height:.84; letter-spacing:-.05em; font-weight:700; }
+  h1 .thin{ font-weight:300; }
+  .lede{ margin:clamp(14px,2vw,22px) 0 0; max-width:44ch; font-size:clamp(14px,1.3vw,17px); line-height:1.5; color:#2a2a2c; }
+
+  .result{ margin-top:clamp(20px,3.4vw,44px); border-top:var(--hair); padding-top:10px; }
+  .result .cap{ display:flex; justify-content:space-between; gap:12px; font-family:var(--mono); font-size:10px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--mut); }
+  .result .cap b{ color:var(--ink); font-weight:600; }
+  .numrow{ display:flex; align-items:baseline; gap:.08em; margin-top:6px; }
+  .num{ font-size:clamp(58px,13.5vw,176px); line-height:.82; letter-spacing:-.055em; font-weight:600;
+    font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+  .unit{ font-size:clamp(20px,3.4vw,44px); font-weight:300; letter-spacing:-.02em; color:var(--acc); }
+  .note{ margin:10px 0 0; font-family:var(--mono); font-size:11px; line-height:1.55; letter-spacing:.02em; color:#3b3b3e; min-height:2.6em; }
+
+  /* ---------- diagram ---------- */
+  .diagram{ border-top:var(--hair); padding-top:10px; }
+  .diagram .cap{ display:flex; justify-content:space-between; gap:12px; font-family:var(--mono); font-size:10px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--mut); }
+  .diagram .cap b{ color:var(--ink); font-weight:600; }
+  svg.scene{ display:block; width:100%; height:auto; margin-top:4px; }
+  svg.scene .lab{ font-family:var(--mono); font-size:8.5px; letter-spacing:.14em; fill:var(--mut); }
+  svg.scene .drop{ animation:fall 1.15s linear infinite; animation-delay:var(--d,0s); }
+  @keyframes fall{
+    0%{ transform:translateY(-14px); opacity:0; }
+    18%{ opacity:.95; }
+    78%{ opacity:.95; }
+    100%{ transform:translateY(72px); opacity:0; }
+  }
+  #spill{ opacity:0; transition:opacity .12s linear; }
+  #spill.on{ opacity:1; }
+  .yearbar{ display:flex; align-items:center; gap:12px; margin-top:6px; }
+  .yearbar .track{ flex:1; height:1px; background:rgba(13,13,14,.18); position:relative; }
+  .yearbar .fill{ position:absolute; left:0; top:-1px; height:3px; background:var(--acc); width:0%; }
+  .yearbar .yr{ font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut); white-space:nowrap; }
+  .yearbar .yr b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- controls ---------- */
+  .panel{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:var(--hair); border-bottom:var(--hair); }
+  .cell{ padding:clamp(16px,2.2vw,28px) clamp(14px,2vw,28px); border-right:var(--hair); min-width:0; }
+  .cell:last-child{ border-right:0; }
+  .cell .label{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:12px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--mut); }
+  .cell .label b{ color:var(--ink); font-weight:600; letter-spacing:.04em; font-size:12px; font-variant-numeric:tabular-nums; }
+  .cell .hint{ margin:10px 0 0; font-family:var(--mono); font-size:10px; letter-spacing:.04em; color:var(--mut); line-height:1.5; }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:24px; margin:0; background:transparent; display:block; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{ height:1px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:12px; height:12px; margin-top:-5.5px;
+    background:var(--acc); border:0; border-radius:0; }
+  input[type=range]::-moz-range-track{ height:1px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:12px; height:12px; background:var(--acc); border:0; border-radius:0; }
+  input[type=range]:focus-visible{ outline:2px solid var(--acc); outline-offset:4px; }
+
+  .numline{ display:flex; align-items:center; gap:8px; margin-top:2px; }
+  .numline input[type=number]{ width:5.6em; padding:6px 0 4px; border:0; border-bottom:var(--hair); background:transparent;
+    font-family:var(--mono); font-size:15px; font-variant-numeric:tabular-nums; border-radius:0; -moz-appearance:textfield; }
+  .numline input[type=number]::-webkit-outer-spin-button,
+  .numline input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .numline .u{ font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); }
+
+  .seg{ display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button{ border:var(--hair); background:transparent; padding:7px 10px; cursor:pointer;
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+  .seg button:hover{ border-color:var(--acc); color:var(--acc); }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+
+  .cities{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:12px; }
+  .cities button{ background:none; border:0; padding:2px 0; cursor:pointer; border-bottom:1px solid transparent;
+    font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#3b3b3e; }
+  .cities button:hover{ border-bottom-color:var(--ink); }
+  .cities button[aria-pressed="true"]{ color:var(--acc); border-bottom-color:var(--acc); }
+
+  /* ---------- stats ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-bottom:var(--hair); }
+  .stat{ padding:clamp(14px,2vw,24px) clamp(12px,1.8vw,24px); border-right:var(--hair); min-width:0; }
+  .stat:last-child{ border-right:0; }
+  .stat .k{ font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut); }
+  .stat .v{ margin-top:8px; font-size:clamp(24px,3.2vw,44px); line-height:.95; letter-spacing:-.04em; font-weight:500;
+    font-variant-numeric:tabular-nums; }
+  .stat .v small{ font-size:.42em; font-weight:400; letter-spacing:0; color:var(--mut); margin-left:2px; }
+
+  footer{ padding:clamp(18px,3vw,34px) 0 clamp(28px,5vw,56px); display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+    gap:clamp(16px,3vw,48px); }
+  footer p{ margin:0; font-family:var(--mono); font-size:10.5px; line-height:1.7; letter-spacing:.02em; color:var(--mut); }
+  footer p b{ color:var(--ink); font-weight:600; }
+  footer .right{ text-align:right; }
+
+  @media (max-width:900px){
+    .hero{ grid-template-columns:minmax(0,1fr); align-items:start; }
+    .diagram{ order:2; }
+    .hero .copy{ order:1; }
+    .panel{ grid-template-columns:minmax(0,1fr); }
+    .cell{ border-right:0; border-bottom:var(--hair); }
+    .cell:last-child{ border-bottom:0; }
+    .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stat{ border-bottom:var(--hair); }
+    .stat:nth-child(2n){ border-right:0; }
+    .stat:last-child{ border-bottom:0; }
+    footer{ grid-template-columns:minmax(0,1fr); }
+    footer .right{ text-align:left; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .drop{ animation:none; opacity:.55; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <span><b>Daily Drop</b> <span class="acc">/</span> N&deg; 08</span>
+    <span>30 Dec 2026 &middot; IST</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="copy">
+      <p class="kicker">Rainwater harvest estimate</p>
+      <h1>Roof <span class="thin">Rain</span></h1>
+      <p class="lede">Every millimetre of rain on one square metre of roof is one litre. Set your roof, your city and your tank &mdash; and see what a year of rain is worth.</p>
+
+      <div class="result">
+        <div class="cap"><span>Catchable in a year</span><b id="capYear">1 m&sup2; &middot; 970 mm</b></div>
+        <div class="numrow"><span class="num" id="bigNum">0</span><span class="unit">L</span></div>
+        <p class="note" id="note" aria-live="polite">&nbsp;</p>
+      </div>
+    </div>
+
+    <div class="diagram">
+      <div class="cap"><span>One year, in 14 seconds</span><b id="capFills">0 fills</b></div>
+      <svg class="scene" viewBox="0 0 420 330" role="img" aria-label="A house roof catching rain, feeding a storage tank whose water level rises over the year">
+        <defs>
+          <clipPath id="tankClip"><rect x="292" y="204" width="96" height="92"/></clipPath>
+        </defs>
+        <!-- rain -->
+        <g stroke="#1f2bff" stroke-width="1.1" stroke-linecap="round">
+          <line class="drop" style="--d:0s"   x1="48"  y1="-4" x2="42"  y2="10"/>
+          <line class="drop" style="--d:.25s" x1="74"  y1="-4" x2="68"  y2="10"/>
+          <line class="drop" style="--d:.5s"  x1="100" y1="-4" x2="94"  y2="10"/>
+          <line class="drop" style="--d:.75s" x1="126" y1="-4" x2="120" y2="10"/>
+          <line class="drop" style="--d:1s"   x1="152" y1="-4" x2="146" y2="10"/>
+          <line class="drop" style="--d:.12s" x1="178" y1="-4" x2="172" y2="10"/>
+          <line class="drop" style="--d:.37s" x1="204" y1="-4" x2="198" y2="10"/>
+          <line class="drop" style="--d:.62s" x1="230" y1="-4" x2="224" y2="10"/>
+          <line class="drop" style="--d:.87s" x1="256" y1="-4" x2="250" y2="10"/>
+          <line class="drop" style="--d:.05s" x1="282" y1="-4" x2="276" y2="10"/>
+        </g>
+        <!-- roof + house -->
+        <polyline points="20,152 140,62 260,152" fill="none" stroke="#0d0d0e" stroke-width="1.4" stroke-linejoin="round"/>
+        <line x1="20" y1="152" x2="260" y2="152" stroke="#0d0d0e" stroke-width="1.4"/>
+        <rect x="38" y="152" width="204" height="148" fill="none" stroke="#0d0d0e" stroke-width="1"/>
+        <line x1="38" y1="204" x2="242" y2="204" stroke="#0d0d0e" stroke-width=".6" stroke-dasharray="2 4"/>
+        <text class="lab" x="140" y="138" text-anchor="middle" id="labRoof">ROOF 100 M&sup2;</text>
+        <text class="lab" x="266" y="44" id="labRain">970 MM / YR</text>
+        <!-- downpipe -->
+        <polyline points="250,152 250,246 292,246" fill="none" stroke="#0d0d0e" stroke-width="1"/>
+        <!-- tank -->
+        <rect x="292" y="204" width="96" height="92" rx="3" fill="none" stroke="#0d0d0e" stroke-width="1.4"/>
+        <g clip-path="url(#tankClip)"><rect id="water" x="292" y="296" width="96" height="0" fill="#1f2bff"/></g>
+        <line x1="292" y1="250" x2="300" y2="250" stroke="#0d0d0e" stroke-width="1"/>
+        <line x1="292" y1="273" x2="300" y2="273" stroke="#0d0d0e" stroke-width="1"/>
+        <text class="lab" x="340" y="197" text-anchor="middle" id="labTank">TANK 5,000 L</text>
+        <text class="lab" id="spill" x="392" y="190" text-anchor="end">OVERFLOW</text>
+        <!-- ground -->
+        <line x1="16" y1="300" x2="404" y2="300" stroke="#0d0d0e" stroke-width="1"/>
+      </svg>
+      <div class="yearbar">
+        <span class="yr">Year</span>
+        <span class="track"><span class="fill" id="yearFill"></span></span>
+        <span class="yr" id="yearPct"><b>0</b>%</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Inputs">
+    <div class="cell">
+      <div class="label"><span>Roof area</span><b id="vArea">100 m&sup2;</b></div>
+      <input id="sArea" type="range" min="10" max="600" step="5" value="100" aria-label="Roof catchment area in square metres">
+      <div class="numline"><input id="nArea" type="number" min="0" max="100000" step="1" value="100" aria-label="Roof area, square metres"><span class="u">m&sup2;</span></div>
+      <p class="hint">Flat footprint of the roof that feeds the pipe. A 10 &times; 10 m roof is 100 m&sup2;.</p>
+    </div>
+
+    <div class="cell">
+      <div class="label"><span>Yearly rainfall</span><b id="vRain">970 mm</b></div>
+      <input id="sRain" type="range" min="100" max="4000" step="10" value="970" aria-label="Annual rainfall in millimetres">
+      <div class="numline"><input id="nRain" type="number" min="0" max="20000" step="10" value="970" aria-label="Annual rainfall, millimetres"><span class="u">mm / yr</span></div>
+      <div class="cities" id="cities" role="group" aria-label="City rainfall presets"></div>
+      <p class="hint">Approximate normal annual rainfall. Pick a city or type your own.</p>
+    </div>
+
+    <div class="cell">
+      <div class="label"><span>Roof surface</span><b id="vCoeff">0.85</b></div>
+      <div class="seg" id="coeffs" role="group" aria-label="Roof surface type"></div>
+      <div class="label" style="margin-top:22px"><span>First-flush &amp; losses</span><b id="vLoss">10%</b></div>
+      <input id="sLoss" type="range" min="0" max="30" step="1" value="10" aria-label="First flush and other losses, percent">
+      <p class="hint">Dirt, leaves and the first rain off the roof are thrown away before the tank.</p>
+    </div>
+
+    <div class="cell">
+      <div class="label"><span>Tank size</span><b id="vTank">5,000 L</b></div>
+      <input id="sTank" type="range" min="500" max="30000" step="500" value="5000" aria-label="Storage tank size in litres">
+      <div class="numline"><input id="nTank" type="number" min="100" max="500000" step="100" value="5000" aria-label="Tank size, litres"><span class="u">litres</span></div>
+      <p class="hint">A full tank lasts as long as it takes your household to use it.</p>
+    </div>
+
+    <div class="cell">
+      <div class="label"><span>People at home</span><b id="vPeople">4</b></div>
+      <input id="sPeople" type="range" min="1" max="20" step="1" value="4" aria-label="Number of people in the household">
+      <p class="hint">Counted at 135 litres per person per day &mdash; the usual Indian domestic figure.</p>
+    </div>
+
+    <div class="cell">
+      <div class="label"><span>Read it as</span><b>Rule of thumb</b></div>
+      <p style="margin:0;font-size:14px;line-height:1.5;max-width:30ch">Roof area &times; rainfall &times; runoff factor, minus the first flush. One millimetre on one square metre is exactly one litre.</p>
+      <p class="hint">This is an estimate for planning a tank &mdash; a real system adds a filter, a first-flush diverter and an overflow route.</p>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Results">
+    <div class="stat"><div class="k">Average a day</div><div class="v" id="stDay">0<small>L</small></div></div>
+    <div class="stat"><div class="k">Tank fills a year</div><div class="v" id="stFills">0<small>&times;</small></div></div>
+    <div class="stat"><div class="k">A full tank lasts</div><div class="v" id="stDays">0<small>days</small></div></div>
+    <div class="stat"><div class="k">Of the yearly need</div><div class="v" id="stNeed">0<small>%</small></div></div>
+    <div class="stat"><div class="k">Tanker loads saved</div><div class="v" id="stTankers">0<small>&times; 5,000 L</small></div></div>
+  </section>
+
+  <footer>
+    <p><b>Assumptions.</b> 1 mm of rain on 1 m&sup2; = 1 litre. Runoff factor: concrete 0.85, tiles 0.75, metal 0.90, asbestos 0.80, green roof 0.40. Household use 135 L per person per day. Rainfall presets are approximate normal annual values &mdash; use your local figure if you have it.</p>
+    <p class="right"><b>Roof Rain</b> &middot; Daily Drop N&deg; 08<br>Everything runs in this one file. Nothing is sent anywhere.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var COEFFS = [
+    { id: 'concrete', name: 'Concrete', v: 0.85 },
+    { id: 'tiles',    name: 'Tiles',    v: 0.75 },
+    { id: 'metal',    name: 'Metal',    v: 0.90 },
+    { id: 'asbestos', name: 'Asbestos', v: 0.80 },
+    { id: 'green',    name: 'Green',    v: 0.40 }
+  ];
+  var CITIES = [
+    ['Kochi', 3000], ['Shillong', 2900], ['Mumbai', 2200], ['Guwahati', 1700],
+    ['Kolkata', 1600], ['Chennai', 1400], ['Lucknow', 1000], ['Bengaluru', 970],
+    ['Hyderabad', 800], ['Ahmedabad', 800], ['Delhi', 790], ['Pune', 720],
+    ['Srinagar', 710], ['Jaipur', 650]
+  ];
+  var LPCD = 135;
+  var TANKER = 5000;
+  var PERIOD = 14000; // ms for one simulated year
+
+  var S = { area: 100, rain: 970, coeff: 0.85, loss: 10, tank: 5000, people: 4 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  function fmt(n) { return nf.format(Math.round(n)); }
+
+  /* ---------- build option buttons ---------- */
+  var coeffBox = $('coeffs');
+  COEFFS.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.name;
+    b.setAttribute('data-id', c.id);
+    b.setAttribute('aria-pressed', c.v === S.coeff ? 'true' : 'false');
+    b.title = 'Runoff factor ' + c.v.toFixed(2);
+    coeffBox.appendChild(b);
+  });
+  coeffBox.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var c = COEFFS.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+    if (!c) return;
+    S.coeff = c.v;
+    Array.prototype.forEach.call(coeffBox.children, function (x) {
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+    render();
+  });
+
+  var cityBox = $('cities');
+  CITIES.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c[0];
+    b.title = 'About ' + fmt(c[1]) + ' mm a year';
+    b.setAttribute('data-mm', c[1]);
+    cityBox.appendChild(b);
+  });
+  cityBox.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.rain = Number(b.getAttribute('data-mm'));
+    $('sRain').value = Math.min(4000, Math.max(100, S.rain));
+    $('nRain').value = S.rain;
+    render();
+  });
+
+  /* ---------- inputs ---------- */
+  var sliders = [
+    ['sArea', 'area', 0, 100000],
+    ['sRain', 'rain', 0, 20000],
+    ['sLoss', 'loss', 0, 30],
+    ['sTank', 'tank', 100, 500000],
+    ['sPeople', 'people', 1, 20]
+  ];
+  var numbers = [
+    ['nArea', 'area', 0, 100000],
+    ['nRain', 'rain', 0, 20000],
+    ['nTank', 'tank', 100, 500000]
+  ];
+
+  function setFromSlider(key, val) {
+    S[key] = val;
+    if (key === 'area') { $('nArea').value = val; }
+    if (key === 'rain') { $('nRain').value = val; }
+    if (key === 'tank') { $('nTank').value = val; }
+    render();
+  }
+  sliders.forEach(function (s) {
+    var el = $(s[0]);
+    el.addEventListener('input', function () {
+      var v = Number(el.value);
+      if (isFinite(v)) setFromSlider(s[1], v);
+    });
+  });
+  numbers.forEach(function (n) {
+    var el = $(n[0]);
+    function take(clamp) {
+      var v = Number(el.value);
+      if (!isFinite(v) || el.value === '') { if (clamp) { el.value = S[n[1]]; } return; }
+      v = Math.min(n[3], Math.max(n[2], v));
+      if (clamp && v !== Number(el.value)) el.value = v;
+      S[n[1]] = v;
+      var sl = $({ area: 'sArea', rain: 'sRain', tank: 'sTank' }[n[1]]);
+      if (sl) sl.value = Math.min(Number(sl.max), Math.max(Number(sl.min), v));
+      render();
+    }
+    el.addEventListener('input', function () { take(false); });
+    el.addEventListener('change', function () { take(true); });
+    el.addEventListener('blur', function () { take(true); });
+  });
+
+  /* ---------- maths ---------- */
+  function calc() {
+    var gross = S.area * S.rain;                    // litres before losses
+    var net = gross * S.coeff * (1 - S.loss / 100); // litres caught per year
+    var day = net / 365;
+    var fills = S.tank > 0 ? net / S.tank : 0;
+    var dailyNeed = S.people * LPCD;
+    var tankDays = dailyNeed > 0 ? S.tank / dailyNeed : 0;
+    var need = dailyNeed * 365;
+    var pct = need > 0 ? (net / need) * 100 : 0;
+    return { net: net, day: day, fills: fills, tankDays: tankDays, need: need, pct: pct, tankers: net / TANKER };
+  }
+
+  /* ---------- diagram ---------- */
+  var water = $('water');
+  var spill = $('spill');
+  var yearFill = $('yearFill');
+  var yearPct = $('yearPct');
+  var capFills = $('capFills');
+  var phase = 0;
+  var last = 0;
+  var paused = false;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function drawDiagram(frac, r) {
+    var F = r.fills;
+    var level, fills;
+    if (S.tank <= 0) { level = 0; fills = 0; }
+    else if (F >= 24) { level = 1; fills = Math.floor(F * frac); }
+    else if (F >= 1) {
+      var p = frac * F;
+      level = p - Math.floor(p);
+      fills = Math.floor(p);
+    } else {
+      level = frac * F;
+      fills = 0;
+    }
+    var h = Math.max(0, Math.min(1, level)) * 92;
+    water.setAttribute('y', (296 - h).toFixed(2));
+    water.setAttribute('height', h.toFixed(2));
+    var spilling = (F >= 1 && level > 0.97 && S.tank > 0);
+    if (spilling) spill.classList.add('on'); else spill.classList.remove('on');
+
+    yearFill.style.width = (frac * 100).toFixed(1) + '%';
+    yearPct.innerHTML = '<b>' + Math.round(frac * 100) + '</b>%';
+    if (F < 1 && S.tank > 0 && r.net > 0) {
+      capFills.textContent = 'tank never fills';
+    } else {
+      capFills.textContent = fmt(fills) + ' of ' + fmt(F) + ' fills';
+    }
+  }
+
+  function frame(now) {
+    if (!last) last = now;
+    var dt = now - last; last = now;
+    if (dt > 500) dt = 16;
+    if (!paused) phase = (phase + dt) % PERIOD;
+    drawDiagram(phase / PERIOD, calc());
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var r = calc();
+
+    $('vArea').textContent = fmt(S.area) + ' m\u00B2';
+    $('vRain').textContent = fmt(S.rain) + ' mm';
+    $('vCoeff').textContent = S.coeff.toFixed(2);
+    $('vLoss').textContent = S.loss + '%';
+    $('vTank').textContent = fmt(S.tank) + ' L';
+    $('vPeople').textContent = String(S.people);
+
+    $('labRoof').textContent = 'ROOF ' + fmt(S.area) + ' M\u00B2';
+    $('labRain').textContent = fmt(S.rain) + ' MM / YR';
+    $('labTank').textContent = 'TANK ' + fmt(S.tank) + ' L';
+    $('capYear').textContent = fmt(S.area) + ' m\u00B2 \u00B7 ' + fmt(S.rain) + ' mm';
+
+    var big = fmt(r.net);
+    $('bigNum').textContent = big;
+    var len = big.length;
+    $('bigNum').style.fontSize = len <= 7 ? 'clamp(58px,13.5vw,176px)'
+      : len <= 10 ? 'clamp(44px,9.6vw,124px)'
+      : 'clamp(32px,7vw,90px)';
+
+    /* stat tiles */
+    $('stDay').innerHTML = fmt(r.day) + '<small>L</small>';
+    $('stFills').innerHTML = fmt(r.fills) + '<small>&times;</small>';
+    $('stDays').innerHTML = fmt(r.tankDays) + '<small>days</small>';
+    $('stNeed').innerHTML = fmt(r.pct) + '<small>%</small>';
+    $('stTankers').innerHTML = fmt(r.tankers) + '<small>&times; 5,000 L</small>';
+
+    /* note */
+    var note = '';
+    if (S.area <= 0) {
+      note = 'No roof, no rain caught. Put in a roof area above 0 m\u00B2 to start.';
+    } else if (S.rain <= 0) {
+      note = 'With no rain there is nothing to catch. Raise the rainfall or pick a city.';
+    } else if (r.net <= 0) {
+      note = 'Every litre is lost before the tank. Lower the first-flush loss or raise the runoff factor.';
+    } else if (r.fills < 1) {
+      note = 'Your tank holds more than a whole year of rain \u2014 it fills to about '
+        + Math.round(r.fills * 100) + '% and never tops out. A smaller tank, about '
+        + fmt(r.net) + ' L, would fill once a year.';
+    } else {
+      note = 'A full tank lasts ' + fmt(r.tankDays) + ' days for ' + S.people
+        + (S.people === 1 ? ' person' : ' people') + ' at 135 L a day \u2014 about '
+        + fmt(r.fills) + ' refills a year.';
+      if (r.pct >= 100) {
+        note += ' That covers ' + fmt(r.pct) + '% of the household\u2019s yearly water need.';
+      }
+    }
+    $('note').textContent = note;
+
+    /* city highlight */
+    Array.prototype.forEach.call(cityBox.children, function (b) {
+      var on = Number(b.getAttribute('data-mm')) === S.rain;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    /* keep diagram in step at once */
+    drawDiagram(reduce ? 0.55 : phase / PERIOD, r);
+  }
+
+  render();
+  if (!reduce) {
+    requestAnimationFrame(frame);
+  } else {
+    capFills.textContent = fmt(calc().fills) + ' fills a year';
+  }
+})();
+</script>
+</body>
+</html>
