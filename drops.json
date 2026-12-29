@@ -25,5 +25,14 @@
     "theme": "editorial-print",
     "date": "2026-12-29",
     "file": "drops/cup-ledger/index.html"
+  },
+  {
+    "slug": "pixel-forge",
+    "title": "Pixel Forge — neon sprite editor & favicon maker",
+    "blurb": "Paint a tiny pixel sprite on an 8, 16 or 32 grid, see it as a favicon at three sizes, then export a PNG or a CSS box-shadow sprite.",
+    "category": "graphics",
+    "theme": "neon-arcade",
+    "date": "2026-12-29",
+    "file": "drops/pixel-forge/index.html"
   }
 ]
