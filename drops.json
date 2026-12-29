@@ -43,5 +43,14 @@
     "theme": "retro-OS",
     "date": "2026-12-30",
     "file": "drops/split-exe/index.html"
+  },
+  {
+    "slug": "gnomon",
+    "title": "Gnomon — your sundial, right now",
+    "blurb": "Set a latitude and a date; a shadow instrument draws the hour marks a vertical stick casts, then shows where its shadow lies at this minute — scrub or play through the day.",
+    "category": "sky",
+    "theme": "zen-calm",
+    "date": "2026-12-30",
+    "file": "drops/gnomon/index.html"
   }
 ]

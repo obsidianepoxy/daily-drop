@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gnomon — your sundial, right now</title>
+<meta name="description" content="Set your latitude and date: a shadow instrument draws the hour marks a vertical stick casts, then shows where the shadow falls at this minute.">
+<meta name="theme-color" content="#f2f0e7">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f2f0e7'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2339423a' stroke-width='1.4'/%3E%3Cpath d='M16 16 L24 21' stroke='%23c06844' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2339423a'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#f2f0e7;
+    --paper-2:#fbfaf5;
+    --ink:#39423a;
+    --dim:#8b8e82;
+    --line:rgba(57,66,58,.16);
+    --line-soft:rgba(57,66,58,.08);
+    --clay:#c06844;
+    --sage:#9aab90;
+    --sans:"Avenir Next","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:var(--sans); font-weight:400; font-size:15px; line-height:1.6;
+    background:
+      radial-gradient(1100px 620px at 50% -12%, var(--paper-2), rgba(251,250,245,0) 70%),
+      var(--paper);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:rgba(192,104,68,.22); }
+  button, input{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--clay); outline-offset:3px; border-radius:2px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .page{ max-width:760px; margin:0 auto; padding:clamp(26px,5vw,64px) clamp(16px,4.5vw,32px) 56px; }
+
+  /* ---------- masthead ---------- */
+  .head{ text-align:center; }
+  .eyebrow{
+    margin:0 0 clamp(14px,2.4vw,22px); font-size:11px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--dim);
+  }
+  h1{
+    margin:0; font-weight:300; text-transform:uppercase;
+    font-size:clamp(34px,9.5vw,66px); letter-spacing:.16em; line-height:1;
+    padding-left:.16em; /* optical: cancel trailing tracking */
+  }
+  h1 .dot{ color:var(--clay); }
+  .sub{
+    margin:clamp(16px,2.6vw,24px) auto 0; max-width:42ch;
+    font-size:clamp(14px,1.6vw,16px); line-height:1.75; color:var(--dim);
+  }
+
+  /* ---------- dial ---------- */
+  .stage{ margin-top:clamp(22px,4vw,40px); }
+  .dialwrap{ position:relative; width:100%; max-width:560px; margin:0 auto; }
+  #dial{ display:block; width:100%; aspect-ratio:1 / 1; }
+  .note{
+    min-height:1.5em; margin:10px 0 0; text-align:center;
+    font-size:12.5px; letter-spacing:.02em; color:var(--dim);
+    transition:color .8s ease;
+  }
+  .note.warn{ color:var(--clay); }
+
+  /* ---------- scrub ---------- */
+  .scrub{ max-width:560px; margin:clamp(14px,2.6vw,22px) auto 0; }
+  #time{
+    -webkit-appearance:none; appearance:none; width:100%; height:30px;
+    background:transparent; cursor:pointer; display:block;
+  }
+  #time::-webkit-slider-runnable-track{ height:1px; background:var(--line); }
+  #time::-moz-range-track{ height:1px; background:var(--line); }
+  #time::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:20px; height:20px; margin-top:-10px;
+    border-radius:50%; background:var(--paper-2); border:1.5px solid var(--clay);
+    box-shadow:0 0 0 5px rgba(192,104,68,.07); transition:box-shadow .6s ease;
+  }
+  #time::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--paper-2);
+    border:1.5px solid var(--clay); box-shadow:0 0 0 5px rgba(192,104,68,.07);
+  }
+  #time:hover::-webkit-slider-thumb{ box-shadow:0 0 0 8px rgba(192,104,68,.1); }
+  .scrubrow{
+    display:flex; align-items:center; justify-content:center; gap:10px 14px;
+    flex-wrap:wrap; margin-top:6px;
+  }
+  #clockout{
+    font-size:clamp(20px,3.4vw,26px); font-weight:300; letter-spacing:.1em;
+    font-variant-numeric:tabular-nums; min-width:5.2ch; text-align:center;
+  }
+  .pill{
+    border:1px solid var(--line); background:transparent; border-radius:999px;
+    padding:9px 18px; font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--dim); cursor:pointer;
+    transition:background .7s ease, color .7s ease, border-color .7s ease;
+  }
+  .pill:hover{ background:rgba(192,104,68,.07); border-color:rgba(192,104,68,.4); color:var(--ink); }
+  .pill[aria-pressed="true"]{ border-color:var(--clay); color:var(--clay); }
+
+  /* ---------- readouts ---------- */
+  .readouts{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(126px,1fr));
+    gap:0 clamp(14px,3vw,28px); margin-top:clamp(30px,5vw,48px);
+  }
+  .ro{ border-top:1px solid var(--line); padding:14px 0 4px; }
+  .ro .k{
+    display:block; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim);
+  }
+  .ro .v{
+    display:block; margin-top:4px; font-size:clamp(17px,2.4vw,21px); font-weight:300;
+    letter-spacing:.01em; font-variant-numeric:tabular-nums;
+  }
+  .ro .v small{ font-size:.62em; letter-spacing:.08em; color:var(--dim); margin-left:.35em; }
+  .ro.accent .v{ color:var(--clay); }
+
+  /* ---------- place ---------- */
+  .place{ margin-top:clamp(34px,5.4vw,54px); }
+  .place h2{
+    margin:0 0 4px; font-weight:400; font-size:11px; letter-spacing:.3em;
+    text-transform:uppercase; color:var(--dim);
+  }
+  .fields{
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:clamp(14px,3vw,28px); margin-top:18px;
+  }
+  .field{ display:block; }
+  .field span{ display:block; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  .field input{
+    width:100%; margin-top:6px; padding:8px 0 7px; border:0; border-bottom:1px solid var(--line);
+    background:transparent; font-size:17px; font-weight:300; letter-spacing:.02em;
+    font-variant-numeric:tabular-nums; border-radius:0;
+    transition:border-color .6s ease;
+  }
+  .field input:hover{ border-bottom-color:rgba(57,66,58,.32); }
+  .field input:focus{ outline:none; border-bottom-color:var(--clay); }
+  .field input[aria-invalid="true"]{ border-bottom-color:var(--clay); }
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .field input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+  .hint{ margin:20px 0 0; font-size:12px; line-height:1.7; color:var(--dim); max-width:60ch; }
+
+  footer{ margin-top:clamp(34px,5vw,54px); padding-top:18px; border-top:1px solid var(--line-soft); }
+  footer p{ margin:0; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); text-align:center; }
+
+  @media (max-width:560px){
+    .fields{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .field.date{ grid-column:1 / -1; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .pill, #time::-webkit-slider-thumb, .note, .field input{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="head">
+    <p class="eyebrow">a shadow instrument</p>
+    <h1>Gnom<span class="dot">o</span>n</h1>
+    <p class="sub">Set a place, pick a day, and this draws the sundial a vertical stick would make — then shows where its shadow lies at the hour you choose.</p>
+  </header>
+
+  <section class="stage" aria-label="The sundial">
+    <div class="dialwrap">
+      <canvas id="dial" role="img" aria-label="Sundial dial showing the shadow of a vertical gnomon"></canvas>
+      <p class="note" id="note" aria-live="polite"></p>
+    </div>
+
+    <div class="scrub">
+      <label class="sr" for="time">Time of day</label>
+      <input id="time" type="range" min="0" max="1439" step="1" value="720">
+      <div class="scrubrow">
+        <output id="clockout" for="time">12:00</output>
+        <button class="pill" id="play" type="button">watch the day</button>
+        <button class="pill" id="nowbtn" type="button" aria-pressed="true">now</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="readouts" aria-label="Readouts">
+    <div class="ro"><span class="k">Sunrise</span><span class="v" id="ro-rise">—</span></div>
+    <div class="ro"><span class="k">Sunset</span><span class="v" id="ro-set">—</span></div>
+    <div class="ro"><span class="k">Solar noon</span><span class="v" id="ro-noon">—</span></div>
+    <div class="ro"><span class="k">Daylight</span><span class="v" id="ro-len">—</span></div>
+    <div class="ro"><span class="k">Sun height</span><span class="v" id="ro-alt">—</span></div>
+    <div class="ro accent"><span class="k">Shadow</span><span class="v" id="ro-shadow">—</span></div>
+    <div class="ro"><span class="k">Shadow points</span><span class="v" id="ro-dir">—</span></div>
+  </section>
+
+  <section class="place">
+    <h2>Where and when</h2>
+    <div class="fields">
+      <label class="field"><span>Latitude</span><input id="lat" type="number" value="28.61" min="-66" max="66" step="0.01" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>Longitude</span><input id="lon" type="number" value="77.21" min="-180" max="180" step="0.01" inputmode="decimal" autocomplete="off"></label>
+      <label class="field date"><span>Date</span><input id="date" type="date" autocomplete="off"></label>
+    </div>
+    <p class="hint">Clock times are IST (UTC+5:30). The dial assumes a level ground, a vertical stick and a clear sky — no refraction, no mountains. Rings mark 1 to 5 stick-heights; each dot is where the shadow tip lands at a whole clock hour.</p>
+  </section>
+
+  <footer><p>One small tool · works offline · nothing leaves this page</p></footer>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEG = Math.PI / 180;
+  var IST_MS = 330 * 60000;          /* UTC+5:30 */
+  var IST_MERIDIAN = 82.5;           /* the longitude IST is clocked to */
+  var MAX_UNITS = 5;                 /* dial reaches 5 stick-heights */
+
+  var canvas = document.getElementById('dial');
+  var ctx = canvas.getContext('2d');
+  var noteEl = document.getElementById('note');
+  var timeEl = document.getElementById('time');
+  var clockEl = document.getElementById('clockout');
+  var playBtn = document.getElementById('play');
+  var nowBtn = document.getElementById('nowbtn');
+  var latEl = document.getElementById('lat');
+  var lonEl = document.getElementById('lon');
+  var dateEl = document.getElementById('date');
+
+  var ro = {
+    rise: document.getElementById('ro-rise'),
+    set: document.getElementById('ro-set'),
+    noon: document.getElementById('ro-noon'),
+    len: document.getElementById('ro-len'),
+    alt: document.getElementById('ro-alt'),
+    shadow: document.getElementById('ro-shadow'),
+    dir: document.getElementById('ro-dir')
+  };
+
+  var state = { lat: 28.61, lon: 77.21, date: '', minute: 720, live: true, playing: false };
+  var rafId = null, liveTimer = null;
+  var lastW = 0;
+
+  /* ---------- time helpers ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function istDate() { return new Date(Date.now() + IST_MS); }
+  function istMinutes() { var d = istDate(); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
+  function istDateStr() {
+    var d = istDate();
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  function hhmm(min) {
+    min = ((Math.round(min) % 1440) + 1440) % 1440;
+    return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60);
+  }
+
+  /* ---------- astronomy (approximate, plenty for a dial) ---------- */
+  function dayOfYear(dateStr) {
+    var p = String(dateStr).split('-');
+    var y = +p[0], m = +p[1], d = +p[2];
+    if (!y || !m || !d) return 1;
+    var t = Date.UTC(y, m - 1, d);
+    var start = Date.UTC(y, 0, 1);
+    return Math.round((t - start) / 86400000) + 1;
+  }
+  function declination(N) { /* degrees */
+    return -23.44 * Math.cos(2 * Math.PI * (N + 10) / 365);
+  }
+  function equationOfTime(N) { /* minutes */
+    var B = 2 * Math.PI * (N - 81) / 365;
+    return 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  }
+  function clockToSolar(min, lon, eot) { return min + 4 * (lon - IST_MERIDIAN) + eot; }
+  function solarToClock(sol, lon, eot) { return sol - 4 * (lon - IST_MERIDIAN) - eot; }
+
+  function sunPos(lat, dec, H) { /* degrees in, degrees out; az clockwise from north */
+    var sl = Math.sin(lat * DEG), cl = Math.cos(lat * DEG);
+    var sd = Math.sin(dec * DEG), cd = Math.cos(dec * DEG);
+    var ch = Math.cos(H * DEG), sh = Math.sin(H * DEG);
+    var sinAlt = sl * sd + cl * cd * ch;
+    sinAlt = Math.max(-1, Math.min(1, sinAlt));
+    var alt = Math.asin(sinAlt) / DEG;
+    var cosAlt = Math.cos(alt * DEG) || 1e-9;
+    var sinA = -cd * sh / cosAlt;
+    var cosA = (sd - sinAlt * sl) / (cosAlt * cl);
+    var az = Math.atan2(sinA, cosA) / DEG;
+    if (az < 0) az += 360;
+    return { alt: alt, az: az };
+  }
+
+  /* everything the dial needs for the chosen day */
+  function dayInfo() {
+    var N = dayOfYear(state.date);
+    var dec = declination(N);
+    var eot = equationOfTime(N);
+    var lat = state.lat, lon = state.lon;
+    var cosH0 = -Math.tan(lat * DEG) * Math.tan(dec * DEG);
+    var out = { N: N, dec: dec, eot: eot, polar: false, rise: null, set: null, noon: null };
+    out.noon = solarToClock(720, lon, eot);
+    if (cosH0 >= 1) { out.polar = 'night'; return out; }
+    if (cosH0 <= -1) { out.polar = 'day'; out.rise = 0; out.set = 1440; return out; }
+    var H0 = Math.acos(cosH0) / DEG;             /* degrees */
+    out.rise = solarToClock(720 - H0 * 4, lon, eot);
+    out.set = solarToClock(720 + H0 * 4, lon, eot);
+    return out;
+  }
+
+  function sunAt(minute, info) {
+    var solar = clockToSolar(minute, state.lon, info.eot);
+    var H = (solar / 60 - 12) * 15;
+    return sunPos(state.lat, info.dec, H);
+  }
+
+  function bearingWord(deg) {
+    var names = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    return names[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    var cssW = Math.max(200, canvas.clientWidth || 320);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (cssW !== lastW || canvas.width !== Math.round(cssW * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssW * dpr);
+      lastW = cssW;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssW);
+
+    var cx = cssW / 2, cy = cssW / 2, R = cssW * 0.41, unit = R / MAX_UNITS;
+    var info = dayInfo();
+    var fs = Math.max(9, Math.round(cssW * 0.019));
+    var uiFont = '"Avenir Next","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
+
+    function px(r, bearing) { /* bearing clockwise from north (up) */
+      var b = bearing * DEG;
+      return { x: cx + r * Math.sin(b), y: cy - r * Math.cos(b) };
+    }
+    function line(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+
+    /* scale rings, 1..5 stick-heights */
+    var scaleBearing = state.lat >= 0 ? 135 : 45; /* label the side the shadow never reaches */
+    ctx.lineWidth = 1;
+    for (var k = 1; k <= MAX_UNITS; k++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, unit * k, 0, Math.PI * 2);
+      ctx.strokeStyle = k === MAX_UNITS ? 'rgba(57,66,58,.34)' : 'rgba(57,66,58,.09)';
+      ctx.stroke();
+      if (k < MAX_UNITS) {
+        ctx.fillStyle = 'rgba(57,66,58,.34)';
+        ctx.font = fs + 'px ' + uiFont;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var lp = px(unit * k + 11, scaleBearing);
+        ctx.fillText(k + '\u00D7', lp.x, lp.y);
+      }
+    }
+
+    /* compass ticks + letters */
+    ctx.strokeStyle = 'rgba(57,66,58,.3)';
+    for (var a = 0; a < 360; a += 15) {
+      var len = (a % 45 === 0) ? 9 : 4;
+      line(px(R + 4, a), px(R + 4 + len, a));
+    }
+    ctx.fillStyle = 'rgba(57,66,58,.55)';
+    ctx.font = '600 ' + fs + 'px ' + uiFont;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ['N','E','S','W'].forEach(function (ch, i) {
+      var p = px(R + 26, i * 90);
+      ctx.fillText(ch, p.x, p.y);
+    });
+
+    /* the shadow-tip path across the day */
+    if (!info.polar || info.polar === 'day') {
+      ctx.beginPath();
+      var started = false;
+      for (var m = 0; m <= 1440; m += 4) {
+        var s = sunAt(m, info);
+        if (s.alt <= 0.4) { started = false; continue; }
+        var ratio = 1 / Math.tan(s.alt * DEG);
+        if (ratio > MAX_UNITS) { started = false; continue; }
+        var p = px(ratio * unit, (s.az + 180) % 360);
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = 'rgba(154,171,144,.75)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    /* hour marks: where the tip falls at each whole clock hour */
+    ctx.font = fs + 'px ' + uiFont;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var h = 0; h < 24; h++) {
+      var sp = sunAt(h * 60, info);
+      if (sp.alt <= 0.4) continue;
+      var rr = 1 / Math.tan(sp.alt * DEG);
+      var clamped = Math.min(rr, MAX_UNITS);
+      var q = px(clamped * unit, (sp.az + 180) % 360);
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(154,171,144,.95)';
+      ctx.fill();
+      if (clamped < MAX_UNITS - 0.15) {
+        var lbl = px(clamped * unit + 13, (sp.az + 180) % 360);
+        ctx.fillStyle = 'rgba(57,66,58,.5)';
+        ctx.fillText(String(h === 0 ? 24 : h), lbl.x, lbl.y);
+      }
+    }
+
+    /* the sun's bearing on the rim */
+    var now = sunAt(state.minute, info);
+    if (now.alt > 0) {
+      var sunP = px(R, now.az);
+      ctx.beginPath(); ctx.arc(sunP.x, sunP.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(192,104,68,.75)'; ctx.fill();
+    }
+
+    /* the shadow of the chosen minute */
+    if (now.alt > 0) {
+      var ratio2 = 1 / Math.tan(now.alt * DEG);
+      var capped = Math.min(ratio2, MAX_UNITS);
+      var tip = px(capped * unit, (now.az + 180) % 360);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tip.x, tip.y);
+      ctx.strokeStyle = 'rgba(192,104,68,.9)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#c06844'; ctx.fill();
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 12, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(192,104,68,.25)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    /* gnomon base */
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#39423a'; ctx.fill();
+    ctx.font = fs + 'px ' + uiFont;
+    ctx.fillStyle = 'rgba(57,66,58,.45)';
+    ctx.fillText('gnomon', cx, cy + 18);
+  }
+
+  /* ---------- readouts ---------- */
+  function refresh() {
+    var info = dayInfo();
+    var now = sunAt(state.minute, info);
+
+    clockEl.textContent = hhmm(state.minute);
+    timeEl.value = String(Math.round(state.minute));
+
+    ro.rise.textContent = info.rise == null ? '—' : hhmm(info.rise);
+    ro.set.textContent = info.set == null ? '—' : hhmm(info.set);
+    ro.noon.textContent = info.noon == null ? '—' : hhmm(info.noon);
+    if (info.rise == null) {
+      ro.len.textContent = info.polar === 'night' ? 'none' : '24h';
+    } else {
+      var dl = Math.max(0, info.set - info.rise);
+      ro.len.innerHTML = Math.floor(dl / 60) + 'h<small>' + pad2(Math.round(dl % 60)) + 'm</small>';
+    }
+    ro.alt.textContent = now.alt > 0 ? now.alt.toFixed(1) + '\u00B0' : 'below';
+
+    if (now.alt > 0) {
+      var ratio = 1 / Math.tan(now.alt * DEG);
+      ro.shadow.innerHTML = ratio.toFixed(1) + '<small>\u00D7 stick</small>';
+      var bearing = (now.az + 180) % 360;
+      ro.dir.textContent = bearingWord(bearing) + ' \u00B7 ' + Math.round(bearing) + '\u00B0';
+      noteEl.textContent = 'Shadow falls towards ' + bearingWord(bearing) + '.';
+      noteEl.className = 'note';
+    } else {
+      ro.shadow.textContent = 'none';
+      ro.dir.textContent = '—';
+      noteEl.textContent = info.polar === 'night'
+        ? 'Polar night — the sun stays below the horizon on this date.'
+        : 'The sun is below the horizon at this hour, so there is no shadow.';
+      noteEl.className = 'note';
+    }
+
+    draw();
+  }
+
+  /* ---------- state changes ---------- */
+  function setMinute(m, fromUser) {
+    state.minute = Math.max(0, Math.min(1439, m));
+    if (fromUser) setLive(false);
+    refresh();
+  }
+  function setLive(on) {
+    state.live = on;
+    nowBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function stopPlay() {
+    state.playing = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    playBtn.textContent = 'watch the day';
+  }
+  function playDay() {
+    if (state.playing) { stopPlay(); return; }
+    var info = dayInfo();
+    if (info.rise == null) { noteEl.textContent = 'No sunrise to watch on this date.'; return; }
+    setLive(false);
+    state.playing = true;
+    playBtn.textContent = 'stop';
+    var from = info.rise, to = info.set;
+    var t0 = performance.now(), dur = 13000;
+    function step(t) {
+      if (!state.playing) return;
+      var k = Math.min(1, (t - t0) / dur);
+      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      state.minute = from + (to - from) * e;
+      refresh();
+      if (k < 1) rafId = requestAnimationFrame(step);
+      else { stopPlay(); setMinute(Math.min(1439, to), false); }
+    }
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* ---------- inputs ---------- */
+  function readNumber(el, lo, hi) {
+    var raw = el.value.trim();
+    if (raw === '' || raw === '-' || raw === '.') return { ok: false, msg: 'Enter a number.' };
+    var v = parseFloat(raw);
+    if (!isFinite(v)) return { ok: false, msg: 'That is not a number.' };
+    if (v < lo || v > hi) return { ok: false, msg: 'Between ' + lo + ' and ' + hi + ' only.', clamp: Math.max(lo, Math.min(hi, v)) };
+    return { ok: true, v: v };
+  }
+  function showFieldError(el, msg) {
+    el.setAttribute('aria-invalid', 'true');
+    noteEl.textContent = msg;
+    noteEl.className = 'note warn';
+  }
+  function clearFieldError(el) { el.removeAttribute('aria-invalid'); }
+
+  latEl.addEventListener('input', function () {
+    var r = readNumber(latEl, -66, 66);
+    if (r.ok) { clearFieldError(latEl); state.lat = r.v; refresh(); }
+    else showFieldError(latEl, 'Latitude: ' + r.msg + ' The dial needs a latitude between \u221266\u00B0 and 66\u00B0.');
+  });
+  latEl.addEventListener('blur', function () {
+    var r = readNumber(latEl, -66, 66);
+    if (!r.ok) { latEl.value = String(state.lat); clearFieldError(latEl); refresh(); }
+  });
+  lonEl.addEventListener('input', function () {
+    var r = readNumber(lonEl, -180, 180);
+    if (r.ok) { clearFieldError(lonEl); state.lon = r.v; refresh(); }
+    else showFieldError(lonEl, 'Longitude: ' + r.msg + ' Use \u2212180\u00B0 to 180\u00B0.');
+  });
+  lonEl.addEventListener('blur', function () {
+    var r = readNumber(lonEl, -180, 180);
+    if (!r.ok) { lonEl.value = String(state.lon); clearFieldError(lonEl); refresh(); }
+  });
+  dateEl.addEventListener('change', function () {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value)) { state.date = dateEl.value; refresh(); }
+    else { dateEl.value = state.date; }
+  });
+
+  timeEl.addEventListener('input', function () {
+    stopPlay();
+    setMinute(parseInt(timeEl.value, 10) || 0, true);
+  });
+  nowBtn.addEventListener('click', function () {
+    stopPlay();
+    setLive(true);
+    setMinute(istMinutes(), false);
+  });
+  playBtn.addEventListener('click', playDay);
+
+  /* ---------- boot ---------- */
+  state.date = istDateStr();
+  dateEl.value = state.date;
+  state.minute = istMinutes();
+  setLive(true);
+  refresh();
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { draw(); }).observe(canvas);
+  } else {
+    window.addEventListener('resize', draw);
+  }
+
+  liveTimer = setInterval(function () {
+    if (state.live && !state.playing) { state.minute = istMinutes(); refresh(); }
+  }, 20000);
+})();
+</script>
+</body>
+</html>
