@@ -52,5 +52,14 @@
     "theme": "zen-calm",
     "date": "2026-12-30",
     "file": "drops/gnomon/index.html"
+  },
+  {
+    "slug": "groutline",
+    "title": "Groutline — wall tile layout & tile count",
+    "blurb": "Set the wall and a tile, and it draws every whole tile and every cut in true proportion — then says how many tiles and boxes to buy, wastage included.",
+    "category": "build",
+    "theme": "brutalist",
+    "date": "2026-12-30",
+    "file": "drops/groutline/index.html"
   }
 ]

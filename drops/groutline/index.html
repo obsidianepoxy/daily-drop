@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groutline — wall tile layout &amp; tile count</title>
+<meta name="description" content="Set the wall, pick a tile and a bond: it draws every whole tile and every cut, then says how many tiles and boxes to buy.">
+<meta name="theme-color" content="#d8d5cb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d8d5cb'/%3E%3Crect x='4' y='8' width='10' height='7' fill='%23fbfaf6' stroke='%23111' stroke-width='1.6'/%3E%3Crect x='16' y='8' width='10' height='7' fill='%23fbfaf6' stroke='%23111' stroke-width='1.6'/%3E%3Crect x='9' y='17' width='10' height='7' fill='%23ff4a00' stroke='%23111' stroke-width='1.6'/%3E%3Crect x='21' y='17' width='8' height='7' fill='%23ff4a00' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --conc:#d8d5cb;
+    --paper:#f6f4ec;
+    --ink:#111110;
+    --acc:#ff4a00;
+    --mut:#8d8a7e;
+    --disp:"Haettenschweiler","Arial Narrow Bold","Arial Narrow","Impact","Helvetica Neue",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif;
+    --pad:clamp(14px,3.2vw,40px);
+  }
+  body{
+    margin:0; background:var(--conc); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.45;
+    background-image:repeating-linear-gradient(90deg,rgba(17,17,16,.05) 0 1px,transparent 1px 26px);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  ::selection{ background:var(--acc); color:#fff; }
+  button,input{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--acc); outline-offset:2px; }
+
+  /* ---------- ticker ---------- */
+  .ticker{ background:var(--ink); color:var(--paper); overflow:hidden; white-space:nowrap;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; padding:7px 0; }
+  .ticker .track{ display:inline-block; animation:tick 44s linear infinite; }
+  .ticker span{ padding:0 1.1em; }
+  .ticker span.dot{ color:var(--acc); padding:0; }
+  @keyframes tick{ to{ transform:translateX(-50%); } }
+
+  /* ---------- masthead ---------- */
+  .mast{ max-width:1360px; margin:0 auto; padding:clamp(16px,2.6vw,30px) var(--pad) 0; }
+  .mast .row{ display:flex; justify-content:space-between; gap:6px 16px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
+    border-bottom:3px solid var(--ink); padding-bottom:9px; }
+  h1{ font-family:var(--disp); font-weight:900; text-transform:uppercase; line-height:.8; letter-spacing:.005em;
+    font-size:clamp(52px,13vw,170px); margin:clamp(10px,2vw,20px) 0 0;
+    display:flex; flex-wrap:wrap; align-items:baseline; }
+  h1 .sl{ color:var(--acc); font-family:var(--mono); font-size:.38em; font-weight:700; padding:0 .05em; transform:translateY(-.12em); }
+  .lede{ margin:clamp(10px,1.6vw,16px) 0 0; max-width:62ch; font-size:clamp(14px,1.5vw,17px); line-height:1.5; }
+  .lede b{ background:var(--ink); color:var(--paper); padding:1px 5px; font-weight:700; }
+
+  /* ---------- board ---------- */
+  .shell{ max-width:1360px; margin:clamp(16px,2.4vw,30px) auto 0; padding:0 var(--pad); }
+  .board{ display:grid; grid-template-columns:minmax(280px,352px) 1fr;
+    border:3px solid var(--ink); background:var(--paper); box-shadow:12px 12px 0 var(--ink); }
+
+  .spec{ background:var(--ink); color:var(--paper); padding:clamp(16px,2vw,26px);
+    display:flex; flex-direction:column; gap:20px; min-width:0; }
+  .spec h2{ margin:0 0 10px; font-family:var(--mono); font-size:10.5px; font-weight:700;
+    letter-spacing:.22em; text-transform:uppercase; color:var(--acc); }
+  .duo{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .fld label{ display:block; margin-bottom:4px; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:#9b988e; }
+  .fld input[type=number]{ width:100%; border:0; border-bottom:2px solid #4c4a43; background:transparent;
+    color:var(--paper); font-family:var(--mono); font-size:25px; font-weight:700; padding:1px 0 4px;
+    border-radius:0; outline:0; -moz-appearance:textfield; appearance:textfield; }
+  .fld input[type=number]::-webkit-inner-spin-button,
+  .fld input[type=number]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+  .fld input[type=number]:focus{ border-bottom-color:var(--acc); }
+  .fld input[type=range]{ width:100%; accent-color:var(--acc); margin:7px 0 0; }
+  .fld output{ color:var(--paper); font-weight:700; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chips button{ border:1.5px solid #4c4a43; background:transparent; color:var(--paper);
+    font-family:var(--mono); font-size:11px; padding:5px 8px; cursor:pointer; letter-spacing:.02em; }
+  .chips button:hover{ border-color:var(--paper); }
+  .chips button.on{ background:var(--acc); border-color:var(--acc); color:var(--ink); font-weight:700; }
+
+  .seg{ display:flex; border:1.5px solid #4c4a43; margin-top:10px; }
+  .seg button{ flex:1; border:0; background:transparent; color:var(--paper); font-family:var(--mono);
+    font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; padding:8px 4px; cursor:pointer; }
+  .seg button + button{ border-left:1.5px solid #4c4a43; }
+  .seg button:hover{ color:var(--acc); }
+  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
+
+  /* ---------- stage ---------- */
+  .stage{ padding:clamp(14px,2vw,26px); display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .stage-head{ display:flex; justify-content:space-between; gap:6px 14px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
+    border-bottom:2px solid var(--ink); padding-bottom:7px; }
+  #planNote{ color:var(--mut); letter-spacing:.1em; }
+
+  .planbox{ border:2px solid var(--ink); background:#eceae1; padding:4px; position:relative;
+    min-height:130px; display:flex; align-items:center; justify-content:center; }
+  .planbox svg{ display:block; width:100%; height:auto; max-height:62vh; }
+  .planmsg{ margin:0; padding:30px 16px; text-align:center; font-family:var(--mono); font-size:12.5px;
+    letter-spacing:.04em; line-height:1.6; color:#4a4841; max-width:46ch; }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:6px 18px; font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.12em; text-transform:uppercase; color:#4a4841; }
+  .legend .sw{ display:inline-block; width:13px; height:13px; border:1.5px solid var(--ink);
+    vertical-align:-2px; margin-right:5px; }
+  .legend .whole{ background:#fbfaf6; }
+  .legend .cut{ background:var(--acc); }
+  .legend .grout{ background:#b8b4a6; }
+
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:2px;
+    background:var(--ink); border:2px solid var(--ink); }
+  .stats:empty{ display:none; }
+  .cell{ background:var(--paper); padding:9px 10px 8px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .cell .k{ font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:#5c5a52; }
+  .cell .v{ font-family:var(--mono); font-size:clamp(18px,2.4vw,24px); font-weight:700; line-height:1.05; white-space:nowrap; }
+  .cell.hero{ background:var(--acc); }
+  .cell.hero .k{ color:#3d1200; }
+
+  .cuts{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:11.5px; }
+  .cuts:empty{ display:none; }
+  .cuts .lab{ letter-spacing:.16em; text-transform:uppercase; font-size:10px; color:#5c5a52; margin-right:2px; }
+  .cuts .chip{ border:1.5px solid var(--ink); background:#fff; padding:3px 7px; }
+  .cuts .chip b{ font-weight:700; }
+  .cuts .none{ color:#5c5a52; }
+
+  .foot-row{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+    border-top:2px solid var(--ink); padding-top:14px; }
+  .copy{ border:2px solid var(--ink); background:var(--paper); font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.16em; text-transform:uppercase; padding:9px 13px; cursor:pointer; font-weight:700;
+    box-shadow:4px 4px 0 var(--ink); }
+  .copy:hover{ background:var(--acc); }
+  .copy:active{ transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+  .copy:disabled{ opacity:.4; cursor:default; box-shadow:none; }
+  .buyline{ font-family:var(--mono); font-size:11px; letter-spacing:.05em; color:#4a4841; }
+
+  .foot{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 20px; margin-top:20px;
+    padding:14px 0 28px; border-top:2px solid var(--ink); font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:#3d3c37; }
+
+  @media (max-width:900px){
+    .board{ grid-template-columns:1fr; box-shadow:6px 6px 0 var(--ink); }
+    .spec{ gap:16px; }
+    .planbox svg{ max-height:none; }
+    .duo{ gap:10px; }
+  }
+  @media (max-width:420px){
+    .fld input[type=number]{ font-size:22px; }
+    .seg button{ letter-spacing:.06em; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ticker .track{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker" aria-hidden="true">
+  <div class="track">
+    <span>Groutline — wall tile plan</span><span class="dot">&#9679;</span>
+    <span>measure twice, buy once</span><span class="dot">&#9679;</span>
+    <span>no sign-up, no network, one file</span><span class="dot">&#9679;</span>
+    <span>daily drop</span><span class="dot">&#9679;</span>
+    <span>Groutline — wall tile plan</span><span class="dot">&#9679;</span>
+    <span>measure twice, buy once</span><span class="dot">&#9679;</span>
+    <span>no sign-up, no network, one file</span><span class="dot">&#9679;</span>
+    <span>daily drop</span><span class="dot">&#9679;</span>
+  </div>
+</div>
+
+<header class="mast">
+  <div class="row"><span>Daily Drop &middot; &#8470; 07</span><span>One small tool &middot; every hour</span></div>
+  <h1><span>Grout</span><span class="sl">/</span><span>Line</span></h1>
+  <p class="lede">Plan a tiled wall before you buy. Set the wall, choose a tile and a bond &mdash; it draws <b>every whole tile and every cut</b>, then says how many boxes to carry home.</p>
+</header>
+
+<main class="shell">
+  <div class="board">
+
+    <section class="spec" aria-label="Wall and tile settings">
+      <div>
+        <h2>01 &mdash; The wall</h2>
+        <div class="duo">
+          <div class="fld">
+            <label for="wallW">Width &middot; m</label>
+            <input id="wallW" type="number" inputmode="decimal" min="0.1" max="10" step="0.05" value="2.4" aria-describedby="wallHint">
+          </div>
+          <div class="fld">
+            <label for="wallH">Height &middot; m</label>
+            <input id="wallH" type="number" inputmode="decimal" min="0.1" max="10" step="0.05" value="1.2">
+          </div>
+        </div>
+        <p id="wallHint" style="margin:8px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#8a877c;text-transform:uppercase;">metres &mdash; e.g. 2.4 &times; 1.2</p>
+      </div>
+
+      <div>
+        <h2>02 &mdash; The tile &middot; mm</h2>
+        <div class="duo">
+          <div class="fld">
+            <label for="tileW">Side A</label>
+            <input id="tileW" type="number" inputmode="numeric" min="50" max="2000" step="10" value="600">
+          </div>
+          <div class="fld">
+            <label for="tileH">Side B</label>
+            <input id="tileH" type="number" inputmode="numeric" min="50" max="2000" step="10" value="300">
+          </div>
+        </div>
+        <div class="chips" id="tilePresets" role="group" aria-label="Tile size presets">
+          <button type="button" data-w="600" data-h="300">600&times;300</button>
+          <button type="button" data-w="600" data-h="600">600&times;600</button>
+          <button type="button" data-w="300" data-h="300">300&times;300</button>
+          <button type="button" data-w="800" data-h="800">800&times;800</button>
+          <button type="button" data-w="1200" data-h="600">1200&times;600</button>
+          <button type="button" data-w="200" data-h="300">200&times;300</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>03 &mdash; The laying</h2>
+        <div class="fld">
+          <label for="grout">Grout joint &middot; <output id="groutOut">2</output> mm</label>
+          <input id="grout" type="range" min="0" max="10" step="0.5" value="2">
+        </div>
+        <div class="seg" id="bondSeg" role="group" aria-label="Bond pattern">
+          <button type="button" data-bond="stacked" aria-pressed="false">Stack</button>
+          <button type="button" data-bond="brick" aria-pressed="true">Brick</button>
+        </div>
+        <div class="seg" id="startSeg" role="group" aria-label="Where to start laying">
+          <button type="button" data-start="corner" aria-pressed="false">From a corner</button>
+          <button type="button" data-start="centre" aria-pressed="true">Centred</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>04 &mdash; Buying</h2>
+        <div class="duo">
+          <div class="fld">
+            <label for="waste">Wastage &middot; <output id="wasteOut">10</output>%</label>
+            <input id="waste" type="range" min="0" max="30" step="1" value="10">
+          </div>
+          <div class="fld">
+            <label for="box">Tiles per box</label>
+            <input id="box" type="number" inputmode="numeric" min="1" max="60" step="1" value="6">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Tile plan">
+      <div class="stage-head"><span>Plan view &middot; true proportion</span><span id="planNote">&mdash;</span></div>
+
+      <div class="planbox">
+        <svg id="plan" role="img" aria-label="Tile layout drawing" preserveAspectRatio="xMidYMid meet" viewBox="0 0 100 100"></svg>
+        <p class="planmsg" id="planMsg" hidden></p>
+      </div>
+
+      <p class="legend">
+        <span><i class="sw whole"></i>whole tile</span>
+        <span><i class="sw cut"></i>cut tile</span>
+        <span><i class="sw grout"></i>grout</span>
+      </p>
+
+      <div class="stats" id="stats" aria-live="polite"></div>
+      <div class="cuts" id="cutList"></div>
+
+      <div class="foot-row">
+        <button type="button" class="copy" id="copy">Copy the list</button>
+        <span class="buyline" id="buyLine"></span>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="foot">
+    <span>Groutline &middot; a Daily Drop tool</span>
+    <span>everything runs in this one file, offline</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    wallW: $('wallW'), wallH: $('wallH'), tileW: $('tileW'), tileH: $('tileH'),
+    grout: $('grout'), waste: $('waste'), box: $('box'),
+    groutOut: $('groutOut'), wasteOut: $('wasteOut'),
+    presets: $('tilePresets'), bondSeg: $('bondSeg'), startSeg: $('startSeg'),
+    plan: $('plan'), planMsg: $('planMsg'), planNote: $('planNote'),
+    stats: $('stats'), cutList: $('cutList'), buyLine: $('buyLine'), copy: $('copy')
+  };
+
+  var bond = 'brick';
+  var start = 'centre';
+  var lastText = '';
+
+  function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  /* ---------- read + validate ---------- */
+  function num(el) {
+    var v = el.value.trim();
+    return v === '' ? NaN : Number(v);
+  }
+  function readState() {
+    var wW = num(els.wallW) * 1000, wH = num(els.wallH) * 1000;
+    var tW = num(els.tileW), tH = num(els.tileH), box = num(els.box);
+    var grout = Number(els.grout.value), waste = Number(els.waste.value);
+
+    if (!isFinite(wW) || !isFinite(wH) || wW <= 0 || wH <= 0) {
+      return { ok: false, msg: 'Give the wall a width and a height, in metres.' };
+    }
+    if (wW < 100 || wH < 100) {
+      return { ok: false, msg: 'That wall is under 10 cm. The wall boxes are in metres — try 2.4, not 2400.' };
+    }
+    if (wW > 10000 || wH > 10000) {
+      return { ok: false, msg: 'That wall is over 10 m. The wall boxes are in metres — try 2.4, not 2400.' };
+    }
+    if (!isFinite(tW) || !isFinite(tH) || tW < 50 || tH < 50) {
+      return { ok: false, msg: 'Tile sides need to be at least 50 mm.' };
+    }
+    if (tW > 2000 || tH > 2000) {
+      return { ok: false, msg: 'Tile sides over 2000 mm are unusual. Keep each side under 2 m.' };
+    }
+    if (!isFinite(box) || box < 1) {
+      return { ok: false, msg: 'How many tiles come in one box? Type a number of 1 or more.' };
+    }
+    return {
+      ok: true, wW: wW, wH: wH, tW: tW, tH: tH, grout: grout, waste: waste,
+      box: Math.min(60, Math.round(box)), bond: bond, start: start
+    };
+  }
+
+  /* ---------- layout maths ---------- */
+  function compute(s) {
+    var W = s.wW, H = s.wH, tw = s.tW, th = s.tH, g = s.grout;
+    var pw = tw + g, ph = th + g;
+    var rows = Math.max(1, Math.ceil((H + g) / ph));
+    var cols = Math.max(1, Math.ceil((W + g) / pw));
+    var y0 = s.start === 'centre' ? (H - (rows * ph - g)) / 2 : 0;
+    var x0 = s.start === 'centre' ? (W - (cols * pw - g)) / 2 : 0;
+
+    var tiles = [], full = 0, cut = 0;
+    for (var r = 0; r < rows; r++) {
+      var top = y0 + r * ph;
+      var vTop = Math.max(0, top), vBot = Math.min(H, top + th);
+      var vh = vBot - vTop;
+      if (vh <= 0.01) continue;
+      var shift = (s.bond === 'brick' && (r % 2 === 1)) ? pw / 2 : 0;
+      for (var k = -1; k <= cols; k++) {
+        var left = x0 + shift + k * pw;
+        var vL = Math.max(0, left), vR = Math.min(W, left + tw);
+        var vw = vR - vL;
+        if (vw <= 0.01) continue;
+        var isCut = vw < tw - 0.01 || vh < th - 0.01;
+        tiles.push({ x: vL, y: vTop, w: vw, h: vh, cut: isCut });
+        if (isCut) cut++; else full++;
+      }
+    }
+
+    var total = full + cut;
+    var area = (W * H) / 1e6;
+    var withWaste = Math.ceil(total * (1 + s.waste / 100) - 1e-9);
+    var boxes = Math.max(1, Math.ceil(withWaste / s.box));
+    return {
+      tiles: tiles, full: full, cut: cut, total: total, area: area,
+      boxes: boxes, buyTiles: boxes * s.box, cols: cols, rows: rows
+    };
+  }
+
+  function cutGroups(res) {
+    var map = {}, list = [];
+    for (var i = 0; i < res.tiles.length; i++) {
+      var t = res.tiles[i];
+      if (!t.cut) continue;
+      var key = Math.round(t.w) + '\u00D7' + Math.round(t.h);
+      map[key] = (map[key] || 0) + 1;
+    }
+    for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k)) list.push([k, map[k]]);
+    list.sort(function (a, b) { return b[1] - a[1]; });
+    return list;
+  }
+
+  /* ---------- drawing ---------- */
+  function renderPlan(s, res) {
+    var svg = els.plan;
+    var W = s.wW, H = s.wH;
+    var pad = Math.max(W, H) * 0.12;
+    svg.setAttribute('viewBox', '0 0 ' + (W + 2 * pad) + ' ' + (H + 2 * pad));
+    svg.setAttribute('aria-label', 'Tile layout: a ' + (W / 1000).toFixed(2) + ' by ' + (H / 1000).toFixed(2) +
+      ' metre wall in ' + s.tW + ' by ' + s.tH + ' millimetre tiles, ' + res.full + ' whole tiles and ' + res.cut + ' cut tiles.');
+
+    var o = '<g transform="translate(' + pad + ',' + pad + ')">';
+    o += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#b8b4a6"/>';
+
+    if (res.tiles.length <= 3000) {
+      var ps = Math.max(4, Math.min(s.tW, s.tH) / 5);
+      o += '<defs><pattern id="hatch" width="' + ps + '" height="' + ps + '" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+        '<rect width="' + ps + '" height="' + ps + '" fill="#ff4a00"/>' +
+        '<line x1="0" y1="0" x2="0" y2="' + ps + '" stroke="#111110" stroke-width="' + (ps * 0.2) + '"/></pattern></defs>';
+      for (var i = 0; i < res.tiles.length; i++) {
+        var t = res.tiles[i];
+        o += '<rect x="' + r1(t.x) + '" y="' + r1(t.y) + '" width="' + r1(t.w) + '" height="' + r1(t.h) +
+          '" fill="' + (t.cut ? 'url(#hatch)' : '#fbfaf6') +
+          '" stroke="#111110" stroke-width="1.1" vector-effect="non-scaling-stroke"/>';
+      }
+    } else {
+      o += '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" ' +
+        'font-size="' + (Math.max(W, H) * 0.04) + '" fill="#111110">' + fmt(res.tiles.length) + ' tiles &mdash; too many to draw</text>';
+    }
+
+    o += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="none" stroke="#111110" stroke-width="3" vector-effect="non-scaling-stroke"/>';
+
+    /* dimension line: top */
+    var fs = pad * 0.34;
+    var ty = -pad * 0.5;
+    var tk = pad * 0.07;
+    o += '<line x1="0" y1="' + ty + '" x2="' + W + '" y2="' + ty + '" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<line x1="0" y1="' + (ty - tk) + '" x2="0" y2="' + (ty + tk) + '" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<line x1="' + W + '" y1="' + (ty - tk) + '" x2="' + W + '" y2="' + (ty + tk) + '" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<text x="' + (W / 2) + '" y="' + (ty - pad * 0.13) + '" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="' + fs + '" fill="#111110">' + Math.round(W) + ' mm</text>';
+
+    /* dimension line: left */
+    var lx = -pad * 0.5;
+    o += '<line x1="' + lx + '" y1="0" x2="' + lx + '" y2="' + H + '" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<line x1="' + (lx - tk) + '" y1="0" x2="' + (lx + tk) + '" y2="0" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<line x1="' + (lx - tk) + '" y1="' + H + '" x2="' + (lx + tk) + '" y2="' + H + '" stroke="#111110" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    o += '<text transform="translate(' + (lx - pad * 0.2) + ',' + (H / 2) + ') rotate(-90)" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="' + fs + '" fill="#111110">' + Math.round(H) + ' mm</text>';
+
+    o += '</g>';
+    svg.innerHTML = o;
+  }
+
+  /* ---------- results ---------- */
+  function paintResults(s, res) {
+    var groups = cutGroups(res);
+    var cells = [
+      ['Tiles to buy', fmt(res.buyTiles), 'hero'],
+      ['Boxes', fmt(res.boxes), ''],
+      ['Whole tiles', fmt(res.full), ''],
+      ['Cut tiles', fmt(res.cut), ''],
+      ['Tiles laid', fmt(res.total), ''],
+      ['Wall area', res.area.toFixed(2) + ' m\u00B2', '']
+    ];
+    els.stats.innerHTML = cells.map(function (c) {
+      return '<div class="cell ' + c[2] + '"><span class="k">' + c[0] + '</span><span class="v">' + c[1] + '</span></div>';
+    }).join('');
+
+    var html = '<span class="lab">Cut pieces</span>';
+    if (!groups.length) {
+      html += '<span class="none">none &mdash; every tile is whole.</span>';
+    } else {
+      var shown = groups.slice(0, 12);
+      html += shown.map(function (g) {
+        return '<span class="chip"><b>' + esc(g[0]) + '</b> mm &times;' + fmt(g[1]) + '</span>';
+      }).join('');
+      if (groups.length > shown.length) {
+        html += '<span class="none">+' + (groups.length - shown.length) + ' more sizes</span>';
+      }
+    }
+    els.cutList.innerHTML = html;
+
+    els.buyLine.textContent = fmt(res.total) + ' tiles laid \u00B7 ' + s.waste + '% wastage \u00B7 ' + s.box + ' per box';
+    els.planNote.textContent = s.tW + '\u00D7' + s.tH + ' mm \u00B7 ' + s.bond + ' \u00B7 ' + (s.start === 'centre' ? 'centred' : 'from corner');
+
+    var lines = [];
+    lines.push('GROUTLINE \u2014 tile plan');
+    lines.push('Wall: ' + (s.wW / 1000).toFixed(2) + ' m \u00D7 ' + (s.wH / 1000).toFixed(2) + ' m = ' + res.area.toFixed(2) + ' m\u00B2');
+    lines.push('Tile: ' + s.tW + ' \u00D7 ' + s.tH + ' mm, ' + s.grout + ' mm joint, ' + (s.bond === 'brick' ? 'brick bond' : 'stacked') + ', ' + (s.start === 'centre' ? 'centred' : 'from a corner'));
+    lines.push('Whole tiles: ' + res.full + '  \u00B7  cut tiles: ' + res.cut + '  \u00B7  total laid: ' + res.total);
+    lines.push('With ' + s.waste + '% wastage: ' + res.buyTiles + ' tiles = ' + res.boxes + ' boxes of ' + s.box);
+    if (groups.length) {
+      lines.push('Cut pieces: ' + groups.map(function (g) { return g[0] + ' mm \u00D7' + g[1]; }).join(', '));
+    }
+    lastText = lines.join('\n');
+  }
+
+  function showMessage(msg) {
+    els.plan.style.display = 'none';
+    els.planMsg.hidden = false;
+    els.planMsg.textContent = msg;
+    els.stats.innerHTML = '';
+    els.cutList.innerHTML = '';
+    els.buyLine.textContent = '';
+    els.planNote.textContent = '\u2014';
+    els.copy.disabled = true;
+    lastText = '';
+  }
+
+  /* ---------- master render ---------- */
+  function render() {
+    els.groutOut.textContent = els.grout.value;
+    els.wasteOut.textContent = els.waste.value;
+
+    var twNow = num(els.tileW), thNow = num(els.tileH);
+    Array.prototype.forEach.call(els.presets.querySelectorAll('button'), function (b) {
+      var on = Number(b.getAttribute('data-w')) === twNow && Number(b.getAttribute('data-h')) === thNow;
+      b.classList.toggle('on', on);
+    });
+
+    var s = readState();
+    if (!s.ok) { showMessage(s.msg); return; }
+
+    els.plan.style.display = '';
+    els.planMsg.hidden = true;
+    els.copy.disabled = false;
+
+    var res = compute(s);
+    renderPlan(s, res);
+    paintResults(s, res);
+  }
+
+  /* ---------- wiring ---------- */
+  ['wallW', 'wallH', 'tileW', 'tileH', 'box'].forEach(function (k) {
+    els[k].addEventListener('input', render);
+  });
+  els.grout.addEventListener('input', render);
+  els.waste.addEventListener('input', render);
+
+  els.presets.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    els.tileW.value = b.getAttribute('data-w');
+    els.tileH.value = b.getAttribute('data-h');
+    render();
+  });
+
+  els.bondSeg.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    bond = b.getAttribute('data-bond');
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    render();
+  });
+
+  els.startSeg.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    start = b.getAttribute('data-start');
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    render();
+  });
+
+  els.copy.addEventListener('click', function () {
+    if (!lastText) return;
+    var label = els.copy.textContent;
+    function done() {
+      els.copy.textContent = 'Copied \u2713';
+      setTimeout(function () { els.copy.textContent = label; }, 1600);
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = lastText;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (err) {
+        els.copy.textContent = 'Copy failed';
+        setTimeout(function () { els.copy.textContent = label; }, 1600);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastText).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
