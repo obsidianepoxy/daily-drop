@@ -17,8 +17,9 @@ Every drop is a single HTML file with its CSS and JS inline. No CDN, no build st
 ## Adding a drop
 
 1. Pick a niche problem nobody has already covered in `drops.json`.
-2. Create `drops/<slug>/index.html` (slug: lowercase, dashes).
-3. Append to `drops.json`:
+2. Roll a new look — never the same one twice. See the theme list below.
+3. Create `drops/<slug>/index.html` (slug: lowercase, dashes).
+4. Append to `drops.json`:
 
 ```json
 {
@@ -26,12 +27,22 @@ Every drop is a single HTML file with its CSS and JS inline. No CDN, no build st
   "title": "Name — what it does",
   "blurb": "One sentence on the problem it solves.",
   "category": "time",
+  "theme": "comic-book",
   "date": "2026-12-29",
   "file": "drops/your-slug/index.html"
 }
 ```
 
+5. Restyle `index.html` to match the mood, keeping the contract: reads `drops.json`, lists every drop, has a search box, no console errors.
+
 4. Commit, push to `main`, wait for the Pages build, then open the live URL and check it.
+
+## Looks
+
+No two drops wear the same skin. Pick one, different from every `theme` already in `drops.json`:
+
+comic-book · advanced-minimal · scientific-instrument · goofy-toy · brutalist · editorial-print ·
+neon-arcade · paper-sketch · retro-OS · zen-calm — or invent a new one.
 
 ## Rules for a drop
 
