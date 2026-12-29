@@ -1,278 +1,271 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>daily drop — small tools, one at a time</title>
-<meta name="description" content="A quiet shelf of small, useful, single-file tools. Open one and it just works." />
-<meta name="theme-color" content="#f4f1fa" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25' r='80%25'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9a8f5'/%3E%3Cstop offset='1' stop-color='%237ec8b4'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='url(%23g)'/%3E%3C/svg%3E" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAILY DROP — one small tool, every hour</title>
+<meta name="description" content="A plain index of small single-file tools. No accounts, no network, just open one and use it.">
+<meta name="theme-color" content="#e9e7e1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0d0d'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23ff3d00'/%3E%3C/svg%3E">
 <style>
-  :root{
-    --paper:#f6f4fb;
-    --card:#ffffff;
-    --ink:#221f33;
-    --ink-2:#5d5878;
-    --ink-3:#9a94b4;
-    --line:#e7e2f3;
-    --lilac:#b9a8f5;
-    --mint:#9bd8c6;
-    --peach:#f8c9b4;
-    --sun:#fbe6a2;
-    --shadow: 0 1px 2px rgba(52,42,90,.04), 0 12px 32px -14px rgba(52,42,90,.20);
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-    --pad: clamp(18px, 4.5vw, 56px);
-  }
-  *{ box-sizing:border-box; }
+  *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#e9e7e1;
+    --ink:#0d0d0d;
+    --dim:#5a574f;
+    --acc:#ff3d00;
+    --disp:"Arial Black","Arial Bold",Impact,"Haettenschweiler","Franklin Gothic Heavy",sans-serif;
+    --mono:ui-monospace,"SFMono-Regular","Courier New",Menlo,Consolas,monospace;
+    --pad:clamp(14px, 4vw, 52px);
+  }
   body{
-    margin:0; min-height:100vh; position:relative; overflow-x:hidden;
-    background:var(--paper); color:var(--ink);
-    font-family:var(--sans); font-weight:400;
-    line-height:1.5; letter-spacing:-.005em;
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:var(--mono); font-size:14px; line-height:1.45;
+    -webkit-font-smoothing:none;
   }
-  /* slow drifting colour orbs — the only motion on the page */
-  .orb{
-    position:fixed; z-index:0; border-radius:50%; pointer-events:none;
-    filter:blur(70px); opacity:.55;
-  }
-  .orb.a{ width:46vw; height:46vw; min-width:320px; min-height:320px; left:-12vw; top:-14vw; background:radial-gradient(circle at 40% 40%, var(--lilac), transparent 70%); animation:drift1 34s ease-in-out infinite alternate; }
-  .orb.b{ width:40vw; height:40vw; min-width:280px; min-height:280px; right:-10vw; top:18vh; background:radial-gradient(circle at 60% 40%, var(--mint), transparent 70%); animation:drift2 41s ease-in-out infinite alternate; }
-  .orb.c{ width:34vw; height:34vw; min-width:240px; min-height:240px; left:30vw; bottom:-16vw; background:radial-gradient(circle at 50% 50%, var(--peach), transparent 70%); animation:drift1 47s ease-in-out infinite alternate-reverse; }
-  @keyframes drift1{ from{ transform:translate3d(0,0,0) scale(1); } to{ transform:translate3d(4vw,3vh,0) scale(1.12); } }
-  @keyframes drift2{ from{ transform:translate3d(0,0,0) scale(1.05); } to{ transform:translate3d(-3vw,-4vh,0) scale(.94); } }
-
-  .page{ position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 var(--pad); }
-  ::selection{ background:var(--lilac); color:#1a1730; }
+  ::selection{ background:var(--acc); color:#fff; }
   a{ color:inherit; }
   button{ font:inherit; color:inherit; }
-  :focus-visible{ outline:2px solid #7d68c9; outline-offset:3px; border-radius:14px; }
+  :focus-visible{ outline:3px solid var(--acc); outline-offset:2px; }
 
-  /* ---------- header ---------- */
-  header{ padding:clamp(40px,8vw,96px) 0 clamp(20px,3vw,34px); }
-  .mark{
-    display:flex; align-items:center; gap:14px; margin-bottom:clamp(20px,3vw,34px);
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 var(--pad); }
+
+  /* ---------- ticker ---------- */
+  .ticker{
+    background:var(--ink); color:var(--bg); border-bottom:2px solid var(--ink);
+    overflow:hidden; white-space:nowrap; font-size:11px; letter-spacing:.22em;
+    text-transform:uppercase;
   }
-  .mark .ball{
-    width:34px; height:34px; border-radius:50%; flex:none;
-    background:radial-gradient(circle at 34% 30%, #fff 0%, var(--lilac) 48%, #7ec8b4 100%);
-    box-shadow:0 8px 22px -8px rgba(125,104,201,.8);
-    animation:breathe 9s ease-in-out infinite;
-  }
-  @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.08); } }
-  .mark span{
-    font-size:11px; letter-spacing:.34em; text-transform:uppercase; color:var(--ink-3);
+  .ticker .track{ display:inline-block; padding:8px 0; animation:slide 38s linear infinite; }
+  .ticker .track span{ padding:0 18px; }
+  .ticker .track span i{ color:var(--acc); font-style:normal; }
+  @keyframes slide{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+  /* ---------- masthead ---------- */
+  header{ border-bottom:3px solid var(--ink); padding:clamp(18px,3.2vw,34px) 0 clamp(16px,2.4vw,26px); }
+  .toprow{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .kicker{ font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); }
+  .stamp{
+    border:2px solid var(--ink); padding:6px 10px; font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase; white-space:nowrap;
   }
   h1{
-    margin:0; font-family:var(--serif); font-weight:400;
-    font-size:clamp(52px,13vw,132px); line-height:.92; letter-spacing:-.035em;
-    color:var(--ink);
+    margin:10px 0 0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
+    font-size:clamp(50px, 15.5vw, 190px); line-height:.8; letter-spacing:-.045em;
+    display:flex; flex-wrap:wrap; gap:0 .12em;
   }
-  h1 em{ font-style:italic; color:#7d68c9; }
+  h1 .a{ color:var(--ink); }
+  h1 .b{ color:var(--acc); }
   .lede{
-    margin:clamp(18px,2.6vw,28px) 0 0; max-width:46ch;
-    font-size:clamp(15px,1.7vw,18px); line-height:1.6; color:var(--ink-2);
+    margin:clamp(14px,2vw,22px) 0 0; max-width:62ch; font-size:clamp(12.5px,1.3vw,15px);
+    line-height:1.55; color:var(--dim);
   }
 
   /* ---------- search ---------- */
-  .search-wrap{ margin:clamp(28px,4vw,44px) 0 0; }
-  .search{
-    display:flex; align-items:center; gap:10px;
-    background:rgba(255,255,255,.82);
-    border:1px solid var(--line);
-    border-radius:999px;
-    padding:6px 8px 6px 20px;
-    box-shadow:var(--shadow);
-    transition:box-shadow .3s ease, border-color .3s ease;
+  .searchrow{ display:flex; gap:0; margin-top:clamp(16px,2.4vw,26px); border:3px solid var(--ink); background:#fff; }
+  .searchrow .tag{
+    flex:none; display:flex; align-items:center; padding:0 12px; background:var(--ink); color:var(--bg);
+    font-size:11px; letter-spacing:.2em; text-transform:uppercase;
   }
-  .search:focus-within{ border-color:#c9bcf2; box-shadow:0 0 0 5px rgba(185,168,245,.22), var(--shadow); }
-  .search svg{ flex:none; opacity:.5; }
-  .search input{
-    flex:1 1 auto; min-width:0; border:0; background:transparent; outline:none;
-    font-size:clamp(15px,1.8vw,18px); padding:12px 0; color:var(--ink);
+  .searchrow input{
+    flex:1 1 auto; min-width:0; border:0; background:transparent; padding:14px 14px;
+    font-family:var(--mono); font-size:clamp(14px,1.8vw,19px); color:var(--ink); outline:none;
     letter-spacing:-.01em;
   }
-  .search input::placeholder{ color:var(--ink-3); }
-  .search input::-webkit-search-cancel-button{ -webkit-appearance:none; }
+  .searchrow input::placeholder{ color:#9a968c; }
+  .searchrow input::-webkit-search-cancel-button{ -webkit-appearance:none; }
+  .searchrow:focus-within{ box-shadow:6px 6px 0 var(--acc); }
   .count{
-    flex:none; padding:0 16px; font-size:12px; letter-spacing:.06em;
-    color:var(--ink-2); white-space:nowrap;
+    flex:none; display:flex; align-items:center; padding:0 12px; border-left:3px solid var(--ink);
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap;
   }
-  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:16px 2px 0; }
-  .chips button{
-    border:1px solid var(--line); background:rgba(255,255,255,.6);
-    border-radius:999px; padding:7px 14px; font-size:12px; letter-spacing:.02em;
-    color:var(--ink-2); cursor:pointer; transition:background .25s ease, color .25s ease, border-color .25s ease;
-  }
-  .chips button:hover{ background:#fff; border-color:#d9d0f2; color:var(--ink); }
-  .chips button[aria-pressed="true"]{ background:#221f33; border-color:#221f33; color:#f6f4fb; }
 
-  /* ---------- cards ---------- */
-  main{ padding:clamp(24px,3.5vw,40px) 0 0; }
-  .grid{
-    display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap:clamp(14px,1.8vw,22px);
+  /* ---------- filters ---------- */
+  .filters{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .filters button{
+    border:2px solid var(--ink); background:transparent; padding:6px 10px; cursor:pointer;
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase; border-radius:0;
   }
-  .card{
-    display:flex; flex-direction:column; gap:12px;
-    padding:clamp(20px,2.6vw,28px);
-    border-radius:26px;
-    background:rgba(255,255,255,.78);
-    border:1px solid rgba(255,255,255,.9);
-    box-shadow:var(--shadow);
-    text-decoration:none; color:inherit; position:relative; overflow:hidden;
-    transition:transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s ease, background .45s ease;
-    animation:rise .7s cubic-bezier(.2,.7,.2,1) both;
-  }
-  @keyframes rise{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:translateY(0); } }
-  .card::after{
-    content:""; position:absolute; right:-40px; top:-40px; width:150px; height:150px; border-radius:50%;
-    background:radial-gradient(circle at 40% 40%, var(--tint, var(--lilac)), transparent 70%);
-    opacity:.35; transition:opacity .5s ease, transform .6s ease;
-  }
-  .card:hover{ transform:translateY(-5px); background:#fff; box-shadow:0 2px 4px rgba(52,42,90,.05), 0 28px 46px -22px rgba(52,42,90,.30); }
-  .card:hover::after{ opacity:.65; transform:scale(1.15); }
-  .card-top{ display:flex; align-items:center; gap:10px; }
-  .no{
-    display:inline-flex; align-items:center; justify-content:center;
-    min-width:32px; height:32px; padding:0 8px; border-radius:999px;
-    font-size:12px; font-variant-numeric:tabular-nums; letter-spacing:.04em;
-    background:#f1edfb; color:#7d68c9;
-  }
-  .cat{
-    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-3);
-  }
-  .card h2{
-    margin:0; font-family:var(--serif); font-weight:400;
-    font-size:clamp(21px,2.4vw,26px); line-height:1.2; letter-spacing:-.02em;
-    position:relative; z-index:1;
-  }
-  .card p{
-    margin:0; font-size:14.5px; line-height:1.6; color:var(--ink-2);
-    position:relative; z-index:1;
-  }
-  .card-foot{
-    margin-top:auto; padding-top:6px;
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    font-size:11.5px; color:var(--ink-3); letter-spacing:.04em;
-  }
-  .go{
-    display:inline-flex; align-items:center; gap:6px;
-    font-size:12px; color:#7d68c9; letter-spacing:.02em;
-    transition:gap .3s ease;
-  }
-  .card:hover .go{ gap:12px; }
+  .filters button:hover{ background:#fff; }
+  .filters button[aria-pressed="true"]{ background:var(--ink); color:var(--bg); }
 
-  .note{
-    grid-column:1 / -1;
-    padding:clamp(28px,4vw,48px); text-align:center;
-    border-radius:26px; background:rgba(255,255,255,.7);
-    border:1px dashed #d9d0f2;
+  /* ---------- list ---------- */
+  main{ padding-bottom:clamp(30px,6vw,70px); }
+  .list{ border-top:3px solid var(--ink); margin-top:clamp(20px,3vw,34px); }
+  .item{
+    display:grid; grid-template-columns:74px minmax(0,1fr) 190px; gap:0;
+    border-bottom:2px solid var(--ink); text-decoration:none; color:inherit;
+    padding:clamp(14px,1.8vw,22px) 0; align-items:start; position:relative;
+    transition:background .12s linear, color .12s linear;
   }
-  .note strong{ display:block; font-family:var(--serif); font-weight:400; font-size:22px; margin-bottom:6px; }
-  .note span{ color:var(--ink-2); font-size:14px; }
-  .note button{
-    margin-top:16px; border:1px solid #d9d0f2; background:#fff; border-radius:999px;
-    padding:9px 18px; font-size:13px; cursor:pointer;
+  .item .no{
+    font-family:var(--disp); font-size:clamp(22px,2.6vw,34px); line-height:.9; letter-spacing:-.04em;
+    color:var(--dim); padding-right:10px;
   }
-  .note button:hover{ background:#221f33; color:#f6f4fb; border-color:#221f33; }
+  .item .mid{ padding-right:16px; min-width:0; }
+  .item h2{
+    margin:0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
+    font-size:clamp(19px,3vw,38px); line-height:.98; letter-spacing:-.03em;
+  }
+  .item p{ margin:8px 0 0; font-size:13px; line-height:1.5; color:var(--dim); max-width:66ch; }
+  .item .side{
+    display:flex; flex-direction:column; gap:8px; align-items:flex-start;
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  }
+  .item .side .cat{ border:2px solid var(--ink); padding:3px 7px; }
+  .item .side .dt{ color:var(--dim); }
+  .item .side .open{ margin-top:auto; display:flex; align-items:center; gap:6px; font-weight:700; }
+  .item .side .open .arrow{ display:inline-block; transition:transform .15s ease; }
+  .item:hover, .item:focus-visible{ background:var(--ink); color:var(--bg); }
+  .item:hover .no, .item:focus-visible .no{ color:var(--acc); }
+  .item:hover p, .item:focus-visible p, .item:hover .dt, .item:focus-visible .dt{ color:#b8b4a9; }
+  .item:hover .side .cat, .item:focus-visible .side .cat{ border-color:var(--bg); }
+  .item:hover .open, .item:focus-visible .open{ color:var(--acc); }
+  .item:hover .open .arrow{ transform:translateX(5px); }
+  .item:focus-visible{ outline-offset:-3px; }
 
-  footer{
-    padding:clamp(40px,7vw,80px) 0 44px;
-    display:flex; justify-content:space-between; gap:12px 24px; flex-wrap:wrap;
-    font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-3);
+  /* ---------- empty / loading ---------- */
+  .blank{
+    border:3px dashed var(--ink); padding:clamp(26px,5vw,54px); text-align:center;
+    margin-top:clamp(20px,3vw,34px);
   }
-  footer .dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--mint); margin-right:8px; vertical-align:middle; }
+  .blank h3{
+    margin:0 0 8px; font-family:var(--disp); text-transform:uppercase; letter-spacing:-.02em;
+    font-size:clamp(20px,3.4vw,34px); line-height:1;
+  }
+  .blank p{ margin:0; font-size:13px; color:var(--dim); }
+  .blank button{
+    margin-top:16px; border:2px solid var(--ink); background:var(--ink); color:var(--bg);
+    padding:9px 16px; font-size:11px; letter-spacing:.18em; text-transform:uppercase; cursor:pointer;
+  }
+  .blank button:hover{ background:var(--acc); border-color:var(--acc); color:#fff; }
 
-  @media (max-width:560px){
-    .search{ padding-left:14px; }
-    .count{ padding:0 10px; font-size:11px; }
-    .card{ border-radius:22px; }
+  /* ---------- footer ---------- */
+  footer{ background:var(--ink); color:var(--bg); }
+  footer .wrap{
+    display:flex; flex-wrap:wrap; gap:8px 26px; justify-content:space-between;
+    padding-top:14px; padding-bottom:14px; font-size:11px; letter-spacing:.18em; text-transform:uppercase;
   }
-  @media (prefers-reduced-motion: reduce){
-    .orb, .mark .ball{ animation:none; }
-    .card{ animation:none; }
+  footer .mark{ color:var(--acc); }
+
+  @media (max-width:760px){
+    .item{ grid-template-columns:52px minmax(0,1fr); }
+    .item .side{
+      grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px;
+      margin-top:12px; padding-left:0;
+    }
+    .item .side .open{ margin-top:0; margin-left:auto; }
+    .item .no{ font-size:22px; }
+  }
+  @media (max-width:420px){
+    .searchrow .tag{ display:none; }
+    .item .mid{ padding-right:0; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ticker .track{ animation:none; }
+    .item, .item .side .open .arrow{ transition:none; }
   }
 </style>
 </head>
 <body>
-<div class="orb a" aria-hidden="true"></div>
-<div class="orb b" aria-hidden="true"></div>
-<div class="orb c" aria-hidden="true"></div>
 
-<div class="page">
-  <header>
-    <div class="mark"><span class="ball" aria-hidden="true"></span><span>one small tool · every hour</span></div>
-    <h1>daily <em>drop</em></h1>
-    <p class="lede">A quiet shelf of tiny tools. Each one is a single file, works offline, asks for nothing. Pick one up and it opens.</p>
-
-    <div class="search-wrap">
-      <div class="search">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="q" type="search" placeholder="search — try grams, sprite, music…" aria-label="Search drops" autocomplete="off" spellcheck="false" />
-        <span class="count" id="count" aria-live="polite">…</span>
-      </div>
-      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
-    </div>
-  </header>
-
-  <main>
-    <div class="grid" id="grid" aria-label="All drops">
-      <div class="note"><strong>Opening the shelf…</strong><span>Reading the drop list.</span></div>
-    </div>
-  </main>
-
-  <footer>
-    <span><span class="dot" aria-hidden="true"></span>Updated hourly</span>
-    <span>obsidianepoxy.github.io/daily-drop</span>
-  </footer>
+<div class="ticker" aria-hidden="true">
+  <div class="track" id="ticker"></div>
 </div>
+
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <span class="kicker">one small tool &middot; every hour</span>
+      <span class="stamp" id="stamp">loading&hellip;</span>
+    </div>
+    <h1><span class="a">Daily</span> <span class="b">Drop</span></h1>
+    <p class="lede">A flat index of tiny single-file tools. Every one runs offline, asks for nothing, and opens in a click. Pick one.</p>
+
+    <div class="searchrow">
+      <span class="tag">Search</span>
+      <input id="q" type="search" placeholder="split, fret, sprite, grams&hellip;" aria-label="Search drops" autocomplete="off" spellcheck="false">
+      <span class="count" id="count" aria-live="polite">&hellip;</span>
+    </div>
+
+    <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="list" id="list" aria-label="All drops">
+      <div class="blank"><h3>Opening the index</h3><p>Reading the drop list.</p></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><span class="mark">&#9632;</span> Updated hourly</span>
+    <span>obsidianepoxy.github.io/daily-drop</span>
+  </div>
+</footer>
 
 <script>
 (function () {
   'use strict';
 
-  var grid = document.getElementById('grid');
-  var q = document.getElementById('q');
-  var count = document.getElementById('count');
-  var chips = document.getElementById('chips');
+  var listEl = document.getElementById('list');
+  var qEl = document.getElementById('q');
+  var countEl = document.getElementById('count');
+  var filtersEl = document.getElementById('filters');
+  var tickerEl = document.getElementById('ticker');
+  var stampEl = document.getElementById('stamp');
+
   var drops = [];
   var activeCat = 'all';
   var firstPaint = true;
-  var TINTS = ['var(--lilac)', 'var(--mint)', 'var(--peach)', 'var(--sun)'];
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
-  function renderChips() {
-    var seen = {}, cats = [];
+  function categories() {
+    var seen = {}, out = [];
     drops.forEach(function (d) {
       var c = d.category || 'tool';
-      if (!seen[c]) { seen[c] = 1; cats.push(c); }
+      if (!seen[c]) { seen[c] = 1; out.push(c); }
     });
-    cats.sort();
+    out.sort();
+    return out;
+  }
+
+  function renderFilters() {
+    var cats = categories();
     var html = '<button type="button" data-cat="all" aria-pressed="' + (activeCat === 'all') + '">all ' + drops.length + '</button>';
     html += cats.map(function (c) {
       return '<button type="button" data-cat="' + esc(c) + '" aria-pressed="' + (activeCat === c) + '">' + esc(c) + '</button>';
     }).join('');
-    chips.innerHTML = html;
+    filtersEl.innerHTML = html;
   }
 
-  chips.addEventListener('click', function (e) {
+  filtersEl.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     activeCat = b.getAttribute('data-cat') || 'all';
-    renderChips();
+    renderFilters();
     render();
   });
 
+  function renderTicker() {
+    var bits = ['one small tool every hour', 'single file', 'works offline', 'no accounts', 'no network'];
+    drops.slice(-4).forEach(function (d) { bits.push(d.title); });
+    var one = bits.map(function (t) { return '<span>' + esc(t) + ' <i>&#9670;</i></span>'; }).join('');
+    tickerEl.innerHTML = one + one;
+  }
+
   function render() {
-    var needle = q.value.trim().toLowerCase();
+    var needle = qEl.value.trim().toLowerCase();
     var shown = drops.filter(function (d) {
       if (activeCat !== 'all' && (d.category || 'tool') !== activeCat) return false;
       if (!needle) return true;
@@ -281,32 +274,41 @@
     });
 
     if (!drops.length) {
-      grid.innerHTML = '<div class="note"><strong>Nothing on the shelf yet</strong><span>The drop list could not be read. Reload to try again.</span></div>';
-      count.textContent = '0 drops';
+      listEl.innerHTML = '<div class="blank"><h3>No drops found</h3><p>The list could not be read. Reload to try again.</p></div>';
+      countEl.textContent = '0';
       return;
     }
 
     if (!shown.length) {
-      grid.innerHTML = '<div class="note"><strong>Nothing matches</strong><span>No drop fits “' + esc(needle || activeCat) + '”. Clear the filter to see all ' + drops.length + '.</span><button type="button" id="reset">Show everything</button></div>';
+      listEl.innerHTML = '<div class="blank"><h3>Nothing matches</h3><p>No drop fits &ldquo;' +
+        esc(needle || activeCat) + '&rdquo;. Clear the filter to see all ' + drops.length + '.</p>' +
+        '<button type="button" id="reset">Show everything</button></div>';
       var r = document.getElementById('reset');
-      if (r) r.addEventListener('click', function () { q.value = ''; activeCat = 'all'; renderChips(); render(); q.focus(); });
-    } else {
-      grid.innerHTML = shown.map(function (d, i) {
-        var tint = TINTS[i % TINTS.length];
-        var anim = firstPaint ? 'animation-delay:' + Math.min(i * 45, 360) + 'ms' : 'animation:none';
-        return '<a class="card" href="' + esc(d.file) + '" style="--tint:' + tint + '; ' + anim + '">' +
-          '<span class="card-top"><span class="no">' + pad(i + 1) + '</span><span class="cat">' + esc(d.category || 'tool') + '</span></span>' +
-          '<h2>' + esc(d.title) + '</h2>' +
-          '<p>' + esc(d.blurb) + '</p>' +
-          '<span class="card-foot"><span>' + esc(d.date || '') + '</span><span class="go">open <span aria-hidden="true">→</span></span></span>' +
-        '</a>';
-      }).join('');
+      if (r) r.addEventListener('click', function () {
+        qEl.value = ''; activeCat = 'all'; renderFilters(); render(); qEl.focus();
+      });
+      countEl.textContent = '0 / ' + drops.length;
+      return;
     }
 
+    listEl.innerHTML = shown.map(function (d, i) {
+      return '<a class="item" href="' + esc(d.file) + '">' +
+        '<span class="no">' + pad2(i + 1) + '</span>' +
+        '<span class="mid"><h2>' + esc(d.title) + '</h2>' +
+        '<p>' + esc(d.blurb) + '</p></span>' +
+        '<span class="side">' +
+          '<span class="cat">' + esc(d.category || 'tool') + '</span>' +
+          '<span class="dt">' + esc(d.date || '') + '</span>' +
+          '<span class="open">open <span class="arrow" aria-hidden="true">&rarr;</span></span>' +
+        '</span>' +
+      '</a>';
+    }).join('');
+
+    countEl.textContent = shown.length === drops.length
+      ? String(drops.length)
+      : shown.length + ' / ' + drops.length;
+
     firstPaint = false;
-    count.textContent = shown.length === drops.length
-      ? drops.length + (drops.length === 1 ? ' drop' : ' drops')
-      : shown.length + ' of ' + drops.length;
   }
 
   (async function load() {
@@ -319,16 +321,21 @@
         var c = String(b.date || '').localeCompare(String(a.date || ''));
         return c !== 0 ? c : String(a.title || '').localeCompare(String(b.title || ''));
       });
+      var newest = drops[0] && drops[0].date;
+      stampEl.textContent = drops.length + (drops.length === 1 ? ' drop' : ' drops') +
+        (newest ? ' \u00B7 newest ' + newest : '');
     } catch (e) {
       drops = [];
+      stampEl.textContent = 'offline';
     }
-    renderChips();
+    renderTicker();
+    renderFilters();
     render();
   })();
 
-  q.addEventListener('input', render);
-  q.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { q.value = ''; render(); }
+  qEl.addEventListener('input', render);
+  qEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { qEl.value = ''; render(); }
   });
 })();
 </script>

@@ -34,5 +34,14 @@
     "theme": "neon-arcade",
     "date": "2026-12-29",
     "file": "drops/pixel-forge/index.html"
+  },
+  {
+    "slug": "split-exe",
+    "title": "SPLIT.EXE — who pays whom",
+    "blurb": "Type what each person put down, set a tip, and it names the fewest payments that leave everyone square — shares can be weighted.",
+    "category": "money",
+    "theme": "retro-OS",
+    "date": "2026-12-30",
+    "file": "drops/split-exe/index.html"
   }
 ]

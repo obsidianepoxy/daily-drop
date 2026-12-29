@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPLIT.EXE — who pays whom</title>
+<meta name="description" content="Type what everyone put down, add a tip, and get the fewest payments that leave the table square.">
+<meta name="theme-color" content="#008080">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23008080'/%3E%3Crect x='4' y='6' width='24' height='20' fill='%23c0c0c0'/%3E%3Crect x='4' y='6' width='24' height='5' fill='%23000080'/%3E%3Ctext x='16' y='25' font-family='Arial' font-size='13' font-weight='bold' text-anchor='middle' fill='%23000'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --desk:#008080;
+    --face:#c0c0c0;
+    --hi:#ffffff;
+    --lo:#808080;
+    --dk:#000000;
+    --shade:#dfdfdf;
+    --navy:#000080;
+    --navy2:#1084d0;
+    --ui:"MS Sans Serif","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+    --mono:"Lucida Console","Courier New",ui-monospace,monospace;
+  }
+  body{
+    margin:0; min-height:100vh; padding:26px 14px 58px;
+    display:flex; justify-content:center; align-items:flex-start;
+    background:var(--desk);
+    background-image:radial-gradient(circle at 50% 22%, #0c9494, #006464 92%);
+    font-family:var(--ui); font-size:13px; line-height:1.35; color:#000;
+    overflow-x:hidden;
+  }
+  :focus-visible{ outline:1px dotted #000; outline-offset:-4px; }
+  button{ font:inherit; }
+
+  /* ---------- window ---------- */
+  .win{
+    width:100%; max-width:760px; background:var(--face);
+    border:2px solid; border-color:var(--shade) var(--dk) var(--dk) var(--shade);
+    box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 7px 7px 0 rgba(0,0,0,.25);
+  }
+  .titlebar{
+    display:flex; align-items:center; gap:6px; padding:3px 3px 3px 5px;
+    background:linear-gradient(90deg,var(--navy),var(--navy2));
+    color:#fff; user-select:none;
+  }
+  .ticon{ flex:none; display:block; }
+  .tt{ flex:1 1 auto; min-width:0; font-weight:700; font-size:13px; letter-spacing:.01em;
+       white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wbtn{
+    flex:none; width:18px; height:16px; display:grid; place-items:center;
+    background:var(--face); color:#000; font-size:11px; line-height:1; font-weight:700;
+    border:1px solid; border-color:var(--shade) var(--dk) var(--dk) var(--shade);
+    box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
+    pointer-events:none;
+  }
+
+  /* ---------- menu bar ---------- */
+  .menubar{ display:flex; flex-wrap:wrap; gap:1px; padding:2px 3px; border-bottom:1px solid var(--lo); position:relative; z-index:20; }
+  .mi{ position:relative; }
+  .mtop{ font-size:13px; background:transparent; border:0; padding:3px 8px; color:#000; cursor:pointer; border-radius:0; }
+  .mtop::first-letter{ text-decoration:underline; }
+  .mtop:hover,.mtop[aria-expanded="true"]{ background:var(--navy); color:#fff; }
+  .drop{
+    position:absolute; top:100%; left:0; min-width:210px; padding:2px; background:var(--face);
+    border:2px solid; border-color:var(--shade) var(--dk) var(--dk) var(--shade);
+    box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 3px 3px 0 rgba(0,0,0,.3);
+  }
+  .drop[hidden]{ display:none; }
+  .drop button{ display:block; width:100%; text-align:left; font-size:13px; background:transparent; border:0; padding:4px 10px; color:#000; cursor:pointer; border-radius:0; }
+  .drop button:hover,.drop button:focus-visible{ background:var(--navy); color:#fff; outline:none; }
+
+  /* ---------- content ---------- */
+  .winbody{ padding:10px; display:flex; flex-direction:column; gap:10px; }
+  .grp{ margin:0; padding:5px 10px 10px; min-width:0; border:1px solid var(--lo);
+        box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--shade); }
+  .grp>legend{ padding:0 5px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+
+  .rows{ display:flex; flex-direction:column; gap:8px; }
+  .row{ display:grid; grid-template-columns:minmax(0,1fr) 96px 60px 28px; gap:6px; align-items:start; }
+  .cell{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .lbl{ font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:#3c3c3c; line-height:1.2; }
+  .txt{
+    font:inherit; width:100%; min-width:0; padding:4px 6px; min-height:26px;
+    background:#fff; color:#000; border-radius:0; -webkit-appearance:none; appearance:none;
+    border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+    box-shadow:inset 1px 1px 0 var(--dk);
+  }
+  .txt::placeholder{ color:#8a8a8a; }
+  .txt:focus{ outline:1px dotted #000; outline-offset:-4px; }
+  .num{ font-family:var(--mono); font-size:12px; text-align:right; }
+  .nm{ font-weight:700; }
+  .bal{ font-family:var(--mono); font-size:10.5px; min-height:14px; padding-left:2px;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bal.owed{ color:#006400; }
+  .bal.owes{ color:#a40000; }
+  .bal.sq{ color:#5a5a5a; }
+
+  .btn{
+    font-size:13px; color:#000; background:var(--face); border-radius:0; cursor:pointer;
+    border:2px solid; border-color:var(--shade) var(--dk) var(--dk) var(--shade);
+    box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
+    padding:3px 10px; min-height:28px;
+  }
+  .btn:hover{ background:#d4d4d4; }
+  .btn:active{ border-color:var(--dk) var(--shade) var(--shade) var(--dk);
+               box-shadow:inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+               padding:4px 9px 2px 11px; }
+  .btn.x{ width:28px; min-height:26px; padding:0; font-size:14px; line-height:1; display:grid; place-items:center; }
+  .btn.x:active{ padding:1px 0 0 1px; }
+  .btn.sm{ min-height:24px; padding:2px 8px; font-size:12px; font-family:var(--mono); }
+  .btn.sm:active{ padding:3px 7px 1px 9px; }
+  .btn.pressed,.btn[aria-pressed="true"]{
+    border-color:var(--dk) var(--shade) var(--shade) var(--dk);
+    box-shadow:inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+    background:#e2e2e2;
+  }
+  .tools{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
+  .stat{ font-family:var(--mono); font-size:11.5px; color:#1a1a1a; }
+
+  .tiprow{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; }
+  .tipfield{ display:flex; flex-direction:column; gap:2px; width:84px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+
+  .list{
+    background:#fff; padding:6px 8px; min-height:92px; max-height:260px; overflow:auto;
+    border:2px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+    box-shadow:inset 1px 1px 0 var(--dk);
+  }
+  .list ul{ list-style:none; margin:0; padding:0; font-family:var(--mono); font-size:12.5px; }
+  .list li{ display:flex; align-items:baseline; gap:6px; padding:4px 2px; border-bottom:1px dotted #bdbdbd; }
+  .list li:last-child{ border-bottom:0; }
+  .mv-from,.mv-to{ font-weight:700; }
+  .mv-arrow{ color:#404040; }
+  .mv-amt{ margin-left:auto; white-space:nowrap; font-weight:700; }
+  .empty{ padding:8px 4px 10px; }
+  .empty b{ display:block; font-size:13px; margin-bottom:3px; }
+  .empty span{ display:block; font-size:12px; line-height:1.45; color:#404040; font-family:var(--mono); }
+
+  .statusbar{ display:flex; gap:4px; padding:4px 3px 3px; }
+  .seg{ min-width:0; padding:2px 6px; font-family:var(--mono); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        border:1px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo); }
+  .seg.grow{ flex:1 1 55%; }
+  .seg.msg{ flex:0 1 auto; }
+
+  /* ---------- desktop ---------- */
+  .dicon{
+    position:fixed; left:16px; top:16px; z-index:10; width:92px; padding:4px;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:transparent; border:0; cursor:pointer; color:#fff; font:inherit;
+  }
+  .dicon .lbl{ font-size:11px; padding:1px 3px; white-space:nowrap; text-shadow:1px 1px 0 #000; }
+  .dicon:hover .lbl,.dicon:focus-visible .lbl{ background:var(--navy); text-shadow:none; }
+  .dicon:focus-visible{ outline:none; }
+
+  /* ---------- taskbar ---------- */
+  .taskbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; align-items:center; gap:5px;
+    padding:4px 5px; background:var(--face); border-top:2px solid var(--shade);
+    box-shadow:inset 0 1px 0 var(--hi);
+  }
+  .taskbar .btn{ cursor:default; pointer-events:none; }
+  .startbtn{ display:flex; align-items:center; gap:6px; font-weight:700; min-height:28px; }
+  .logo{ display:grid; grid-template-columns:1fr 1fr; gap:2px; width:15px; height:15px; flex:none; }
+  .logo i{ display:block; }
+  .logo i:nth-child(1){ background:#e33; }
+  .logo i:nth-child(2){ background:#2a2; }
+  .logo i:nth-child(3){ background:#25f; }
+  .logo i:nth-child(4){ background:#ee2; }
+  .tsep{ width:2px; height:24px; background:var(--lo); box-shadow:1px 0 0 var(--hi); margin:0 2px; }
+  .taskbtn{ display:flex; align-items:center; gap:6px; font-weight:700; max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tray{ margin-left:auto; flex:none; padding:3px 8px; font-size:12px; font-variant-numeric:tabular-nums;
+         border:1px solid; border-color:var(--lo) var(--hi) var(--hi) var(--lo); }
+
+  /* ---------- dialog ---------- */
+  .dlg{
+    width:min(430px, calc(100vw - 32px)); padding:0; color:#000; background:var(--face);
+    border:2px solid; border-color:var(--shade) var(--dk) var(--dk) var(--shade);
+    box-shadow:inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 7px 7px 0 rgba(0,0,0,.3);
+  }
+  .dlg::backdrop{ background:rgba(0,0,0,.35); }
+  .dlgbar{ display:flex; align-items:center; gap:6px; padding:3px 3px 3px 6px;
+           background:linear-gradient(90deg,var(--navy),var(--navy2)); color:#fff; font-weight:700; }
+  .dlgbar span:first-child{ flex:1 1 auto; min-width:0; }
+  .dlgbody{ padding:14px 16px; font-size:13px; line-height:1.5; }
+  .dlgbody p{ margin:0 0 10px; }
+  .dlgbody p:last-child{ margin-bottom:0; }
+  .dlgbody ul{ margin:0 0 10px; padding-left:18px; }
+  .dlgbody li{ margin-bottom:4px; }
+  .dlgfoot{ display:flex; justify-content:flex-end; padding:0 14px 14px; }
+
+  @media (max-width:1040px){ .dicon{ display:none; } }
+  @media (max-width:460px){
+    body{ padding:12px 8px 56px; }
+    .winbody{ padding:8px; gap:8px; }
+    .grp{ padding:4px 8px 8px; }
+    .row{ grid-template-columns:minmax(0,1fr) 76px 46px 26px; gap:4px; }
+    .btn.x{ width:26px; }
+    .tipfield{ width:76px; }
+    .tt{ font-size:12px; }
+    .wbtn{ width:16px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<button class="dicon" id="dicon" type="button" aria-label="README.TXT — about this program">
+  <svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><rect x="2" y="2" width="30" height="38" fill="#fff" stroke="#000" stroke-width="2"/><rect x="7" y="11" width="20" height="3" fill="#000"/><rect x="7" y="18" width="20" height="3" fill="#000"/><rect x="7" y="25" width="13" height="3" fill="#000"/></svg>
+  <span class="lbl">README.TXT</span>
+</button>
+
+<main class="win">
+  <div class="titlebar">
+    <svg class="ticon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1" width="10" height="14" fill="#fff" stroke="#000"/><rect x="5" y="4" width="6" height="1" fill="#000"/><rect x="5" y="7" width="6" height="1" fill="#000"/><rect x="5" y="10" width="4" height="1" fill="#000"/></svg>
+    <span class="tt">SPLIT.EXE — who pays whom</span>
+    <span class="wbtn" aria-hidden="true">_</span>
+    <span class="wbtn" aria-hidden="true">&#9633;</span>
+    <span class="wbtn" aria-hidden="true">&times;</span>
+  </div>
+
+  <nav class="menubar" aria-label="Program menu">
+    <div class="mi">
+      <button class="mtop" type="button" aria-haspopup="true" aria-expanded="false">File</button>
+      <div class="drop" hidden role="menu">
+        <button type="button" role="menuitem" data-act="new">New bill</button>
+        <button type="button" role="menuitem" data-act="copy">Copy settlement</button>
+      </div>
+    </div>
+    <div class="mi">
+      <button class="mtop" type="button" aria-haspopup="true" aria-expanded="false">Edit</button>
+      <div class="drop" hidden role="menu">
+        <button type="button" role="menuitem" data-act="add">Add person</button>
+        <button type="button" role="menuitem" data-act="removelast">Remove last person</button>
+      </div>
+    </div>
+    <div class="mi">
+      <button class="mtop" type="button" aria-haspopup="true" aria-expanded="false">Help</button>
+      <div class="drop" hidden role="menu">
+        <button type="button" role="menuitem" data-act="about">About SPLIT.EXE</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="winbody">
+    <fieldset class="grp">
+      <legend>1 &middot; who paid what</legend>
+      <div class="rows" id="rows"></div>
+      <div class="tools">
+        <button class="btn" id="add" type="button">+ Add person</button>
+        <button class="btn" id="clear" type="button">Clear all</button>
+        <span class="stat" id="paidStat">Paid so far ₹0</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="grp">
+      <legend>2 &middot; tip</legend>
+      <div class="tiprow">
+        <label class="tipfield">
+          <span class="lbl">Tip %</span>
+          <input id="tip" class="txt num" type="text" inputmode="decimal" value="10" autocomplete="off" aria-label="Tip percent">
+        </label>
+        <div class="chips" role="group" aria-label="Tip presets">
+          <button class="btn sm" type="button" data-tip="0">0%</button>
+          <button class="btn sm" type="button" data-tip="5">5%</button>
+          <button class="btn sm" type="button" data-tip="10">10%</button>
+          <button class="btn sm" type="button" data-tip="15">15%</button>
+        </div>
+        <span class="stat" id="tipStat">Tip ₹0 &middot; Total ₹0</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="grp">
+      <legend>3 &middot; settle up</legend>
+      <div class="tools" style="margin:0 0 8px">
+        <span class="stat" id="shareStat">&hellip;</span>
+      </div>
+      <div class="list" id="moves" aria-live="polite"></div>
+      <div class="tools">
+        <button class="btn" id="copy" type="button">Copy list</button>
+        <span class="stat" id="moveStat"></span>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="statusbar">
+    <span class="seg grow" id="statusLeft">Ready</span>
+    <span class="seg msg" id="statusRight" role="status" aria-live="polite">Ready</span>
+  </div>
+</main>
+
+<div class="taskbar">
+  <span class="btn startbtn" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i></span>Start</span>
+  <span class="tsep" aria-hidden="true"></span>
+  <span class="btn taskbtn pressed" aria-hidden="true">SPLIT.EXE</span>
+  <span class="tray" id="clock">00:00</span>
+</div>
+
+<dialog id="about" class="dlg" aria-labelledby="aboutTitle">
+  <div class="dlgbar">
+    <span id="aboutTitle">About SPLIT.EXE</span>
+    <span class="wbtn" aria-hidden="true">&times;</span>
+  </div>
+  <div class="dlgbody">
+    <p><b>SPLIT.EXE</b> settles a shared bill. Type what each person put down, add a tip, and it works out the smallest set of payments that leaves everyone square.</p>
+    <ul>
+      <li><b>paid ₹</b> — what that person put on the table.</li>
+      <li><b>shares</b> — how the total is divided. 1 is an equal share, 2 is twice as much, 0 means they paid but did not share.</li>
+      <li><b>tip %</b> — added to the bill before it is divided.</li>
+    </ul>
+    <p>Nothing leaves this page: no server, no account, no network.</p>
+  </div>
+  <div class="dlgfoot"><button class="btn" type="button" id="aboutOk">OK</button></div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_RUPEES = 1000000000; /* ₹100 crore */
+  var MAX_PEOPLE = 40;
+
+  var rowsEl = document.getElementById('rows');
+  var movesEl = document.getElementById('moves');
+  var tipEl = document.getElementById('tip');
+  var paidStat = document.getElementById('paidStat');
+  var tipStat = document.getElementById('tipStat');
+  var shareStat = document.getElementById('shareStat');
+  var moveStat = document.getElementById('moveStat');
+  var statusLeft = document.getElementById('statusLeft');
+  var statusRight = document.getElementById('statusRight');
+  var addBtn = document.getElementById('add');
+  var clearBtn = document.getElementById('clear');
+  var copyBtn = document.getElementById('copy');
+  var clockEl = document.getElementById('clock');
+  var about = document.getElementById('about');
+
+  var seq = 0;
+  var state = { people: [], tip: '10' };
+  var msgText = '', msgUntil = 0, msgTimer = 0;
+
+  /* ---------- numbers ---------- */
+  function toNum(raw) {
+    if (raw == null) return 0;
+    var s = String(raw).replace(/[^0-9.]/g, '');
+    if (!s) return 0;
+    var n = parseFloat(s);
+    if (!isFinite(n) || n < 0) return 0;
+    return n;
+  }
+  function parseMoney(raw) {
+    var n = toNum(raw);
+    var capped = false;
+    if (n > MAX_RUPEES) { n = MAX_RUPEES; capped = true; }
+    return { rupees: n, paise: Math.round(n * 100), capped: capped };
+  }
+  function parseShares(raw) {
+    var n = Math.floor(toNum(raw));
+    if (!isFinite(n) || n < 0) n = 0;
+    if (n > 1000) n = 1000;
+    return n;
+  }
+  function fmtPaise(p) {
+    var neg = p < 0;
+    p = Math.abs(p);
+    var whole = (p % 100 === 0);
+    var s = (p / 100).toLocaleString('en-IN', {
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2
+    });
+    return (neg ? '-' : '') + '\u20B9' + s;
+  }
+
+  /* ---------- the maths ---------- */
+  function compute() {
+    var rows = state.people.map(function (p, i) {
+      var m = parseMoney(p.paid);
+      var nm = String(p.name || '').trim();
+      return {
+        name: nm || ('Person ' + (i + 1)),
+        paidPaise: m.paise,
+        capped: m.capped,
+        w: parseShares(p.shares)
+      };
+    });
+
+    var billPaise = 0;
+    rows.forEach(function (r) { billPaise += r.paidPaise; });
+
+    var tipPct = toNum(state.tip);
+    var tipCapped = false;
+    if (tipPct > 100) { tipPct = 100; tipCapped = true; }
+    var tipPaise = Math.round(billPaise * tipPct / 100);
+    var totalPaise = billPaise + tipPaise;
+
+    var n = rows.length;
+    var wSum = 0;
+    rows.forEach(function (r) { wSum += r.w; });
+    var equal = wSum <= 0;
+    var weights = rows.map(function (r) { return equal ? 1 : r.w; });
+    var wTotal = 0;
+    weights.forEach(function (w) { wTotal += w; });
+
+    var shares = [], balances = [];
+    if (n > 0 && wTotal > 0) {
+      var assigned = 0;
+      for (var i = 0; i < n; i++) {
+        var s = Math.round(totalPaise * weights[i] / wTotal);
+        shares.push(s);
+        assigned += s;
+      }
+      var diff = totalPaise - assigned;
+      if (diff !== 0) {
+        var big = 0;
+        for (var j = 1; j < n; j++) { if (weights[j] > weights[big]) big = j; }
+        shares[big] += diff;
+      }
+    } else {
+      for (var k = 0; k < n; k++) shares.push(0);
+    }
+    for (var q = 0; q < n; q++) balances.push(rows[q].paidPaise - shares[q]);
+
+    /* fewest payments: match biggest debtor against biggest creditor */
+    var creditors = [], debtors = [];
+    balances.forEach(function (b, idx) {
+      if (b > 0) creditors.push({ i: idx, amt: b });
+      else if (b < 0) debtors.push({ i: idx, amt: -b });
+    });
+    creditors.sort(function (a, b) { return b.amt - a.amt; });
+    debtors.sort(function (a, b) { return b.amt - a.amt; });
+
+    var moves = [], ci = 0, di = 0;
+    while (ci < creditors.length && di < debtors.length) {
+      var c = creditors[ci], d = debtors[di];
+      var amt = Math.min(c.amt, d.amt);
+      if (amt > 0) moves.push({ from: d.i, to: c.i, amt: amt });
+      c.amt -= amt; d.amt -= amt;
+      if (c.amt === 0) ci++;
+      if (d.amt === 0) di++;
+    }
+
+    return {
+      rows: rows, billPaise: billPaise, tipPct: tipPct, tipCapped: tipCapped,
+      tipPaise: tipPaise, totalPaise: totalPaise, shares: shares,
+      balances: balances, moves: moves, equal: equal,
+      capped: rows.some(function (r) { return r.capped; })
+    };
+  }
+
+  /* ---------- rows ---------- */
+  function findPerson(id) {
+    for (var i = 0; i < state.people.length; i++) {
+      if (state.people[i].id === id) return state.people[i];
+    }
+    return null;
+  }
+
+  function buildRow(p, i) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.dataset.id = p.id;
+
+    var nameCell = document.createElement('div');
+    nameCell.className = 'cell';
+    var nm = document.createElement('input');
+    nm.className = 'txt nm';
+    nm.type = 'text';
+    nm.value = p.name;
+    nm.placeholder = 'Name';
+    nm.autocomplete = 'off';
+    nm.spellcheck = false;
+    nm.setAttribute('aria-label', 'Name of person ' + (i + 1));
+    var bal = document.createElement('div');
+    bal.className = 'bal';
+    nameCell.appendChild(nm);
+    nameCell.appendChild(bal);
+
+    var paidCell = document.createElement('label');
+    paidCell.className = 'cell';
+    var paidLbl = document.createElement('span');
+    paidLbl.className = 'lbl';
+    paidLbl.textContent = 'paid \u20B9';
+    var pd = document.createElement('input');
+    pd.className = 'txt pd num';
+    pd.type = 'text';
+    pd.inputMode = 'decimal';
+    pd.value = p.paid;
+    pd.placeholder = '0';
+    pd.autocomplete = 'off';
+    pd.setAttribute('aria-label', 'Amount paid by person ' + (i + 1) + ', in rupees');
+    paidCell.appendChild(paidLbl);
+    paidCell.appendChild(pd);
+
+    var shCell = document.createElement('label');
+    shCell.className = 'cell';
+    var shLbl = document.createElement('span');
+    shLbl.className = 'lbl';
+    shLbl.textContent = 'shares';
+    var sh = document.createElement('input');
+    sh.className = 'txt sh num';
+    sh.type = 'text';
+    sh.inputMode = 'numeric';
+    sh.value = p.shares;
+    sh.placeholder = '1';
+    sh.autocomplete = 'off';
+    sh.setAttribute('aria-label', 'Share weight for person ' + (i + 1));
+    shCell.appendChild(shLbl);
+    shCell.appendChild(sh);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn x';
+    del.textContent = '\u00D7';
+    del.setAttribute('aria-label', 'Remove person ' + (i + 1));
+
+    row.appendChild(nameCell);
+    row.appendChild(paidCell);
+    row.appendChild(shCell);
+    row.appendChild(del);
+    return row;
+  }
+
+  function renderRows() {
+    rowsEl.textContent = '';
+    state.people.forEach(function (p, i) { rowsEl.appendChild(buildRow(p, i)); });
+  }
+
+  rowsEl.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var row = t.closest('.row');
+    if (!row) return;
+    var p = findPerson(row.dataset.id);
+    if (!p) return;
+    if (t.classList.contains('nm')) p.name = t.value;
+    else if (t.classList.contains('pd')) p.paid = t.value;
+    else if (t.classList.contains('sh')) p.shares = t.value;
+    else return;
+    recompute();
+  });
+
+  rowsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button.x') : null;
+    if (!b) return;
+    var row = b.closest('.row');
+    var id = row.dataset.id;
+    var i = -1;
+    for (var k = 0; k < state.people.length; k++) { if (state.people[k].id === id) { i = k; break; } }
+    if (i < 0) return;
+    state.people.splice(i, 1);
+    renderRows();
+    recompute();
+    var left = rowsEl.children;
+    if (left.length) {
+      var target = left[Math.min(i, left.length - 1)].querySelector('.nm');
+      if (target) target.focus();
+    } else {
+      addBtn.focus();
+    }
+  });
+
+  rowsEl.addEventListener('focusout', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var row = t.closest('.row');
+    if (!row) return;
+    var p = findPerson(row.dataset.id);
+    if (!p) return;
+    if (t.classList.contains('pd')) {
+      var m = parseMoney(p.paid);
+      var s = m.rupees ? String(m.rupees) : '';
+      if (t.value !== s) { t.value = s; p.paid = s; recompute(); }
+    } else if (t.classList.contains('sh')) {
+      var w = String(parseShares(p.shares));
+      if (t.value !== w) { t.value = w; p.shares = w; recompute(); }
+    }
+  });
+
+  /* ---------- render the answer ---------- */
+  function emptyBox(title, sub) {
+    var box = document.createElement('div');
+    box.className = 'empty';
+    var b = document.createElement('b');
+    b.textContent = title;
+    var s = document.createElement('span');
+    s.textContent = sub;
+    box.appendChild(b);
+    box.appendChild(s);
+    movesEl.appendChild(box);
+  }
+
+  function recompute() {
+    var res = compute();
+
+    /* per-row balance line */
+    for (var i = 0; i < res.rows.length; i++) {
+      var el = rowsEl.children[i];
+      if (!el) continue;
+      var bal = el.querySelector('.bal');
+      if (!bal) continue;
+      var b = res.balances[i];
+      if (b === 0) { bal.textContent = 'square'; bal.className = 'bal sq'; }
+      else if (b > 0) { bal.textContent = 'is owed ' + fmtPaise(b); bal.className = 'bal owed'; }
+      else { bal.textContent = 'owes ' + fmtPaise(-b); bal.className = 'bal owes'; }
+    }
+
+    paidStat.textContent = 'Paid so far ' + fmtPaise(res.billPaise);
+    tipStat.textContent = 'Tip ' + fmtPaise(res.tipPaise) + ' \u00B7 Total ' + fmtPaise(res.totalPaise);
+
+    if (!res.rows.length) {
+      shareStat.textContent = 'Nothing to split yet.';
+    } else {
+      shareStat.textContent = 'Total ' + fmtPaise(res.totalPaise) + ' across ' + res.rows.length +
+        (res.rows.length === 1 ? ' person' : ' people') + (res.equal ? ' (equal shares)' : '');
+    }
+
+    movesEl.textContent = '';
+    if (!res.rows.length) {
+      emptyBox('Nothing to split yet',
+        'Press "+ Add person", type what each one paid, and the payments show up here.');
+    } else if (!res.moves.length) {
+      emptyBox('Everyone is square',
+        res.totalPaise === 0
+          ? 'No money on the table yet \u2014 add what each person paid.'
+          : 'Nobody needs to move money. Everyone paid exactly their share.');
+    } else {
+      var ul = document.createElement('ul');
+      res.moves.forEach(function (m) {
+        var li = document.createElement('li');
+        var from = document.createElement('span');
+        from.className = 'mv-from';
+        from.textContent = res.rows[m.from].name;
+        var arrow = document.createElement('span');
+        arrow.className = 'mv-arrow';
+        arrow.textContent = '\u2192';
+        arrow.setAttribute('aria-hidden', 'true');
+        var to = document.createElement('span');
+        to.className = 'mv-to';
+        to.textContent = res.rows[m.to].name;
+        var amt = document.createElement('span');
+        amt.className = 'mv-amt';
+        amt.textContent = fmtPaise(m.amt);
+        li.appendChild(from);
+        li.appendChild(arrow);
+        li.appendChild(to);
+        li.appendChild(amt);
+        ul.appendChild(li);
+      });
+      movesEl.appendChild(ul);
+    }
+
+    moveStat.textContent = res.moves.length
+      ? res.moves.length + (res.moves.length === 1 ? ' payment' : ' payments')
+      : '';
+
+    statusLeft.textContent = res.rows.length + (res.rows.length === 1 ? ' person' : ' people') +
+      ' \u00B7 ' + fmtPaise(res.totalPaise) + ' total';
+
+    if (Date.now() < msgUntil) {
+      statusRight.textContent = msgText;
+    } else if (res.capped) {
+      statusRight.textContent = 'Capped at \u20B9100 crore';
+    } else if (res.tipCapped) {
+      statusRight.textContent = 'Tip capped at 100%';
+    } else {
+      statusRight.textContent = 'Ready';
+    }
+  }
+
+  function setMsg(text, ms) {
+    msgText = text;
+    msgUntil = Date.now() + (ms || 2500);
+    statusRight.textContent = text;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () {
+      msgText = '';
+      msgUntil = 0;
+      recompute();
+    }, ms || 2500);
+  }
+
+  /* ---------- people ---------- */
+  function addPerson(name, paid, shares) {
+    if (state.people.length >= MAX_PEOPLE) {
+      setMsg(MAX_PEOPLE + ' people is the limit here.', 3000);
+      return null;
+    }
+    var p = { id: 'p' + (++seq), name: name || '', paid: paid || '', shares: shares || '1' };
+    state.people.push(p);
+    renderRows();
+    recompute();
+    return p;
+  }
+
+  function addAndFocus() {
+    var p = addPerson();
+    if (!p) return;
+    var last = rowsEl.lastElementChild;
+    if (last) {
+      var nm = last.querySelector('.nm');
+      if (nm) { nm.focus(); }
+      if (last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function clearAll() {
+    state.people = [];
+    renderRows();
+    recompute();
+    setMsg('New bill. Empty.', 2200);
+    addBtn.focus();
+  }
+
+  /* ---------- copy ---------- */
+  function settlementText() {
+    var res = compute();
+    var lines = ['SPLIT.EXE \u2014 settle up', ''];
+    if (!res.rows.length) {
+      lines.push('No people yet.');
+      return lines.join('\n');
+    }
+    lines.push('Total ' + fmtPaise(res.totalPaise) + ' (bill ' + fmtPaise(res.billPaise) +
+      ' + tip ' + fmtPaise(res.tipPaise) + ')');
+    lines.push('');
+    if (!res.moves.length) {
+      lines.push('Everyone is square \u2014 no payments needed.');
+    } else {
+      res.moves.forEach(function (m) {
+        lines.push(res.rows[m.from].name + ' pays ' + res.rows[m.to].name + ' ' + fmtPaise(m.amt));
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function copySettlement() {
+    var text = settlementText();
+    function ok() { setMsg('Copied to clipboard.', 2500); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var done = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (done) ok();
+        else setMsg('Copy failed \u2014 select the list and copy it by hand.', 3500);
+      } catch (err) {
+        setMsg('Copy failed \u2014 select the list and copy it by hand.', 3500);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ---------- controls ---------- */
+  addBtn.addEventListener('click', addAndFocus);
+  clearBtn.addEventListener('click', clearAll);
+  copyBtn.addEventListener('click', copySettlement);
+
+  tipEl.addEventListener('input', function () {
+    state.tip = tipEl.value;
+    recompute();
+  });
+  tipEl.addEventListener('focusout', function () {
+    var n = toNum(state.tip);
+    if (n > 100) n = 100;
+    var s = String(n);
+    if (tipEl.value !== s) { tipEl.value = s; state.tip = s; recompute(); }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.chips .btn'), function (b) {
+    b.addEventListener('click', function () {
+      tipEl.value = b.getAttribute('data-tip');
+      state.tip = tipEl.value;
+      recompute();
+    });
+  });
+
+  /* ---------- menus ---------- */
+  function closeMenus() {
+    Array.prototype.forEach.call(document.querySelectorAll('.mi'), function (mi) {
+      mi.querySelector('.mtop').setAttribute('aria-expanded', 'false');
+      mi.querySelector('.drop').hidden = true;
+    });
+  }
+
+  function openMenu(mi) {
+    mi.querySelector('.mtop').setAttribute('aria-expanded', 'true');
+    mi.querySelector('.drop').hidden = false;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mi'), function (mi) {
+    var top = mi.querySelector('.mtop');
+    var panel = mi.querySelector('.drop');
+
+    top.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var isOpen = top.getAttribute('aria-expanded') === 'true';
+      closeMenus();
+      if (!isOpen) {
+        openMenu(mi);
+        var first = panel.querySelector('button');
+        if (first) first.focus();
+      }
+    });
+
+    top.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        closeMenus();
+        openMenu(mi);
+        var first = panel.querySelector('button');
+        if (first) first.focus();
+      }
+    });
+
+    panel.addEventListener('keydown', function (e) {
+      var items = Array.prototype.slice.call(panel.querySelectorAll('button'));
+      var idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeMenus(); top.focus(); }
+      else if (e.key === 'Tab') { closeMenus(); }
+    });
+
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      closeMenus();
+      top.focus();
+      if (act === 'new') clearAll();
+      else if (act === 'copy') copySettlement();
+      else if (act === 'add') addAndFocus();
+      else if (act === 'removelast') {
+        if (state.people.length) {
+          state.people.pop();
+          renderRows();
+          recompute();
+        }
+      } else if (act === 'about') showAbout();
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.mi')) closeMenus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMenus();
+  });
+
+  /* ---------- about dialog ---------- */
+  function showAbout() {
+    if (about.showModal) about.showModal();
+    else about.setAttribute('open', '');
+    var ok = document.getElementById('aboutOk');
+    if (ok) ok.focus();
+  }
+  document.getElementById('aboutOk').addEventListener('click', function () {
+    if (about.close) about.close(); else about.removeAttribute('open');
+  });
+  about.addEventListener('click', function (e) {
+    if (e.target === about) { if (about.close) about.close(); }
+  });
+  document.getElementById('dicon').addEventListener('click', showAbout);
+
+  /* ---------- clock ---------- */
+  function tick() {
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    clockEl.textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+  tick();
+  setInterval(tick, 20000);
+
+  /* ---------- start ---------- */
+  state.people = [
+    { id: 'p1', name: 'Ravi', paid: '1800', shares: '1' },
+    { id: 'p2', name: 'Meera', paid: '1200', shares: '1' },
+    { id: 'p3', name: 'Arjun', paid: '', shares: '1' }
+  ];
+  seq = 3;
+  tipEl.value = '10';
+  state.tip = '10';
+  renderRows();
+  recompute();
+})();
+</script>
+</body>
+</html>
