@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Overlap — meeting-hour finder</title>
+<meta name="description" content="Pick a few cities and see which hours of the day are workable for everyone, on one grid." />
+<meta name="theme-color" content="#0b0b0c" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23d4ff3f' stroke-width='2'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23d4ff3f'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b0b0c; --card: #101012; --card-2: #16161a; --line: #1d1d21; --line-2: #2b2b31;
+    --ink: #f3f2ed; --muted: #8b8b86; --accent: #d4ff3f; --accent-ink: #0b0b0c;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Open Sans", sans-serif;
+    --pad: clamp(16px, 4vw, 48px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  a { color: var(--accent); }
+
+  header { padding: 28px var(--pad) 18px; border-bottom: 1px solid var(--line); }
+  .kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.18em;
+            text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font-size: clamp(1.7rem, 4.4vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.05; }
+  .sub { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; max-width: 62ch; }
+
+  main { padding: 22px var(--pad) 70px; }
+
+  .panel { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 20px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  select, input[type="number"] {
+    height: 44px; padding: 0 12px; background: var(--card); color: var(--ink);
+    border: 1px solid var(--line-2); border-radius: 2px; font-family: var(--mono); font-size: 13px;
+    min-width: 190px;
+  }
+  input[type="number"] { min-width: 84px; width: 84px; }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button {
+    height: 44px; padding: 0 16px; background: transparent; color: var(--ink); cursor: pointer;
+    border: 1px solid var(--line-2); border-radius: 2px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.solid { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  button.solid:hover { background: var(--ink); border-color: var(--ink); color: var(--accent-ink); }
+  button.ghost { border-style: dashed; color: var(--muted); }
+  button[disabled] { opacity: 0.35; cursor: not-allowed; }
+
+  .cities { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  .city { display: flex; align-items: flex-end; gap: 8px; }
+  .city .remove { height: 44px; width: 44px; padding: 0; font-size: 16px; line-height: 1; }
+
+  .result { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+  .verdict {
+    padding: 12px 16px; border: 1px solid var(--line-2); border-left: 2px solid var(--accent);
+    background: var(--card); font-family: var(--mono); font-size: 13px; line-height: 1.5;
+  }
+  .verdict.bad { border-left-color: #ff7a45; }
+  .verdict b { color: var(--accent); }
+  .verdict.bad b { color: #ff7a45; }
+
+  .scroller { overflow-x: auto; border: 1px solid var(--line); background: var(--card); }
+  table { border-collapse: collapse; width: 100%; min-width: 880px; }
+  th, td { padding: 0; text-align: center; }
+  thead th {
+    height: 34px; font-family: var(--mono); font-size: 10px; font-weight: 500;
+    color: var(--muted); border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  thead th.good { color: var(--accent); background: var(--card-2); }
+  tbody th {
+    position: sticky; left: 0; z-index: 2; background: var(--card); text-align: left;
+    padding: 0 12px; height: 44px; min-width: 168px; max-width: 168px;
+    border-right: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px;
+    letter-spacing: 0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  tbody th small { display: block; color: var(--muted); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+  tbody td {
+    height: 44px; width: 34px; font-family: var(--mono); font-size: 11px;
+    color: #4a4a46; border-left: 1px solid var(--line);
+  }
+  tbody td.on { color: var(--accent); }
+  tbody td.good { background: var(--card-2); }
+  tbody td.good.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px;
+            font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; display: inline-block; border: 1px solid var(--line-2); }
+  .dot.good { background: var(--accent); border-color: var(--accent); }
+  .dot.on { border-color: var(--accent); }
+  .note { margin: 18px 0 0; color: var(--muted); font-size: 12.5px; max-width: 70ch; }
+
+  footer { border-top: 1px solid var(--line); padding: 18px var(--pad); font-family: var(--mono);
+           font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+           display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+
+  @media (max-width: 620px) {
+    select { min-width: 150px; }
+    .city { flex: 1 1 100%; }
+    .city .field { flex: 1; }
+    .city select { width: 100%; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="kicker">daily drop · time</p>
+  <h1>Overlap — meeting-hour finder</h1>
+  <p class="sub">Pick a few cities and a working window. The grid shows every hour of the day in each city, and lights up the ones that are workable for everyone at once.</p>
+</header>
+
+<main>
+  <div class="cities" id="cities"></div>
+
+  <div class="panel">
+    <button type="button" class="ghost" id="add">+ add a city</button>
+    <div class="field">
+      <label for="start">window starts</label>
+      <input id="start" type="number" min="0" max="23" step="1" value="9" inputmode="numeric" />
+    </div>
+    <div class="field">
+      <label for="end">window ends</label>
+      <input id="end" type="number" min="1" max="24" step="1" value="18" inputmode="numeric" />
+    </div>
+    <button type="button" class="solid" id="copy">copy good hours</button>
+  </div>
+
+  <div class="result" id="result"></div>
+
+  <div class="scroller">
+    <table id="grid" aria-label="Hour overlap grid"></table>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot on"></i> inside the working window</span>
+    <span><i class="dot good"></i> good for everyone</span>
+    <span>columns are hours in the first city</span>
+  </div>
+
+  <p class="note">Times come from your browser's timezone database (Intl), so daylight saving is handled for today's date. The first city sets the column labels — swap it to re-centre the day on someone else.</p>
+</main>
+
+<footer>
+  <span>obsidianepoxy · daily drop</span>
+  <span id="today">—</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_CITIES = 5;
+
+  var DEFAULTS = [
+    { tz: "Asia/Kolkata", label: "Kolkata" },
+    { tz: "Europe/London", label: "London" },
+    { tz: "Asia/Dubai", label: "Dubai" }
+  ];
+
+  // Fallback list for browsers without Intl.supportedValuesOf (older Safari)
+  var FALLBACK_ZONES = [
+    "UTC", "Asia/Kolkata", "Asia/Dubai", "Asia/Karachi", "Asia/Dhaka", "Asia/Singapore",
+    "Asia/Tokyo", "Asia/Shanghai", "Asia/Seoul", "Asia/Jakarta", "Asia/Manila", "Asia/Bangkok",
+    "Asia/Hong_Kong", "Asia/Riyadh", "Asia/Tehran", "Asia/Jerusalem", "Asia/Kathmandu",
+    "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome",
+    "Europe/Amsterdam", "Europe/Stockholm", "Europe/Warsaw", "Europe/Moscow", "Europe/Lisbon",
+    "Europe/Istanbul", "Africa/Cairo", "Africa/Lagos", "Africa/Nairobi", "Africa/Johannesburg",
+    "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
+    "America/Toronto", "America/Mexico_City", "America/Sao_Paulo", "America/Bogota",
+    "America/Argentina/Buenos_Aires", "America/Vancouver", "America/Phoenix",
+    "Australia/Sydney", "Australia/Melbourne", "Australia/Perth", "Australia/Brisbane",
+    "Pacific/Auckland", "Pacific/Honolulu"
+  ];
+
+  var zones = (typeof Intl.supportedValuesOf === "function")
+    ? Intl.supportedValuesOf("timeZone").slice()
+    : FALLBACK_ZONES.slice();
+
+  // keep UTC in the list even if the browser hides it
+  if (zones.indexOf("UTC") === -1) zones.unshift("UTC");
+
+  var cities = DEFAULTS.map(function (c) { return { tz: c.tz, label: c.label }; });
+
+  var citiesEl = document.getElementById("cities");
+  var gridEl = document.getElementById("grid");
+  var resultEl = document.getElementById("result");
+  var startEl = document.getElementById("start");
+  var endEl = document.getElementById("end");
+  var addEl = document.getElementById("add");
+  var copyEl = document.getElementById("copy");
+  var todayEl = document.getElementById("today");
+
+  function zoneName(tz) {
+    var last = tz.split("/").pop();
+    return last.replace(/_/g, " ");
+  }
+
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+
+  /* offset of a timezone at a given instant, in minutes */
+  function offsetMinutes(tz, date) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, hour12: false,
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      }).formatToParts(date);
+      var o = {};
+      for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+      var asUTC = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second);
+      return (asUTC - date.getTime()) / 60000;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function localHour(tz, instant) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, hour: "2-digit" })
+        .formatToParts(instant);
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === "hour") return (+parts[i].value) % 24;
+      }
+    } catch (e) {}
+    return instant.getUTCHours();
+  }
+
+  function localDay(tz, instant) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" })
+        .formatToParts(instant);
+      var o = {};
+      for (var i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+      return o.month + " " + o.day;
+    } catch (e) { return ""; }
+  }
+
+  function clampWindow() {
+    var s = parseInt(startEl.value, 10);
+    var e = parseInt(endEl.value, 10);
+    if (isNaN(s)) s = 9;
+    if (isNaN(e)) e = 18;
+    s = Math.max(0, Math.min(23, s));
+    e = Math.max(1, Math.min(24, e));
+    if (e <= s) e = Math.min(24, s + 1);
+    startEl.value = s;
+    endEl.value = e;
+    return { start: s, end: e };
+  }
+
+  function renderCities() {
+    citiesEl.innerHTML = "";
+    cities.forEach(function (city, idx) {
+      var wrap = document.createElement("div");
+      wrap.className = "city";
+
+      var field = document.createElement("div");
+      field.className = "field";
+
+      var label = document.createElement("label");
+      label.textContent = idx === 0 ? "city 1 (sets the columns)" : "city " + (idx + 1);
+      label.setAttribute("for", "city-" + idx);
+
+      var sel = document.createElement("select");
+      sel.id = "city-" + idx;
+      sel.setAttribute("aria-label", "City " + (idx + 1) + " timezone");
+
+      // Some browsers list a zone under a legacy name (Asia/Calcutta instead of
+      // Asia/Kolkata) or hide it entirely — make sure the current one is there.
+      var list = zones.slice();
+      if (list.indexOf(city.tz) === -1) list.unshift(city.tz);
+
+      list.forEach(function (z) {
+        var opt = document.createElement("option");
+        opt.value = z;
+        opt.textContent = zoneName(z) + " — " + z;
+        if (z === city.tz) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", function () {
+        cities[idx].tz = sel.value;
+        cities[idx].label = zoneName(sel.value);
+        render();
+      });
+
+      field.appendChild(label);
+      field.appendChild(sel);
+      wrap.appendChild(field);
+
+      if (cities.length > 2) {
+        var rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "remove";
+        rm.setAttribute("aria-label", "Remove " + zoneName(city.tz));
+        rm.textContent = "×";
+        rm.addEventListener("click", function () {
+          cities.splice(idx, 1);
+          renderCities();
+          render();
+        });
+        wrap.appendChild(rm);
+      }
+
+      citiesEl.appendChild(wrap);
+    });
+
+    addEl.disabled = cities.length >= MAX_CITIES;
+    addEl.textContent = cities.length >= MAX_CITIES ? "that is plenty of cities" : "+ add a city";
+  }
+
+  function render() {
+    var win = clampWindow();
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    todayEl.textContent = now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+    // For each column (an hour in city 1's local day) work out the UTC instant.
+    var columns = [];
+    for (var h = 0; h < 24; h++) {
+      var approx = Date.UTC(y, m, d, h);
+      var off = offsetMinutes(cities[0].tz, new Date(approx));
+      var instant = approx - off * 60000;
+      off = offsetMinutes(cities[0].tz, new Date(instant));
+      instant = approx - off * 60000;
+      columns.push(new Date(instant));
+    }
+
+    // grid: rows = cities, cells = local hour for that column
+    var hours = columns.map(function (instant) {
+      return cities.map(function (c) { return localHour(c.tz, instant); });
+    });
+
+    var goodCols = [];
+    for (var col = 0; col < 24; col++) {
+      var ok = true;
+      for (var r = 0; r < cities.length; r++) {
+        var lh = hours[col][r];
+        if (lh < win.start || lh >= win.end) { ok = false; break; }
+      }
+      if (ok) goodCols.push(col);
+    }
+
+    // build table
+    var html = "<thead><tr><th></th>";
+    for (var c = 0; c < 24; c++) {
+      var isGood = goodCols.indexOf(c) !== -1;
+      html += '<th scope="col"' + (isGood ? ' class="good"' : "") + ">" + two(c) + "</th>";
+    }
+    html += "</tr></thead><tbody>";
+
+    for (var ri = 0; ri < cities.length; ri++) {
+      var city = cities[ri];
+      var localDayLabel = localDay(city.tz, columns[12]);
+      html += '<th scope="row" title="' + city.tz + '">' + zoneName(city.tz) +
+              "<small>" + localDayLabel + "</small></th>";
+      for (var ci = 0; ci < 24; ci++) {
+        var lhr = hours[ci][ri];
+        var on = lhr >= win.start && lhr < win.end;
+        var good = goodCols.indexOf(ci) !== -1;
+        html += '<td class="' + (on ? "on " : "") + (good ? "good" : "") + '" title="' +
+                two(lhr) + ":00 " + zoneName(city.tz) + '">' + two(lhr) + "</td>";
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    gridEl.innerHTML = html;
+
+    // verdict
+    var first = zoneName(cities[0].tz);
+    var text;
+    if (goodCols.length === 0) {
+      var anyBest = null, bestScore = -1;
+      for (var cc = 0; cc < 24; cc++) {
+        var score = 0;
+        for (var rr = 0; rr < cities.length; rr++) {
+          var l = hours[cc][rr];
+          var dist = Math.min(Math.abs(l - win.start), Math.abs(l - win.end));
+          score += (l >= win.start && l < win.end) ? 10 : Math.max(0, 3 - dist);
+        }
+        if (score > bestScore) { bestScore = score; anyBest = cc; }
+      }
+      text = '<div class="verdict bad"><b>No hour works for everyone</b> between ' + two(win.start) +
+        " and " + two(win.end) + ". Closest: <b>" + two(anyBest) + ":00</b> " + first + " — widen the window a little.</div>";
+    } else {
+      // compress consecutive hours into ranges
+      var ranges = [];
+      var runStart = goodCols[0], prev = goodCols[0];
+      for (var i = 1; i < goodCols.length; i++) {
+        if (goodCols[i] === prev + 1) { prev = goodCols[i]; }
+        else { ranges.push([runStart, prev]); runStart = prev = goodCols[i]; }
+      }
+      ranges.push([runStart, prev]);
+      var pretty = ranges.map(function (r) {
+        return two(r[0]) + ":00–" + two((r[1] + 1) % 24) + ":00";
+      }).join(", ");
+      text = '<div class="verdict"><b>' + goodCols.length + " good " + (goodCols.length === 1 ? "hour" : "hours") +
+        "</b> in " + first + ": " + pretty + "</div>";
+    }
+    resultEl.innerHTML = text;
+    copyEl.dataset.hours = goodCols.map(function (c) { return two(c) + ":00"; }).join(", ");
+  }
+
+  addEl.addEventListener("click", function () {
+    if (cities.length >= MAX_CITIES) return;
+    // pick a zone that is not already in the list
+    var candidate = "Europe/Berlin";
+    for (var i = 0; i < zones.length; i++) {
+      if (!cities.some(function (c) { return c.tz === zones[i]; })) { candidate = zones[i]; break; }
+    }
+    cities.push({ tz: candidate, label: zoneName(candidate) });
+    renderCities();
+    render();
+  });
+
+  startEl.addEventListener("change", render);
+  endEl.addEventListener("change", render);
+  startEl.addEventListener("input", render);
+  endEl.addEventListener("input", render);
+
+  copyEl.addEventListener("click", function () {
+    var hours = copyEl.dataset.hours || "";
+    var msg = hours ? "Good hours (" + zoneName(cities[0].tz) + "): " + hours : "No overlapping hours";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(function () {
+        copyEl.textContent = "copied";
+        setTimeout(function () { copyEl.textContent = "copy good hours"; }, 1400);
+      }, function () { copyEl.textContent = "copy failed"; });
+    } else {
+      copyEl.textContent = "copy unavailable";
+    }
+  });
+
+  renderCities();
+  render();
+})();
+</script>
+</body>
+</html>

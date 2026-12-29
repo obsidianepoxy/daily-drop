@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Drop — one small tool every hour</title>
+<meta name="description" content="A small, useful, single-file HTML tool every hour. Built and shipped automatically." />
+<meta name="theme-color" content="#0b0b0c" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23d4ff3f' stroke-width='2'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23d4ff3f'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b0b0c;
+    --card: #101012;
+    --card-2: #16161a;
+    --line: #1d1d21;
+    --line-2: #2b2b31;
+    --ink: #f3f2ed;
+    --muted: #8b8b86;
+    --accent: #d4ff3f;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Open Sans", sans-serif;
+    --pad: clamp(18px, 4vw, 56px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.5; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  ::selection { background: var(--accent); color: #0b0b0c; }
+
+  header {
+    padding: 34px var(--pad) 26px; border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .mark { width: 22px; height: 22px; border: 1.5px solid var(--accent); display: grid; place-items: center; }
+  .mark i { width: 7px; height: 7px; background: var(--accent); display: block; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -0.03em; }
+  .tagline { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 46ch; }
+  .repo { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+          color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line-2); padding-bottom: 3px; }
+  .repo:hover { color: var(--accent); border-color: var(--accent); }
+
+  .bar { padding: 18px var(--pad); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .search { flex: 1 1 280px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px;
+            background: var(--card); border: 1px solid var(--line-2); border-radius: 2px; }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink);
+                  font-family: var(--mono); font-size: 13px; height: 100%; }
+  .search input::placeholder { color: #5c5c58; }
+  .count { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+  main { padding: 0 var(--pad) 80px; }
+  .grid { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .card {
+    display: flex; flex-direction: column; gap: 12px; padding: 24px;
+    background: var(--card); box-shadow: 0 0 0 1px var(--line);
+    text-decoration: none; transition: background 0.2s, box-shadow 0.2s, transform 0.25s;
+  }
+  .card:hover { background: var(--card-2); box-shadow: 0 0 0 1px var(--accent); transform: translateY(-2px); }
+  .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: center;
+              font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .cat { color: var(--accent); }
+  .card h2 { margin: 0; font-size: 1.18rem; letter-spacing: -0.02em; font-weight: 600; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; flex: 1; }
+  .open { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); }
+  .card:hover .open { color: var(--accent); }
+
+  .empty { padding: 60px 20px; text-align: center; border: 1px dashed var(--line-2); color: var(--muted); }
+  footer { border-top: 1px solid var(--line); padding: 22px var(--pad); display: flex; flex-wrap: wrap;
+           justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 10.5px;
+           letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  @media (max-width: 620px) { .card { padding: 18px; } header { padding-top: 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i></span><h1>Daily Drop</h1></a>
+    <p class="tagline">One small, useful, single-file tool every hour. Built, committed and shipped automatically — no build step, no dependencies, works offline.</p>
+  </div>
+  <a class="repo" href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">github.com/obsidianepoxy/daily-drop ↗</a>
+</header>
+
+<div class="bar">
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
+    <input id="q" type="search" placeholder="Search drops…" aria-label="Search drops" autocomplete="off" />
+  </label>
+  <span class="count" id="count">loading…</span>
+</div>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>No drop matches that yet.</div>
+</main>
+
+<footer>
+  <span>obsidianepoxy · daily drop</span>
+  <span id="stamp">—</span>
+</footer>
+
+<script>
+(async function () {
+  var grid = document.getElementById('grid');
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+  var q = document.getElementById('q');
+  var drops = [];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function render() {
+    var needle = q.value.trim().toLowerCase();
+    var shown = drops.filter(function (d) {
+      if (!needle) return true;
+      return (d.title + ' ' + d.blurb + ' ' + (d.category || '')).toLowerCase().indexOf(needle) !== -1;
+    });
+    grid.innerHTML = shown.map(function (d) {
+      return '<a class="card" href="' + esc(d.file) + '">' +
+        '<span class="card-top"><span class="cat">' + esc(d.category || 'tool') + '</span><span>' + esc(d.date || '') + '</span></span>' +
+        '<h2>' + esc(d.title) + '</h2>' +
+        '<p>' + esc(d.blurb) + '</p>' +
+        '<span class="open">open ↗</span>' +
+      '</a>';
+    }).join('');
+    grid.hidden = shown.length === 0;
+    empty.hidden = shown.length !== 0;
+    count.textContent = shown.length + ' of ' + drops.length + (drops.length === 1 ? ' drop' : ' drops');
+  }
+
+  try {
+    var res = await fetch('drops.json', { cache: 'no-store' });
+    drops = await res.json();
+    if (!Array.isArray(drops)) drops = [];
+    drops.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  } catch (e) {
+    drops = [];
+  }
+
+  document.getElementById('stamp').textContent = drops.length + ' drops · updated ' + new Date().toISOString().slice(0, 10);
+  q.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>
