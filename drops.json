@@ -70,5 +70,14 @@
     "theme": "advanced-minimal",
     "date": "2026-12-30",
     "file": "drops/roof-rain/index.html"
+  },
+  {
+    "slug": "mandala-matic",
+    "title": "Mandala-Matic — drag to draw, it mirrors you",
+    "blurb": "Drag on the wheel and every stroke comes back around it: pick 2 to 24 folds, a brush and an ink, and save the mandala as a PNG.",
+    "category": "play",
+    "theme": "goofy-toy",
+    "date": "2026-12-30",
+    "file": "drops/mandala-matic/index.html"
   }
 ]

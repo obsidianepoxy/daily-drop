@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandala-Matic — drag to draw, it mirrors you</title>
+<meta name="description" content="A symmetry doodler: drag on the wheel and every stroke comes back around it. Pick 2 to 24 folds, a brush size and an ink, then save the mandala as a PNG.">
+<meta name="theme-color" content="#FFE03B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FFE03B'/%3E%3Cg fill='%23FF4FA3'%3E%3Cellipse cx='16' cy='8' rx='3' ry='6'/%3E%3Cellipse cx='16' cy='24' rx='3' ry='6'/%3E%3Cellipse cx='8' cy='16' rx='6' ry='3'/%3E%3Cellipse cx='24' cy='16' rx='6' ry='3'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='3' fill='%231A1145'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --sun:#FFE03B;
+    --sun-2:#FFD21C;
+    --ink:#1A1145;
+    --cream:#FFFDF3;
+    --pink:#FF4FA3;
+    --teal:#12D3C4;
+    --blue:#3B6BFF;
+    --lime:#9BEA1F;
+    --orange:#FF8A2B;
+    --violet:#7B4DFF;
+    --red:#FF3B3B;
+    --r:28px;
+    --sans:"Arial Rounded MT Bold","Nunito","Trebuchet MS",Verdana,Arial,sans-serif;
+  }
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    background-color:var(--sun);
+    background-image:radial-gradient(var(--sun-2) 2.5px, transparent 2.6px);
+    background-size:22px 22px;
+    font-family:var(--sans); font-size:15px; line-height:1.45;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--pink); color:#fff; }
+  :focus-visible{ outline:3px solid var(--blue); outline-offset:3px; border-radius:6px; }
+  button{ font:inherit; color:inherit; }
+
+  .shell{ max-width:1180px; margin:0 auto; padding:0 clamp(14px,4vw,40px); }
+
+  /* ---------- masthead ---------- */
+  .mast{ padding:clamp(24px,5vw,54px) 0 clamp(16px,3vw,28px); }
+  .sticker{
+    display:inline-flex; align-items:center; gap:9px; background:var(--ink); color:var(--sun);
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase; font-weight:900;
+    padding:7px 16px; border-radius:999px; transform:rotate(-2deg);
+  }
+  .sticker .pulse{ width:9px; height:9px; border-radius:50%; background:var(--pink); animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); opacity:1 } 50%{ transform:scale(1.5); opacity:.55 } }
+
+  .titlerow{ display:flex; align-items:center; gap:clamp(8px,3vw,28px); margin:16px 0 12px; flex-wrap:wrap; }
+  h1{
+    margin:0; font-size:clamp(34px,8.4vw,110px); line-height:.86; font-weight:900;
+    letter-spacing:-.03em; text-transform:uppercase; display:flex; flex-wrap:wrap;
+  }
+  h1 span{
+    display:inline-block; text-shadow:.06em .06em 0 var(--ink);
+    animation:bob 2.6s ease-in-out infinite; animation-delay:calc(var(--i) * .07s);
+  }
+  @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(0) } 50%{ transform:translateY(-.06em) rotate(-2deg) } }
+  .c1{ color:var(--pink); } .c2{ color:var(--teal); } .c3{ color:var(--blue); }
+  .c4{ color:var(--lime); } .c5{ color:var(--orange); } .c6{ color:var(--violet); }
+  .dash{ color:var(--ink); }
+
+  .bloom{ width:clamp(56px,10vw,120px); height:auto; animation:spin 18s linear infinite; flex:none; }
+  @keyframes spin{ to{ transform:rotate(360deg) } }
+
+  .pitch{ margin:0; max-width:54ch; font-size:clamp(15px,1.6vw,18px); font-weight:700; color:#2a1a55; }
+  .pitch b{ background:var(--cream); border:3px solid var(--ink); border-radius:999px; padding:1px 10px; white-space:nowrap; }
+
+  /* ---------- stage ---------- */
+  .stage{ display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:clamp(16px,2.5vw,30px); align-items:start; }
+  .panel{ background:var(--cream); border:4px solid var(--ink); border-radius:var(--r); box-shadow:0 10px 0 var(--ink); }
+  .wheel{ padding:clamp(10px,1.6vw,18px); }
+  .canvas-wrap{ position:relative; border-radius:20px; overflow:hidden; }
+  canvas{
+    display:block; width:100%; aspect-ratio:1/1; height:auto; touch-action:none;
+    cursor:crosshair; border-radius:20px; background:var(--cream);
+  }
+  .empty{
+    position:absolute; inset:0; display:grid; place-content:center; justify-items:center;
+    gap:6px; text-align:center; padding:20px; pointer-events:none;
+  }
+  .canvas-wrap.has-ink .empty{ display:none; }
+  .empty strong{ font-size:clamp(20px,4.6vw,34px); font-weight:900; letter-spacing:-.02em; text-shadow:3px 3px 0 var(--sun); }
+  .empty span{ font-size:13px; font-weight:700; max-width:24ch; color:#4a3a80; }
+  .empty b{ background:var(--pink); color:#fff; padding:1px 8px; border-radius:999px; }
+
+  .status{
+    display:flex; justify-content:space-between; gap:6px 14px; flex-wrap:wrap;
+    padding:14px 6px 2px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; font-weight:900;
+  }
+  .status .keys{ font-weight:700; letter-spacing:.01em; text-transform:none; opacity:.62; font-size:11.5px; }
+
+  /* ---------- controls ---------- */
+  .controls{ padding:clamp(16px,2vw,22px); display:flex; flex-direction:column; gap:16px; }
+  .field label, .field .lab{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:900;
+  }
+  .field output{
+    font-size:19px; letter-spacing:0; background:var(--sun); border:3px solid var(--ink);
+    border-radius:999px; padding:0 12px; box-shadow:0 3px 0 var(--ink); line-height:1.4;
+  }
+  .field.inline{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:16px; border-radius:999px;
+    background:var(--sun); border:3px solid var(--ink); box-shadow:0 4px 0 var(--ink);
+    margin:12px 0 6px; cursor:pointer; display:block;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:26px; height:26px; border-radius:50%;
+    background:var(--pink); border:3px solid var(--ink); cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--pink); border:3px solid var(--ink);
+  }
+
+  .swatches{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; }
+  .swatch{
+    aspect-ratio:1/1; border-radius:50%; border:3px solid var(--ink); cursor:pointer; padding:0;
+    box-shadow:0 4px 0 var(--ink); transition:transform .12s ease;
+  }
+  .swatch:hover{ transform:scale(1.08); }
+  .swatch[aria-pressed="true"]{ transform:scale(1.1); box-shadow:0 4px 0 var(--ink), inset 0 0 0 4px var(--cream); }
+
+  .toggle{
+    width:64px; height:34px; border-radius:999px; border:3px solid var(--ink); background:#fff;
+    position:relative; cursor:pointer; padding:0; box-shadow:0 4px 0 var(--ink); flex:none;
+    transition:background .16s ease;
+  }
+  .toggle .knob{
+    position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
+    background:var(--ink); transition:transform .18s ease;
+  }
+  .toggle[aria-checked="true"]{ background:var(--teal); }
+  .toggle[aria-checked="true"] .knob{ transform:translateX(30px); }
+
+  .btn{
+    font-family:inherit; font-weight:900; text-transform:uppercase; letter-spacing:.06em; font-size:13px;
+    border:3px solid var(--ink); border-radius:999px; padding:12px 16px; cursor:pointer;
+    background:#fff; color:var(--ink); box-shadow:0 5px 0 var(--ink);
+    transition:transform .07s ease, box-shadow .07s ease, background .15s ease;
+  }
+  .btn:hover{ background:var(--sun); }
+  .btn:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  .btn.big{ background:var(--pink); color:#fff; font-size:16px; padding:16px 14px; }
+  .btn.big:hover{ background:var(--violet); }
+  .btn.save{ background:var(--teal); }
+  .btn.save:hover{ background:var(--lime); }
+  .btnrow{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .hint{ margin:0; font-size:11.5px; font-weight:700; line-height:1.7; color:#4a3a80; }
+  .hint b{ background:var(--sun); border:2px solid var(--ink); border-radius:6px; padding:0 5px; }
+
+  .foot{
+    padding:clamp(26px,4vw,44px) 0 clamp(30px,5vw,56px); text-align:center;
+    font-size:12px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:#3a2a70;
+  }
+
+  @media (max-width:880px){
+    .stage{ grid-template-columns:minmax(0,1fr); }
+    .controls{ order:2; }
+    .wheel{ order:1; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="mast">
+    <div class="sticker"><span class="pulse" aria-hidden="true"></span> Daily Drop · № 09</div>
+    <div class="titlerow">
+      <h1 aria-label="Mandala-Matic"><span class="c1" style="--i:0">M</span><span class="c2" style="--i:1">A</span><span class="c3" style="--i:2">N</span><span class="c4" style="--i:3">D</span><span class="c5" style="--i:4">A</span><span class="c6" style="--i:5">L</span><span class="c1" style="--i:6">A</span><span class="dash" style="--i:7">-</span><span class="c2" style="--i:8">M</span><span class="c3" style="--i:9">A</span><span class="c4" style="--i:10">T</span><span class="c5" style="--i:11">I</span><span class="c6" style="--i:12">C</span></h1>
+      <svg class="bloom" viewBox="0 0 100 100" aria-hidden="true">
+        <g fill="#FF4FA3" stroke="#1A1145" stroke-width="4">
+          <ellipse cx="50" cy="24" rx="11" ry="23"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(45 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(90 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(135 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(180 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(225 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(270 50 50)"/>
+          <ellipse cx="50" cy="24" rx="11" ry="23" transform="rotate(315 50 50)"/>
+        </g>
+        <circle cx="50" cy="50" r="12" fill="#FFE03B" stroke="#1A1145" stroke-width="4"/>
+      </svg>
+    </div>
+    <p class="pitch">Drag on the wheel — every stroke comes back around it. Pick <b>2 to 24 folds</b>, a fat or thin brush, and make a rangoli before your chai goes cold.</p>
+  </header>
+
+  <main class="stage">
+    <section class="panel wheel" aria-label="Drawing area">
+      <div class="canvas-wrap" id="wrap">
+        <canvas id="wheel" width="600" height="600" tabindex="0" aria-label="Mandala wheel. Drag with a mouse or finger to draw; strokes repeat around the centre."></canvas>
+        <div class="empty" id="empty" aria-hidden="true">
+          <strong>Blank wheel!</strong>
+          <span>Drag anywhere on it — or hit <b>Surprise me</b>.</span>
+        </div>
+      </div>
+      <div class="status">
+        <span id="count" aria-live="polite">…</span>
+        <span class="keys">keys 1–8 ink · [ ] brush · M mirror · S surprise · Z undo · X clear</span>
+      </div>
+    </section>
+
+    <aside class="panel controls" aria-label="Controls">
+      <div class="field">
+        <label for="sym">Folds <output id="symOut">12</output></label>
+        <input id="sym" type="range" min="2" max="24" step="1" value="12">
+      </div>
+
+      <div class="field inline">
+        <span class="lab" id="mirrorLbl">Mirror the folds</span>
+        <button id="mirror" class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="mirrorLbl"><span class="knob"></span></button>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="colLbl">Ink</span>
+        <div class="swatches" id="swatches" role="group" aria-labelledby="colLbl"></div>
+      </div>
+
+      <div class="field">
+        <label for="brush">Brush <output id="brushOut">8</output></label>
+        <input id="brush" type="range" min="2" max="40" step="1" value="8">
+      </div>
+
+      <button class="btn big" id="surprise" type="button">Surprise me</button>
+      <div class="btnrow">
+        <button class="btn" id="undo" type="button">Undo</button>
+        <button class="btn" id="clear" type="button">Clear</button>
+      </div>
+      <button class="btn save" id="save" type="button">Save PNG</button>
+
+      <p class="hint">Keys: <b>1–8</b> ink · <b>[</b> <b>]</b> brush · <b>M</b> mirror · <b>S</b> surprise · <b>Z</b> undo · <b>X</b> clear</p>
+    </aside>
+  </main>
+
+  <footer class="foot">Mandala-Matic · one file, no network · Daily Drop</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PALETTE = [
+    { name: 'Magenta', c: '#FF4FA3' },
+    { name: 'Teal',    c: '#12D3C4' },
+    { name: 'Blue',    c: '#3B6BFF' },
+    { name: 'Lime',    c: '#9BEA1F' },
+    { name: 'Orange',  c: '#FF8A2B' },
+    { name: 'Violet',  c: '#7B4DFF' },
+    { name: 'Ink',     c: '#1A1145' },
+    { name: 'Red',     c: '#FF3B3B' }
+  ];
+
+  var canvas = document.getElementById('wheel');
+  var ctx = canvas.getContext('2d');
+  var wrapEl = document.getElementById('wrap');
+  var countEl = document.getElementById('count');
+  var symIn = document.getElementById('sym');
+  var symOut = document.getElementById('symOut');
+  var brushIn = document.getElementById('brush');
+  var brushOut = document.getElementById('brushOut');
+  var mirrorBtn = document.getElementById('mirror');
+  var swatchBox = document.getElementById('swatches');
+
+  var state = {
+    sym: 12,
+    mirror: true,
+    color: PALETTE[0].c,
+    brush: 8,
+    strokes: [],
+    cur: null,
+    size: 600,
+    dpr: 1,
+    guides: true,
+    points: 0
+  };
+
+  var MAX_POINTS = 24000;
+  var raf = 0;
+  var pending = null;
+
+  /* ---------------- small helpers ---------------- */
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------------- drawing ---------------- */
+  function drawGuides(s) {
+    var cx = s / 2, cy = s / 2, R = s / 2;
+    ctx.save();
+    ctx.strokeStyle = '#FFE7A8';
+    ctx.lineWidth = Math.max(1.5, s * 0.004);
+    ctx.setLineDash([s * 0.012, s * 0.022]);
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.52, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    for (var k = 0; k < state.sym; k++) {
+      var a = k * 2 * Math.PI / state.sym;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.96);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function paintStroke(st, from) {
+    var s = state.size, cx = s / 2, cy = s / 2;
+    var n = state.sym;
+    var lw = Math.max(1.2, st.w * s / 600);
+    var copies = state.mirror ? 2 : 1;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = st.c;
+
+    for (var k = 0; k < n; k++) {
+      var a = k * 2 * Math.PI / n;
+      for (var m = 0; m < copies; m++) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
+        if (m) ctx.scale(1, -1);
+        if (st.pts.length === 1) {
+          ctx.fillStyle = st.c;
+          ctx.beginPath();
+          ctx.arc(st.pts[0][0] * cx, st.pts[0][1] * cy, lw / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(st.pts[from][0] * cx, st.pts[from][1] * cy);
+          for (var i = from + 1; i < st.pts.length; i++) {
+            ctx.lineTo(st.pts[i][0] * cx, st.pts[i][1] * cy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    var s = state.size, dpr = state.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#FFFDF3';
+    ctx.fillRect(0, 0, s, s);
+    if (state.guides) drawGuides(s);
+    for (var i = 0; i < state.strokes.length; i++) paintStroke(state.strokes[i], 0);
+    updateCount();
+  }
+
+  function updateCount() {
+    var n = state.strokes.length;
+    countEl.textContent = n
+      ? n + (n === 1 ? ' stroke' : ' strokes') + ' · ' + state.sym + ' folds'
+      : 'blank wheel';
+    wrapEl.classList.toggle('has-ink', n > 0);
+  }
+
+  /* ---------------- sizing ---------------- */
+  function setSize() {
+    var cw = canvas.clientWidth;
+    if (!cw) return;
+    var s = Math.max(160, Math.round(cw));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (s === state.size && dpr === state.dpr) return;
+    state.size = s;
+    state.dpr = dpr;
+    canvas.width = Math.round(s * dpr);
+    canvas.height = Math.round(s * dpr);
+    render();
+  }
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { requestAnimationFrame(setSize); }).observe(canvas);
+  }
+  window.addEventListener('resize', function () { requestAnimationFrame(setSize); });
+
+  /* ---------------- pointer drawing ---------------- */
+  function toNorm(e) {
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * 2 - 1;
+    var y = (e.clientY - r.top) / r.height * 2 - 1;
+    var d = Math.sqrt(x * x + y * y);
+    if (d > 0.98) { x = x / d * 0.98; y = y / d * 0.98; }
+    return [x, y];
+  }
+
+  function flushPending() {
+    raf = 0;
+    if (!state.cur || !pending) return;
+    var st = state.cur;
+    var last = st.pts[st.pts.length - 1];
+    var dx = pending[0] - last[0], dy = pending[1] - last[1];
+    pending = null;
+    if (dx * dx + dy * dy < 0.00002) return;
+    st.pts.push([last[0] + dx, last[1] + dy]);
+    state.points++;
+    paintStroke(st, st.pts.length - 2);
+    if (state.points > MAX_POINTS) trimOldest();
+  }
+
+  function trimOldest() {
+    while (state.strokes.length > 1 && state.points > MAX_POINTS * 0.75) {
+      var gone = state.strokes.shift();
+      state.points -= gone.pts.length;
+    }
+    render();
+  }
+
+  function endStroke() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (state.cur && pending) flushPending();
+    pending = null;
+    state.cur = null;
+    updateCount();
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* no capture, fine */ }
+    var p = toNorm(e);
+    state.cur = { c: state.color, w: state.brush, pts: [p] };
+    state.strokes.push(state.cur);
+    state.points++;
+    paintStroke(state.cur, 0);
+    wrapEl.classList.add('has-ink');
+    updateCount();
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!state.cur) return;
+    pending = toNorm(e);
+    if (!raf) raf = requestAnimationFrame(flushPending);
+  });
+
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('lostpointercapture', endStroke);
+
+  /* ---------------- random mandala ---------------- */
+  function shuffle(arr, rng) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function rndMandala(rng) {
+    var out = [];
+    var colours = shuffle(PALETTE.slice(), rng);
+    var inkA = colours[0].c, inkB = colours[1].c, inkC = colours[2].c;
+
+    /* rings */
+    var rings = 1 + Math.floor(rng() * 3);
+    for (var r = 0; r < rings; r++) {
+      var rad = 0.28 + rng() * 0.62;
+      var start = rng() * Math.PI * 2;
+      var span = 0.5 + rng() * 1.7;
+      var pts = [], steps = 30;
+      for (var k = 0; k <= steps; k++) {
+        var a = start + span * k / steps;
+        pts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+      }
+      out.push({ c: rng() < 0.5 ? inkB : inkC, w: 3 + Math.floor(rng() * 3) * 2, pts: pts });
+    }
+
+    /* wavy petals */
+    var petals = 3 + Math.floor(rng() * 4);
+    for (var p = 0; p < petals; p++) {
+      var r0 = 0.1 + rng() * 0.25;
+      var r1 = 0.5 + rng() * 0.44;
+      var a0 = rng() * Math.PI * 2;
+      var amp = (rng() - 0.5) * 1.1;
+      var freq = 1 + Math.floor(rng() * 4);
+      var N = 44, arr = [];
+      for (var t = 0; t <= N; t++) {
+        var u = t / N;
+        var rr = r0 + (r1 - r0) * u;
+        var ang = a0 + amp * Math.sin(u * Math.PI * 2 * freq) * (0.35 + 0.65 * u);
+        arr.push([Math.cos(ang) * rr, Math.sin(ang) * rr]);
+      }
+      out.push({ c: [inkA, inkB, inkC][p % 3], w: 3 + Math.floor(rng() * 4) * 2, pts: arr });
+    }
+
+    return out;
+  }
+
+  function loadStrokes(list) {
+    state.strokes = list;
+    state.cur = null;
+    state.points = list.reduce(function (n, s) { return n + s.pts.length; }, 0);
+    render();
+  }
+
+  /* ---------------- controls ---------------- */
+  function setColor(c) {
+    state.color = c;
+    var btns = swatchBox.querySelectorAll('.swatch');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].dataset.c === c ? 'true' : 'false');
+    }
+  }
+
+  function setBrush(v) {
+    v = clamp(Math.round(v), 2, 40);
+    state.brush = v;
+    brushIn.value = String(v);
+    brushOut.textContent = String(v);
+  }
+
+  function setSym(v) {
+    v = clamp(Math.round(v), 2, 24);
+    state.sym = v;
+    symIn.value = String(v);
+    symOut.textContent = String(v);
+    render();
+  }
+
+  function toggleMirror() {
+    state.mirror = !state.mirror;
+    mirrorBtn.setAttribute('aria-checked', state.mirror ? 'true' : 'false');
+    render();
+  }
+
+  function undo() {
+    if (!state.strokes.length) return;
+    var gone = state.strokes.pop();
+    state.points = Math.max(0, state.points - gone.pts.length);
+    state.cur = null;
+    render();
+  }
+
+  function clearAll() {
+    state.strokes = [];
+    state.points = 0;
+    state.cur = null;
+    render();
+  }
+
+  function surprise() {
+    var folds = [6, 8, 10, 12, 16, 20, 24][Math.floor(Math.random() * 7)];
+    setSym(folds);
+    state.mirror = Math.random() < 0.7;
+    mirrorBtn.setAttribute('aria-checked', state.mirror ? 'true' : 'false');
+    loadStrokes(rndMandala(mulberry32((Math.random() * 1e9) | 0)));
+  }
+
+  function savePNG() {
+    var wasGuides = state.guides;
+    state.guides = false;
+    render();
+    var url;
+    try { url = canvas.toDataURL('image/png'); } catch (e) { url = ''; }
+    state.guides = wasGuides;
+    render();
+    if (!url) return;
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'mandala-' + state.sym + '-fold.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  /* swatches */
+  PALETTE.forEach(function (p, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = p.c;
+    b.dataset.c = p.c;
+    b.setAttribute('aria-label', p.name + ' ink (key ' + (i + 1) + ')');
+    b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    b.addEventListener('click', function () { setColor(p.c); });
+    swatchBox.appendChild(b);
+  });
+
+  symIn.addEventListener('input', function () { setSym(parseInt(symIn.value, 10) || 12); });
+  brushIn.addEventListener('input', function () { setBrush(parseInt(brushIn.value, 10) || 8); });
+  mirrorBtn.addEventListener('click', toggleMirror);
+  document.getElementById('undo').addEventListener('click', undo);
+  document.getElementById('clear').addEventListener('click', clearAll);
+  document.getElementById('surprise').addEventListener('click', surprise);
+  document.getElementById('save').addEventListener('click', savePNG);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    var tag = (t && t.tagName ? t.tagName : '').toLowerCase();
+    if (tag === 'input' && t.type !== 'range') return;
+    var k = e.key;
+    if (k >= '1' && k <= '8') { setColor(PALETTE[Number(k) - 1].c); e.preventDefault(); }
+    else if (k === '[') { setBrush(state.brush - 2); e.preventDefault(); }
+    else if (k === ']') { setBrush(state.brush + 2); e.preventDefault(); }
+    else if (k === 's' || k === 'S') { surprise(); e.preventDefault(); }
+    else if (k === 'z' || k === 'Z') { undo(); e.preventDefault(); }
+    else if (k === 'x' || k === 'X') { clearAll(); e.preventDefault(); }
+    else if (k === 'm' || k === 'M') { toggleMirror(); e.preventDefault(); }
+  });
+
+  /* ---------------- start ---------------- */
+  state.strokes = rndMandala(mulberry32(20261230));
+  state.points = state.strokes.reduce(function (n, s) { return n + s.pts.length; }, 0);
+  setSize();
+  render();
+})();
+</script>
+</body>
+</html>
