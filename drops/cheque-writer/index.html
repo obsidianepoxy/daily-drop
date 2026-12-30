@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheque Writer — any amount, written out in words</title>
+<meta name="description" content="Type an amount and a payee: the cheque fills itself in — amount in words the Indian way (lakh, crore), the figure boxes, the paise and the date.">
+<meta name="theme-color" content="#cdd5cf">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23dcefe9'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%232f5a68' stroke-width='1.6'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='15' font-weight='700' fill='%2316324f'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --desk:#c9d2cb;
+    --paper:#e4f2ed;
+    --paper-lo:#d4e9e3;
+    --ink:#16324f;
+    --label:#2f5a68;
+    --rule:#6f9a98;
+    --red:#b3341f;
+    --stub:#f4ecd4;
+    --stub-ink:#5b4d2a;
+    --serif:Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua","Times New Roman",serif;
+    --mono:"Courier New",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --pad:clamp(14px,3vw,32px);
+  }
+  html,body{ overflow-x:hidden; }
+  body{
+    margin:0; min-height:100vh; color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.45;
+    background-color:var(--desk);
+    background-image:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 1px, transparent 1px 7px),
+      radial-gradient(1200px 700px at 50% -8%, #dfe6e0 0%, #c9d2cb 62%, #bcc7bf 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--ink); color:var(--paper); }
+  :focus-visible{ outline:2.5px solid var(--red); outline-offset:2px; }
+  button{ font:inherit; color:inherit; cursor:pointer; }
+  a{ color:inherit; }
+
+  .desk{ max-width:1080px; margin:0 auto; padding:clamp(20px,3.6vw,46px) var(--pad) 40px; }
+
+  /* ---------- heading ---------- */
+  .top{ max-width:58ch; }
+  .kicker{
+    margin:0 0 6px; font-family:var(--mono); font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--label);
+  }
+  .top h1{
+    margin:0; font-family:var(--serif); font-weight:400; font-size:clamp(36px,6.6vw,64px); line-height:.98; letter-spacing:-.01em;
+  }
+  .top h1 em{ font-style:italic; color:var(--label); }
+  .lede{ margin:10px 0 0; font-size:14px; color:#3c5a5e; }
+
+  /* ---------- bench: cheque + counterfoil ---------- */
+  .bench{
+    display:grid; grid-template-columns:minmax(0,1.72fr) minmax(0,.95fr); gap:clamp(16px,2.4vw,30px);
+    align-items:start; margin-top:clamp(18px,2.6vw,30px);
+  }
+
+  /* ---------- the cheque ---------- */
+  .cheque{
+    position:relative; isolation:isolate; overflow:hidden;
+    padding:clamp(16px,2.6vw,30px) clamp(16px,2.8vw,34px) clamp(12px,2vw,20px);
+    border:1.5px solid #6b9795; border-radius:5px;
+    background:linear-gradient(178deg, var(--paper) 0%, var(--paper-lo) 100%);
+    box-shadow:0 22px 44px -18px rgba(20,45,45,.5), 0 2px 0 rgba(255,255,255,.5) inset, 0 0 0 1px rgba(255,255,255,.35) inset;
+    color:var(--ink);
+    transform:rotate(-.35deg);
+  }
+  .cheque .guilloche{
+    position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.95;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='26'%3E%3Cpath d='M0 13 Q13 1 26 13 T52 13' fill='none' stroke='%230f6a7c' stroke-opacity='.11' stroke-width='1'/%3E%3Cpath d='M0 7 Q13 19 26 7 T52 7' fill='none' stroke='%230f6a7c' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+    background-size:52px 26px;
+  }
+  .cheque::before{
+    content:"DD"; position:absolute; z-index:0; left:50%; top:52%; transform:translate(-50%,-50%) rotate(-12deg);
+    font-family:var(--serif); font-size:clamp(120px,20vw,210px); line-height:1; letter-spacing:-.04em;
+    color:rgba(24,100,115,.055); pointer-events:none; user-select:none;
+  }
+  .cheque > *:not(.guilloche){ position:relative; z-index:1; }
+
+  .ch-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+  .bank{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .mark{ width:clamp(34px,5vw,44px); height:clamp(34px,5vw,44px); flex:0 0 auto; color:var(--label); }
+  .bname{
+    margin:0; font-family:var(--serif); font-weight:700; font-size:clamp(16px,2.7vw,23px); line-height:1.1;
+    letter-spacing:.045em; text-transform:uppercase; color:#1d505e;
+  }
+  .bbranch{ margin:2px 0 0; font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--label); }
+  .chno{ text-align:right; flex:0 0 auto; }
+  .chno .num{ margin:0; font-family:var(--mono); font-weight:700; font-size:clamp(13px,1.7vw,16px); letter-spacing:.16em; }
+
+  .lbl{
+    font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--label); white-space:nowrap;
+  }
+
+  .ch-daterow{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:clamp(10px,1.6vw,16px); min-height:38px; }
+  .ch-date{ display:flex; align-items:center; gap:5px; }
+  .dbox{
+    font-family:var(--mono); font-weight:700; font-size:clamp(12px,1.7vw,15px); color:var(--ink);
+    border:1.2px solid var(--rule); border-radius:2px; padding:2px 6px; min-width:2.1em; text-align:center;
+    background:rgba(255,255,255,.45);
+  }
+  .dsep{ font-family:var(--mono); color:var(--label); }
+
+  .stamp{
+    flex:0 0 auto; padding:4px 10px; border:3px double var(--red); border-radius:3px;
+    color:var(--red); font-family:var(--serif); font-weight:700; font-size:clamp(10px,1.5vw,13px); letter-spacing:.14em;
+    text-transform:uppercase; text-align:center; line-height:1.25; transform:rotate(-6deg); opacity:.82;
+    background:rgba(255,255,255,.22);
+  }
+  .stamp.off{ visibility:hidden; }
+
+  .ch-pay{ display:flex; align-items:baseline; gap:8px 10px; margin-top:clamp(10px,1.8vw,18px); }
+  .payee{
+    flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    border-bottom:1.5px solid var(--rule); padding:0 4px 1px; min-height:1.6em;
+    font-family:var(--mono); font-weight:700; font-size:clamp(15px,2.3vw,20px); color:var(--ink);
+  }
+  .payee.blank{ color:rgba(22,50,79,.35); font-weight:400; }
+  .or{ font-family:var(--serif); font-size:clamp(11px,1.5vw,13px); color:var(--label); white-space:nowrap; }
+  .or s{ text-decoration-thickness:1.5px; text-decoration-color:var(--red); }
+
+  .ch-words{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:clamp(10px,1.8vw,18px); }
+  .words{
+    flex:1 1 100%; border-bottom:1.5px solid var(--rule); padding:0 4px 3px; min-height:2.2em;
+    font-family:var(--mono); font-weight:700; font-size:clamp(13.5px,2vw,17px); line-height:1.55; color:var(--ink);
+    overflow-wrap:anywhere;
+  }
+  .words.blank{ color:rgba(22,50,79,.35); font-weight:400; }
+
+  .ch-bottom{
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 18px;
+    margin-top:clamp(14px,2.4vw,26px);
+  }
+  .sig{ min-width:150px; }
+  .sig svg{ display:block; width:clamp(110px,15vw,150px); height:auto; color:var(--ink); }
+  .sig-line{ margin:2px 0 0; font-family:var(--serif); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--label); border-top:1px solid var(--rule); padding-top:3px; }
+
+  .ch-amount{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .amount-box{
+    display:flex; align-items:center; gap:2px; padding:3px 5px; border:1.5px solid var(--rule); border-radius:3px;
+    background:rgba(255,255,255,.45);
+  }
+  .amount-box .rs{ font-family:var(--serif); font-size:clamp(15px,2.2vw,19px); color:var(--label); padding:0 3px 0 1px; }
+  .digit{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:clamp(15px,2.5vw,21px); height:clamp(24px,3.8vw,31px);
+    border:1px solid var(--rule); border-radius:2px; background:rgba(255,255,255,.55);
+    font-family:var(--mono); font-weight:700; font-size:clamp(13px,2.1vw,18px); line-height:1; color:var(--ink);
+  }
+  .digit.p{ width:clamp(15px,2.5vw,21px); }
+  .empty-dash{ font-family:var(--mono); font-weight:700; font-size:18px; color:rgba(22,50,79,.4); padding:0 4px; }
+
+  .micr{
+    margin-top:clamp(12px,2vw,20px); padding-top:8px; border-top:1px solid rgba(47,90,104,.28);
+    font-family:var(--mono); font-size:clamp(10px,1.5vw,13px); letter-spacing:.34em; color:#1d505e; text-align:center;
+    white-space:nowrap; overflow:hidden;
+  }
+
+  /* ---------- counterfoil slip ---------- */
+  .slip{
+    position:relative; padding:clamp(16px,2.4vw,26px) clamp(14px,2.2vw,24px) clamp(16px,2.2vw,22px) clamp(20px,2.6vw,28px);
+    background:var(--stub); border:1px solid #c9b98c; border-radius:3px;
+    background-image:radial-gradient(rgba(120,100,50,.16) 1px, transparent 1.4px); background-size:14px 14px;
+    box-shadow:0 16px 30px -20px rgba(40,35,15,.6);
+  }
+  .slip::before{
+    content:""; position:absolute; left:8px; top:10px; bottom:10px; width:2px;
+    background:repeating-linear-gradient(180deg, #b9a878 0 6px, transparent 6px 12px);
+  }
+  .slip h2{
+    margin:0; font-family:var(--serif); font-weight:400; font-size:22px; letter-spacing:.02em; color:#3f3517;
+  }
+  .stubnote{ margin:2px 0 14px; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; color:#7a6a3d; }
+
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-family:var(--serif); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#6b5a2d; margin-bottom:2px; }
+  .field input{
+    width:100%; border:0; border-bottom:1.5px solid #a3915f; border-radius:0; background:transparent;
+    font-family:var(--mono); font-weight:700; font-size:19px; color:#2a2310; padding:3px 2px 4px;
+  }
+  .field input::placeholder{ color:rgba(60,50,20,.3); font-weight:400; }
+  .field input:focus{ outline:none; border-bottom-color:var(--red); background:rgba(179,52,31,.05); }
+  .field .hint{ margin:3px 0 0; font-size:11px; color:#8a7a4c; font-family:var(--sans); }
+
+  .cross{ display:flex; align-items:center; gap:9px; margin:2px 0 8px; font-size:13px; color:#4a3f1e; cursor:pointer; }
+  .cross input{ width:17px; height:17px; accent-color:var(--red); flex:0 0 auto; }
+
+  .err{ margin:0 0 10px; min-height:1.3em; font-size:12.5px; line-height:1.35; color:var(--red); }
+  .err:empty::before{ content:"\00a0"; }
+
+  .copybtn{
+    width:100%; border:1.5px solid #2f5a68; background:#1d505e; color:#f4ecd4; border-radius:2px;
+    padding:11px 12px; font-family:var(--mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+    transition:background .15s ease, color .15s ease;
+  }
+  .copybtn:hover{ background:#f4ecd4; color:#1d505e; }
+  .copybtn:active{ transform:translateY(1px); }
+  .fine{ margin:12px 0 0; font-size:11.5px; line-height:1.5; color:#8a7a4c; }
+
+  .foot{
+    margin-top:clamp(22px,3vw,36px); display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 20px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#55707a;
+  }
+
+  .sr{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+  }
+
+  @media (max-width:860px){
+    .bench{ grid-template-columns:minmax(0,1fr); }
+    .cheque{ transform:none; }
+  }
+  @media (max-width:420px){
+    .ch-head{ flex-wrap:wrap; }
+    .chno{ text-align:left; }
+    .ch-bottom{ align-items:flex-start; }
+    .ch-amount{ width:100%; }
+    .micr{ letter-spacing:.2em; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="desk">
+  <header class="top">
+    <p class="kicker">Daily Drop &middot; the cheque writing desk</p>
+    <h1>Write a <em>cheque</em>.</h1>
+    <p class="lede">Type the amount and the payee. The words, the figure boxes, the paise and the date fill in as you go &mdash; Indian counting, lakh and crore.</p>
+  </header>
+
+  <div class="bench">
+    <section class="cheque" aria-label="Cheque preview">
+      <div class="guilloche" aria-hidden="true"></div>
+
+      <div class="ch-head">
+        <div class="bank">
+          <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="24" cy="24" r="16.5" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="24" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="16" font-weight="700" fill="currentColor">DD</text>
+          </svg>
+          <div>
+            <p class="bname">The Daily Drop Bank</p>
+            <p class="bbranch">Anywhere Branch &middot; IFSC DROP0000001</p>
+          </div>
+        </div>
+        <div class="chno">
+          <p class="lbl">Cheque no.</p>
+          <p class="num">004217</p>
+        </div>
+      </div>
+
+      <div class="ch-daterow">
+        <div class="ch-date">
+          <span class="lbl">Date</span>
+          <span class="dbox" id="dD">30</span><span class="dsep">/</span>
+          <span class="dbox" id="dM">12</span><span class="dsep">/</span>
+          <span class="dbox" id="dY">2026</span>
+        </div>
+        <div class="stamp" id="stamp" aria-hidden="true">A/c Payee<br>Only</div>
+      </div>
+
+      <div class="ch-pay">
+        <span class="lbl">Pay</span>
+        <span class="payee" id="payeeOut">Ramesh Kumar</span>
+        <span class="or"><s>or Bearer</s></span>
+      </div>
+
+      <div class="ch-words">
+        <span class="lbl">Rupees</span>
+        <span class="words" id="wordsOut">Twelve Thousand Five Hundred Only</span>
+      </div>
+
+      <div class="ch-bottom">
+        <div class="sig">
+          <svg viewBox="0 0 150 46" aria-hidden="true">
+            <path d="M4 34 C15 8 24 41 34 22 S48 8 56 28 S70 40 80 16 S96 30 106 20 S124 34 144 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M22 41 C52 35 96 37 132 31" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <p class="sig-line">Authorised Signatory</p>
+        </div>
+        <div class="ch-amount">
+          <div class="amount-box" id="amtBox" aria-hidden="true">
+            <span class="rs">&#8377;</span>
+            <span class="digit">1</span><span class="digit">2</span><span class="digit">5</span><span class="digit">0</span><span class="digit">0</span>
+          </div>
+          <span class="lbl">Paise</span>
+          <div class="amount-box" id="paiseBox" aria-hidden="true">
+            <span class="digit p">0</span><span class="digit p">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="micr" aria-hidden="true">004217&nbsp;&nbsp;001234567&nbsp;&nbsp;42</div>
+    </section>
+
+    <aside class="slip" aria-labelledby="slipH">
+      <h2 id="slipH">Counterfoil</h2>
+      <p class="stubnote">Fill it in here &mdash; the cheque follows.</p>
+
+      <div class="field">
+        <label for="payee">Pay to</label>
+        <input id="payee" type="text" maxlength="28" value="Ramesh Kumar" placeholder="Name on the cheque" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label for="amount">Amount in &#8377;</label>
+        <input id="amount" type="text" inputmode="decimal" maxlength="16" value="12500" placeholder="12500 or 12500.50" autocomplete="off" spellcheck="false" aria-describedby="err">
+        <p class="hint">Rupees and paise &mdash; commas are fine.</p>
+      </div>
+
+      <label class="cross"><input type="checkbox" id="cross" checked><span>Cross it &mdash; &ldquo;A/c Payee only&rdquo;</span></label>
+
+      <p class="err" id="err" role="alert"></p>
+
+      <button class="copybtn" id="copy" type="button">Copy the words</button>
+
+      <p class="fine">Written the Indian way: thousand, lakh, crore. Everything stays in this page &mdash; nothing is sent anywhere.</p>
+      <p class="sr" id="live" aria-live="polite"></p>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>Daily Drop &middot; cheque-writer</span>
+    <span>works offline &middot; one file</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+    'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  var TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  function two(n) {
+    if (n < 20) return ONES[n];
+    var t = Math.floor(n / 10), o = n % 10;
+    return TENS[t] + (o ? ' ' + ONES[o] : '');
+  }
+  function three(n) {
+    var h = Math.floor(n / 100), r = n % 100, s = '';
+    if (h) s = ONES[h] + ' Hundred';
+    if (r) s += (s ? ' ' : '') + two(r);
+    return s;
+  }
+  function underLakh(n) { /* 0 .. 99999 */
+    var th = Math.floor(n / 1000), r = n % 1000, s = '';
+    if (th) s = three(th) + ' Thousand';
+    if (r) s += (s ? ' ' : '') + three(r);
+    return s;
+  }
+  function inWords(n) { /* integer rupees, 0 .. 99999999999 */
+    if (n === 0) return 'Zero';
+    var crore = Math.floor(n / 10000000);
+    var rem = n % 10000000;
+    var lakh = Math.floor(rem / 100000);
+    var th = Math.floor((rem % 100000) / 1000);
+    var rest = rem % 1000;
+    var parts = [];
+    if (crore) parts.push(underLakh(crore) + ' Crore');
+    if (lakh) parts.push(two(lakh) + ' Lakh');
+    if (th) parts.push(two(th) + ' Thousand');
+    if (rest) parts.push(three(rest));
+    return parts.join(' ');
+  }
+
+  var MAX_RUPEES = 99999999999; /* 9,99,99,99,99,999 */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var payeeEl = $('payee'), amountEl = $('amount'), crossEl = $('cross');
+  var payeeOut = $('payeeOut'), wordsOut = $('wordsOut'), amtBox = $('amtBox'), paiseBox = $('paiseBox');
+  var stampEl = $('stamp'), errEl = $('err'), liveEl = $('live'), copyBtn = $('copy');
+
+  function parseAmount(raw) {
+    var s = String(raw == null ? '' : raw).trim().replace(/[\u20b9,\s_]/g, '');
+    s = s.replace(/^(rs\.?|inr)/i, '');
+    if (!s) return { empty: true };
+    if (!/^\d*\.?\d*$/.test(s) || s === '.') {
+      return { error: 'Digits and a decimal point only \u2014 try 12500 or 12500.50' };
+    }
+    var bits = s.split('.');
+    var rupeeStr = bits[0] || '0';
+    var paiseStr = bits[1] || '';
+    if (paiseStr.length > 2) {
+      return { error: 'Paise take two digits at most \u2014 try ' + (rupeeStr || '0') + '.' + paiseStr.slice(0, 2) };
+    }
+    rupeeStr = rupeeStr.replace(/^0+(?=\d)/, '');
+    if (rupeeStr.length > 11) {
+      return { error: 'That is beyond this cheque book \u2014 the most it can write is \u20b999,99,99,99,999' };
+    }
+    var rupees = Number(rupeeStr);
+    var paise = Number((paiseStr + '00').slice(0, 2));
+    if (!isFinite(rupees) || rupees > MAX_RUPEES) {
+      return { error: 'That is beyond this cheque book \u2014 the most it can write is \u20b999,99,99,99,999' };
+    }
+    return { rupees: rupees, paise: paise, rupeeStr: rupeeStr };
+  }
+
+  function setDigits(box, str) {
+    var html = '';
+    for (var i = 0; i < str.length; i++) html += '<span class="digit">' + str.charAt(i) + '</span>';
+    box.innerHTML = html;
+  }
+
+  function fitPayee() {
+    payeeOut.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(payeeOut).fontSize) || 18;
+    var guard = 0;
+    while (payeeOut.scrollWidth > payeeOut.clientWidth + 1 && size > 10 && guard < 40) {
+      size -= 1;
+      payeeOut.style.fontSize = size + 'px';
+      guard++;
+    }
+  }
+
+  function render() {
+    /* payee */
+    var payee = payeeEl.value.replace(/\s+/g, ' ').trim();
+    if (payee) {
+      payeeOut.textContent = payee;
+      payeeOut.classList.remove('blank');
+    } else {
+      payeeOut.textContent = '\u2014';
+      payeeOut.classList.add('blank');
+    }
+    fitPayee();
+
+    /* amount */
+    var p = parseAmount(amountEl.value);
+    if (p.empty) {
+      wordsOut.textContent = '\u2014';
+      wordsOut.classList.add('blank');
+      amtBox.innerHTML = '<span class="rs">\u20b9</span><span class="empty-dash">\u2014</span>';
+      paiseBox.innerHTML = '<span class="empty-dash">\u2014</span>';
+      errEl.textContent = '';
+      liveEl.textContent = 'No amount typed yet.';
+    } else if (p.error) {
+      wordsOut.textContent = '\u2014';
+      wordsOut.classList.add('blank');
+      amtBox.innerHTML = '<span class="rs">\u20b9</span><span class="empty-dash">\u2014</span>';
+      paiseBox.innerHTML = '<span class="empty-dash">\u2014</span>';
+      errEl.textContent = p.error;
+      liveEl.textContent = p.error;
+    } else {
+      var body = inWords(p.rupees);
+      if (p.paise > 0) body += ' and Paise ' + two(p.paise);
+      var full = 'Rupees ' + body + ' Only';
+      wordsOut.textContent = body + ' Only';
+      wordsOut.classList.remove('blank');
+      setDigits(amtBox, p.rupeeStr);
+      amtBox.insertAdjacentHTML('afterbegin', '<span class="rs">\u20b9</span>');
+      var ps = (p.paise < 10 ? '0' : '') + p.paise;
+      paiseBox.innerHTML = '<span class="digit p">' + ps.charAt(0) + '</span><span class="digit p">' + ps.charAt(1) + '</span>';
+      errEl.textContent = '';
+      liveEl.textContent = full;
+    }
+
+    /* crossing */
+    stampEl.classList.toggle('off', !crossEl.checked);
+
+    save();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem('dd-cheque-writer', JSON.stringify({
+        payee: payeeEl.value, amount: amountEl.value, cross: crossEl.checked
+      }));
+    } catch (e) { /* private mode / file:// — fine */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem('dd-cheque-writer');
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.payee === 'string') payeeEl.value = s.payee;
+      if (typeof s.amount === 'string') amountEl.value = s.amount;
+      if (typeof s.cross === 'boolean') crossEl.checked = s.cross;
+    } catch (e) { /* ignore */ }
+  }
+
+  /* today's date, dd / mm / yyyy */
+  var now = new Date();
+  $('dD').textContent = (now.getDate() < 10 ? '0' : '') + now.getDate();
+  $('dM').textContent = (now.getMonth() + 1 < 10 ? '0' : '') + (now.getMonth() + 1);
+  $('dY').textContent = String(now.getFullYear());
+
+  load();
+  render();
+
+  payeeEl.addEventListener('input', render);
+  amountEl.addEventListener('input', render);
+  crossEl.addEventListener('change', render);
+  window.addEventListener('resize', fitPayee);
+
+  copyBtn.addEventListener('click', function () {
+    var p = parseAmount(amountEl.value);
+    if (p.empty || p.error) {
+      copyBtn.textContent = 'Nothing to copy yet';
+      setTimeout(function () { copyBtn.textContent = 'Copy the words'; }, 1600);
+      return;
+    }
+    var body = inWords(p.rupees);
+    if (p.paise > 0) body += ' and Paise ' + two(p.paise);
+    var text = 'Rupees ' + body + ' Only';
+    function done() {
+      copyBtn.textContent = 'Copied';
+      setTimeout(function () { copyBtn.textContent = 'Copy the words'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* nothing else to try */ }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -106,5 +106,14 @@
     "theme": "midnight-velvet",
     "date": "2026-12-30",
     "file": "drops/dice-tray/index.html"
+  },
+  {
+    "slug": "cheque-writer",
+    "title": "Cheque Writer — any amount, written out in words",
+    "blurb": "Type a payee and an amount: the cheque fills itself in — the sum in words the Indian way (thousand, lakh, crore), the figure boxes, the paise and today's date, with an A/c Payee stamp you can cross.",
+    "category": "money",
+    "theme": "cheque-leaf",
+    "date": "2026-12-30",
+    "file": "drops/cheque-writer/index.html"
   }
 ]
