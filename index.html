@@ -3,152 +3,156 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — the ledger of hand-built tools</title>
-<meta name="description" content="Daily Drop: one fresh, hand-built tool every hour. A plain ledger of every entry — search it, pick a line, open the tool.">
-<meta name="theme-color" content="#f5f2e8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f2e8'/%3E%3Crect x='6' y='7' width='20' height='18' fill='none' stroke='%2314233d' stroke-width='1.6'/%3E%3Cpath d='M11 13h10M11 17h10M11 21h6' stroke='%2314233d' stroke-width='1.4'/%3E%3Crect x='20' y='19' width='6' height='6' fill='%23d9472b'/%3E%3C/svg%3E">
+<title>Daily Drop — one fresh tool every hour</title>
+<meta name="description" content="Daily Drop: a hand-built tool every hour, each a single page that runs on its own. Search the shelf, pick a drop, open it.">
+<meta name="theme-color" content="#0c0e0d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0e0d'/%3E%3Ctext x='16' y='25' font-family='Arial Black,Arial' font-size='22' font-weight='900' text-anchor='middle' fill='%23ccff3a'%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   :root{
-    --paper:#f5f2e8;
-    --paper-2:#efe9d8;
-    --ink:#14233d;
-    --muted:#6c7a90;
-    --accent:#d9472b;
-    --rule:rgba(20,35,61,.2);
-    --rule-soft:rgba(20,35,61,.1);
-    --disp:"Instrument Serif",Georgia,"Times New Roman",serif;
-    --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+    --bg:#0c0e0d;
+    --bg2:#141817;
+    --fg:#eaf2e6;
+    --dim:#8b978c;
+    --lime:#ccff3a;
+    --line:rgba(234,242,230,.16);
+    --head:"Bebas Neue","Arial Narrow",Impact,sans-serif;
+    --body:"Karla",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   }
   html,body{ margin:0; }
   body{
-    background:var(--paper); color:var(--ink);
-    font-family:var(--disp); font-size:17px; line-height:1.45;
-    -webkit-font-smoothing:antialiased;
+    background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.45;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
   }
-  ::selection{ background:var(--accent); color:var(--paper); }
-  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  ::selection{ background:var(--lime); color:#0c0e0d; }
+  :focus-visible{ outline:2px solid var(--lime); outline-offset:3px; }
   a{ color:inherit; text-decoration:none; }
-  button,input{ font:inherit; color:inherit; }
   h1,h2,p{ margin:0; }
+  button,input{ font:inherit; color:inherit; }
 
-  .page{ max-width:1060px; margin:0 auto; padding:clamp(14px,2.4vw,30px) clamp(16px,3.4vw,40px) 50px; }
+  .wrap{ max-width:1140px; margin:0 auto; padding:0 clamp(14px,3vw,34px) 60px; }
 
-  /* ---------- masthead ---------- */
-  .masthead{ border-top:3px solid var(--ink); border-bottom:1px solid var(--ink); padding:8px 0 16px; }
-  .topline{
-    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted);
-    padding-bottom:10px; border-bottom:1px solid var(--rule-soft);
+  /* ---- top bar ---- */
+  .bar{
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px 22px; flex-wrap:wrap;
+    padding:14px 0 12px; border-bottom:1px solid var(--line);
+    font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
   }
+  .bar .brand{ color:var(--lime); font-weight:700; letter-spacing:.24em; }
+  .bar .tally b{ color:var(--fg); font-size:14px; }
+
+  /* ---- headline ---- */
+  .head{ padding:clamp(26px,5vw,58px) 0 clamp(18px,3vw,30px); }
   h1{
-    font-size:clamp(58px,13.5vw,148px); line-height:.82; font-weight:400; letter-spacing:-.015em;
-    margin:clamp(8px,1.4vw,16px) 0 clamp(8px,1.4vw,16px);
+    font-family:var(--head); font-weight:400; font-size:clamp(62px,14vw,190px); line-height:.84;
+    letter-spacing:.005em; text-transform:uppercase; margin:0 0 clamp(10px,2vw,20px);
   }
-  h1 em{ font-style:italic; color:var(--accent); }
-  .under{ display:flex; flex-wrap:wrap; gap:16px 32px; justify-content:space-between; align-items:flex-end; }
-  .lede{ max-width:46ch; font-size:clamp(17px,2.1vw,21px); line-height:1.35; color:var(--ink); }
-  .lede i{ font-style:italic; color:var(--muted); }
+  h1 .out{ color:transparent; -webkit-text-stroke:2px var(--lime); }
+  .lede{ max-width:52ch; color:var(--dim); font-size:clamp(15px,1.6vw,18px); }
+  .lede b{ color:var(--fg); font-weight:500; }
 
-  .searchwrap{ flex:1 1 260px; max-width:360px; }
-  .searchwrap label{ display:block; font-family:var(--mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
-  .searchwrap input{
-    width:100%; border:0; border-bottom:1.5px solid var(--ink); background:transparent; border-radius:0;
-    font-family:var(--mono); font-size:13px; padding:7px 2px; color:var(--ink);
+  /* ---- search ---- */
+  .search{ margin:clamp(18px,3vw,30px) 0 0; display:flex; align-items:center; gap:12px; border-bottom:2px solid var(--lime); padding-bottom:6px; }
+  .search .slash{
+    font-family:var(--head); font-size:26px; color:var(--lime); border:1px solid var(--lime);
+    border-radius:4px; padding:0 8px 2px; line-height:1.1; flex:none;
   }
-  .searchwrap input::placeholder{ color:var(--muted); }
-  .searchwrap input:focus{ outline:none; border-bottom-color:var(--accent); }
+  .search input{
+    flex:1; min-width:0; background:none; border:0; outline:0; padding:4px 0;
+    font-family:var(--head); font-size:clamp(26px,4.4vw,44px); letter-spacing:.02em; text-transform:uppercase;
+  }
+  .search input::placeholder{ color:#4d5a4e; }
+  .search input:focus-visible{ outline:0; }
+  .search:focus-within{ border-bottom-color:var(--fg); }
 
-  /* ---------- count line ---------- */
-  .count{
-    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted);
-    padding:12px 0 6px;
+  .countline{
+    display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:10px 0 0; font-size:12.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
   }
-  .count b{ color:var(--ink); font-weight:700; }
+  .countline b{ color:var(--lime); }
 
-  /* ---------- ledger entries ---------- */
-  .entries{ border-top:1.5px solid var(--ink); }
-  .entry{
-    display:grid; grid-template-columns:72px minmax(0,1fr) 148px; gap:8px 18px; align-items:baseline;
-    padding:15px 8px 15px 4px; border-bottom:1px solid var(--rule);
-    transition:background .14s ease, color .14s ease, padding-left .14s ease;
+  /* ---- the shelf ---- */
+  .shelf{ margin-top:14px; border-top:1px solid var(--line); }
+  .row{
+    display:grid; grid-template-columns:74px minmax(0,1fr) auto; gap:4px 18px; align-items:baseline;
+    padding:16px 12px 16px 6px; border-bottom:1px solid var(--line);
+    transition:background .12s ease, color .12s ease, padding .12s ease;
   }
-  .entry .num{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--muted); }
-  .entry .name{ font-size:clamp(24px,3.4vw,36px); line-height:1.05; letter-spacing:-.01em; }
-  .entry .name .tag{ font-size:.56em; font-style:italic; color:var(--muted); margin-left:.35em; letter-spacing:0; }
-  .entry .blurb{ display:block; font-size:15.5px; line-height:1.45; color:#3c4a63; margin-top:4px; max-width:70ch; }
-  .entry .side{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; text-align:right;
-    font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
-  .entry .side .cat{ border:1px solid currentColor; padding:2px 6px; }
-  .entry:hover, .entry:focus-visible{
-    background:var(--ink); color:var(--paper); padding-left:14px;
-  }
-  .entry:hover .num, .entry:hover .side, .entry:hover .blurb, .entry:hover .name .tag,
-  .entry:focus-visible .num, .entry:focus-visible .side, .entry:focus-visible .blurb, .entry:focus-visible .name .tag{ color:rgba(245,242,232,.72); }
-  .entry:hover .side .cat{ border-color:var(--accent); color:var(--accent); }
+  .row .no{ font-family:var(--head); font-size:46px; line-height:.8; color:var(--lime); letter-spacing:.02em; }
+  .row .name{ display:block; font-family:var(--head); font-size:clamp(26px,3vw,38px); line-height:1; letter-spacing:.01em; text-transform:uppercase; }
+  .row .name em{ font-style:normal; font-family:var(--body); font-weight:400; font-size:.42em; letter-spacing:0; text-transform:none; color:var(--dim); margin-left:.35em; }
+  .row .blurb{ display:block; margin-top:6px; color:var(--dim); font-size:14.5px; line-height:1.4; max-width:74ch; }
+  .row .meta{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); white-space:nowrap; }
+  .row .cat{ color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:1px 9px 2px; }
+  .row:hover, .row:focus-visible{ background:var(--lime); color:#0c0e0d; padding-left:16px; }
+  .row:hover .no, .row:hover .blurb, .row:hover .name em, .row:hover .meta, .row:hover .cat{ color:#0c0e0d; }
+  .row:hover .cat{ border-color:#0c0e0d; }
+  .row:focus-visible{ outline-offset:-3px; }
 
-  /* ---------- empty ---------- */
-  .empty{
-    border:1.5px dashed var(--ink); padding:34px 22px; margin-top:18px; text-align:center;
-  }
-  .empty h2{ font-size:30px; font-weight:400; font-style:italic; }
-  .empty p{ font-family:var(--mono); font-size:12px; line-height:1.7; color:var(--muted); margin-top:8px; }
+  /* ---- empty / loading ---- */
+  .empty{ padding:56px 0 30px; }
+  .empty h2{ font-family:var(--head); font-weight:400; font-size:clamp(44px,8vw,96px); line-height:.9; text-transform:uppercase; }
+  .empty p{ margin-top:12px; color:var(--dim); max-width:52ch; }
   .empty button{
-    margin-top:16px; cursor:pointer; background:var(--ink); color:var(--paper); border:0;
-    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; padding:11px 16px;
+    margin-top:18px; background:var(--lime); color:#0c0e0d; border:0; border-radius:999px;
+    padding:9px 20px 10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-size:13px; cursor:pointer;
   }
-  .empty button:hover{ background:var(--accent); }
 
   footer{
-    margin-top:34px; padding-top:12px; border-top:1.5px solid var(--ink);
-    display:flex; justify-content:space-between; gap:10px 24px; flex-wrap:wrap;
-    font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted);
+    display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    margin-top:44px; padding-top:14px; border-top:1px solid var(--line);
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim);
   }
-  footer a:hover{ color:var(--accent); }
+  footer a{ color:var(--lime); border-bottom:1px solid transparent; }
+  footer a:hover{ border-bottom-color:var(--lime); }
 
-  @media (max-width:680px){
-    .entry{ grid-template-columns:46px minmax(0,1fr); }
-    .entry .side{ grid-column:2; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; }
-    .entry .blurb{ font-size:14.5px; }
-  }
-  @media (prefers-reduced-motion:reduce){
-    *{ transition:none !important; animation:none !important; }
+  @media (max-width:640px){
+    .row{ grid-template-columns:46px minmax(0,1fr); gap:2px 12px; padding:14px 6px 14px 2px; }
+    .row .no{ font-size:32px; }
+    .row .meta{ grid-column:2; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:8px; white-space:normal; }
+    .row .meta span{ overflow-wrap:anywhere; }
+    .row:hover, .row:focus-visible{ padding-left:8px; }
+    .row .name em{ display:block; margin-left:0; margin-top:2px; }
   }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="wrap">
 
-  <header class="masthead">
-    <div class="topline">
-      <span>Daily Drop &middot; Vol. I</span>
-      <span>One hand-built tool every hour</span>
-      <span id="today">30 December 2026</span>
+  <header>
+    <div class="bar">
+      <span class="brand">Daily Drop</span>
+      <span>one hand-built tool every hour</span>
+      <span class="tally"><b id="total">0</b> drops on the shelf</span>
     </div>
-    <h1>Daily <em>Drop</em></h1>
-    <div class="under">
-      <p class="lede">A ledger of small tools, each one a single page that runs on its own. <i>Read down the column, pick a line, open it.</i></p>
-      <div class="searchwrap">
-        <label for="q">Search the ledger</label>
-        <input id="q" type="search" placeholder="name, blurb, category, theme…" autocomplete="off" spellcheck="false" aria-label="Search the ledger">
-      </div>
+
+    <div class="head">
+      <h1>Small tools.<br><span class="out">Fresh hourly.</span></h1>
+      <p class="lede">Each drop is a single page that runs on its own — <b>no build, no login, no network</b>. Search the shelf, pick a drop, open it.</p>
+    </div>
+
+    <div class="search">
+      <span class="slash" aria-hidden="true">/</span>
+      <input id="q" type="search" placeholder="search the shelf" autocomplete="off" spellcheck="false" aria-label="Search the drops">
+    </div>
+
+    <div class="countline" aria-live="polite">
+      <span id="count">reading the shelf…</span>
+      <span>newest first</span>
     </div>
   </header>
 
-  <p class="count" id="count" role="status" aria-live="polite">opening the ledger…</p>
+  <main class="shelf" id="shelf"></main>
 
-  <main class="entries" id="entries"></main>
-
-  <div class="empty" id="empty" hidden>
-    <h2 id="emptyTitle">No line matches that.</h2>
+  <section class="empty" id="empty" hidden>
+    <h2 id="emptyTitle">Nothing on that shelf.</h2>
     <p id="emptyBody"></p>
-    <button type="button" id="reset">Show every entry</button>
-  </div>
+    <button type="button" id="reset">Show every drop</button>
+  </section>
 
   <footer>
     <span>Daily Drop &middot; built by hand, hourly</span>
@@ -161,17 +165,16 @@
 (function () {
   'use strict';
 
-  var entriesEl = document.getElementById('entries');
+  var shelfEl = document.getElementById('shelf');
   var qEl = document.getElementById('q');
   var countEl = document.getElementById('count');
+  var totalEl = document.getElementById('total');
   var emptyEl = document.getElementById('empty');
   var emptyTitle = document.getElementById('emptyTitle');
   var emptyBody = document.getElementById('emptyBody');
-  var todayEl = document.getElementById('today');
+  var resetBtn = document.getElementById('reset');
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
   var drops = [];
 
   function esc(s) {
@@ -180,12 +183,11 @@
     });
   }
   function fileOf(d) { return d.file || ('drops/' + d.slug + '/index.html'); }
-  function pad3(n) { return ('000' + n).slice(-3); }
-  function prettyDate(s, short) {
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function prettyDate(s) {
     var p = String(s || '').split('-');
     if (p.length !== 3) return String(s || '');
-    var m = Number(p[1]) - 1;
-    return Number(p[2]) + ' ' + ((short ? SHORT : MONTHS)[m] || p[1]) + ' ' + p[0];
+    return Number(p[2]) + ' ' + (SHORT[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
   }
   function splitTitle(t) {
     var s = String(t || '');
@@ -195,55 +197,53 @@
     return { name: s.slice(0, i), tag: s.slice(i + 3) };
   }
 
-  todayEl.textContent = (function () {
-    var d = new Date();
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  })();
-
   function draw() {
     var needle = qEl.value.trim().toLowerCase();
-    var shown = drops.filter(function (d) {
-      if (!needle) return true;
-      return [d.title, d.blurb, d.category, d.theme, d.slug, d.date].join(' ').toLowerCase().indexOf(needle) !== -1;
-    });
 
     if (!drops.length) {
-      entriesEl.innerHTML = '';
+      shelfEl.innerHTML = '';
       emptyEl.hidden = false;
-      emptyTitle.textContent = 'The ledger is blank.';
+      emptyTitle.textContent = 'The shelf is empty.';
       emptyBody.textContent = 'drops.json could not be read, so there is nothing to list. Reload and it will try again.';
-      document.getElementById('reset').hidden = true;
-      countEl.innerHTML = '<span>no entries</span>';
+      resetBtn.hidden = true;
+      countEl.innerHTML = 'no entries';
       return;
     }
 
+    var shown = drops.filter(function (d) {
+      if (!needle) return true;
+      return [d.title, d.blurb, d.category, d.theme, d.slug, d.date, (d.fonts || []).join(' ')]
+        .join(' ').toLowerCase().indexOf(needle) !== -1;
+    });
+
     if (!shown.length) {
-      entriesEl.innerHTML = '';
+      shelfEl.innerHTML = '';
       emptyEl.hidden = false;
-      document.getElementById('reset').hidden = false;
-      emptyTitle.textContent = 'No line matches that.';
-      emptyBody.textContent = 'Nothing in the ledger answers “' + needle + '”. There are ' + drops.length +
-        ' entries — clear the search and read down the column again.';
-      countEl.innerHTML = '<span>showing <b>0</b> of <b>' + drops.length + '</b></span><span>no match</span>';
+      resetBtn.hidden = false;
+      emptyTitle.textContent = 'Nothing on that shelf.';
+      emptyBody.textContent = 'No drop answers \u201c' + needle + '\u201d. There are ' + drops.length +
+        ' on the shelf \u2014 clear the search and look again.';
+      countEl.innerHTML = 'showing <b>0</b> of <b>' + drops.length + '</b>';
       return;
     }
 
     emptyEl.hidden = true;
-    entriesEl.innerHTML = shown.map(function (d) {
+    shelfEl.innerHTML = shown.map(function (d) {
       var t = splitTitle(d.title);
-      return '<a class="entry" href="' + esc(fileOf(d)) + '">' +
-        '<span class="num">' + pad3(d.no) + '</span>' +
-        '<span class="main"><span class="name">' + esc(t.name) + '</span>' +
-          (t.tag ? '<span class="name"><span class="tag">— ' + esc(t.tag) + '</span></span>' : '') +
-          '<span class="blurb">' + esc(d.blurb) + '</span></span>' +
-        '<span class="side"><span class="cat">' + esc(d.category || 'tool') + '</span>' +
-          '<span class="date">' + esc(prettyDate(d.date, true)) + '</span></span>' +
+      return '<a class="row" href="' + esc(fileOf(d)) + '">' +
+        '<span class="no">' + pad2(d.no) + '</span>' +
+        '<span class="body">' +
+          '<span class="name">' + esc(t.name) + (t.tag ? '<em>' + esc(t.tag) + '</em>' : '') + '</span>' +
+          '<span class="blurb">' + esc(d.blurb) + '</span>' +
+        '</span>' +
+        '<span class="meta"><span class="cat">' + esc(d.category || 'tool') + '</span>' +
+          '<span>' + esc(prettyDate(d.date)) + '</span>' +
+          (d.theme ? '<span>' + esc(d.theme) + '</span>' : '') + '</span>' +
       '</a>';
     }).join('');
 
-    countEl.innerHTML = '<span>showing <b>' + shown.length + '</b> of <b>' + drops.length + '</b> entries' +
-      (needle ? ' &middot; “' + esc(needle) + '”' : '') + '</span><span>' +
-      (needle ? 'filtered' : 'newest first') + '</span>';
+    countEl.innerHTML = 'showing <b>' + shown.length + '</b> of <b>' + drops.length + '</b>' +
+      (needle ? ' &middot; \u201c' + esc(needle) + '\u201d' : '');
   }
 
   fetch('drops.json', { cache: 'no-store' })
@@ -260,6 +260,7 @@
         var c = String(b.date || '').localeCompare(String(a.date || ''));
         return c !== 0 ? c : b._i - a._i;
       });
+      totalEl.textContent = drops.length;
     })
     .catch(function () { drops = []; })
     .then(function () { draw(); });
@@ -268,8 +269,11 @@
   qEl.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { qEl.value = ''; draw(); }
   });
-  document.getElementById('reset').addEventListener('click', function () {
+  resetBtn.addEventListener('click', function () {
     qEl.value = ''; draw(); qEl.focus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
   });
 })();
 </script>

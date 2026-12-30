@@ -245,5 +245,18 @@
       "Space Grotesk",
       "IBM Plex Mono"
     ]
+  },
+  {
+    "slug": "patang",
+    "title": "Patang — fly a kite on real wind",
+    "blurb": "Drag the flyer, set the wind and pay out the line: a paper kite on real lift-and-drag physics climbs to its own ceiling, and your best height is kept.",
+    "category": "play",
+    "theme": "kite-festival-poster",
+    "date": "2026-12-30",
+    "file": "drops/patang/index.html",
+    "fonts": [
+      "Anton",
+      "Kalam"
+    ]
   }
 ]

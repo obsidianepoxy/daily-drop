@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patang — fly a kite on real wind</title>
+<meta name="description" content="Drag the flyer, set the wind, pay out the line: a paper kite on real lift-and-drag physics climbs to its own ceiling. Your best height is kept.">
+<meta name="theme-color" content="#f6e9d0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6e9d0'/%3E%3Cpath d='M16 3 L28 15 L16 29 L4 15 Z' fill='%23ff9d1e'/%3E%3Cpath d='M16 3 L28 15 L16 29 Z' fill='%23e8336d'/%3E%3Cpath d='M16 3 V29 M4 15 H28' stroke='%231b2a5b' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --cream:#f6e9d0;
+    --cream2:#eedbb8;
+    --ink:#1b2a5b;
+    --marigold:#ff9d1e;
+    --rose:#e8336d;
+    --teal:#0f8f86;
+    --disp:"Anton",Impact,"Haettenschweiler","Arial Narrow",sans-serif;
+    --hand:"Kalam","Comic Sans MS","Segoe Print",cursive;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--ink); font-family:var(--hand); font-size:16px; line-height:1.35;
+    background-color:var(--cream);
+    background-image:radial-gradient(rgba(27,42,91,.13) 1.1px, transparent 1.2px);
+    background-size:9px 9px;
+    -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible{ outline:3px solid var(--rose); outline-offset:3px; }
+  button{ font:inherit; color:inherit; }
+  h1,p{ margin:0; }
+
+  .poster{
+    display:grid; grid-template-columns:minmax(0,1fr) 372px;
+    gap:14px; height:100vh; padding:14px;
+  }
+
+  /* ---------- the sky ---------- */
+  .stage{
+    position:relative; min-height:0; overflow:hidden;
+    border:3px solid var(--ink); border-radius:8px;
+    box-shadow:9px 9px 0 var(--marigold);
+    background:#8fc9e8;
+  }
+  #sky{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #sky:active{ cursor:grabbing; }
+
+  .hud{
+    position:absolute; inset:14px 14px auto 14px; display:flex; justify-content:space-between;
+    align-items:flex-start; gap:10px; pointer-events:none;
+  }
+  .alt{
+    background:var(--cream); border:2.5px solid var(--ink); border-radius:5px;
+    box-shadow:4px 4px 0 var(--ink); padding:0 12px 5px;
+  }
+  .alt b{ font-family:var(--disp); font-weight:400; font-size:clamp(34px,5.6vw,62px); line-height:1.02; letter-spacing:.01em; }
+  .alt i{ font-style:normal; font-family:var(--disp); font-size:22px; margin-left:3px; }
+  .alt span{ display:block; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; margin-top:-4px; }
+  .chips{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .chip{
+    background:var(--ink); color:var(--cream); font-size:13.5px; padding:2px 10px 3px;
+    border-radius:3px; white-space:nowrap;
+  }
+  .chip b{ font-family:var(--disp); font-weight:400; font-size:17px; letter-spacing:.02em; }
+  .chip.best{ background:var(--marigold); color:var(--ink); }
+  .chip.best.new{ animation:pop .5s ease-out; }
+  @keyframes pop{ 0%{ transform:scale(1.3) rotate(-3deg); } 100%{ transform:scale(1) rotate(0); } }
+
+  .hintbar{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    background:var(--cream); border:2px solid var(--ink); border-radius:20px;
+    padding:3px 14px 4px; font-size:13.5px; text-align:center; pointer-events:none;
+    transition:opacity .6s ease; opacity:1; max-width:92%;
+  }
+  .hintbar.gone{ opacity:0; }
+
+  .toast{
+    position:absolute; left:50%; bottom:22%; transform:translate(-50%,8px);
+    background:var(--ink); color:var(--cream); padding:7px 16px 8px; border-radius:4px;
+    font-size:16px; opacity:0; transition:opacity .22s ease, transform .22s ease;
+    pointer-events:none; max-width:88%; text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- the poster panel ---------- */
+  .panel{ display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto; padding:2px 4px 2px 2px; }
+  .eyebrow{ font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; }
+  h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(62px,6.4vw,98px);
+    line-height:.86; letter-spacing:.005em; text-shadow:5px 5px 0 var(--marigold);
+    margin:2px 0 6px;
+  }
+  .sub{ font-size:18.5px; line-height:1.25; max-width:26ch; }
+  .sub em{ font-style:normal; background:var(--marigold); padding:0 3px; }
+
+  .controls{
+    background:var(--cream2); border:2.5px solid var(--ink); border-radius:7px;
+    padding:12px 14px 14px; display:flex; flex-direction:column; gap:12px;
+  }
+  .field{ display:block; }
+  .field .top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .field .lbl{ font-size:15.5px; }
+  .field output{ font-family:var(--disp); font-size:24px; line-height:1; }
+  .field output small{ font-family:var(--hand); font-size:12.5px; margin-left:2px; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:28px; margin:1px 0 0;
+    background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:8px; background:var(--ink); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:22px; height:22px; margin-top:-7px;
+    background:var(--marigold); border:2.5px solid var(--ink); border-radius:2px;
+    transform:rotate(45deg); cursor:grab;
+  }
+  input[type=range]::-moz-range-track{ height:8px; background:var(--ink); border-radius:2px; }
+  input[type=range]::-moz-range-thumb{
+    width:18px; height:18px; background:var(--marigold); border:2.5px solid var(--ink);
+    border-radius:2px; transform:rotate(45deg); cursor:grab;
+  }
+  .scale{ display:flex; justify-content:space-between; font-size:12px; margin-top:-4px; opacity:.75; }
+
+  .row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--hand); font-weight:700; font-size:15.5px; line-height:1.1;
+    background:var(--cream); border:2.5px solid var(--ink); border-radius:5px;
+    padding:6px 12px 7px; cursor:pointer; box-shadow:3px 3px 0 var(--ink);
+  }
+  .btn:hover{ background:#fff7e6; }
+  .btn:active{ transform:translate(3px,3px); box-shadow:none; }
+  .btn.primary{ background:var(--marigold); }
+
+  .swatches{ display:flex; align-items:center; gap:4px; }
+  .swatches .lbl{ font-size:14.5px; margin-right:4px; }
+  .sw{
+    width:34px; height:34px; padding:2px; border:2.5px solid transparent; border-radius:6px;
+    background:none; cursor:pointer; display:grid; place-items:center;
+  }
+  .sw span{ display:block; width:100%; height:100%; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+  .sw[aria-pressed="true"]{ border-color:var(--ink); }
+
+  .status{ font-size:15px; margin:0; }
+  .status::before{ content:"●"; margin-right:6px; color:var(--rose); }
+  .status.calm::before{ color:#9a8f76; }
+  .status.cut::before{ color:var(--ink); }
+
+  .tips{ font-size:13.5px; line-height:1.35; opacity:.82; }
+  .note{ margin-top:auto; border-top:2px dashed var(--ink); padding-top:9px; font-size:14.5px; }
+  .note .sig{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .note .sig b{ font-family:var(--disp); font-weight:400; font-size:15px; letter-spacing:.08em; }
+  .scissors{ font-size:19px; line-height:1; opacity:.55; cursor:help; }
+
+  @media (max-width: 900px){
+    .poster{ grid-template-columns:1fr; height:auto; min-height:100vh; padding:10px; gap:12px; }
+    .stage{ height:54vh; min-height:320px; box-shadow:6px 6px 0 var(--marigold); }
+    .panel{ overflow:visible; padding:0; }
+    h1{ font-size:clamp(54px,17vw,86px); }
+    .note{ margin-top:4px; }
+    .hud{ inset:10px 10px auto 10px; }
+    .hintbar{ bottom:5px; font-size:12.5px; padding:2px 10px 3px; }
+    .alt{ padding:0 9px 4px; }
+  }
+  @media (max-width: 420px){
+    .chip{ font-size:12.5px; }
+    .hintbar{ font-size:12.5px; }
+  }
+</style>
+</head>
+<body>
+<main class="poster">
+
+  <section class="stage" aria-label="Kite flying field">
+    <canvas id="sky" role="img" aria-label="A paper kite on a string above a row of rooftops. Drag to move the flyer."></canvas>
+    <div class="hud">
+      <div class="alt"><b id="altNum">0</b><i>m</i><span>kite height</span></div>
+      <div class="chips">
+        <span class="chip best">best <b id="bestNum">—</b></span>
+        <span class="chip">wind <b id="windTag">9</b></span>
+      </div>
+    </div>
+    <div class="hintbar" id="hintbar">drag the sky to walk the flyer · ↑ ↓ reel the line</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <aside class="panel">
+    <p class="eyebrow">Daily Drop · kite physics</p>
+    <h1>PATANG</h1>
+    <p class="sub">A paper kite on <em>real</em> lift and drag. Give it wind, give it line, see where it settles.</p>
+
+    <div class="controls">
+      <label class="field" for="wind">
+        <span class="top"><span class="lbl">Wind</span><output id="windOut">9.0<small>m/s</small></output></span>
+        <input id="wind" type="range" min="0" max="20" step="0.5" value="9" aria-label="Wind speed in metres per second">
+        <span class="scale"><span>dead calm</span><span>stiff breeze</span></span>
+      </label>
+
+      <label class="field" for="line">
+        <span class="top"><span class="lbl">Line out</span><output id="lineOut">25<small>m</small></output></span>
+        <input id="line" type="range" min="5" max="60" step="1" value="25" aria-label="Length of line paid out, in metres">
+      </label>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="gustBtn">Blow a gust</button>
+        <button type="button" class="btn" id="cutBtn">Cut the line</button>
+      </div>
+
+      <div class="swatches" role="group" aria-label="Kite colours">
+        <span class="lbl">Kite</span>
+        <button type="button" class="sw" data-p="0" aria-pressed="true" aria-label="Marigold and rose kite" title="Marigold and rose"><span style="background:linear-gradient(135deg,#ff9d1e 50%,#e8336d 50%)"></span></button>
+        <button type="button" class="sw" data-p="1" aria-pressed="false" aria-label="Rose and cream kite" title="Rose and cream"><span style="background:linear-gradient(135deg,#e8336d 50%,#f6e9d0 50%)"></span></button>
+        <button type="button" class="sw" data-p="2" aria-pressed="false" aria-label="Teal and marigold kite" title="Teal and marigold"><span style="background:linear-gradient(135deg,#0f8f86 50%,#ff9d1e 50%)"></span></button>
+        <button type="button" class="sw" data-p="3" aria-pressed="false" aria-label="Ink and sky kite" title="Ink and sky"><span style="background:linear-gradient(135deg,#1b2a5b 50%,#a9dbf0 50%)"></span></button>
+      </div>
+    </div>
+
+    <p class="status" id="status">line taut — it pulls</p>
+    <p class="tips">The kite sits where the string, the wind and gravity agree. Pay out line and it climbs; reel it in and it comes down. Under about 5 m/s it will not lift at all.</p>
+
+    <div class="note">
+      <p>A losing kite has a cry. <span class="scissors" id="scissors" title="say what the losing kite says — no space" aria-hidden="true">✂</span></p>
+      <p class="sig"><b>PATANG · DAILY DROP</b><span>hand-built, one page</span></p>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     PATANG — a kite on a string.
+     Model: point mass, aerodynamic force from relative air speed
+     (drag along, lift across) plus gravity, constrained by an
+     inextensible string of length L to a flyer's hand.
+     ============================================================ */
+
+  var cvs = document.getElementById('sky');
+  var ctx = cvs.getContext('2d');
+  var altNum = document.getElementById('altNum');
+  var bestNum = document.getElementById('bestNum');
+  var windTag = document.getElementById('windTag');
+  var windIn = document.getElementById('wind');
+  var windOut = document.getElementById('windOut');
+  var lineIn = document.getElementById('line');
+  var lineOut = document.getElementById('lineOut');
+  var statusEl = document.getElementById('status');
+  var toastEl = document.getElementById('toast');
+  var hintbar = document.getElementById('hintbar');
+  var gustBtn = document.getElementById('gustBtn');
+  var cutBtn = document.getElementById('cutBtn');
+  var swBtns = Array.prototype.slice.call(document.querySelectorAll('.sw'));
+
+  var INK = '#1b2a5b', CREAM = '#f6e9d0', CREAM2 = '#eedbb8', MARIGOLD = '#ff9d1e', ROSE = '#e8336d';
+
+  var PATTERNS = [
+    { a: '#ff9d1e', b: '#e8336d' },
+    { a: '#e8336d', b: '#f6e9d0' },
+    { a: '#0f8f86', b: '#ff9d1e' },
+    { a: '#1b2a5b', b: '#a9dbf0' }
+  ];
+
+  // ---- physics constants (SI) ----
+  var MASS = 0.5;          // kg
+  var RHO = 1.225;         // kg/m^3
+  var AREA = 0.35;         // m^2
+  var CD = 0.5, CL = 0.6;  // drag / lift coefficients
+  var G = 9.81;
+  var cD = 0.5 * RHO * CD * AREA;
+  var cL = 0.5 * RHO * CL * AREA;
+
+  var VIEW_M = 76;         // metres from ground to top of the frame
+  var ANCHOR_Y = 1.75;     // the flyer's raised hand, metres
+
+  var W = 0, H = 0, DPR = 1, scale = 1, viewW = 100, groundH = 40, groundY = 0;
+
+  var S = {
+    wind: 9, L: 25, handX: 30, pattern: 0,
+    kite: { x: 43, y: 12, vx: 0, vy: 0 },
+    cut: false, cutT: 0, t: 0,
+    best: 0, gust: 0,
+    bestShown: 0, altShown: -1, statusTxt: '', windShown: -1
+  };
+
+  var clouds = [], streaks = [], houses = [];
+
+  // ---------- persistence ----------
+  function load(){
+    try {
+      var b = parseFloat(localStorage.getItem('patang.best.v1'));
+      if (isFinite(b) && b > 0) S.best = Math.min(b, 999);
+      var p = parseInt(localStorage.getItem('patang.pattern.v1'), 10);
+      if (p >= 0 && p < PATTERNS.length) S.pattern = p;
+      var w = parseFloat(localStorage.getItem('patang.wind.v1'));
+      if (isFinite(w) && w >= 0 && w <= 20) S.wind = w;
+      var l = parseFloat(localStorage.getItem('patang.line.v1'));
+      if (isFinite(l) && l >= 5 && l <= 60) S.L = l;
+    } catch (e) {}
+  }
+  function save(){
+    try {
+      localStorage.setItem('patang.best.v1', String(Math.round(S.best * 10) / 10));
+      localStorage.setItem('patang.pattern.v1', String(S.pattern));
+      localStorage.setItem('patang.wind.v1', String(S.wind));
+      localStorage.setItem('patang.line.v1', String(S.L));
+    } catch (e) {}
+  }
+
+  // ---------- layout ----------
+  function resize(){
+    var r = cvs.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.round(r.width); H = Math.round(r.height);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    groundH = Math.max(26, Math.min(48, H * 0.08));
+    groundY = H - groundH;
+    scale = (H - groundH) / VIEW_M;
+    viewW = W / scale;
+
+    if (S.handX > viewW - 4) S.handX = Math.max(4, viewW * 0.3);
+    if (S.kite.x > viewW - 4) S.kite.x = viewW - 5;
+
+    makeScenery();
+  }
+
+  function makeScenery(){
+    clouds = [];
+    var n = Math.max(3, Math.round(viewW / 26));
+    for (var i = 0; i < n; i++){
+      clouds.push({
+        x: Math.random() * viewW,
+        y: 34 + Math.random() * 30,
+        s: 2.4 + Math.random() * 2.6,
+        v: 0.25 + Math.random() * 0.5
+      });
+    }
+    streaks = [];
+    for (var j = 0; j < 16; j++){
+      streaks.push({
+        x: Math.random() * viewW,
+        y: 8 + Math.random() * 55,
+        len: 1.5 + Math.random() * 3.5,
+        f: 0.5 + Math.random() * 0.8
+      });
+    }
+    houses = [];
+    var x = -2;
+    var seed = 7;
+    function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    while (x < viewW + 4){
+      var w = 4 + rnd() * 5;
+      var h = 2.6 + rnd() * 4.2;
+      houses.push({ x: x, w: w, h: h, roof: 1.2 + rnd() * 1.8, win: rnd() > 0.25 });
+      x += w + 0.4 + rnd() * 1.4;
+    }
+  }
+
+  // ---------- physics ----------
+  function windNow(){
+    var g = 1 + 0.22 * Math.sin(S.t * 0.8) + 0.12 * Math.sin(S.t * 2.1 + 1.3);
+    return Math.max(0, S.wind * g + S.gust);
+  }
+
+  function step(dt){
+    S.t += dt;
+    S.gust *= Math.exp(-dt * 0.55);
+    if (S.gust < 0.02) S.gust = 0;
+
+    var k = S.kite;
+
+    if (S.cut){
+      S.cutT += dt;
+      if (S.cutT > 2.8 || k.x > viewW + 4 || k.y > VIEW_M + 6 || k.y < -1) respawn();
+    }
+
+    var w = windNow();
+    var rx = w - k.vx, ry = -k.vy;
+    var sp = Math.sqrt(rx * rx + ry * ry) || 1e-6;
+    var fx = cD * sp * rx + cL * sp * (-ry);
+    var fy = cD * sp * ry + cL * sp * (rx) - MASS * G;
+    k.vx += (fx / MASS) * dt;
+    k.vy += (fy / MASS) * dt;
+    k.x += k.vx * dt;
+    k.y += k.vy * dt;
+
+    if (!S.cut){
+      var dx = k.x - S.handX, dy = k.y - ANCHOR_Y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d > S.L){
+        var nx = dx / d, ny = dy / d;
+        k.x = S.handX + nx * S.L;
+        k.y = ANCHOR_Y + ny * S.L;
+        var vn = k.vx * nx + k.vy * ny;
+        if (vn > 0){ k.vx -= vn * nx; k.vy -= vn * ny; }
+        k.vx *= 0.999; k.vy *= 0.999;
+      }
+    }
+
+    // the field
+    if (k.y < 0.4){
+      k.y = 0.4;
+      if (k.vy < 0) k.vy = 0;
+      k.vx *= 0.86;
+    }
+    if (k.x < 4){ k.x = 4; if (k.vx < 0) k.vx = 0; }
+    if (k.x > viewW - 4){ k.x = viewW - 4; if (k.vx > 0) k.vx = 0; }
+    if (k.y > VIEW_M - 1){ k.y = VIEW_M - 1; if (k.vy > 0) k.vy = 0; }
+
+    if (!S.cut && k.y > S.best){
+      S.best = k.y;
+      if (S.best - S.bestShown > 1.5){
+        S.bestShown = S.best;
+        bestNum.classList.remove('new');
+        void bestNum.offsetWidth;
+        bestNum.classList.add('new');
+      }
+      saveThrottled();
+    }
+  }
+
+  var saveT = 0;
+  function saveThrottled(){
+    var now = performance.now();
+    if (now - saveT > 1500){ saveT = now; save(); }
+  }
+
+  function respawn(){
+    var k = S.kite;
+    S.cut = false; S.cutT = 0;
+    k.x = Math.min(viewW - 3, S.handX + S.L * 0.5);
+    k.y = Math.min(VIEW_M - 3, ANCHOR_Y + S.L * 0.42);
+    k.vx = 0; k.vy = 0;
+    toast('a fresh kite — go again');
+  }
+
+  function doCut(egg){
+    if (S.cut) return;
+    S.cut = true; S.cutT = 0;
+    S.kite.vx += 3; S.kite.vy += 1.5;
+    toast(egg ? 'bo kata! the line is cut' : 'the line is cut — away it goes');
+  }
+
+  var toastT = 0;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('on'); }, 2200);
+  }
+
+  // ---------- drawing ----------
+  function sx(wx){ return wx * scale; }
+  function sy(wy){ return groundY - wy * scale; }
+
+  function mix(a, b, f){
+    return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * f) + ',' +
+      Math.round(a[1] + (b[1] - a[1]) * f) + ',' + Math.round(a[2] + (b[2] - a[2]) * f) + ')';
+  }
+  var SKY_TOP = [38, 92, 178], SKY_BOT = [186, 226, 245];
+
+  function draw(){
+    var t = S.t, w = windNow();
+
+    // flat sky bands — printed poster, not a gradient
+    var bands = 7;
+    for (var i = 0; i < bands; i++){
+      ctx.fillStyle = mix(SKY_TOP, SKY_BOT, i / (bands - 1));
+      ctx.fillRect(0, Math.floor(i * H / bands), W, Math.ceil(H / bands) + 1);
+    }
+
+    // sun
+    var sunX = W * 0.78, sunY = H * 0.15, sunR = Math.min(W, H) * 0.085;
+    ctx.fillStyle = MARIGOLD;
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(246,233,208,.55)';
+    ctx.lineWidth = Math.max(1.5, sunR * 0.09);
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 1.45, 0, 6.2832); ctx.stroke();
+
+    // clouds (flat cream blobs drifting downwind)
+    ctx.fillStyle = 'rgba(246,233,208,.9)';
+    for (var c = 0; c < clouds.length; c++){
+      var cl = clouds[c];
+      cl.x += (cl.v * 0.35 + w * 0.09) * 0.016;
+      if (cl.x > viewW + cl.s * 3) cl.x = -cl.s * 3;
+      var cx = sx(cl.x), cy = sy(cl.y), cs = cl.s * scale;
+      ctx.beginPath();
+      ctx.arc(cx, cy, cs * 0.55, 0, 6.2832);
+      ctx.arc(cx + cs * 0.7, cy - cs * 0.15, cs * 0.45, 0, 6.2832);
+      ctx.arc(cx - cs * 0.75, cy + cs * 0.05, cs * 0.4, 0, 6.2832);
+      ctx.fill();
+      ctx.fillRect(cx - cs * 1.15, cy + cs * 0.05, cs * 2.3, cs * 0.5);
+    }
+
+    // wind streaks
+    ctx.strokeStyle = 'rgba(246,233,208,.5)';
+    ctx.lineWidth = Math.max(1, scale * 0.12);
+    ctx.lineCap = 'round';
+    for (var s = 0; s < streaks.length; s++){
+      var st = streaks[s];
+      st.x += (w * 0.55 * st.f + 0.6) * 0.016;
+      if (st.x > viewW + 4) st.x = -4;
+      var lx = sx(st.x), ly = sy(st.y), ll = st.len * scale * (0.5 + w / 20);
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + ll, ly); ctx.stroke();
+    }
+
+    // rooftops
+    ctx.fillStyle = CREAM2;
+    ctx.fillRect(0, groundY, W, groundH);
+    ctx.fillStyle = INK;
+    for (var hI = 0; hI < houses.length; hI++){
+      var ho = houses[hI];
+      var hx = sx(ho.x), hw = ho.w * scale, hh = ho.h * scale;
+      var top = groundY - hh;
+      ctx.beginPath();
+      ctx.moveTo(hx, groundY);
+      ctx.lineTo(hx, top);
+      ctx.lineTo(hx + hw * 0.5, top - ho.roof * scale);
+      ctx.lineTo(hx + hw, top);
+      ctx.lineTo(hx + hw, groundY);
+      ctx.closePath();
+      ctx.fill();
+      if (ho.win){
+        ctx.fillStyle = MARIGOLD;
+        ctx.fillRect(hx + hw * 0.35, top + hh * 0.28, hw * 0.3, hh * 0.3);
+        ctx.fillStyle = INK;
+      }
+    }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+    // the flyer
+    var hxS = sx(S.handX), fyS = groundY;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(2.2, scale * 0.26);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hxS - scale * 0.3, fyS); ctx.lineTo(hxS, fyS - scale * 0.78);
+    ctx.lineTo(hxS + scale * 0.3, fyS);
+    ctx.moveTo(hxS, fyS - scale * 0.78); ctx.lineTo(hxS, fyS - scale * 1.28);
+    ctx.moveTo(hxS, fyS - scale * 1.12); ctx.lineTo(hxS, sy(ANCHOR_Y));
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(hxS, fyS - scale * 1.5, scale * 0.26, 0, 6.2832); ctx.fill();
+
+    // the kite
+    var k = S.kite;
+    var kx = sx(k.x), ky = sy(k.y);
+    var ax = hxS, ay = sy(ANCHOR_Y);
+    var ddx = k.x - S.handX, ddy = k.y - ANCHOR_Y;
+    var dist = Math.sqrt(ddx * ddx + ddy * ddy) || 1e-6;
+    var ang = Math.atan2(ddx, -ddy); // rotate local "up" to point away from the hand
+
+    // string
+    if (!S.cut){
+      var slack = Math.max(0, S.L - dist);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = Math.max(1.1, scale * 0.13);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      if (slack > 0.15){
+        var sag = Math.min(slack * scale * 0.55, H * 0.3);
+        ctx.quadraticCurveTo((ax + kx) / 2, (ay + ky) / 2 + sag, kx, ky);
+      } else {
+        ctx.lineTo(kx, ky);
+      }
+      ctx.stroke();
+    }
+
+    var ks = Math.max(13, scale * 2.15); // half-width of the sail in px
+    var pat = PATTERNS[S.pattern];
+
+    // tail first, so the sail covers its root
+    var bx = kx - Math.sin(ang) * ks * 1.6, by = ky + Math.cos(ang) * ks * 1.6;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.2, ks * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    var tx = bx, ty = by, seg = ks * 0.62;
+    var tailPts = [[bx, by]];
+    for (var i2 = 1; i2 <= 7; i2++){
+      tx += seg * (0.75 + w * 0.02);
+      ty += seg * 0.5 + Math.sin(t * 5.5 - i2 * 0.85) * seg * 0.32;
+      ctx.lineTo(tx, ty);
+      tailPts.push([tx, ty]);
+    }
+    ctx.stroke();
+    for (var bI = 2; bI < tailPts.length; bI += 2){
+      var p0 = tailPts[bI];
+      ctx.fillStyle = pat.a;
+      ctx.beginPath();
+      ctx.moveTo(p0[0] - seg * 0.34, p0[1] - seg * 0.18);
+      ctx.lineTo(p0[0] + seg * 0.34, p0[1] + seg * 0.18);
+      ctx.lineTo(p0[0] - seg * 0.34, p0[1] + seg * 0.18);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pat.b;
+      ctx.beginPath();
+      ctx.moveTo(p0[0] + seg * 0.34, p0[1] - seg * 0.18);
+      ctx.lineTo(p0[0] - seg * 0.34, p0[1] + seg * 0.18);
+      ctx.lineTo(p0[0] + seg * 0.34, p0[1] + seg * 0.18);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // sail
+    ctx.save();
+    ctx.translate(kx, ky);
+    ctx.rotate(ang);
+    var T = [0, -ks * 1.55], R = [ks, 0], B = [0, ks * 1.6], L = [-ks, 0];
+    ctx.fillStyle = pat.a;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(T[0], T[1]); ctx.lineTo(R[0], R[1]); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(B[0], B[1]); ctx.lineTo(L[0], L[1]); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pat.b;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R[0], R[1]); ctx.lineTo(B[0], B[1]); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L[0], L[1]); ctx.lineTo(T[0], T[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.3, ks * 0.09);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(T[0], T[1]); ctx.lineTo(R[0], R[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(L[0], L[1]); ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(T[0], T[1]); ctx.lineTo(B[0], B[1]);
+    ctx.moveTo(L[0], L[1]); ctx.lineTo(R[0], R[1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- readouts ----------
+  function readouts(){
+    var alt = Math.max(0, S.kite.y);
+    var altR = Math.round(alt);
+    if (altR !== S.altShown){ S.altShown = altR; altNum.textContent = altR; }
+    var bTxt = S.best > 0.5 ? Math.round(S.best) + '' : '—';
+    if (bestNum.textContent !== bTxt) bestNum.textContent = bTxt;
+    var wTxt = S.wind.toFixed(1).replace(/\.0$/, '');
+    if (wTxt !== windTag.textContent) windTag.textContent = wTxt;
+
+    var st, cls = '';
+    if (S.cut){ st = 'the line is cut — it is gone'; cls = 'cut'; }
+    else if (windNow() < 4.5){ st = 'too calm — a kite needs about 5 m/s'; cls = 'calm'; }
+    else {
+      var dx = S.kite.x - S.handX, dy = S.kite.y - ANCHOR_Y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (S.L - dist > 1.2) st = 'line slack — it is climbing';
+      else st = 'line taut — it pulls';
+    }
+    if (st !== S.statusTxt){
+      S.statusTxt = st;
+      statusEl.textContent = st;
+      statusEl.className = 'status ' + cls;
+    }
+  }
+
+  function syncInputs(){
+    windIn.value = String(S.wind);
+    windOut.innerHTML = S.wind.toFixed(1) + '<small>m/s</small>';
+    lineIn.value = String(Math.round(S.L));
+    lineOut.innerHTML = Math.round(S.L) + '<small>m</small>';
+    swBtns.forEach(function(b){
+      b.setAttribute('aria-pressed', String(parseInt(b.dataset.p, 10) === S.pattern));
+    });
+  }
+
+  // ---------- the loop ----------
+  var last = 0, acc = 0, readT = 0, hintHidden = false;
+
+  function frame(now){
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    var guard = 0;
+    while (acc > 1 / 120 && guard < 12){
+      step(1 / 120);
+      acc -= 1 / 120;
+      guard++;
+    }
+    if (guard >= 12) acc = 0;
+
+    if (W && H) draw();
+
+    readT += dt;
+    if (readT > 0.1){ readT = 0; readouts(); }
+
+    if (!hintHidden && S.t > 9){ hintHidden = true; hintbar.classList.add('gone'); }
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- input ----------
+  var dragging = false;
+  function pointerToHand(e){
+    var r = cvs.getBoundingClientRect();
+    var x = (e.clientX - r.left) / scale;
+    S.handX = Math.max(3, Math.min(viewW - 3, x));
+  }
+  cvs.addEventListener('pointerdown', function(e){
+    dragging = true;
+    try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+    pointerToHand(e);
+    e.preventDefault();
+  });
+  cvs.addEventListener('pointermove', function(e){
+    if (dragging) pointerToHand(e);
+  });
+  cvs.addEventListener('pointerup', function(){ dragging = false; });
+  cvs.addEventListener('pointercancel', function(){ dragging = false; });
+
+  var keys = {};
+  var eggBuf = '';
+  window.addEventListener('keydown', function(e){
+    var tgt = e.target;
+    var isRange = tgt && tgt.tagName === 'INPUT' && tgt.type === 'range';
+
+    // the losing kite's cry: type it with no space
+    if (!isRange && e.key && e.key.length === 1){
+      eggBuf = (eggBuf + e.key.toLowerCase()).slice(-10);
+      if (eggBuf.indexOf('bokata') !== -1){ eggBuf = ''; doCut(true); }
+    }
+
+    if (isRange) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+      keys[e.key] = true;
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+  window.addEventListener('blur', function(){ keys = {}; });
+
+  windIn.addEventListener('input', function(){
+    S.wind = parseFloat(windIn.value) || 0;
+    syncInputs(); save();
+  });
+  lineIn.addEventListener('input', function(){
+    S.L = Math.max(5, Math.min(60, parseFloat(lineIn.value) || 25));
+    syncInputs(); save();
+  });
+  gustBtn.addEventListener('click', function(){
+    S.gust += 5 + S.wind * 0.35;
+    toast('a gust comes through');
+  });
+  cutBtn.addEventListener('click', function(){ doCut(false); });
+  swBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      S.pattern = parseInt(b.dataset.p, 10) || 0;
+      syncInputs(); save();
+    });
+  });
+  window.addEventListener('resize', function(){ resize(); });
+  if (window.ResizeObserver){
+    try { new ResizeObserver(function(){ resize(); }).observe(cvs); } catch (err) {}
+  }
+  window.addEventListener('pagehide', save);
+
+  // ---------- boot ----------
+  load();
+  resize();
+  S.handX = Math.max(3, viewW * 0.3);
+  S.kite.x = Math.min(viewW - 2, S.handX + S.L * 0.55);
+  S.kite.y = Math.min(VIEW_M - 2, ANCHOR_Y + S.L * 0.42);
+  S.bestShown = S.best;
+  syncInputs();
+  readouts();
+  requestAnimationFrame(frame);
+
+  // tiny steering in the loop: arrow keys walk the flyer, up/down pay line
+  (function steer(){
+    var dt = 1 / 60;
+    if (keys.ArrowLeft) S.handX = Math.max(3, S.handX - 14 * dt);
+    if (keys.ArrowRight) S.handX = Math.min(viewW - 3, S.handX + 14 * dt);
+    if (keys.ArrowUp){ S.L = Math.max(5, S.L - 9 * dt); lineIn.value = String(Math.round(S.L)); lineOut.innerHTML = Math.round(S.L) + '<small>m</small>'; }
+    if (keys.ArrowDown){ S.L = Math.min(60, S.L + 9 * dt); lineIn.value = String(Math.round(S.L)); lineOut.innerHTML = Math.round(S.L) + '<small>m</small>'; }
+    requestAnimationFrame(steer);
+  })();
+})();
+</script>
+</body>
+</html>
