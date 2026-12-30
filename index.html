@@ -79,7 +79,13 @@
   .clear[hidden]{ display:none; }
 
   /* ---------- cards ---------- */
-  .grid{ list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .grid{ list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;
+         max-height:70vh; overflow-y:auto; overscroll-behavior:contain;
+         padding:2px 12px 12px 2px; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; }
+  .grid::-webkit-scrollbar{ width:8px; }
+  .grid::-webkit-scrollbar-thumb{ background:var(--rule); border-radius:4px; }
+  .grid::-webkit-scrollbar-track{ background:transparent; }
+  .grid:focus-visible{ outline:2px solid var(--red); outline-offset:6px; border-radius:12px; }
   .card{
     position:relative; display:flex; flex-direction:column; height:100%;
     background:var(--card); border:1px solid var(--rule); padding:20px 22px 16px;
@@ -142,7 +148,7 @@
   </div>
 
   <main>
-    <ol class="grid" id="grid"></ol>
+    <ol class="grid" id="grid" tabindex="0" aria-label="Every drop"></ol>
     <div class="empty" id="empty" hidden>
       <h2>Nothing on this shelf</h2>
       <p id="emptyBody">Try a shorter word.</p>
