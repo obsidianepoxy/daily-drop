@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oware — the Akan seed-sowing board game</title>
+<meta name="description" content="Oware is the Akan sowing game: lift every seed from one of your six pits, drop them one by one round the board, and take the pits that end on two or three. Play the computer or a friend, undo a move, ask for a hint and copy the game record.">
+<meta name="theme-color" content="#b0472a">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23dcae63'/%3E%3Ccircle cx='10' cy='12' r='3.4' fill='%23231208'/%3E%3Ccircle cx='22' cy='12' r='3.4' fill='%23231208'/%3E%3Ccircle cx='10' cy='21' r='3.4' fill='%23231208'/%3E%3Ccircle cx='22' cy='21' r='3.4' fill='%23231208'/%3E%3Ccircle cx='10' cy='12' r='1.3' fill='%23f2b233'/%3E%3Ccircle cx='22' cy='21' r='1.3' fill='%23f2b233'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chango&family=Kufam:wght@400;600;700&family=Inconsolata:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --clay:#b0472a;
+    --clay-lo:#7c2d18;
+    --wood-hi:#f4d59b;
+    --wood:#dcae63;
+    --wood-lo:#bd8a43;
+    --rim:#4a2612;
+    --pit:#1e0f06;
+    --cream:#fbeccd;
+    --cream-2:#f4dcae;
+    --ink:#2b170b;
+    --leaf:#1f5a3c;
+    --gold:#f2b233;
+    --disp:"Chango","Bookman Old Style",Georgia,serif;
+    --body:"Kufam",Verdana,Geneva,sans-serif;
+    --mono:"Inconsolata",ui-monospace,Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.55;
+    background-color:var(--clay);
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(58,16,4,.26) 0 4px, transparent 4.6px),
+      radial-gradient(circle at 50% 50%, transparent 0 11px, rgba(58,16,4,.22) 11px 14px, transparent 14px 19px, rgba(58,16,4,.20) 19px 22px, transparent 22px 30px, rgba(58,16,4,.15) 30px 33px, transparent 33px),
+      radial-gradient(circle at 50% 50%, rgba(255,196,128,.13) 0 2px, transparent 2.4px);
+    background-size:96px 96px,96px 96px,96px 96px;
+    background-position:0 0,0 0,48px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,205,150,.18), rgba(0,0,0,0) 55%),
+      radial-gradient(140% 100% at 50% 112%, rgba(38,10,0,.40), rgba(0,0,0,0) 60%);
+  }
+  ::selection{ background:var(--gold); color:var(--ink); }
+  :focus-visible{ outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
+  h1,h2,p,ol{ margin:0; }
+  a{ color:var(--cream); }
+
+  .page{
+    position:relative; z-index:1;
+    max-width:980px; margin:0 auto;
+    padding:clamp(18px,3vw,36px) clamp(10px,2.6vw,26px) 26px;
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 32px; }
+  .titleblock{ flex:0 0 auto; }
+  .stamp{
+    display:inline-block; font-family:var(--mono); font-weight:700; font-size:11px;
+    letter-spacing:.22em; text-transform:uppercase;
+    background:var(--cream); color:var(--ink);
+    padding:3px 10px 2px; border-radius:4px;
+    transform:rotate(-2.4deg);
+    box-shadow:0 2px 0 rgba(43,23,11,.55);
+  }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(46px,10.5vw,100px); line-height:.9; letter-spacing:.005em;
+    color:#ffe9c4;
+    text-shadow:3px 4px 0 rgba(58,16,4,.62), 0 10px 26px rgba(38,10,0,.4);
+    margin-top:6px;
+  }
+  .deck{ flex:1 1 300px; max-width:44ch; font-size:15px; line-height:1.55; color:#ffe4c0; padding-bottom:4px; }
+  .deck b{ color:#fff5e2; }
+
+  /* ---------- seats ---------- */
+  .play{ margin-top:clamp(14px,2.4vw,26px); }
+  .seat{
+    display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+    font-family:var(--mono); font-weight:700; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:#ffdcb0; padding:0 6px 4px;
+  }
+  .seat .taken{ font-weight:400; letter-spacing:.08em; color:#f3cba0; }
+  .seat .taken b{ font-weight:700; font-size:15px; color:#fff3dc; }
+  .seat.north{ padding:0 6px 5px; }
+  .seat.south{ padding:5px 6px 0; }
+  .seat.active > span:first-child{ color:var(--gold); }
+
+  /* ---------- board ---------- */
+  .board{
+    position:relative;
+    background-image:
+      repeating-linear-gradient(93deg, rgba(120,70,20,.055) 0 2px, rgba(0,0,0,0) 2px 8px),
+      linear-gradient(180deg, var(--wood-hi), var(--wood) 52%, var(--wood-lo));
+    border:clamp(5px,.9vw,8px) solid var(--rim);
+    border-radius:clamp(26px,4.4vw,54px);
+    padding:clamp(12px,2.2vw,26px) clamp(8px,1.8vw,22px);
+    box-shadow:0 20px 36px rgba(38,10,0,.45), 0 3px 0 #6d3a18, inset 0 2px 0 rgba(255,255,255,.55), inset 0 -10px 20px rgba(120,70,20,.35);
+    transition:box-shadow .25s ease;
+  }
+  .row{ display:grid; grid-template-columns:repeat(6,1fr); gap:clamp(5px,1.5vw,14px); }
+  #rowN{ margin-bottom:clamp(3px,1vw,8px); }
+  .cell{ display:flex; flex-direction:column; align-items:stretch; }
+  #rowN .cell{ flex-direction:column-reverse; }
+  .cell .num{
+    display:block; text-align:center; font-family:var(--mono); font-weight:700;
+    font-size:clamp(9px,1.35vw,13px); line-height:1.25; color:#5a3214; opacity:.8;
+    margin-top:2px;
+  }
+  #rowN .cell .num{ margin:0 0 2px; }
+
+  .pit{
+    position:relative; display:block; width:100%; aspect-ratio:1/1;
+    border:0; padding:0; border-radius:50%;
+    background:radial-gradient(circle at 50% 30%, #3d2211, var(--pit) 62%);
+    box-shadow:inset 0 6px 12px rgba(0,0,0,.85), inset 0 -3px 6px rgba(255,190,120,.13), 0 3px 0 rgba(255,255,255,.30);
+    cursor:default;
+    transition:box-shadow .15s ease, transform .1s ease;
+  }
+  .pit .seeds{ position:absolute; inset:0; display:block; }
+  .seed{
+    position:absolute; border-radius:50%;
+    left:calc(var(--x) * 1%); top:calc(var(--y) * 1%);
+    width:calc(var(--d) * 1%); height:calc(var(--d) * 1%);
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 28%, #fff0c0, #f0b23c 46%, #a3651a 100%);
+    box-shadow:0 1px 1px rgba(0,0,0,.55), inset 0 -1px 1px rgba(0,0,0,.3);
+  }
+  .pit.live{ cursor:pointer; }
+  .pit.live:hover{ box-shadow:inset 0 6px 12px rgba(0,0,0,.85), 0 0 0 3px var(--gold), 0 3px 0 rgba(255,255,255,.30); }
+  .pit.live:focus-visible{ outline:3px solid var(--gold); outline-offset:3px; }
+  .pit.live:active{ transform:translateY(1px); }
+  .pit.last::after{
+    content:""; position:absolute; inset:-7%; border-radius:50%;
+    border:3px dashed rgba(251,236,205,.85); pointer-events:none;
+    animation:fadeRing 1.4s ease forwards;
+  }
+  .pit.hint::before{
+    content:""; position:absolute; inset:-8%; border-radius:50%;
+    border:3px solid #9ff0b0; pointer-events:none;
+    animation:pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes fadeRing{ from{ opacity:1 } to{ opacity:.35 } }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); opacity:.95 } 50%{ transform:scale(1.06); opacity:.5 } }
+  .pit.shake{ animation:shake .32s ease; }
+  @keyframes shake{ 0%,100%{ transform:translateX(0) } 25%{ transform:translateX(-4px) } 75%{ transform:translateX(4px) } }
+
+  /* golden board — the keeper's word */
+  body.golden .board{ box-shadow:0 0 0 4px rgba(255,214,90,.55), 0 20px 36px rgba(38,10,0,.45), 0 3px 0 #6d3a18, inset 0 2px 0 rgba(255,255,255,.55); }
+  body.golden .seed{ background:radial-gradient(circle at 35% 28%, #fffbe0, #ffd24a 42%, #d98a00 100%); box-shadow:0 0 9px rgba(255,210,74,.95), 0 1px 1px rgba(0,0,0,.4); }
+  body.golden .pit{ background:radial-gradient(circle at 50% 30%, #4a2a10, #2a1405 62%); }
+
+  /* ---------- status ---------- */
+  .status{
+    margin-top:12px; text-align:center;
+    font-family:var(--body); font-weight:600; font-size:14.5px; line-height:1.4;
+    color:var(--ink);
+    background:rgba(251,236,205,.95);
+    border:2px solid var(--rim); border-radius:999px;
+    padding:9px 18px;
+    box-shadow:0 3px 0 rgba(43,23,11,.55);
+    min-height:44px; display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- controls ---------- */
+  .controls{
+    margin-top:16px; display:flex; flex-wrap:wrap; gap:12px 20px; align-items:flex-end; justify-content:space-between;
+  }
+  .picks{ display:flex; flex-wrap:wrap; gap:10px 16px; }
+  .pick{
+    display:flex; flex-direction:column; gap:4px;
+    font-family:var(--mono); font-weight:700; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:#ffd9ab;
+  }
+  select{
+    font-family:var(--mono); font-weight:700; font-size:13.5px; letter-spacing:.02em;
+    color:var(--ink); background:var(--cream);
+    border:2px solid var(--rim); border-radius:10px;
+    padding:7px 10px; box-shadow:0 3px 0 var(--rim);
+    cursor:pointer;
+  }
+  select:disabled{ opacity:.45; cursor:not-allowed; }
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--ink); background:var(--cream);
+    border:2px solid var(--rim); border-radius:12px;
+    padding:9px 14px; cursor:pointer;
+    box-shadow:0 3px 0 var(--rim);
+    transition:transform .08s ease, box-shadow .08s ease, background .12s ease;
+  }
+  .btn:hover{ background:#fff5dd; }
+  .btn:active{ transform:translateY(3px); box-shadow:0 0 0 var(--rim); }
+  .btn:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+  .btn.primary{ background:var(--gold); }
+  .btn.primary:hover{ background:#ffc24d; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; box-shadow:0 3px 0 var(--rim); transform:none; }
+
+  /* ---------- info cards ---------- */
+  .info{ margin-top:18px; display:grid; grid-template-columns:1.15fr .85fr; gap:14px; align-items:start; }
+  .card{
+    background:rgba(251,236,205,.96); color:var(--ink);
+    border:2px solid var(--rim); border-radius:18px;
+    padding:14px 16px 15px;
+    box-shadow:0 4px 0 rgba(43,23,11,.55);
+  }
+  .card summary{
+    font-family:var(--mono); font-weight:700; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase;
+    cursor:pointer; list-style:none; padding:2px 0;
+  }
+  .card summary::-webkit-details-marker{ display:none; }
+  .card summary::before{ content:"▸ "; }
+  details.card[open] summary::before{ content:"▾ "; }
+  .rules ol{ padding-left:20px; margin:8px 0 0; font-size:13.5px; line-height:1.55; }
+  .rules li{ margin-bottom:4px; }
+  .about{ margin-top:10px; font-size:13px; line-height:1.55; color:#4a2d18; border-top:1px dashed rgba(74,38,18,.4); padding-top:9px; }
+  .keys{ margin-top:9px; font-family:var(--mono); font-size:12.5px; color:#4a2d18; }
+  kbd{
+    font-family:var(--mono); font-weight:700; font-size:11.5px;
+    background:#fff6e2; border:1.5px solid var(--rim); border-radius:5px; padding:1px 5px;
+    box-shadow:0 1.5px 0 var(--rim);
+  }
+  .tally{ margin-top:8px; font-family:var(--mono); font-size:12px; letter-spacing:.04em; color:#6a4222; }
+  .record h2{
+    font-family:var(--mono); font-weight:700; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase;
+  }
+  .log{
+    list-style:none; padding:0; margin:8px 0 0;
+    max-height:186px; overflow-y:auto;
+    font-family:var(--mono); font-size:13px; line-height:1.5;
+    scrollbar-width:thin; scrollbar-color:#b58a52 transparent;
+  }
+  .log::-webkit-scrollbar{ width:8px; }
+  .log::-webkit-scrollbar-thumb{ background:#b58a52; border-radius:8px; }
+  .log li{ display:flex; gap:8px; padding:2px 0; border-bottom:1px dotted rgba(74,38,18,.25); }
+  .log li .k{ flex:0 0 2.2em; color:#8a5a30; }
+  .log li.s .k{ color:var(--leaf); font-weight:700; }
+  .log li.x{ font-style:italic; color:#5c3518; }
+  .logempty{ font-size:13px; color:#6a4222; font-family:var(--mono); padding:6px 0 2px; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:18px; padding-top:12px; border-top:2px dashed rgba(251,236,205,.35);
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px;
+    font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#ffd9ab;
+  }
+  .foot a{ text-decoration:none; border-bottom:1px solid rgba(255,217,171,.5); padding-bottom:2px; }
+  .foot a:hover{ color:#fff; border-bottom-color:#fff; }
+  .foot .spark{ margin-left:auto; font-size:15px; color:rgba(255,224,180,.55); cursor:default; letter-spacing:0; }
+
+  @media (max-width:760px){
+    .info{ grid-template-columns:1fr; }
+    .deck{ font-size:14px; }
+    .status{ font-size:13.5px; padding:8px 14px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="titleblock">
+      <span class="stamp">Daily Drop</span>
+      <h1>Oware</h1>
+    </div>
+    <p class="deck">The Akan seed-sowing game. Lift every seed from one of your six pits, drop them one by one round the board, and take the pits that end on two or three.</p>
+  </header>
+
+  <section class="play" aria-label="Board">
+    <div class="seat north" id="seatN"><span id="labelCpu">Computer</span><span class="taken"><b id="scoreCpu">0</b> taken</span></div>
+    <div class="board" id="board">
+      <div class="row" id="rowN"></div>
+      <div class="row" id="rowS"></div>
+    </div>
+    <div class="seat south" id="seatS"><span id="labelYou">You</span><span class="taken"><b id="scoreYou">0</b> taken</span></div>
+    <p class="status" id="status" role="status" aria-live="polite">Your move — pick a pit.</p>
+  </section>
+
+  <section class="controls" aria-label="Game controls">
+    <div class="picks">
+      <label class="pick">Opponent
+        <select id="mode">
+          <option value="cpu">Computer</option>
+          <option value="human">Two players</option>
+        </select>
+      </label>
+      <label class="pick">Computer strength
+        <select id="level">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+    </div>
+    <div class="acts">
+      <button class="btn primary" id="newBtn" type="button">New game</button>
+      <button class="btn" id="scatterBtn" type="button">Scatter</button>
+      <button class="btn" id="undoBtn" type="button">Undo</button>
+      <button class="btn" id="hintBtn" type="button">Hint</button>
+      <button class="btn" id="copyBtn" type="button">Copy record</button>
+    </div>
+  </section>
+
+  <section class="info">
+    <details class="card rules" open>
+      <summary>How to play</summary>
+      <ol>
+        <li>Pick a pit on your own row that holds seeds. All of them are lifted.</li>
+        <li>Sow them one per pit, going anticlockwise, skipping the pit you lifted from.</li>
+        <li>If your last seed lands in an opponent's pit that now holds two or three, you take those seeds — and any unbroken run of two-or-three pits behind it. You never take a player's last seeds.</li>
+        <li>Land your last seed in your own row and you play again.</li>
+        <li>The game ends when one row is empty; the seeds left go to their owner. Most seeds wins.</li>
+      </ol>
+      <p class="about">About: Oware is played across West Africa and the Caribbean under many names — awari, wari, ayo. This board runs a full game against the computer or a friend, with undo, a hint and a copyable record. Your game is kept in this browser.</p>
+      <p class="keys">Keys: <kbd>1</kbd>–<kbd>6</kbd> pick a pit · <kbd>U</kbd> undo · <kbd>H</kbd> hint · <kbd>N</kbd> new · <kbd>S</kbd> scatter · <kbd>C</kbd> copy</p>
+      <p class="tally" id="tally"></p>
+    </details>
+    <section class="card record" aria-label="Move record">
+      <h2>Move record</h2>
+      <ol class="log" id="log"></ol>
+      <p class="logempty" id="logEmpty">No moves yet. Pick a pit to begin.</p>
+    </section>
+  </section>
+
+  <footer class="foot">
+    <span>Daily Drop</span>
+    <a href="../../index.html">All drops</a>
+    <span class="spark" title="the keeper's word opens the golden board" aria-hidden="true">&#10022;</span>
+  </footer>
+
+</div>
+
+<!-- keeper's word: abapa -->
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ rules engine ============ */
+
+  var ORDER = [0,1,2,3,4,5,11,10,9,8,7,6];      /* anticlockwise loop round the board */
+  var POS = {};
+  ORDER.forEach(function (v, i) { POS[v] = i; });
+  function nextIdx(i) { return ORDER[(POS[i] + 1) % 12]; }
+  function prevIdx(i) { return ORDER[(POS[i] + 11) % 12]; }
+  function owner(i) { return i < 6 ? 0 : 1; }    /* 0 = south (bottom, you), 1 = north (top) */
+  var START = [4,4,4,4,4,4,4,4,4,4,4,4];
+
+  function legal(pits, p) {
+    var out = [], a = p === 0 ? 0 : 6, b = p === 0 ? 6 : 12;
+    for (var i = a; i < b; i++) if (pits[i] > 0) out.push(i);
+    return out;
+  }
+  function sumSide(pits, p) {
+    var s = 0, a = p ? 6 : 0, b = p ? 12 : 6;
+    for (var i = a; i < b; i++) s += pits[i];
+    return s;
+  }
+  function sumAll(pits) { var s = 0; for (var i = 0; i < 12; i++) s += pits[i]; return s; }
+
+  function sow(pits, pit, player) {
+    var s = pits.slice();
+    var seeds = s[pit];
+    s[pit] = 0;
+    var frames = [s.slice()];
+    var cur = pit;
+    for (var k = 0; k < seeds; k++) {
+      do { cur = nextIdx(cur); } while (cur === pit);
+      s[cur]++;
+      frames.push(s.slice());
+    }
+    var last = cur;
+    var captured = [], gain = 0;
+    var opp = 1 - player;
+    if (owner(last) === opp && (s[last] === 2 || s[last] === 3)) {
+      var idx = last, take = [];
+      while (owner(idx) === opp && (s[idx] === 2 || s[idx] === 3)) { take.push(idx); idx = prevIdx(idx); }
+      var left = 0;
+      for (var i = 0; i < 12; i++) if (owner(i) === opp && take.indexOf(i) < 0) left += s[i];
+      if (left > 0) {
+        for (var j = 0; j < take.length; j++) { gain += s[take[j]]; s[take[j]] = 0; }
+        captured = take;
+      }
+    }
+    var extra = owner(last) === player;
+    return { state: s, frames: frames, last: last, captured: captured, gain: gain, extra: extra, drops: seeds };
+  }
+
+  /* ============ opponent ============ */
+
+  function evalPits(pits, p) { return 10 * (sumSide(pits, p) - sumSide(pits, 1 - p)); }
+
+  function negamax(pits, player, depth, alpha, beta, deadline) {
+    if (Date.now() > deadline) return { score: 0, move: -1, aborted: true };
+    var moves = legal(pits, player);
+    if (!moves.length) return { score: evalPits(pits, player), move: -1, aborted: false };
+    if (depth <= 0) return { score: evalPits(pits, player), move: -1, aborted: false };
+
+    var scored = moves.map(function (m) { return { m: m, g: sow(pits, m, player).gain }; });
+    scored.sort(function (a, b) { return b.g - a.g; });
+
+    var best = -Infinity, bestMove = scored[0].m;
+    for (var i = 0; i < scored.length; i++) {
+      var m = scored[i].m;
+      var r = sow(pits, m, player);
+      var child = r.extra
+        ? negamax(r.state, player, depth - 1, alpha, beta, deadline)
+        : negamax(r.state, 1 - player, depth - 1, -beta, -alpha, deadline);
+      if (child.aborted) return { score: 0, move: -1, aborted: true };
+      var sc = r.extra ? child.score : -child.score;
+      if (sc > best) { best = sc; bestMove = m; }
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return { score: best, move: bestMove, aborted: false };
+  }
+
+  function searchRoot(pits, player, maxDepth, ms) {
+    var deadline = Date.now() + ms;
+    var best = -1, bestScore = -Infinity;
+    for (var d = 1; d <= maxDepth; d++) {
+      var r = negamax(pits, player, d, -Infinity, Infinity, deadline);
+      if (r.aborted) break;
+      if (r.move >= 0) { best = r.move; bestScore = r.score; }
+      if (Date.now() >= deadline) break;
+    }
+    return { move: best, score: bestScore };
+  }
+
+  function chooseMove(pits, player, level) {
+    var moves = legal(pits, player);
+    if (!moves.length) return -1;
+    if (level === 'easy') {
+      if (Math.random() < 0.4) return moves[(Math.random() * moves.length) | 0];
+      var e = searchRoot(pits, player, 2, 120);
+      return e.move >= 0 ? e.move : moves[0];
+    }
+    var maxDepth = level === 'hard' ? 12 : 4;
+    var ms = level === 'hard' ? 650 : 160;
+    var r = searchRoot(pits, player, maxDepth, ms);
+    return r.move >= 0 ? r.move : moves[0];
+  }
+
+  /* ============ state ============ */
+
+  var KEY = 'daily-drop-oware-v1';
+  var G = null;
+  var busy = false;
+  var hintPit = -1;
+  var animTimer = null;
+  var aiTimer = null;
+  var cells = [];
+
+  var el = {
+    rowN: document.getElementById('rowN'),
+    rowS: document.getElementById('rowS'),
+    status: document.getElementById('status'),
+    scoreYou: document.getElementById('scoreYou'),
+    scoreCpu: document.getElementById('scoreCpu'),
+    labelYou: document.getElementById('labelYou'),
+    labelCpu: document.getElementById('labelCpu'),
+    seatN: document.getElementById('seatN'),
+    seatS: document.getElementById('seatS'),
+    log: document.getElementById('log'),
+    logEmpty: document.getElementById('logEmpty'),
+    tally: document.getElementById('tally'),
+    mode: document.getElementById('mode'),
+    level: document.getElementById('level'),
+    newBtn: document.getElementById('newBtn'),
+    scatterBtn: document.getElementById('scatterBtn'),
+    undoBtn: document.getElementById('undoBtn'),
+    hintBtn: document.getElementById('hintBtn'),
+    copyBtn: document.getElementById('copyBtn')
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function freshState() {
+    return {
+      pits: START.slice(), turn: 0, cap: [0, 0], log: [], last: null, over: false,
+      hist: [], msg: 'Your move — pick a pit.',
+      mode: 'cpu', level: 'normal', stats: { w: 0, l: 0, d: 0 }, golden: false
+    };
+  }
+
+  function snap() {
+    return { pits: G.pits.slice(), turn: G.turn, cap: G.cap.slice(), log: G.log.slice(),
+             last: G.last ? { pit: G.last.pit, captured: G.last.captured.slice(), gain: G.last.gain, by: G.last.by } : null, over: G.over };
+  }
+  function snapKey(s) { return s.pits.join(',') + '|' + s.turn + '|' + s.cap.join(','); }
+
+  function markTurnStart() {
+    var cur = snap();
+    var top = G.hist.length ? G.hist[G.hist.length - 1] : null;
+    if (!top || snapKey(top) !== snapKey(cur)) G.hist.push(cur);
+    if (G.hist.length > 240) G.hist.shift();
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { /* private mode */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.pits) || o.pits.length !== 12) return null;
+      for (var i = 0; i < 12; i++) if (!(Number.isInteger(o.pits[i]) && o.pits[i] >= 0 && o.pits[i] <= 60)) return null;
+      if (o.turn !== 0 && o.turn !== 1) return null;
+      if (!Array.isArray(o.cap) || o.cap.length !== 2) return null;
+      if (!Array.isArray(o.log)) o.log = [];
+      if (!Array.isArray(o.hist)) o.hist = [];
+      if (!o.stats || typeof o.stats !== 'object') o.stats = { w: 0, l: 0, d: 0 };
+      if (o.mode !== 'human') o.mode = 'cpu';
+      if (['easy', 'normal', 'hard'].indexOf(o.level) < 0) o.level = 'normal';
+      return o;
+    } catch (e) { return null; }
+  }
+
+  /* ============ board ============ */
+
+  function buildBoard() {
+    for (var i = 0; i < 12; i++) {
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pit';
+      b.dataset.i = String(i);
+      b.innerHTML = '<span class="seeds"></span>';
+      var num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = String((i % 6) + 1);
+      cell.appendChild(b);
+      cell.appendChild(num);
+      (i < 6 ? el.rowS : el.rowN).appendChild(cell);
+      cells[i] = b;
+    }
+  }
+
+  function seedHTML(n) {
+    if (!n) return '';
+    var d = Math.min(22, 46 / Math.sqrt(n));
+    var R = 36 - d / 2;
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      var ang = i * 2.399963229728653;
+      var rr = R * Math.sqrt((i + 0.5) / n);
+      var x = 50 + rr * Math.cos(ang);
+      var y = 50 + rr * Math.sin(ang);
+      out += '<i class="seed" style="--x:' + x.toFixed(1) + ';--y:' + y.toFixed(1) + ';--d:' + d.toFixed(1) + '"></i>';
+    }
+    return out;
+  }
+
+  function isHuman(p) { return G.mode === 'human' || p === 0; }
+  function whoName(p) { return G.mode === 'human' ? (p === 0 ? 'South' : 'North') : (p === 0 ? 'You' : 'Computer'); }
+
+  function renderBoard() {
+    for (var i = 0; i < 12; i++) {
+      var b = cells[i];
+      var n = G.pits[i];
+      var seeds = b.firstChild;
+      var html = seedHTML(n);
+      if (seeds.innerHTML !== html) seeds.innerHTML = html;
+      var live = !G.over && !busy && isHuman(G.turn) && owner(i) === G.turn && n > 0;
+      b.classList.toggle('live', live);
+      b.classList.toggle('last', !!(G.last && G.last.pit === i));
+      b.classList.toggle('hint', hintPit === i);
+      b.setAttribute('aria-label', (owner(i) === 0 ? (G.mode === 'human' ? 'South' : 'Your') : (G.mode === 'human' ? 'North' : 'Opponent')) + ' pit ' + ((i % 6) + 1) + ', ' + n + ' seeds');
+      b.setAttribute('aria-disabled', live ? 'false' : 'true');
+    }
+  }
+
+  function renderLog() {
+    el.log.innerHTML = G.log.map(function (e, i) {
+      var cls = e.who === 0 ? 's' : e.who === 1 ? 'n' : 'x';
+      return '<li class="' + cls + '"><span class="k">' + (i + 1) + '</span><span>' + esc(e.text) + '</span></li>';
+    }).join('');
+    el.logEmpty.hidden = G.log.length > 0;
+    el.log.scrollTop = el.log.scrollHeight;
+  }
+
+  function render() {
+    renderBoard();
+    renderLog();
+    el.scoreYou.textContent = String(G.cap[0]);
+    el.scoreCpu.textContent = String(G.cap[1]);
+    el.labelYou.textContent = G.mode === 'human' ? 'South' : 'You';
+    el.labelCpu.textContent = G.mode === 'human' ? 'North' : 'Computer';
+    el.seatS.classList.toggle('active', !G.over && G.turn === 0);
+    el.seatN.classList.toggle('active', !G.over && G.turn === 1);
+    el.status.textContent = G.msg;
+    el.undoBtn.disabled = busy || G.hist.length <= 1;
+    el.hintBtn.disabled = busy || G.over || !isHuman(G.turn);
+    el.newBtn.disabled = false;
+    el.scatterBtn.disabled = false;
+    el.mode.value = G.mode;
+    el.level.value = G.level;
+    el.level.disabled = G.mode === 'human';
+    el.tally.textContent = 'vs computer: ' + G.stats.w + ' won · ' + G.stats.l + ' lost · ' + G.stats.d + ' drawn';
+    document.body.classList.toggle('golden', !!G.golden);
+  }
+
+  /* ============ playing ============ */
+
+  function setMsg(m) { G.msg = m; el.status.textContent = m; }
+
+  function nudge(i, text) {
+    setMsg(text);
+    if (typeof i === 'number' && cells[i]) {
+      cells[i].classList.remove('shake');
+      void cells[i].offsetWidth;
+      cells[i].classList.add('shake');
+    }
+  }
+
+  function playPit(pit) {
+    if (busy || G.over) return;
+    if (!isHuman(G.turn)) { setMsg('The computer is moving — wait a moment.'); return; }
+    if (G.pits[pit] === 0) { nudge(pit, 'Pit ' + ((pit % 6) + 1) + ' is empty — pick one with seeds.'); return; }
+    hintPit = -1;
+    runMove(pit);
+  }
+
+  function runMove(pit) {
+    busy = true;
+    var player = G.turn;
+    var r = sow(G.pits, pit, player);
+    var frames = r.frames;
+    var delay = Math.max(38, Math.min(125, 900 / Math.max(1, frames.length)));
+    var k = 0;
+    renderBoard();
+    function step() {
+      if (k < frames.length) {
+        G.pits = frames[k].slice();
+        k++;
+        renderBoard();
+        animTimer = setTimeout(step, delay);
+      } else {
+        settle(r, player, pit);
+      }
+    }
+    step();
+  }
+
+  function settle(r, player, pit) {
+    G.pits = r.state.slice();
+    if (r.gain) G.cap[player] += r.gain;
+    G.last = { pit: pit, captured: r.captured.slice(), gain: r.gain, by: player };
+
+    var you = G.mode === 'cpu' && player === 0;
+    var txt = whoName(player) + (you ? ' lift pit ' : ' lifts pit ') + ((pit % 6) + 1);
+    if (r.gain) txt += (you ? ', take ' : ', takes ') + r.gain + (r.gain === 1 ? ' seed' : ' seeds');
+    if (r.extra) txt += ' — another turn';
+    G.log.push({ who: player, text: txt, gain: r.gain });
+    busy = false;
+
+    if (sumSide(G.pits, 0) === 0 || sumSide(G.pits, 1) === 0) { endGame(); return; }
+
+    if (r.extra) {
+      if (isHuman(player)) {
+        G.msg = whoName(player) + ' — another turn. Pick a pit.';
+        markTurnStart(); render(); save();
+      } else {
+        render(); save(); aiTurn();
+      }
+      return;
+    }
+
+    G.turn = 1 - player;
+    if (isHuman(G.turn)) {
+      G.msg = whoName(G.turn) + ' to move — pick a pit.';
+      markTurnStart(); render(); save();
+    } else {
+      render(); save(); aiTurn();
+    }
+  }
+
+  function aiTurn() {
+    if (G.over) return;
+    busy = true;
+    setMsg('Computer is thinking…');
+    renderBoard();
+    clearTimeout(aiTimer);
+    aiTimer = setTimeout(function () {
+      if (G.over) { busy = false; return; }
+      var mv = chooseMove(G.pits, 1, G.level);
+      busy = false;
+      if (mv < 0) { endGame(); return; }
+      runMove(mv);
+    }, 360);
+  }
+
+  function endGame() {
+    clearTimeout(animTimer); clearTimeout(aiTimer);
+    for (var i = 0; i < 12; i++) { if (G.pits[i]) { G.cap[owner(i)] += G.pits[i]; G.pits[i] = 0; } }
+    G.over = true; busy = false; hintPit = -1;
+    var a = G.cap[0], b = G.cap[1];
+    var result = a > b ? 'win' : b > a ? 'loss' : 'draw';
+    if (G.mode === 'cpu') {
+      if (result === 'win') G.stats.w++; else if (result === 'loss') G.stats.l++; else G.stats.d++;
+    }
+    var line;
+    if (result === 'draw') line = 'Draw, ' + a + ' each.';
+    else if (G.mode === 'cpu') line = result === 'win' ? 'You win, ' + a + '–' + b + '.' : 'The computer takes it, ' + b + '–' + a + '.';
+    else line = result === 'win' ? 'South wins, ' + a + '–' + b + '.' : 'North wins, ' + b + '–' + a + '.';
+    G.log.push({ who: -1, text: 'Board emptied — ' + line, gain: 0 });
+    G.msg = line + ' Press New game for another.';
+    render(); save();
+  }
+
+  function newGame(scatter) {
+    clearTimeout(animTimer); clearTimeout(aiTimer);
+    busy = false; hintPit = -1;
+    var keep = { mode: G.mode, level: G.level, stats: G.stats, golden: G.golden };
+    G = freshState();
+    G.mode = keep.mode; G.level = keep.level; G.stats = keep.stats; G.golden = keep.golden;
+    if (scatter) { G.pits = scatterPits(); G.msg = 'Scattered board — an uneven start. Your move.'; }
+    else G.msg = G.mode === 'human' ? 'New game — South to move.' : 'New game — your move.';
+    markTurnStart();
+    render(); save();
+    if (G.mode === 'cpu' && G.turn === 1) aiTurn();
+  }
+
+  function scatterPits() {
+    for (var t = 0; t < 400; t++) {
+      var p = new Array(12).fill(0);
+      for (var k = 0; k < 48; k++) p[(Math.random() * 12) | 0]++;
+      var mx = 0; for (var j = 0; j < 12; j++) if (p[j] > mx) mx = p[j];
+      if (sumSide(p, 0) >= 4 && sumSide(p, 1) >= 4 && mx <= 12) return p;
+    }
+    return START.slice();
+  }
+
+  function undo() {
+    if (busy) return;
+    if (G.hist.length <= 1) { setMsg('Nothing left to undo.'); return; }
+    G.hist.pop();
+    var s = G.hist[G.hist.length - 1];
+    G.pits = s.pits.slice(); G.turn = s.turn; G.cap = s.cap.slice();
+    G.log = s.log.slice(); G.last = s.last; G.over = false;
+    hintPit = -1;
+    G.msg = (isHuman(G.turn) ? whoName(G.turn) : whoName(G.turn)) + ' to move — undone.';
+    render(); save();
+  }
+
+  function doHint() {
+    if (busy || G.over) return;
+    if (!isHuman(G.turn)) { setMsg('Wait for your turn.'); return; }
+    var r = searchRoot(G.pits, G.turn, 4, 300);
+    if (r.move >= 0) {
+      hintPit = r.move;
+      setMsg('Hint: try pit ' + ((hintPit % 6) + 1) + '.');
+      render();
+    } else {
+      setMsg('No move available.');
+    }
+  }
+
+  function recordText() {
+    var lines = [];
+    lines.push('OWARE — Daily Drop');
+    lines.push(G.mode === 'cpu' ? ('You vs Computer · ' + G.level) : 'Two players');
+    lines.push('------------------------------------');
+    G.log.forEach(function (e, i) { lines.push(String(i + 1).padStart(2, ' ') + '. ' + e.text); });
+    lines.push('------------------------------------');
+    lines.push('Board (south | north): ' + G.pits.slice(0, 6).join(' ') + ' | ' + G.pits.slice(6).join(' '));
+    lines.push('Taken: ' + (G.mode === 'human' ? 'South' : 'You') + ' ' + G.cap[0] + ' · ' + (G.mode === 'human' ? 'North' : 'Computer') + ' ' + G.cap[1]);
+    lines.push(G.over ? 'Result: ' + G.msg : 'Result: unfinished');
+    return lines.join('\n');
+  }
+
+  function copyRecord() {
+    var text = recordText();
+    function done() {
+      var old = 'Copy record';
+      el.copyBtn.textContent = 'Copied';
+      setTimeout(function () { el.copyBtn.textContent = old; }, 1400);
+      setMsg('Game record copied to the clipboard.');
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { setMsg('Could not copy — select the move record instead.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  function toggleGolden() {
+    G.golden = !G.golden;
+    document.body.classList.toggle('golden', G.golden);
+    setMsg(G.golden ? 'Abapa — the golden board is open.' : 'The board is back to plain wood.');
+    save();
+  }
+
+  /* ============ events ============ */
+
+  el.rowS.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.pit') : null;
+    if (b) playPit(parseInt(b.dataset.i, 10));
+  });
+  el.rowN.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.pit') : null;
+    if (!b) return;
+    var i = parseInt(b.dataset.i, 10);
+    if (G.mode === 'human' && G.turn === 1) playPit(i);
+    else if (G.mode === 'cpu') setMsg('That is the computer’s row.');
+  });
+
+  el.newBtn.addEventListener('click', function () { newGame(false); });
+  el.scatterBtn.addEventListener('click', function () { newGame(true); });
+  el.undoBtn.addEventListener('click', undo);
+  el.hintBtn.addEventListener('click', doHint);
+  el.copyBtn.addEventListener('click', copyRecord);
+
+  el.mode.addEventListener('change', function () {
+    G.mode = el.mode.value;
+    newGame(false);
+    if (G.mode === 'human') setMsg('Two players — South to move.');
+  });
+  el.level.addEventListener('change', function () {
+    G.level = el.level.value;
+    save();
+  });
+
+  var keyBuf = '';
+  document.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName;
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = (e.key || '').toLowerCase();
+
+    if (/^[a-z]$/.test(k)) {
+      keyBuf = (keyBuf + k).slice(-14);
+      if (keyBuf.indexOf('abapa') !== -1) { keyBuf = ''; toggleGolden(); return; }
+    }
+    if (/^[1-6]$/.test(k)) {
+      e.preventDefault();
+      if (busy || G.over) return;
+      if (!isHuman(G.turn)) { setMsg('Wait for your turn.'); return; }
+      playPit((G.turn === 0 ? 0 : 6) + (parseInt(k, 10) - 1));
+      return;
+    }
+    if (k === 'u') { e.preventDefault(); undo(); }
+    else if (k === 'h') { e.preventDefault(); doHint(); }
+    else if (k === 'n') { e.preventDefault(); newGame(false); }
+    else if (k === 's') { e.preventDefault(); newGame(true); }
+    else if (k === 'c') { e.preventDefault(); copyRecord(); }
+  });
+
+  /* ============ boot ============ */
+
+  buildBoard();
+  G = load() || freshState();
+  if (!G.hist.length) markTurnStart();
+  if (G.over && G.mode === 'cpu') { /* keep the finished board on screen */ }
+  render();
+  if (G.mode === 'cpu' && G.turn === 1 && !G.over) aiTurn();
+
+})();
+</script>
+</body>
+</html>

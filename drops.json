@@ -450,5 +450,19 @@
       "Staatliches",
       "Red Hat Mono"
     ]
+  },
+  {
+    "slug": "oware",
+    "title": "Oware — the Akan seed-sowing board game",
+    "blurb": "Lift every seed from one of your six pits and sow them one by one anticlockwise: land on two or three to take them, play again when your last seed falls at home. A thinking opponent, a friend, undo, hints and a copyable record.",
+    "category": "board-game",
+    "theme": "adinkra-stamped-clay-board",
+    "date": "2026-12-31",
+    "file": "drops/oware/index.html",
+    "fonts": [
+      "Chango",
+      "Kufam",
+      "Inconsolata"
+    ]
   }
 ]
