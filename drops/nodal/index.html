@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodal — room mode finder</title>
+<meta name="description" content="Type your room's length, width and height: it lists the bass notes the room rings at, draws the standing-wave field in 3D and lets you hear each mode.">
+<meta name="theme-color" content="#082b49">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23082b49'/%3E%3Cpath d='M4 4h24v24H4z' fill='none' stroke='%23cfe4f5' stroke-width='1.4'/%3E%3Cpath d='M4 12h24M4 20h24M12 4v24M20 4v24' stroke='%23cfe4f5' stroke-opacity='.35' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='4.4' fill='%23ffb454'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#082b49;
+    --bg-deep:#04192c;
+    --ink:#e2eef8;
+    --dim:#8fb2cc;
+    --line:rgba(170,205,235,.30);
+    --line-soft:rgba(170,205,235,.12);
+    --amber:#ffb454;
+    --amber-soft:rgba(255,180,84,.16);
+    --disp:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family:var(--disp); font-size:15px; line-height:1.45;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(1200px 700px at 50% -10%, rgba(60,130,190,.30), transparent 70%),
+      linear-gradient(rgba(190,220,245,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(190,220,245,.06) 1px, transparent 1px),
+      linear-gradient(rgba(190,220,245,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(190,220,245,.028) 1px, transparent 1px);
+    background-size: auto, 96px 96px, 96px 96px, 16px 16px, 16px 16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--amber); color:#1a1206; }
+  :focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  a{ color:inherit; }
+  button,input{ font:inherit; color:inherit; }
+  h1,h2,p,dl,dd,dt{ margin:0; }
+
+  .frame{ max-width:1420px; margin:0 auto; padding:clamp(12px,2vw,26px) clamp(12px,2.4vw,30px) 34px; }
+
+  /* ---------------- masthead ---------------- */
+  .plate{
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 28px;
+    padding-bottom:12px; border-bottom:1px solid var(--line);
+  }
+  .kicker{
+    font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--amber); margin-bottom:6px;
+  }
+  h1{
+    font-size:clamp(38px,7vw,76px); line-height:.9; letter-spacing:-.03em; font-weight:700;
+  }
+  h1 span{ color:var(--amber); }
+  .sub{ margin-top:8px; font-size:clamp(13px,1.5vw,16px); color:var(--dim); max-width:52ch; }
+  .stampbox{
+    display:flex; gap:22px; padding:8px 0 4px; border-left:1px solid var(--line-soft); padding-left:20px;
+  }
+  .stampbox span{ display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  .stampbox b{ display:block; font-family:var(--mono); font-size:13px; font-weight:500; letter-spacing:.02em; margin-top:3px; white-space:nowrap; }
+
+  /* ---------------- sheet grid ---------------- */
+  .sheet{
+    display:grid; gap:clamp(12px,1.6vw,20px); margin-top:clamp(12px,1.6vw,20px);
+    grid-template-columns:312px minmax(0,1fr) 292px;
+    grid-template-areas:"ctl stage modes";
+    align-items:start;
+  }
+  .panel{ border:1px solid var(--line); background:rgba(4,25,44,.34); }
+  .panel h2{
+    font-family:var(--mono); font-size:10px; font-weight:500; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--dim); padding:11px 14px; border-bottom:1px solid var(--line-soft);
+    display:flex; justify-content:space-between; gap:8px; align-items:baseline;
+  }
+  .panel h2 b{ color:var(--amber); font-weight:500; letter-spacing:.08em; }
+  .panel .pad{ padding:12px 14px 15px; }
+  .controls{ grid-area:ctl; }
+  .modes{ grid-area:modes; }
+  .stage{ grid-area:stage; }
+
+  /* ---------------- sliders ---------------- */
+  .field{ margin-bottom:14px; }
+  .field:last-child{ margin-bottom:0; }
+  .field label{ display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
+  .field output{ font-size:14px; letter-spacing:0; color:var(--ink); font-weight:500; }
+  .field output i{ font-style:normal; font-size:10px; color:var(--dim); margin-left:2px; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:22px; margin:6px 0 0;
+    background:transparent; cursor:pointer; display:block;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:1px; background:var(--line); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:13px; height:13px; margin-top:-6px;
+    background:var(--amber); border:1px solid var(--bg-deep); border-radius:0;
+    box-shadow:0 0 0 3px rgba(255,180,84,.16);
+  }
+  input[type=range]::-moz-range-track{ height:1px; background:var(--line); }
+  input[type=range]::-moz-range-thumb{ width:12px; height:12px; background:var(--amber); border:1px solid var(--bg-deep); border-radius:0; }
+  input[type=range]:focus-visible{ outline:2px solid var(--amber); outline-offset:4px; }
+
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  .presets button{
+    cursor:pointer; background:transparent; border:1px solid var(--line); color:var(--dim);
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; padding:6px 8px;
+  }
+  .presets button:hover{ border-color:var(--amber); color:var(--amber); background:var(--amber-soft); }
+
+  /* ---------------- survey ---------------- */
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
+  .stats dt{ font-family:var(--mono); font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
+  .stats dd{ font-family:var(--mono); font-size:15px; margin-top:2px; letter-spacing:-.01em; }
+  .stats dd small{ font-size:10px; color:var(--dim); }
+  .note{ margin-top:12px; font-size:12.5px; line-height:1.5; color:var(--dim); border-left:2px solid var(--amber); padding-left:10px; }
+  .note b{ color:var(--ink); font-weight:500; }
+
+  /* ---------------- stage ---------------- */
+  .stage{
+    position:relative; border:1px solid var(--line); background:rgba(3,18,32,.42);
+    height:clamp(340px,58vh,640px); overflow:hidden;
+  }
+  #view{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #view:active{ cursor:grabbing; }
+  .tick{ position:absolute; width:14px; height:14px; border:1px solid var(--amber); pointer-events:none; opacity:.75; }
+  .tick.tl{ left:8px; top:8px; border-right:0; border-bottom:0; }
+  .tick.tr{ right:8px; top:8px; border-left:0; border-bottom:0; }
+  .tick.bl{ left:8px; bottom:8px; border-right:0; border-top:0; }
+  .tick.br{ right:8px; bottom:8px; border-left:0; border-top:0; }
+
+  .readout{
+    position:absolute; left:22px; top:20px; pointer-events:none;
+    text-shadow:0 1px 6px rgba(2,14,26,.9);
+  }
+  .readout .ro-kicker{ font-family:var(--mono); font-size:9px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); }
+  .readout .ro-freq{ display:flex; align-items:baseline; gap:6px; margin-top:2px; }
+  .readout .ro-freq b{ font-size:clamp(34px,5.4vw,58px); line-height:1; font-weight:500; letter-spacing:-.03em; color:var(--amber); font-variant-numeric:tabular-nums; }
+  .readout .ro-freq span{ font-family:var(--mono); font-size:12px; color:var(--dim); letter-spacing:.1em; }
+  .readout .ro-mode{ font-family:var(--mono); font-size:11px; letter-spacing:.06em; margin-top:5px; }
+  .readout .ro-note{ font-family:var(--mono); font-size:10.5px; color:var(--dim); margin-top:2px; letter-spacing:.03em; }
+
+  .stage .hint{
+    position:absolute; left:22px; bottom:18px; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:var(--dim); opacity:.8; pointer-events:none;
+  }
+  .soundbtn{
+    position:absolute; right:18px; bottom:14px; cursor:pointer;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+    padding:8px 11px; border:1px solid var(--line); background:rgba(4,25,44,.75); color:var(--dim);
+  }
+  .soundbtn:hover{ border-color:var(--amber); color:var(--amber); }
+  .soundbtn[aria-pressed="true"]{ background:var(--amber); color:#1a1206; border-color:var(--amber); }
+  .fallback{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
+    padding:30px; font-family:var(--mono); font-size:12px; color:var(--dim); line-height:1.7;
+  }
+  .stage.no3d #view, .stage.no3d .readout, .stage.no3d .hint, .stage.no3d .soundbtn{ display:none; }
+  .stage.no3d .fallback{ display:flex; }
+
+  /* ---------------- modes list ---------------- */
+  .modes .list{ max-height:min(58vh,640px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .modes .list::-webkit-scrollbar{ width:8px; }
+  .modes .list::-webkit-scrollbar-thumb{ background:var(--line); }
+  .listhead, .row{
+    display:grid; grid-template-columns:52px 1fr 30px; gap:8px; align-items:center;
+    padding:6px 14px; width:100%; text-align:left; font-family:var(--mono); font-size:12px;
+  }
+  .listhead{
+    position:sticky; top:0; background:#071f34; color:var(--dim);
+    font-size:9px; letter-spacing:.18em; text-transform:uppercase; border-bottom:1px solid var(--line-soft); padding-top:7px; padding-bottom:7px;
+  }
+  .row{
+    border:0; border-bottom:1px solid var(--line-soft); background:transparent; cursor:pointer; color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .row:hover{ background:rgba(190,220,245,.07); }
+  .row .fq{ color:var(--ink); }
+  .row .md{ color:var(--dim); letter-spacing:.08em; }
+  .row .ty{ color:var(--dim); font-size:9.5px; letter-spacing:.1em; text-align:right; }
+  .row.dup .fq::after{ content:"*"; color:var(--amber); margin-left:2px; }
+  .row.on{ background:var(--amber); color:#1a1206; }
+  .row.on .fq, .row.on .md, .row.on .ty{ color:#1a1206; }
+  .row.on.dup .fq::after{ color:#1a1206; }
+
+  /* ---------------- footer ---------------- */
+  footer{ margin-top:22px; }
+  .titleblock{
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--line); border-bottom:0;
+  }
+  .titleblock div{ padding:8px 12px; border-right:1px solid var(--line-soft); }
+  .titleblock div:last-child{ border-right:0; }
+  .titleblock span{ display:block; font-family:var(--mono); font-size:8.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  .titleblock b{ display:block; font-family:var(--mono); font-size:11px; font-weight:500; margin-top:3px; letter-spacing:.02em; }
+  .baseline{ border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; align-items:center; padding-top:8px;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .sigil{ cursor:default; color:var(--amber); font-size:14px; letter-spacing:0; }
+
+  /* ---------------- easter egg ---------------- */
+  @keyframes boomShake{
+    0%,100%{ transform:translate(0,0); }
+    10%{ transform:translate(-5px,3px); } 20%{ transform:translate(5px,-3px); }
+    30%{ transform:translate(-4px,-2px); } 40%{ transform:translate(4px,2px); }
+    50%{ transform:translate(-3px,1px); } 60%{ transform:translate(3px,-1px); }
+    70%{ transform:translate(-2px,0); } 80%{ transform:translate(2px,0); }
+  }
+  @keyframes boomFlash{ 0%{ background-color:rgba(255,180,84,.42); } 100%{ background-color:transparent; } }
+  body.boom .frame{ animation:boomShake .85s cubic-bezier(.36,.07,.19,.97) both; }
+  body.boom .stage{ animation:boomFlash .9s ease-out both; }
+  body.boom .row{ animation:boomFlash .7s ease-out both; }
+
+  @media (max-width:1080px){
+    .sheet{ grid-template-columns:1fr; grid-template-areas:"stage" "ctl" "modes"; }
+    .stage{ height:clamp(300px,52vh,520px); }
+    .modes .list{ max-height:300px; }
+  }
+  @media (max-width:560px){
+    .stampbox{ border-left:0; padding-left:0; gap:18px; }
+    .titleblock{ grid-template-columns:1fr 1fr; }
+    .titleblock div:nth-child(2){ border-right:0; }
+    .titleblock div:nth-child(1), .titleblock div:nth-child(2){ border-bottom:1px solid var(--line-soft); }
+    .stats{ grid-template-columns:1fr 1fr; }
+    .readout{ left:18px; top:16px; }
+    .stage .hint{ display:none; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="plate">
+    <div>
+      <p class="kicker">Sheet 01 &middot; Acoustic survey</p>
+      <h1>NODAL<span>.</span></h1>
+      <p class="sub">Set your room's length, width and height. It finds the bass notes the room rings at, draws the standing-wave field, and lets you hear any one of them.</p>
+    </div>
+    <div class="stampbox" aria-hidden="true">
+      <div><span>Room</span><b id="stampDims">4.20 &times; 3.40 &times; 2.60 m</b></div>
+      <div><span>Volume</span><b id="stampVol">37.1 m&sup3;</b></div>
+    </div>
+  </header>
+
+  <main class="sheet">
+
+    <section class="panel controls" aria-labelledby="h-room">
+      <h2 id="h-room">01 &middot; Room</h2>
+      <div class="pad">
+        <div class="field">
+          <label for="rL"><span>Length L</span><output id="oL" for="rL">4.20<i>m</i></output></label>
+          <input id="rL" type="range" min="2" max="10" step="0.05" value="4.2" aria-label="Room length in metres">
+        </div>
+        <div class="field">
+          <label for="rW"><span>Width W</span><output id="oW" for="rW">3.40<i>m</i></output></label>
+          <input id="rW" type="range" min="1.5" max="10" step="0.05" value="3.4" aria-label="Room width in metres">
+        </div>
+        <div class="field">
+          <label for="rH"><span>Height H</span><output id="oH" for="rH">2.60<i>m</i></output></label>
+          <input id="rH" type="range" min="2" max="5" step="0.05" value="2.6" aria-label="Room height in metres">
+        </div>
+        <div class="presets" id="presets">
+          <button type="button" data-p="3,2.4,2.4">Studio 3&times;2.4&times;2.4</button>
+          <button type="button" data-p="4.8,3.6,2.8">Living 4.8&times;3.6&times;2.8</button>
+          <button type="button" data-p="8,6,4">Hall 8&times;6&times;4</button>
+        </div>
+      </div>
+
+      <h2 id="h-air">02 &middot; Air</h2>
+      <div class="pad">
+        <div class="field">
+          <label for="rT"><span>Temperature</span><output id="oT" for="rT">22<i>&deg;C</i></output></label>
+          <input id="rT" type="range" min="10" max="32" step="1" value="22" aria-label="Air temperature in degrees Celsius">
+        </div>
+        <p class="note">Sound travels at <b id="cSpeed">344.6 m/s</b> in this air, which sets every frequency on the right.</p>
+      </div>
+
+      <h2 id="h-survey">03 &middot; Survey</h2>
+      <div class="pad">
+        <dl class="stats">
+          <div><dt>Volume</dt><dd id="stVol">—</dd></div>
+          <div><dt>Lowest mode</dt><dd id="stLow">—</dd></div>
+          <div><dt>Schroeder</dt><dd id="stSch">—</dd></div>
+          <div><dt>Coincident pairs</dt><dd id="stCoin">—</dd></div>
+        </dl>
+        <p class="note" id="stNote">—</p>
+      </div>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Standing-wave field of the selected room mode">
+      <canvas id="view" tabindex="0" aria-label="3D standing-wave field. Drag or use arrow keys to turn the room."></canvas>
+      <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
+      <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
+      <div class="readout">
+        <p class="ro-kicker">Selected mode</p>
+        <p class="ro-freq"><b id="roF">43.2</b><span>Hz</span></p>
+        <p class="ro-mode" id="roMode">1&middot;0&middot;0 &middot; axial &middot; &lambda; 7.94 m</p>
+        <p class="ro-note" id="roNote">&asymp; F1 +3&cent; &middot; 1 nodal plane</p>
+      </div>
+      <p class="hint">drag to turn &middot; scroll to zoom &middot; arrows when focused</p>
+      <button type="button" class="soundbtn" id="soundBtn" aria-pressed="false">sound: off</button>
+      <div class="fallback">This browser can't draw the 3D field,<br>but every number on this sheet is still correct.</div>
+    </section>
+
+    <section class="panel modes" aria-labelledby="h-modes">
+      <h2 id="h-modes">04 &middot; Modes <span><b id="modeCount">0</b> &le; 200 Hz</span></h2>
+      <div class="listhead" aria-hidden="true"><span>Hz</span><span>l &middot; m &middot; n</span><span>kind</span></div>
+      <div class="list" id="modeList" role="group" aria-label="Room modes, lowest first"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="titleblock">
+      <div><span>Project</span><b>Nodal &mdash; room modes</b></div>
+      <div><span>Scale</span><b>1 : 25 &middot; not to print</b></div>
+      <div><span>Drawn by</span><b>obsidianepoxy</b></div>
+      <div><span>Sheet</span><b>01 of 01 &middot; 30.12.2026</b></div>
+    </div>
+    <div class="baseline">
+      <span>f = (c/2) &radic;((l/L)&sup2; + (m/W)&sup2; + (n/H)&sup2;) &nbsp;&middot;&nbsp; * = within 0.5% of a neighbour</span>
+      <span class="sigil" title="the room answers to one word &mdash; four letters, lower case">&#9673;</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAXF = 200;
+  var KEY = 'nodal.v1';
+  var TAU = Math.PI * 2;
+
+  var state = { L: 4.2, W: 3.4, H: 2.6, T: 22, sel: '1,0,0', sound: false };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    stage: $('stage'), view: $('view'),
+    rL: $('rL'), rW: $('rW'), rH: $('rH'), rT: $('rT'),
+    oL: $('oL'), oW: $('oW'), oH: $('oH'), oT: $('oT'),
+    stampDims: $('stampDims'), stampVol: $('stampVol'),
+    cSpeed: $('cSpeed'), stVol: $('stVol'), stLow: $('stLow'), stSch: $('stSch'), stCoin: $('stCoin'), stNote: $('stNote'),
+    modeList: $('modeList'), modeCount: $('modeCount'),
+    roF: $('roF'), roMode: $('roMode'), roNote: $('roNote'),
+    soundBtn: $('soundBtn')
+  };
+
+  /* ---------- persistence ---------- */
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (isFinite(saved.L)) state.L = Math.min(10, Math.max(2, +saved.L));
+      if (isFinite(saved.W)) state.W = Math.min(10, Math.max(1.5, +saved.W));
+      if (isFinite(saved.H)) state.H = Math.min(5, Math.max(2, +saved.H));
+      if (isFinite(saved.T)) state.T = Math.min(32, Math.max(10, +saved.T));
+      if (typeof saved.sel === 'string') state.sel = saved.sel;
+      state.sound = !!saved.sound;
+    }
+  } catch (e) { /* private mode: carry on with defaults */ }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- physics ---------- */
+  function speed() { return 331.3 + 0.606 * state.T; }
+
+  var modes = [];
+
+  function computeModes() {
+    var c = speed(), L = state.L, W = state.W, H = state.H;
+    var nL = Math.ceil(2 * MAXF * L / c), nW = Math.ceil(2 * MAXF * W / c), nH = Math.ceil(2 * MAXF * H / c);
+    var out = [];
+    for (var a = 0; a <= nL; a++) {
+      for (var b = 0; b <= nW; b++) {
+        for (var d = 0; d <= nH; d++) {
+          if (!a && !b && !d) continue;
+          var f = c / 2 * Math.sqrt((a / L) * (a / L) + (b / W) * (b / W) + (d / H) * (d / H));
+          if (f > MAXF) continue;
+          out.push({ a: a, b: b, d: d, f: f, kind: (a > 0) + (b > 0) + (d > 0), key: a + ',' + b + ',' + d, dup: false });
+        }
+      }
+    }
+    out.sort(function (x, y) { return x.f - y.f || x.a - y.a || x.b - y.b || x.d - y.d; });
+    var pairs = 0;
+    for (var i = 0; i < out.length; i++) {
+      for (var j = i + 1; j < out.length; j++) {
+        if (Math.abs(out[j].f - out[i].f) / out[i].f < 0.005) { out[i].dup = true; out[j].dup = true; pairs++; }
+      }
+    }
+    out.pairs = pairs;
+    return out;
+  }
+
+  var NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function noteOf(f) {
+    var midi = 69 + 12 * Math.log(f / 440) / Math.LN2;
+    var n = Math.round(midi);
+    var cents = Math.round((midi - n) * 100);
+    return { name: NOTE[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1), cents: cents };
+  }
+  function fmt(n, d) { return Number(n).toFixed(d); }
+  function pad(n, w) { var s = String(n); while (s.length < w) s = ' ' + s; return s; }
+
+  var KIND = ['', 'axial', 'tangential', 'oblique'];
+  var KIND_SHORT = ['', 'AX', 'TG', 'OB'];
+
+  /* ---------- 3D field (hand-rolled perspective on a 2D canvas) ---------- */
+  var cv = el.view, ctx = cv.getContext('2d');
+  var VW = 600, VH = 400, DPR = 1;
+  var cam = { theta: 0.86, phi: 1.04, R: 8.6 };
+  var dragging = false, lastMove = 0, lastX = 0, lastY = 0;
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  var field = { n: 0, px: null, py: null, pz: null, al: null, sg: null };
+  var spritePos = makeSprite('208,232,255');
+  var spriteNeg = makeSprite('255,180,84');
+
+  function makeSprite(rgb) {
+    var c = document.createElement('canvas'); c.width = c.height = 48;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    grd.addColorStop(0, 'rgba(' + rgb + ',1)');
+    grd.addColorStop(0.28, 'rgba(' + rgb + ',0.62)');
+    grd.addColorStop(0.6, 'rgba(' + rgb + ',0.16)');
+    grd.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 48, 48);
+    return c;
+  }
+
+  var no3d = false;
+  try {
+    ctx = cv.getContext('2d');
+    if (!ctx) no3d = true;
+  } catch (e) { no3d = true; }
+  if (no3d) el.stage.classList.add('no3d');
+
+  function resizeCanvas() {
+    if (no3d) return;
+    var r = el.stage.getBoundingClientRect();
+    VW = Math.max(240, Math.round(r.width));
+    VH = Math.max(240, Math.round(r.height));
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(VW * DPR);
+    cv.height = Math.round(VH * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  /* lattice of sample points inside the room; positions in world units */
+  function buildField() {
+    var L = state.L, W = state.W, H = state.H;
+    var mx = Math.max(L, W, H);
+    var base = VW < 620 ? 14 : 22;
+    var na = Math.max(5, Math.round(base * L / mx));
+    var nb = Math.max(5, Math.round(base * W / mx));
+    var nd = Math.max(5, Math.round(base * H / mx));
+    var n = na * nb * nd;
+    field.n = n;
+    field.px = new Float32Array(n); field.py = new Float32Array(n); field.pz = new Float32Array(n);
+    field.al = new Float32Array(n); field.sg = new Int8Array(n);
+    field.un = new Float32Array(n); field.vn = new Float32Array(n); field.wn = new Float32Array(n);
+    var s = 3.0 / mx, i = 0;
+    for (var a = 0; a < na; a++) {
+      for (var b = 0; b < nb; b++) {
+        for (var d = 0; d < nd; d++) {
+          var u = na > 1 ? a / (na - 1) : 0.5;
+          var w = nb > 1 ? b / (nb - 1) : 0.5;
+          var v = nd > 1 ? d / (nd - 1) : 0.5;
+          field.un[i] = u; field.wn[i] = w; field.vn[i] = v;
+          field.px[i] = (u - 0.5) * L * s;
+          field.py[i] = (v - 0.5) * H * s;
+          field.pz[i] = (w - 0.5) * W * s;
+          i++;
+        }
+      }
+    }
+  }
+
+  /* pressure p = cos(aπu)·cos(bπw)·cos(dπv) for the selected mode */
+  function paintField(mode) {
+    var n = field.n, al = field.al, sg = field.sg, un = field.un, vn = field.vn, wn = field.wn;
+    var A = mode ? mode.a : 0, B = mode ? mode.b : 0, D = mode ? mode.d : 0;
+    for (var i = 0; i < n; i++) {
+      var p = Math.cos(A * Math.PI * un[i]) * Math.cos(B * Math.PI * wn[i]) * Math.cos(D * Math.PI * vn[i]);
+      al[i] = Math.abs(p);
+      sg[i] = p >= 0 ? 1 : -1;
+    }
+  }
+
+  function makeCam() {
+    var sp = Math.sin(cam.phi), cp = Math.cos(cam.phi), st = Math.sin(cam.theta), ct = Math.cos(cam.theta);
+    var px = cam.R * sp * st, py = cam.R * cp, pz = cam.R * sp * ct;
+    var fx = -px / cam.R, fy = -py / cam.R, fz = -pz / cam.R;
+    var rl = Math.hypot(fz, fx) || 1;
+    var rx = -fz / rl, rz = fx / rl;
+    var ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+    return {
+      px: px, py: py, pz: pz, fx: fx, fy: fy, fz: fz, rx: rx, rz: rz, ux: ux, uy: uy, uz: uz,
+      f: (VH / 2) / Math.tan(20 * Math.PI / 180)
+    };
+  }
+
+  function draw() {
+    if (no3d) return;
+    ctx.clearRect(0, 0, VW, VH);
+    var L = state.L, W = state.W, H = state.H, mx = Math.max(L, W, H);
+    var s = 3.0 / mx, hx = L * s / 2, hy = H * s / 2, hz = W * s / 2;
+    var c = makeCam();
+
+    function proj(x, y, z) {
+      var dx = x - c.px, dy = y - c.py, dz = z - c.pz;
+      var vz = dx * c.fx + dy * c.fy + dz * c.fz;
+      if (vz < 0.25) return null;
+      var vx = dx * c.rx + dz * c.rz;
+      var vy = dx * c.ux + dy * c.uy + dz * c.uz;
+      return [VW / 2 + c.f * vx / vz, VH / 2 - c.f * vy / vz, vz];
+    }
+    function seg(x1, y1, z1, x2, y2, z2, style, w) {
+      var a = proj(x1, y1, z1), b = proj(x2, y2, z2);
+      if (!a || !b) return;
+      ctx.strokeStyle = style; ctx.lineWidth = w || 1;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+
+    /* floor grid */
+    var G = 8, i;
+    for (i = 0; i <= G; i++) {
+      var gx = -hx + (2 * hx) * i / G, gz = -hz + (2 * hz) * i / G;
+      seg(gx, -hy, -hz, gx, -hy, hz, 'rgba(160,200,235,.10)', 1);
+      seg(-hx, -hy, gz, hx, -hy, gz, 'rgba(160,200,235,.10)', 1);
+    }
+
+    /* room edges */
+    var X = [-hx, hx], Y = [-hy, hy], Z = [-hz, hz];
+    for (i = 0; i < 2; i++) {
+      seg(X[i], Y[0], Z[0], X[i], Y[1], Z[0], 'rgba(190,220,245,.5)', 1.2);
+      seg(X[i], Y[0], Z[1], X[i], Y[1], Z[1], 'rgba(190,220,245,.5)', 1.2);
+      seg(X[0], Y[i], Z[0], X[1], Y[i], Z[0], 'rgba(190,220,245,.5)', 1.2);
+      seg(X[0], Y[i], Z[1], X[1], Y[i], Z[1], 'rgba(190,220,245,.5)', 1.2);
+      seg(X[0], Y[0], Z[i], X[0], Y[1], Z[i], 'rgba(190,220,245,.5)', 1.2);
+      seg(X[1], Y[0], Z[i], X[1], Y[1], Z[i], 'rgba(190,220,245,.5)', 1.2);
+    }
+
+    /* pressure field — additive dots */
+    var n = field.n, px = field.px, py = field.py, pz = field.pz, al = field.al, sg = field.sg;
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < n; i++) {
+      var dx = px[i] - c.px, dy = py[i] - c.py, dz = pz[i] - c.pz;
+      var vz = dx * c.fx + dy * c.fy + dz * c.fz;
+      if (vz < 0.4) continue;
+      var a = al[i];
+      if (a < 0.03) continue;
+      var vx = dx * c.rx + dz * c.rz;
+      var vy = dx * c.ux + dy * c.uy + dz * c.uz;
+      var sx = VW / 2 + c.f * vx / vz, sy = VH / 2 - c.f * vy / vz;
+      var rr = (0.007 + 0.020 * a) * c.f / vz;
+      if (rr < 0.4) rr = 0.4;
+      ctx.globalAlpha = 0.10 + 0.80 * a * a;
+      ctx.drawImage(sg[i] > 0 ? spritePos : spriteNeg, sx - rr, sy - rr, rr * 2, rr * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    /* dimension lines */
+    ctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    function dimLine(x1, y1, z1, x2, y2, z2, label) {
+      var a = proj(x1, y1, z1), b = proj(x2, y2, z2);
+      if (!a || !b) return;
+      ctx.strokeStyle = 'rgba(255,180,84,.7)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      /* end ticks */
+      var dxp = b[0] - a[0], dyp = b[1] - a[1], ll = Math.hypot(dxp, dyp) || 1;
+      var nx = -dyp / ll * 4, ny = dxp / ll * 4;
+      ctx.beginPath();
+      ctx.moveTo(a[0] - nx, a[1] - ny); ctx.lineTo(a[0] + nx, a[1] + ny);
+      ctx.moveTo(b[0] - nx, b[1] - ny); ctx.lineTo(b[0] + nx, b[1] + ny);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,180,84,.92)';
+      ctx.fillText(label, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 9);
+    }
+    var o = 0.18;
+    dimLine(-hx, -hy - o, hz + o, hx, -hy - o, hz + o, 'L ' + fmt(L, 2) + ' m');
+    dimLine(hx + o, -hy - o, -hz, hx + o, -hy - o, hz, 'W ' + fmt(W, 2) + ' m');
+    dimLine(-hx - o, -hy, -hz - o, -hx - o, hy, -hz - o, 'H ' + fmt(H, 2) + ' m');
+  }
+
+  /* ---------- readouts & list ---------- */
+  function selectedMode() {
+    for (var i = 0; i < modes.length; i++) if (modes[i].key === state.sel) return modes[i];
+    return modes[0] || null;
+  }
+
+  function renderList() {
+    if (!modes.length) {
+      el.modeList.innerHTML = '<p style="padding:16px 14px;font-family:var(--mono);font-size:11px;color:var(--dim)">No modes below 200 Hz for this room.</p>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < modes.length; i++) {
+      var m = modes[i], on = m.key === state.sel;
+      html += '<button type="button" class="row' + (on ? ' on' : '') + (m.dup ? ' dup' : '') + '" data-key="' + m.key + '" aria-pressed="' + on + '">' +
+        '<span class="fq">' + pad(fmt(m.f, 1), 5) + '</span>' +
+        '<span class="md">' + m.a + '&middot;' + m.b + '&middot;' + m.d + '</span>' +
+        '<span class="ty">' + KIND_SHORT[m.kind] + '</span></button>';
+    }
+    el.modeList.innerHTML = html;
+  }
+
+  function renderReadout() {
+    var m = selectedMode();
+    var c = speed();
+    if (!m) {
+      el.roF.textContent = '—';
+      el.roMode.textContent = 'no modes';
+      el.roNote.textContent = '';
+      return;
+    }
+    el.roF.textContent = fmt(m.f, 1);
+    el.roMode.textContent = m.a + '·' + m.b + '·' + m.d + ' · ' + KIND[m.kind] + ' · λ ' + fmt(c / m.f, 2) + ' m';
+    var nt = noteOf(m.f);
+    var planes = m.a + m.b + m.d;
+    el.roNote.textContent = '≈ ' + nt.name + ' ' + (nt.cents >= 0 ? '+' : '−') + Math.abs(nt.cents) + '¢ · ' + planes +
+      (planes === 1 ? ' nodal plane' : ' nodal planes');
+  }
+
+  function renderSurvey() {
+    var V = state.L * state.W * state.H;
+    var c = speed();
+    var lowest = modes.length ? modes[0].f : 0;
+    var fs = 2000 * Math.sqrt(0.35 / V);
+    el.stVol.textContent = fmt(V, 1) + ' m³';
+    el.stLow.textContent = lowest ? fmt(lowest, 1) + ' Hz' : '—';
+    el.stSch.textContent = fmt(fs, 0) + ' Hz';
+    el.stCoin.textContent = String(modes.pairs || 0);
+
+    var ratios = [state.L, state.W, state.H];
+    var mn = Math.min.apply(null, ratios);
+    var rs = ratios.map(function (v) { return fmt(v / mn, 2); }).join(' : ');
+
+    var note;
+    if (modes.pairs > 20) {
+      note = '<b>' + rs + '</b> — too many modes land on each other. Nudge one dimension by 5–10 cm and the bass evens out.';
+    } else if (modes.pairs > 6) {
+      note = '<b>' + rs + '</b> — a few modes coincide, which is normal. Below <b>' + fmt(fs, 0) +
+        ' Hz</b> (the Schroeder frequency, at a guessed 0.35 s reverb) the room colours the sound; above it, it mostly does not.';
+    } else {
+      note = '<b>' + rs + '</b> — the dimensions are well spread: no two modes sit within 0.5% of each other. Below <b>' +
+        fmt(fs, 0) + ' Hz</b> the room still colours the sound; above it, it mostly does not.';
+    }
+    el.stNote.innerHTML = note;
+  }
+
+  function renderHeader() {
+    el.stampDims.innerHTML = fmt(state.L, 2) + ' &times; ' + fmt(state.W, 2) + ' &times; ' + fmt(state.H, 2) + ' m';
+    el.stampVol.textContent = fmt(state.L * state.W * state.H, 1) + ' m³';
+    el.cSpeed.textContent = fmt(speed(), 1) + ' m/s';
+  }
+
+  /* ---------- sound ---------- */
+  var actx = null;
+  function tone(f) {
+    if (!state.sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      var play = f;
+      while (play < 30) play *= 2;
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = play;
+      var t = actx.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 1.6);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 1.7);
+    } catch (e) { /* audio unavailable — silent */ }
+  }
+
+  /* ---------- state changes ---------- */
+  function refresh(rebuild) {
+    modes = computeModes();
+    if (!modes.some(function (m) { return m.key === state.sel; })) state.sel = modes.length ? modes[0].key : '';
+    renderHeader();
+    renderList();
+    renderReadout();
+    renderSurvey();
+    el.modeCount.textContent = String(modes.length);
+    if (rebuild) buildField();
+    paintField(selectedMode());
+    save();
+  }
+
+  function selectMode(key, play) {
+    state.sel = key;
+    var rows = el.modeList.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) {
+      var on = rows[i].getAttribute('data-key') === key;
+      rows[i].classList.toggle('on', on);
+      rows[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    paintField(selectedMode());
+    renderReadout();
+    save();
+    if (play) tone(selectedMode() ? selectedMode().f : 0);
+  }
+
+  /* ---------- inputs ---------- */
+  function syncInputs() {
+    el.rL.value = state.L; el.rW.value = state.W; el.rH.value = state.H; el.rT.value = state.T;
+    el.oL.innerHTML = fmt(state.L, 2) + '<i>m</i>';
+    el.oW.innerHTML = fmt(state.W, 2) + '<i>m</i>';
+    el.oH.innerHTML = fmt(state.H, 2) + '<i>m</i>';
+    el.oT.innerHTML = String(Math.round(state.T)) + '<i>°C</i>';
+  }
+
+  function onDim() {
+    state.L = +el.rL.value; state.W = +el.rW.value; state.H = +el.rH.value;
+    syncInputs();
+    refresh(true);
+  }
+  el.rL.addEventListener('input', onDim);
+  el.rW.addEventListener('input', onDim);
+  el.rH.addEventListener('input', onDim);
+  el.rT.addEventListener('input', function () {
+    state.T = +el.rT.value; syncInputs(); refresh(false);
+  });
+
+  el.modeList.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.row') : null;
+    if (b) selectMode(b.getAttribute('data-key'), true);
+  });
+
+  $('presets').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button[data-p]') : null;
+    if (!b) return;
+    var p = b.getAttribute('data-p').split(',').map(Number);
+    state.L = p[0]; state.W = p[1]; state.H = p[2];
+    syncInputs(); refresh(true);
+  });
+
+  el.soundBtn.addEventListener('click', function () {
+    state.sound = !state.sound;
+    el.soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    el.soundBtn.textContent = 'sound: ' + (state.sound ? 'on' : 'off');
+    if (state.sound) tone(selectedMode() ? selectedMode().f : 100);
+    save();
+  });
+
+  /* ---------- orbit controls ---------- */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  if (!no3d) {
+    cv.addEventListener('pointerdown', function (e) {
+      dragging = true; lastX = e.clientX; lastY = e.clientY; lastMove = performance.now();
+      if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY; lastMove = performance.now();
+      cam.theta -= dx * 0.006;
+      cam.phi = clamp(cam.phi - dy * 0.005, 0.18, 1.46);
+    });
+    function endDrag() { dragging = false; lastMove = performance.now(); }
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      cam.R = clamp(cam.R * Math.exp(e.deltaY * 0.0009), 4.5, 20);
+      lastMove = performance.now();
+    }, { passive: false });
+    cv.addEventListener('dblclick', function () { cam.theta = 0.86; cam.phi = 1.04; cam.R = 8.6; });
+    cv.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'ArrowLeft') { cam.theta -= 0.09; e.preventDefault(); }
+      else if (k === 'ArrowRight') { cam.theta += 0.09; e.preventDefault(); }
+      else if (k === 'ArrowUp') { cam.phi = clamp(cam.phi - 0.06, 0.18, 1.46); e.preventDefault(); }
+      else if (k === 'ArrowDown') { cam.phi = clamp(cam.phi + 0.06, 0.18, 1.46); e.preventDefault(); }
+      else if (k === '+' || k === '=') { cam.R = clamp(cam.R * 0.92, 4.5, 20); e.preventDefault(); }
+      else if (k === '-' || k === '_') { cam.R = clamp(cam.R * 1.08, 4.5, 20); e.preventDefault(); }
+      else if (k === 'r' || k === 'R') { cam.theta = 0.86; cam.phi = 1.04; cam.R = 8.6; }
+      else return;
+      lastMove = performance.now();
+    });
+  }
+
+  /* ---------- easter egg: the room answers to one word ---------- */
+  var buf = '';
+  function boom() {
+    document.body.classList.add('boom');
+    window.setTimeout(function () { document.body.classList.remove('boom'); }, 1000);
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!actx) actx = new AC();
+        if (actx.state === 'suspended') actx.resume();
+        var t = actx.currentTime;
+        [41.2, 61.7, 82.4].forEach(function (f, i) {
+          var o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.22 / (i + 1), t + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 1.5);
+          o.connect(g); g.connect(actx.destination);
+          o.start(t); o.stop(t + 1.6);
+        });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key && e.key.length === 1) {
+      buf = (buf + e.key.toLowerCase()).slice(-6);
+      if (buf.slice(-4) === 'boom') { buf = ''; boom(); }
+    }
+  });
+
+  /* ---------- boot ---------- */
+  function boot() {
+    el.rL.min = 2; el.rL.max = 10;
+    syncInputs();
+    el.soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    el.soundBtn.textContent = 'sound: ' + (state.sound ? 'on' : 'off');
+    resizeCanvas();
+    refresh(true);
+    renderReadout();
+    draw();
+    if (no3d) return;
+
+    var last = performance.now();
+    function loop(t) {
+      window.requestAnimationFrame(loop);
+      if (document.hidden) { last = t; return; }
+      var idle = t - lastMove;
+      if (!dragging && !reduced && idle > 2600) {
+        cam.theta += 0.0016 * Math.min(3, (t - last) / 16.7);
+        last = t;
+        draw();
+      } else if (dragging) {
+        draw();
+        last = t;
+      } else {
+        last = t;
+      }
+    }
+    window.requestAnimationFrame(loop);
+
+    /* redraw on resize (debounced) */
+    var rt = 0;
+    function onResize() {
+      window.clearTimeout(rt);
+      rt = window.setTimeout(function () { resizeCanvas(); buildField(); paintField(selectedMode()); draw(); }, 120);
+    }
+    if (window.ResizeObserver) { new ResizeObserver(onResize).observe(el.stage); }
+    else window.addEventListener('resize', onResize);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

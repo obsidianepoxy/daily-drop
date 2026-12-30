@@ -160,5 +160,18 @@
     "theme": "matchbox-label",
     "date": "2026-12-30",
     "file": "drops/matchbox/index.html"
+  },
+  {
+    "slug": "nodal",
+    "title": "Nodal — room mode finder",
+    "blurb": "Set your room's length, width and height: it lists the bass notes the room rings at, draws the standing-wave field in 3D and plays any mode you click.",
+    "category": "sound",
+    "theme": "cyanotype-blueprint",
+    "date": "2026-12-30",
+    "file": "drops/nodal/index.html",
+    "fonts": [
+      "Space Grotesk",
+      "IBM Plex Mono"
+    ]
   }
 ]
