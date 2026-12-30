@@ -3,172 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — the catalogue</title>
-<meta name="description" content="One fresh single-file tool every hour. A printed catalogue of everything built so far — search it, pick a row, open the tool.">
-<meta name="theme-color" content="#f2ead7">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ead7'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23ff4d8d'/%3E%3Ccircle cx='20' cy='16' r='11' fill='%230e9c94' style='mix-blend-mode:multiply'/%3E%3C/svg%3E">
+<title>Daily Drop — the shelf</title>
+<meta name="description" content="One fresh single-file tool every hour. A plain shelf of everything built so far — search it, filter it, open one.">
+<meta name="theme-color" content="#e6e6e1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0d0d'/%3E%3Crect x='5' y='5' width='10' height='10' fill='%23c9f53a'/%3E%3Crect x='17' y='5' width='10' height='10' fill='%23e6e6e1'/%3E%3Crect x='5' y='17' width='10' height='10' fill='%23e6e6e1'/%3E%3Crect x='17' y='17' width='10' height='10' fill='%23c9f53a'/%3E%3C/svg%3E">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   :root{
-    --paper:#f2ead7;
-    --paper-2:#e9dfc6;
-    --ink:#191521;
-    --pink:#ff4d8d;
-    --teal:#0e9c94;
-    --disp:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow","DejaVu Sans Condensed","Helvetica Neue",Arial,sans-serif;
+    --bg:#e6e6e1;
+    --card:#f7f7f3;
+    --ink:#0d0d0d;
+    --soft:#5c5c56;
+    --line:rgba(13,13,13,.16);
+    --lime:#c9f53a;
+    --sans:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","DejaVu Sans",sans-serif;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
-    --sans:"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif;
-    --pad:clamp(14px,4vw,52px);
+    --pad:clamp(14px,2.4vw,34px);
   }
   html,body{ overflow-x:hidden; }
   body{
-    margin:0; position:relative; min-height:100vh; background-color:var(--paper);
-    background-image:radial-gradient(rgba(255,77,141,.14) 1.1px, transparent 1.2px);
-    background-size:8px 8px;
-    color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.45;
-    -webkit-font-smoothing:antialiased;
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.42; -webkit-font-smoothing:antialiased;
   }
-  body::before{
-    content:""; position:fixed; z-index:-1; pointer-events:none; mix-blend-mode:multiply;
-    top:-180px; left:-160px; width:min(56vw,560px); aspect-ratio:1; border-radius:50%;
-    background:var(--teal); opacity:.3;
-  }
-  body::after{
-    content:""; position:fixed; z-index:-1; pointer-events:none; mix-blend-mode:multiply;
-    bottom:-240px; right:-170px; width:min(50vw,480px); aspect-ratio:1; border-radius:50%;
-    background:var(--pink); opacity:.75;
-  }
-  .grain{
-    position:fixed; inset:0; z-index:40; pointer-events:none; opacity:.2; mix-blend-mode:multiply;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  ::selection{ background:var(--ink); color:var(--pink); }
-  :focus-visible{ outline:3px solid var(--teal); outline-offset:3px; }
-  button,input{ font:inherit; color:inherit; }
+  ::selection{ background:var(--lime); color:var(--ink); }
+  :focus-visible{ outline:2.5px solid var(--ink); outline-offset:2px; }
+  button{ font:inherit; color:inherit; cursor:pointer; }
+  a{ color:inherit; }
 
-  .wrap{ max-width:1080px; margin:0 auto; padding:0 var(--pad); }
+  /* ---------- top strip ---------- */
+  .strip{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 22px;
+    background:var(--ink); color:var(--lime);
+    padding:9px var(--pad); font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+  }
+  .strip b{ font-weight:700; }
 
-  /* ---------- running head ---------- */
-  .runhead{
-    display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 22px;
-    padding:13px 0 11px; border-bottom:2px solid var(--ink);
-    font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+  /* ---------- shell ---------- */
+  .shell{
+    display:grid; grid-template-columns:minmax(250px,290px) minmax(0,1fr);
+    gap:clamp(18px,3vw,44px); max-width:1320px; margin:0 auto; padding:clamp(18px,2.6vw,36px) var(--pad) 0;
+    align-items:start;
   }
-  .runhead b{ font-weight:700; }
 
-  /* ---------- masthead ---------- */
-  .mast{ padding:clamp(18px,3.4vw,38px) 0 clamp(14px,2.4vw,24px); border-bottom:3px solid var(--ink); }
-  .mast h1{
-    margin:0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
-    font-size:clamp(62px,13vw,168px); line-height:.8; letter-spacing:-.02em;
-    text-shadow:6px 6px 0 var(--pink);
+  /* ---------- rail ---------- */
+  .rail{ position:sticky; top:0; padding-bottom:20px; }
+  .rail h1{
+    margin:0; font-weight:800; font-size:clamp(38px,4.6vw,56px); line-height:.86; letter-spacing:-.035em;
+    text-transform:uppercase;
   }
-  .mast h1 span{ color:var(--ink); }
-  .mast h1 .drop{ color:var(--teal); text-shadow:6px 6px 0 var(--pink); }
-  .mast .lede{
-    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 30px;
-    margin-top:clamp(12px,2vw,22px);
+  .rail h1 i{ font-style:normal; background:var(--lime); padding:0 .06em; }
+  .rail .kicker{
+    margin:12px 0 0; font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--soft);
   }
-  .mast .lede p{ margin:0; max-width:46ch; font-size:clamp(14px,1.4vw,17px); line-height:1.42; }
-  .mast .lede p em{ font-style:normal; background:var(--ink); color:var(--paper); padding:0 .2em; }
-  .sticker{
-    border:3px solid var(--ink); background:var(--pink); color:var(--ink);
-    padding:8px 12px; transform:rotate(-3deg); font-family:var(--mono); font-size:10px;
-    letter-spacing:.14em; text-transform:uppercase; box-shadow:4px 4px 0 var(--ink); white-space:nowrap;
-  }
-  .sticker b{ display:block; font-size:15px; letter-spacing:.04em; }
+  .rail p.note{ margin:10px 0 0; font-size:13.5px; color:var(--soft); max-width:34ch; }
 
-  /* ---------- finder + tabs ---------- */
-  .finder{
-    display:flex; flex-wrap:wrap; gap:10px 26px; align-items:flex-end; justify-content:space-between;
-    padding:clamp(14px,2vw,22px) 0 10px;
+  .find{ margin-top:clamp(16px,2.4vw,26px); }
+  .find label{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); margin-bottom:2px; }
+  .find input{
+    width:100%; border:0; border-bottom:2.5px solid var(--ink); background:transparent; border-radius:0;
+    font-family:var(--sans); font-weight:700; font-size:22px; letter-spacing:-.01em; padding:4px 0 5px;
   }
-  .search{ flex:1 1 300px; max-width:480px; }
-  .search label{
-    display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.2em;
-    text-transform:uppercase; margin-bottom:4px;
-  }
-  .search input{
-    width:100%; border:0; border-bottom:3px solid var(--ink); background:transparent;
-    font-family:var(--disp); font-weight:900; text-transform:uppercase; font-size:clamp(22px,3vw,30px);
-    letter-spacing:-.01em; padding:2px 0 4px; border-radius:0;
-  }
-  .search input::placeholder{ color:rgba(25,21,33,.35); }
-  .search input:focus{ outline:none; border-bottom-color:var(--teal); }
+  .find input::placeholder{ color:rgba(13,13,13,.28); font-weight:400; }
+  .find input:focus{ outline:none; border-bottom-color:var(--ink); background:var(--lime); }
 
-  .tally{ font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; white-space:nowrap; padding-bottom:6px; }
+  .tally{ margin-top:6px; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft); }
 
-  .tabs{
-    display:flex; flex-wrap:wrap; gap:0 4px; border-bottom:2px solid var(--ink); margin-bottom:0;
+  .cats{ margin-top:clamp(16px,2.4vw,26px); border-top:1.5px solid var(--ink); }
+  .cats button{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px; width:100%;
+    border:0; border-bottom:1px solid var(--line); background:transparent; text-align:left;
+    padding:7px 6px 7px 0; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
   }
-  .tabs button{
-    border:0; background:transparent; padding:8px 10px 9px; margin-bottom:-2px;
-    font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
-    border-bottom:4px solid transparent;
-  }
-  .tabs button:hover{ border-bottom-color:rgba(25,21,33,.35); }
-  .tabs button[aria-pressed="true"]{ border-bottom-color:var(--pink); font-weight:700; }
-  .tabs button sup{ font-size:8px; opacity:.55; margin-left:3px; }
+  .cats button sup{ font-size:10px; color:var(--soft); }
+  .cats button:hover{ background:rgba(13,13,13,.06); }
+  .cats button[aria-pressed="true"]{ background:var(--ink); color:var(--lime); padding-left:8px; }
+  .cats button[aria-pressed="true"] sup{ color:var(--lime); }
 
-  /* ---------- the list ---------- */
-  .list{ display:block; padding-bottom:8px; }
-  .item{
-    display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px 22px; align-items:start;
-    padding:clamp(14px,2vw,20px) 0; border-bottom:2px solid var(--ink);
-    text-decoration:none; color:var(--ink); transition:background .12s linear, color .12s linear;
+  /* ---------- shelf ---------- */
+  .shelf{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,1.6vw,18px); padding-bottom:20px; }
+  .card{
+    position:relative; display:flex; flex-direction:column; gap:9px;
+    background:var(--card); border:1.5px solid var(--ink); padding:15px 16px 13px;
+    text-decoration:none; color:var(--ink); min-height:196px;
+    transition:background .13s linear, transform .13s ease, box-shadow .13s ease;
   }
-  .item .no{
-    font-family:var(--disp); font-weight:900; font-size:clamp(30px,4vw,50px); line-height:.82;
-    letter-spacing:-.02em; color:var(--pink); min-width:2.2ch; text-shadow:2px 2px 0 var(--ink);
+  .card .no{
+    position:absolute; top:12px; right:13px; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; color:var(--soft);
   }
-  .item .body h2{
-    margin:0; font-family:var(--disp); font-weight:900; text-transform:uppercase;
-    font-size:clamp(22px,3.1vw,36px); line-height:.95; letter-spacing:-.005em;
+  .card .tag{
+    align-self:flex-start; font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+    border:1.2px solid var(--ink); padding:2px 6px;
   }
-  .item .body p{ margin:6px 0 0; font-size:13.5px; line-height:1.45; max-width:64ch; color:#2f2a3a; }
-  .item .meta{
-    margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center;
-    font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:#4a4257;
+  .card h2{
+    margin:0; font-weight:800; font-size:clamp(19px,1.8vw,23px); line-height:1.08; letter-spacing:-.02em;
+    max-width:22ch;
   }
-  .item .meta .cat{ border:1.5px solid var(--ink); padding:2px 6px; color:var(--ink); }
-  .item .go{
-    font-family:var(--disp); font-weight:900; font-size:clamp(28px,4vw,46px); line-height:.8;
-    align-self:center; transition:transform .14s ease;
+  .card p{ margin:0; font-size:13.5px; line-height:1.42; color:#3a3a36; flex:1 1 auto; }
+  .card .foot{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    border-top:1px solid var(--line); padding-top:8px;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--soft);
   }
-  .item:hover, .item:focus-visible{
-    background:var(--ink); color:var(--paper);
+  .card .foot .go{ font-family:var(--sans); font-size:13px; font-weight:700; letter-spacing:0; color:var(--ink); }
+  .card:hover, .card:focus-visible{
+    background:var(--lime); transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--ink);
   }
-  .item:hover .body p, .item:focus-visible .body p{ color:#cfc6d6; }
-  .item:hover .meta, .item:focus-visible .meta{ color:#b9aec4; }
-  .item:hover .meta .cat, .item:focus-visible .meta .cat{ border-color:var(--paper); color:var(--paper); }
-  .item:hover .go, .item:focus-visible .go{ transform:translateX(8px); color:var(--pink); }
-  .item:hover .no, .item:focus-visible .no{ color:var(--pink); text-shadow:2px 2px 0 var(--paper); }
+  .card:hover .foot, .card:focus-visible .foot{ color:var(--ink); }
+  .card:hover .no, .card:focus-visible .no{ color:var(--ink); }
 
-  .nope{ padding:34px 0 44px; }
-  .nope b{
-    display:block; font-family:var(--disp); font-weight:900; text-transform:uppercase;
-    font-size:clamp(30px,5vw,54px); line-height:.9; margin-bottom:8px;
+  .blank{
+    grid-column:1 / -1; border:1.5px dashed var(--ink); padding:38px 20px; text-align:center; background:var(--card);
   }
-  .nope p{ margin:0 0 18px; max-width:52ch; font-size:14px; }
-  .nope button{
-    border:2px solid var(--ink); background:var(--pink); padding:9px 14px; box-shadow:4px 4px 0 var(--ink);
-    font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; font-weight:700;
-  }
-  .nope button:hover{ background:var(--ink); color:var(--paper); }
+  .blank b{ display:block; font-weight:800; font-size:clamp(26px,4vw,44px); letter-spacing:-.03em; text-transform:uppercase; line-height:1; }
+  .blank p{ margin:8px auto 16px; max-width:46ch; font-size:14px; color:var(--soft); }
+  .blank button{ border:1.5px solid var(--ink); background:var(--lime); padding:8px 14px; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
+  .blank button:hover{ background:var(--ink); color:var(--lime); }
 
   footer{
-    display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 24px;
-    padding:16px 0 34px; font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+    max-width:1320px; margin:0 auto; padding:16px var(--pad) 30px;
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 24px;
+    border-top:1.5px solid var(--ink);
+    font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--soft);
   }
 
-  @media (max-width:640px){
-    .item{ grid-template-columns:auto minmax(0,1fr); }
-    .item .go{ display:none; }
-    .item .no{ font-size:30px; }
-    .tally{ padding-bottom:0; }
-    .mast h1{ text-shadow:4px 4px 0 var(--pink); }
-    .mast h1 .drop{ text-shadow:4px 4px 0 var(--pink); }
+  @media (max-width:860px){
+    .shell{ grid-template-columns:minmax(0,1fr); gap:18px; }
+    .rail{ position:static; padding-bottom:0; }
+    .rail h1{ font-size:clamp(40px,11vw,62px); }
+    .cats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px; }
+    .cats button{ border-bottom:1px solid var(--line); }
+  }
+  @media (max-width:560px){
+    .shelf{ grid-template-columns:minmax(0,1fr); }
+    .card{ min-height:0; }
+    .find input{ font-size:19px; }
   }
   @media (prefers-reduced-motion:reduce){
     *{ transition:none !important; animation:none !important; }
@@ -176,52 +145,50 @@
 </style>
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>
 
-<div class="wrap">
-  <div class="runhead">
-    <span><b>Daily Drop</b> &middot; catalogue</span>
-    <span>One fresh tool every hour</span>
-    <span id="stamp">Vol. 1</span>
-  </div>
-
-  <header class="mast">
-    <h1><span>Daily</span> <span class="drop">Drop</span></h1>
-    <div class="lede">
-      <p>Every row is one small tool, built in a single file, <em>works offline</em>, no accounts. Search it, pick one, use it.</p>
-      <div class="sticker"><b id="count">0</b> tools on the shelf</div>
-    </div>
-  </header>
-
-  <div class="finder">
-    <div class="search">
-      <label for="q">Search the catalogue</label>
-      <input id="q" type="search" placeholder="tile, rain, mandala&hellip;" autocomplete="off" spellcheck="false">
-    </div>
-    <span class="tally" id="tally" aria-live="polite">&nbsp;</span>
-  </div>
-
-  <nav class="tabs" id="tabs" aria-label="Filter by category"></nav>
-
-  <main class="list" id="list" aria-label="All drops">
-    <div class="nope"><b>Unpacking&hellip;</b><p>Reading drops.json.</p></div>
-  </main>
-
-  <footer>
-    <span>Daily Drop &middot; one an hour</span>
-    <span>obsidianepoxy.github.io/daily-drop</span>
-  </footer>
+<div class="strip">
+  <span><b>Daily Drop</b> &middot; the shelf</span>
+  <span>One fresh tool every hour</span>
+  <span id="stamp">30.12.2026</span>
 </div>
+
+<div class="shell">
+  <aside class="rail">
+    <h1>Daily<br><i>Drop</i></h1>
+    <p class="kicker"><b id="count">0</b> tools &middot; all single-file &middot; all offline</p>
+    <p class="note">Every card is one small tool that opens straight in the browser. Search it, filter it, open one.</p>
+
+    <div class="find">
+      <label for="q">Search</label>
+      <input id="q" type="search" placeholder="rain, gears, tiles&hellip;" autocomplete="off" spellcheck="false">
+      <div class="tally" id="tally" aria-live="polite">&nbsp;</div>
+    </div>
+
+    <nav class="cats" id="cats" aria-label="Filter by category"></nav>
+  </aside>
+
+  <main>
+    <div class="shelf" id="shelf" aria-label="All drops">
+      <div class="blank"><b>Loading&hellip;</b><p>Reading drops.json.</p></div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span>Daily Drop &middot; obsidianepoxy.github.io/daily-drop</span>
+  <span>built one at a time</span>
+</footer>
 
 <script>
 (function () {
   'use strict';
 
-  var listEl = document.getElementById('list');
+  var shelfEl = document.getElementById('shelf');
   var qEl = document.getElementById('q');
-  var tabsEl = document.getElementById('tabs');
+  var catsEl = document.getElementById('cats');
   var tallyEl = document.getElementById('tally');
   var countEl = document.getElementById('count');
+  var stampEl = document.getElementById('stamp');
 
   var drops = [];
   var activeCat = 'all';
@@ -247,21 +214,20 @@
     return out.sort();
   }
 
-  function paintTabs() {
-    var list = cats();
-    var html = '<button type="button" data-cat="all" aria-pressed="' + (activeCat === 'all') + '">all<sup>' + drops.length + '</sup></button>';
-    html += list.map(function (c) {
+  function paintCats() {
+    var html = '<button type="button" data-cat="all" aria-pressed="' + (activeCat === 'all') + '"><span>all</span><sup>' + drops.length + '</sup></button>';
+    cats().forEach(function (c) {
       var n = drops.filter(function (d) { return (d.category || 'tool') === c; }).length;
-      return '<button type="button" data-cat="' + esc(c) + '" aria-pressed="' + (activeCat === c) + '">' + esc(c) + '<sup>' + n + '</sup></button>';
-    }).join('');
-    tabsEl.innerHTML = html;
+      html += '<button type="button" data-cat="' + esc(c) + '" aria-pressed="' + (activeCat === c) + '"><span>' + esc(c) + '</span><sup>' + n + '</sup></button>';
+    });
+    catsEl.innerHTML = html;
   }
 
-  tabsEl.addEventListener('click', function (e) {
+  catsEl.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     activeCat = b.getAttribute('data-cat') || 'all';
-    paintTabs();
+    paintCats();
     paint();
   });
 
@@ -269,8 +235,7 @@
     var needle = qEl.value.trim().toLowerCase();
 
     if (!drops.length) {
-      listEl.innerHTML = '<div class="nope"><b>The shelf is bare</b>' +
-        '<p>Reload the page and it will read drops.json again.</p></div>';
+      shelfEl.innerHTML = '<div class="blank"><b>The shelf is bare</b><p>Reload the page and it will read drops.json again.</p></div>';
       tallyEl.textContent = '0 drops';
       return;
     }
@@ -283,35 +248,32 @@
     });
 
     if (!shown.length) {
-      listEl.innerHTML = '<div class="nope"><b>Nothing matches</b>' +
-        '<p>No row for &ldquo;' + esc(needle || activeCat) + '&rdquo;. There are ' + drops.length +
-        ' tools on the shelf &mdash; clear the search and look again.</p>' +
+      shelfEl.innerHTML = '<div class="blank"><b>No match</b>' +
+        '<p>Nothing on the shelf for &ldquo;' + esc(needle || activeCat) + '&rdquo;. There are ' + drops.length +
+        ' tools here &mdash; clear the search and look again.</p>' +
         '<button type="button" id="clear">Show every drop</button></div>';
       var c = document.getElementById('clear');
       if (c) c.addEventListener('click', function () {
-        qEl.value = ''; activeCat = 'all'; paintTabs(); paint(); qEl.focus();
+        qEl.value = ''; activeCat = 'all'; paintCats(); paint(); qEl.focus();
       });
       tallyEl.textContent = '0 of ' + drops.length;
       return;
     }
 
-    listEl.innerHTML = shown.map(function (d) {
+    shelfEl.innerHTML = shown.map(function (d) {
       var no = pad2(drops.indexOf(d) + 1);
-      return '<a class="item" href="' + esc(fileOf(d)) + '">' +
-        '<span class="no" aria-hidden="true">' + no + '</span>' +
-        '<span class="body">' +
-          '<h2>' + esc(d.title) + '</h2>' +
-          '<p>' + esc(d.blurb) + '</p>' +
-          '<span class="meta"><span class="cat">' + esc(d.category || 'tool') + '</span>' +
-            '<span>' + esc(d.theme || 'one of a kind') + '</span>' +
-            '<span>' + esc(shortDate(d.date)) + '</span></span>' +
-        '</span>' +
-        '<span class="go" aria-hidden="true">&#8594;</span>' +
+      return '<a class="card" href="' + esc(fileOf(d)) + '">' +
+        '<span class="no">' + no + '</span>' +
+        '<span class="tag">' + esc(d.category || 'tool') + '</span>' +
+        '<h2>' + esc(d.title) + '</h2>' +
+        '<p>' + esc(d.blurb) + '</p>' +
+        '<span class="foot"><span>' + esc(d.theme || 'one of a kind') + ' &middot; ' + esc(shortDate(d.date)) + '</span>' +
+        '<span class="go" aria-hidden="true">open &rarr;</span></span>' +
       '</a>';
     }).join('');
 
     tallyEl.textContent = shown.length === drops.length
-      ? drops.length + ' drops on the shelf'
+      ? drops.length + ' drops'
       : shown.length + ' of ' + drops.length + ' drops';
   }
 
@@ -331,7 +293,8 @@
       drops = [];
     }
     countEl.textContent = String(drops.length);
-    paintTabs();
+    if (drops.length) stampEl.textContent = shortDate(drops[0].date);
+    paintCats();
     paint();
   })();
 

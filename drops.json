@@ -88,5 +88,14 @@
     "theme": "risograph-print",
     "date": "2026-12-30",
     "file": "drops/watt-bill/index.html"
+  },
+  {
+    "slug": "chalkline",
+    "title": "Chalkline — your bike's gears on a slate",
+    "blurb": "Write your chainrings and cassette, pick a wheel and a cadence: every gear's speed and gear inches fill a chalk table, and the chain turns on a chalk-drawn board.",
+    "category": "cycling",
+    "theme": "chalkboard",
+    "date": "2026-12-30",
+    "file": "drops/chalkline/index.html"
   }
 ]
