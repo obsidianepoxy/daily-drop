@@ -27,6 +27,8 @@ That is the site. Your gallery is at `https://<you>.github.io/<repo>/`.
 That is the whole thing. It runs in **catalogue** mode: it copies the next drop from our
 collection into your repo — no key, no cost, nothing to sign up for.
 
+A live example of exactly this setup: <https://obsidianepoxy.github.io/drop-kit-test/>
+
 ---
 
 ## Want original drops instead?
