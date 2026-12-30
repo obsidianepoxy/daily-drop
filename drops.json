@@ -368,5 +368,19 @@
       "DM Sans",
       "Fira Code"
     ]
+  },
+  {
+    "slug": "tithi",
+    "title": "Tithi — the Moon's day in brass",
+    "blurb": "Pick any moment and read the lunar day it falls in: tithi and paksha, the nakshatra and rashi, moon age and illumination, the next tithi, Purnima and Amavasya — then scrub the whole lunation on a brass dial.",
+    "category": "sky",
+    "theme": "art-deco-observatory",
+    "date": "2026-12-30",
+    "file": "drops/tithi/index.html",
+    "fonts": [
+      "Poiret One",
+      "Josefin Sans",
+      "Cutive Mono"
+    ]
   }
 ]

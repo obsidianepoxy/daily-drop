@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tithi — the Moon's day in brass</title>
+<meta name="description" content="Read the lunar day for any moment: tithi, paksha, nakshatra, rashi, moon age and illumination, plus the next Purnima and Amavasya. Scrub the whole lunation on a brass dial.">
+<meta name="theme-color" content="#08110e">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%2308110e'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%231a2a25' stroke='%23d9b56b' stroke-width='1.2'/%3E%3Cpath d='M16 6 A10 10 0 1 0 16 26 A7.4 7.4 0 1 1 16 6 Z' fill='%23e8d6a8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cutive+Mono&family=Josefin+Sans:wght@300;400;600&family=Poiret+One&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#08110e;
+    --panel:#0c1814;
+    --cream:#f1e7d2;
+    --dim:#8ea69c;
+    --faint:#5b7169;
+    --brass:#d9b56b;
+    --brass-2:#8f6f33;
+    --line:rgba(217,181,107,.26);
+    --line-2:rgba(217,181,107,.5);
+    --lit-a:#fff6e0;
+    --lit-b:#e3cd9a;
+    --disp:"Poiret One","Trebuchet MS",sans-serif;
+    --body:"Josefin Sans","Segoe UI",Helvetica,Arial,sans-serif;
+    --mono:"Cutive Mono","Courier New",monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    background:
+      radial-gradient(1200px 760px at 50% -18%, #16261f 0%, rgba(22,38,31,0) 62%),
+      repeating-linear-gradient(90deg, rgba(217,181,107,.035) 0 1px, transparent 1px 72px),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--brass); color:#08110e; }
+  :focus-visible{ outline:1px solid var(--brass); outline-offset:3px; }
+  h1,h2,h3,p,dl,dt,dd{ margin:0; }
+  button,input{ font:inherit; color:inherit; }
+  a{ color:var(--brass); }
+
+  .frame{ max-width:1060px; margin:0 auto; padding:clamp(18px,4vw,46px) clamp(16px,4vw,42px) 48px; }
+  @media (min-width:900px){
+    .frame{ border-left:1px solid var(--line); border-right:1px solid var(--line); }
+  }
+
+  /* ---------- masthead ---------- */
+  .mast{ text-align:center; }
+  .fan{
+    width:min(320px,70vw); height:74px; margin:0 auto 4px;
+    background:repeating-conic-gradient(from 270deg at 50% 100%, rgba(217,181,107,.75) 0 0.45deg, transparent 0.45deg 7.5deg);
+    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 34%, #000 34% 100%);
+    mask:radial-gradient(circle at 50% 100%, transparent 0 34%, #000 34% 100%);
+    opacity:.7;
+  }
+  .eyebrow{
+    font-family:var(--body); font-weight:400; font-size:11px; letter-spacing:.42em; text-transform:uppercase;
+    color:var(--faint);
+  }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(52px,13vw,116px); line-height:.92;
+    letter-spacing:.22em; text-indent:.22em;
+    margin:.06em 0 .1em;
+    color:var(--cream);
+    text-shadow:0 0 42px rgba(217,181,107,.18);
+  }
+  .tag{
+    font-family:var(--body); font-weight:300; font-size:clamp(13px,2.2vw,16px);
+    letter-spacing:.2em; text-transform:uppercase; color:var(--brass);
+  }
+  .rule{ display:flex; align-items:center; gap:14px; margin:22px auto 26px; max-width:640px; }
+  .rule span{ flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--line-2), transparent); }
+  .rule i{ font-style:normal; font-size:10px; color:var(--brass); }
+
+  /* ---------- stage ---------- */
+  .stage{ display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(20px,4vw,48px); align-items:center; }
+
+  .dialwrap{ text-align:center; }
+  .dial{ position:relative; width:min(360px,78vw); aspect-ratio:1; margin:0 auto; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .dial::before{
+    content:""; position:absolute; inset:-9%; border-radius:50%; pointer-events:none;
+    background:repeating-conic-gradient(from 0deg, rgba(217,181,107,.22) 0 0.8deg, transparent 0.8deg 9deg);
+    -webkit-mask:radial-gradient(circle, transparent 0 47%, #000 47% 100%);
+    mask:radial-gradient(circle, transparent 0 47%, #000 47% 100%);
+    opacity:.75;
+  }
+  .dial::after{
+    content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,236,190,.5) 0%, rgba(255,236,190,0) 62%);
+    opacity:var(--glow,0); transition:opacity .25s ease;
+  }
+  .dial svg{ position:relative; width:100%; height:100%; display:block; }
+  .tick{ stroke:rgba(217,181,107,.32); stroke-width:.7; }
+  .markline{ stroke:var(--brass); stroke-width:1.6; }
+  .markdot{ fill:var(--brass); }
+  .moonbase{ fill:#16241f; }
+  .moonrim{ fill:none; stroke:var(--brass); stroke-width:.7; stroke-opacity:.45; }
+  .ring{ fill:none; stroke:var(--brass); stroke-width:.5; stroke-opacity:.3; }
+
+  .readout{ margin-top:6px; }
+  .phasename{ font-family:var(--disp); font-size:clamp(18px,3vw,24px); letter-spacing:.18em; text-transform:uppercase; color:var(--brass); }
+  .illum{ font-family:var(--mono); font-size:13px; color:var(--dim); margin-top:2px; }
+  .coords{ font-family:var(--mono); font-size:11px; color:var(--faint); margin-top:8px; letter-spacing:.02em; }
+
+  /* ---------- panel ---------- */
+  .panel{ display:flex; flex-direction:column; gap:20px; }
+  .lbl{ font-family:var(--body); font-size:10.5px; font-weight:600; letter-spacing:.28em; text-transform:uppercase; color:var(--faint); display:block; margin-bottom:7px; }
+  .whenrow{ display:flex; gap:8px; flex-wrap:wrap; }
+  input[type="datetime-local"]{
+    flex:1 1 190px; min-width:0;
+    background:#0b1613; border:1px solid var(--line); border-radius:2px;
+    padding:9px 10px; font-family:var(--mono); font-size:14px; color:var(--cream);
+    color-scheme:dark;
+  }
+  input[type="datetime-local"]:focus{ border-color:var(--brass); outline:none; }
+  .stepper{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .btn{
+    background:transparent; border:1px solid var(--line); border-radius:2px;
+    padding:8px 13px; cursor:pointer; color:var(--cream);
+    font-family:var(--body); font-weight:600; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .btn:hover{ border-color:var(--brass); color:var(--brass); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.solid{ background:var(--brass); border-color:var(--brass); color:#08110e; }
+  .btn.solid:hover{ background:#e9c883; color:#08110e; }
+  .btn[aria-pressed="true"]{ background:var(--brass); border-color:var(--brass); color:#08110e; }
+  .err{ font-family:var(--mono); font-size:12px; color:#e08b6a; margin-top:8px; }
+  .err[hidden]{ display:none; }
+
+  .tithi{ border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:16px 0 14px; }
+  .tithi .no{ font-family:var(--mono); font-size:12px; color:var(--faint); letter-spacing:.08em; }
+  #tname{ font-family:var(--disp); font-weight:400; font-size:clamp(32px,5.4vw,50px); line-height:1.02; letter-spacing:.05em; margin:6px 0 8px; color:var(--cream); }
+  .tsub{ font-family:var(--mono); font-size:12.5px; color:var(--dim); }
+  .tsub b{ font-weight:400; color:var(--brass); }
+
+  .facts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 18px; }
+  .facts dt{ font-family:var(--body); font-size:9.5px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:var(--faint); }
+  .facts dd{ font-family:var(--mono); font-size:13.5px; color:var(--cream); margin-top:3px; line-height:1.35; }
+  .facts dd small{ display:block; font-size:11px; color:var(--faint); }
+
+  /* ---------- lunation ---------- */
+  .lunation{ margin-top:34px; border-top:1px solid var(--line); padding-top:20px; }
+  .lunhead{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  .lunhead h3{ font-family:var(--disp); font-weight:400; font-size:20px; letter-spacing:.2em; text-transform:uppercase; color:var(--brass); }
+  .lunhead span{ font-family:var(--mono); font-size:12px; color:var(--dim); }
+  .strip{
+    display:flex; gap:1px; overflow-x:auto; padding:6px 0 10px;
+    scrollbar-width:thin; scrollbar-color:var(--brass-2) transparent;
+    scroll-snap-type:x proximity;
+  }
+  .strip::-webkit-scrollbar{ height:6px; }
+  .strip::-webkit-scrollbar-thumb{ background:var(--brass-2); border-radius:3px; }
+  .tile{
+    flex:1 0 32px; width:auto; scroll-snap-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    padding:7px 2px 5px; background:transparent; border:1px solid transparent; border-radius:2px;
+    cursor:pointer; color:var(--dim);
+    transition:border-color .15s ease, background .15s ease, color .15s ease;
+  }
+  .tile svg{ width:min(30px,100%); height:auto; display:block; }
+  .tile b{ font-family:var(--mono); font-weight:400; font-size:11px; line-height:1; }
+  .tile:hover{ border-color:var(--line); color:var(--cream); }
+  .tile[aria-current="true"]{ border-color:var(--brass); background:rgba(217,181,107,.13); color:var(--brass); }
+
+  .scrub{ display:flex; align-items:center; gap:14px; margin-top:6px; }
+  input[type="range"]{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; height:30px; background:transparent; cursor:pointer; }
+  input[type="range"]::-webkit-slider-runnable-track{ height:2px; background:var(--line-2); }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; margin-top:-7px; border-radius:50%;
+    background:var(--brass); border:2px solid var(--bg); box-shadow:0 0 0 1px var(--brass);
+  }
+  input[type="range"]::-moz-range-track{ height:2px; background:var(--line-2); }
+  input[type="range"]::-moz-range-thumb{ width:13px; height:13px; border-radius:50%; background:var(--brass); border:2px solid var(--bg); }
+
+  /* ---------- footer ---------- */
+  footer{ margin-top:32px; border-top:1px solid var(--line); padding-top:20px; }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .about{ font-family:var(--body); font-weight:300; font-size:13px; color:var(--dim); max-width:78ch; margin-top:18px; line-height:1.6; }
+  .about b{ color:var(--cream); font-weight:400; }
+  .keys{ font-family:var(--mono); font-size:11.5px; color:var(--faint); margin-top:14px; }
+  kbd{
+    font-family:var(--mono); font-size:11px; color:var(--cream);
+    border:1px solid var(--line); border-radius:2px; padding:0 5px; margin:0 1px;
+  }
+  .sig{ margin-top:20px; font-family:var(--body); font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--faint); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .sig a{ color:var(--faint); text-decoration:none; border-bottom:1px solid var(--line); }
+  .sig a:hover{ color:var(--brass); border-color:var(--brass); }
+  .glyph{ color:var(--brass); font-size:14px; cursor:default; user-select:none; }
+
+  .grahan{ font-family:var(--mono); font-size:12px; color:#f0a06a; margin-top:14px; text-align:center; }
+  .grahan[hidden]{ display:none; }
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,14px);
+    background:var(--brass); color:#08110e; font-family:var(--body); font-weight:600;
+    font-size:11px; letter-spacing:.2em; text-transform:uppercase; padding:9px 18px; border-radius:2px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:20;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  /* eclipse: the shadow takes the moon */
+  body.eclipse{ --lit-a:#f4a06c; --lit-b:#7e2a16; --brass:#e39a6d; }
+
+  @media (max-width:820px){
+    .stage{ grid-template-columns:1fr; gap:22px; }
+    .facts{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fan{ height:56px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="mast">
+    <div class="fan" aria-hidden="true"></div>
+    <p class="eyebrow">Daily Drop</p>
+    <h1>Tithi</h1>
+    <p class="tag">The Moon's day, read in brass</p>
+    <div class="rule" aria-hidden="true"><span></span><i>&#9670;</i><span></span></div>
+  </header>
+
+  <main class="stage">
+    <section class="dialwrap">
+      <div class="dial" id="dial" role="img" aria-label="Moon phase dial" title="The moon keeps count.">
+        <svg viewBox="-100 -100 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="litg" cx="38%" cy="32%" r="78%">
+              <stop offset="0" style="stop-color:var(--lit-a)"/>
+              <stop offset="1" style="stop-color:var(--lit-b)"/>
+            </radialGradient>
+            <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ffeec4" stop-opacity=".30"/>
+              <stop offset="1" stop-color="#ffeec4" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle id="halo" r="98" fill="url(#halo)" opacity="0"/>
+          <circle class="ring" r="94"/>
+          <circle class="ring" r="64"/>
+          <g id="ticks"></g>
+          <g id="mark" transform="rotate(0)">
+            <line class="markline" x1="0" y1="-66" x2="0" y2="-92"/>
+            <circle class="markdot" cx="0" cy="-95" r="2.2"/>
+          </g>
+          <circle class="moonbase" r="56"/>
+          <path id="lit" fill="url(#litg)"/>
+          <circle class="moonrim" r="56"/>
+        </svg>
+      </div>
+      <div class="readout">
+        <p class="phasename" id="phasename">&mdash;</p>
+        <p class="illum" id="illum">&mdash;</p>
+        <p class="coords" id="coords">&mdash;</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div>
+        <label class="lbl" for="dt">Moment &middot; IST</label>
+        <div class="whenrow">
+          <input id="dt" type="datetime-local" step="60" autocomplete="off" aria-describedby="err">
+          <button id="now" class="btn solid" type="button" aria-pressed="false" title="Set to this minute and follow the clock">Now</button>
+        </div>
+        <div class="stepper">
+          <button id="prevH" class="btn" type="button" aria-label="One hour earlier">&minus;1 h</button>
+          <button id="prevD" class="btn" type="button" aria-label="One day earlier">&minus;1 d</button>
+          <button id="nextD" class="btn" type="button" aria-label="One day later">+1 d</button>
+          <button id="nextH" class="btn" type="button" aria-label="One hour later">+1 h</button>
+        </div>
+        <p class="err" id="err" role="alert" hidden></p>
+      </div>
+
+      <div class="tithi">
+        <p class="no" id="tno">tithi &mdash;</p>
+        <h2 id="tname">&mdash;</h2>
+        <p class="tsub"><b id="paksha">&mdash;</b> &middot; <span id="phase">&mdash;</span></p>
+      </div>
+
+      <dl class="facts">
+        <div><dt>Nakshatra</dt><dd id="nak">&mdash;</dd></div>
+        <div><dt>Rashi</dt><dd id="rashi">&mdash;</dd></div>
+        <div><dt>Moon age</dt><dd id="age">&mdash;</dd></div>
+        <div><dt>Next tithi</dt><dd id="nextt">&mdash;</dd></div>
+        <div><dt>Next Purnima</dt><dd id="purn">&mdash;</dd></div>
+        <div><dt>Next Amavasya</dt><dd id="ama">&mdash;</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <section class="lunation">
+    <div class="lunhead">
+      <h3>This lunation</h3>
+      <span id="lunrange">&mdash;</span>
+    </div>
+    <div class="strip" id="strip" role="group" aria-label="The tithis of this lunation"></div>
+    <div class="scrub">
+      <button id="play" class="btn solid" type="button" aria-pressed="false">Play</button>
+      <input id="slider" type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub through the lunation">
+    </div>
+    <p class="grahan" id="grahan" hidden>Grahan. The shadow has swallowed the Moon &mdash; touch it seven times more to let it go.</p>
+  </section>
+
+  <footer>
+    <div class="actions">
+      <button id="copy" class="btn" type="button">Copy reading</button>
+      <button id="json" class="btn" type="button">Download JSON</button>
+      <button id="rand" class="btn" type="button">Surprise me</button>
+    </div>
+    <p class="about">
+      <b>What it is for:</b> pick any moment and Tithi tells you the lunar day it falls in &mdash; the tithi, its paksha,
+      the nakshatra the Moon stands in, its rashi, the Moon's age and how much of it is lit &mdash; then when the next
+      tithi, Purnima and Amavasya arrive. The numbers come from the Moon's and Sun's positions (a truncated Meeus series),
+      so timings hold to about a minute; a printed panchang may differ at a boundary. All times are IST (UTC+5:30),
+      and nakshatra and rashi use the Lahiri ayanamsa.
+    </p>
+    <p class="keys">
+      <kbd>&larr;</kbd><kbd>&rarr;</kbd> a day &middot; <kbd>Shift</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd> an hour &middot;
+      <kbd>T</kbd> now &middot; <kbd>Space</kbd> play &middot; <kbd>R</kbd> surprise
+    </p>
+    <p class="sig">
+      <span>Daily Drop</span>
+      <a href="../../index.html">the shelf</a>
+      <span class="glyph" title="The moon keeps count." aria-hidden="true">&#9790;</span>
+    </p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---- astronomy: Moon and Sun longitudes (Meeus, truncated) ---- */
+  var RAD = Math.PI / 180;
+  var IST = 330 * 60000;
+  var DAY = 86400000;
+  var SYNODIC = 29.530588853;
+
+  function norm360(x) { x = x % 360; return x < 0 ? x + 360 : x; }
+  function jdOf(ms) { return ms / DAY + 2440587.5; }
+
+  function sunLong(jd) {
+    var T = (jd - 2451545.0) / 36525;
+    var L0 = norm360(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+    var M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * RAD;
+    var C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+          + (0.019993 - 0.000101 * T) * Math.sin(2 * M)
+          + 0.000289 * Math.sin(3 * M);
+    var Om = (125.04 - 1934.136 * T) * RAD;
+    return norm360(L0 + C - 0.00569 - 0.00478 * Math.sin(Om));
+  }
+
+  var TERMS = [
+    [6288774, 0, 0, 1, 0], [1274027, 2, 0, -1, 0], [658314, 2, 0, 0, 0], [213618, 0, 0, 2, 0],
+    [-185116, 0, 1, 0, 0], [-114332, 0, 0, 0, 2], [58793, 2, 0, -2, 0], [57066, 2, -1, -1, 0],
+    [53322, 2, 0, 1, 0], [45758, 2, -1, 0, 0], [-40923, 0, 1, -1, 0], [-34720, 1, 0, 0, 0],
+    [-30383, 0, 1, 1, 0], [15327, 2, 0, 0, -2], [-12528, 0, 0, 1, 2], [10980, 0, 0, 1, -2],
+    [10675, 4, 0, -1, 0], [10034, 0, 0, 3, 0], [8548, 4, 0, -2, 0], [-7888, 2, 1, -1, 0],
+    [-6766, 2, 1, 0, 0], [-5163, 1, 0, -1, 0], [4987, 1, 1, 0, 0], [4036, 2, -1, 1, 0],
+    [3994, 2, 0, 2, 0], [3861, 4, 0, 0, 0], [3665, 2, 0, -3, 0], [-2689, 0, 1, -2, 0],
+    [-2602, 2, 0, -1, 2], [2390, 2, -1, -2, 0], [-2348, 1, 0, 1, 0], [2236, 2, -2, 0, 0],
+    [-2120, 0, 1, 2, 0], [-2069, 0, 2, 0, 0], [2048, 2, -2, -1, 0], [-1773, 2, 0, 1, -2],
+    [-1595, 2, 0, 0, 2], [1215, 4, -1, -1, 0], [-1110, 0, 0, 2, 2], [-892, 3, 0, -1, 0],
+    [-810, 2, 1, 1, 0], [759, 4, -1, -2, 0], [-713, 0, 2, -1, 0], [-700, 2, 2, -1, 0],
+    [691, 2, 1, -2, 0], [596, 2, -1, 0, -2], [549, 4, 0, 1, 0], [537, 0, 0, 4, 0],
+    [520, 4, -1, 0, 0], [-487, 1, 0, -2, 0], [-399, 2, 1, 0, -2], [-381, 0, 0, 2, -2],
+    [351, 1, 1, 1, 0], [-340, 3, 0, -2, 0], [330, 4, 0, -3, 0], [327, 2, -1, 2, 0],
+    [-323, 0, 2, 1, 0], [299, 2, 0, -1, -2], [294, 2, 0, 3, 0]
+  ];
+
+  function moonLong(jd) {
+    var T = (jd - 2451545.0) / 36525;
+    var Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T
+           + T * T * T / 538841 - Math.pow(T, 4) / 65194000;
+    var D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T
+           + T * T * T / 545868 - Math.pow(T, 4) / 113065000) * RAD;
+    var M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * RAD;
+    var Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T
+           + T * T * T / 69699) * RAD;
+    var F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * RAD;
+    var s = 0;
+    for (var i = 0; i < TERMS.length; i++) {
+      var c = TERMS[i];
+      s += c[0] * Math.sin(c[1] * D + c[2] * M + c[3] * Mp + c[4] * F);
+    }
+    return norm360(Lp + s / 1e6);
+  }
+
+  function elong(ms) { var jd = jdOf(ms); return norm360(moonLong(jd) - sunLong(jd)); }
+
+  function ayanamsa(jd) { return 23.85 + (jd - 2451545.0) / 365.25 * 0.013969; }
+
+  /* first moment after ms when elongation reaches target, moving up through it */
+  function fOf(t, target) { return ((elong(t) - target + 540) % 360) - 180; }
+  function nextCross(ms, target) {
+    var STEP = 6 * 3600000;
+    var t = ms, prev = fOf(t, target);
+    for (var i = 0; i < 220; i++) {
+      var t2 = t + STEP;
+      var cur = fOf(t2, target);
+      if (prev < 0 && cur >= 0) {
+        var lo = t, hi = t2;
+        for (var k = 0; k < 24; k++) {
+          var mid = (lo + hi) / 2;
+          if (fOf(mid, target) >= 0) hi = mid; else lo = mid;
+        }
+        return hi;
+      }
+      t = t2; prev = cur;
+    }
+    return t;
+  }
+
+  /* ---- names ---- */
+  var SHUKLA = ['Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami',
+    'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima'];
+  var KRISHNA = ['Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami',
+    'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Amavasya'];
+  var NAK = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya',
+    'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha',
+    'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta',
+    'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'];
+  var RASHI = ['Mesha', 'Vrishabha', 'Mithuna', 'Karka', 'Simha', 'Kanya', 'Tula', 'Vrishchika',
+    'Dhanu', 'Makara', 'Kumbha', 'Meena'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function tithiName(t) { return t < 15 ? SHUKLA[t] : KRISHNA[t - 15]; }
+  function pakshaName(t) { return t < 15 ? 'Shukla paksha' : 'Krishna paksha'; }
+
+  function phaseName(e) {
+    if (e < 11.25 || e >= 348.75) return 'New moon';
+    if (e < 78.75) return 'Waxing crescent';
+    if (e < 101.25) return 'First quarter';
+    if (e < 168.75) return 'Waxing gibbous';
+    if (e < 191.25) return 'Full moon';
+    if (e < 258.75) return 'Waning gibbous';
+    if (e < 281.25) return 'Last quarter';
+    return 'Waning crescent';
+  }
+
+  /* ---- time helpers (IST) ---- */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function istParts(ms) {
+    var d = new Date(ms + IST);
+    return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() };
+  }
+  function toInput(ms) {
+    var p = istParts(ms);
+    return p.y + '-' + pad(p.mo + 1) + '-' + pad(p.d) + 'T' + pad(p.h) + ':' + pad(p.mi);
+  }
+  function fromInput(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+    var dt = new Date(Date.UTC(2000, 0, 1));
+    dt.setUTCFullYear(y, mo - 1, d);
+    dt.setUTCHours(h, mi, 0, 0);
+    var chk = dt; /* rollover check: 31 Feb lands in March */
+    if (chk.getUTCMonth() + 1 !== mo || chk.getUTCDate() !== d) return null;
+    return dt.getTime() - IST;
+  }
+  function fmtDay(ms) {
+    var p = istParts(ms);
+    return p.d + ' ' + MONTHS[p.mo] + ' ' + p.y;
+  }
+  function fmtWhen(ms) {
+    var p = istParts(ms);
+    return p.d + ' ' + MONTHS[p.mo] + ' ' + p.y + ', ' + (p.h % 12 === 0 ? 12 : p.h % 12) + ':' + pad(p.mi) + (p.h < 12 ? ' am' : ' pm');
+  }
+  function fmtGap(ms) {
+    var m = Math.max(0, Math.round(ms / 60000));
+    var h = Math.floor(m / 60), mm = m % 60;
+    if (h >= 24) return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+    if (h > 0) return h + ' h ' + mm + ' m';
+    return mm + ' m';
+  }
+
+  /* ---- moon drawing ---- */
+  function litPath(e, r) {
+    var wax = e < 180;
+    var ee = wax ? e : 360 - e;
+    var rx = Math.abs(Math.cos(ee * RAD)) * r;
+    var sweep = ee < 90 ? 0 : 1;
+    return {
+      d: 'M0 ' + (-r) + ' A' + r + ' ' + r + ' 0 0 1 0 ' + r +
+         ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + sweep + ' 0 ' + (-r) + ' Z',
+      mirror: !wax
+    };
+  }
+
+  /* ---- state ---- */
+  var MIN = new Date(Date.UTC(1900, 0, 1)).getTime();
+  var MAX = new Date(Date.UTC(2100, 11, 31, 23, 59)).getTime();
+  var KEY = 'tithi.v1';
+  var state = { ms: Date.now(), live: true };
+  var lun = null;          /* { start, end, tiles:[{start,end,mid,e}] } */
+  var playing = false, raf = 0, lastTs = 0, frameN = 0;
+  var clicks = 0, eclipse = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var dtEl = $('dt'), errEl = $('err'), litEl = $('lit'), markEl = $('mark'), haloEl = $('halo');
+  var ticksEl = $('ticks'), stripEl = $('strip'), sliderEl = $('slider'), playBtn = $('play');
+  var toastEl = $('toast'), grahanEl = $('grahan');
+
+  /* ticks: one per tithi, 12 degrees each, starting at the top */
+  (function buildTicks() {
+    var html = '';
+    for (var i = 0; i < 30; i++) {
+      var a = (i * 12 - 90) * RAD;
+      var x1 = Math.cos(a) * 68, y1 = Math.sin(a) * 68;
+      var x2 = Math.cos(a) * 79, y2 = Math.sin(a) * 79;
+      html += '<line class="tick" x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) +
+              '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) + '"/>';
+    }
+    ticksEl.innerHTML = html;
+  })();
+
+  /* ---- lunation ---- */
+  function buildLunation(ms) {
+    var start = nextCross(ms - 31 * DAY, 0);
+    var end = nextCross(start + 3600000, 0);
+    var guard = 0;
+    while (end <= ms && guard++ < 3) { start = end; end = nextCross(start + 3600000, 0); }
+    var tiles = [], t = start, i = 0;
+    while (t < end - 60000 && i < 40) {
+      var nx = nextCross(t + 60000, ((i + 1) * 12) % 360);
+      if (nx > end) nx = end;
+      var mid = (t + nx) / 2;
+      tiles.push({ i: i, start: t, end: nx, mid: mid, e: elong(mid) });
+      t = nx; i++;
+    }
+    lun = { start: start, end: end, tiles: tiles };
+    drawStrip();
+  }
+
+  function drawStrip() {
+    var html = '';
+    for (var i = 0; i < lun.tiles.length; i++) {
+      var tl = lun.tiles[i];
+      var t = Math.min(29, Math.floor(tl.e / 12));
+      var p = litPath(tl.e, 15);
+      html += '<button class="tile" type="button" data-t="' + tl.mid + '" ' +
+        'aria-label="Tithi ' + (i + 1) + ': ' + pakshaName(t) + ' ' + tithiName(t) + ', ' + fmtDay(tl.mid) + '" ' +
+        'title="' + pakshaName(t) + ' ' + tithiName(t) + ' &middot; ' + fmtDay(tl.mid) + '">' +
+        '<svg viewBox="-20 -20 40 40" aria-hidden="true">' +
+          '<circle class="moonbase" r="15"/>' +
+          '<path d="' + p.d + '" fill="' + (eclipse ? 'var(--lit-a)' : 'var(--lit-b)') + '"' + (p.mirror ? ' transform="scale(-1 1)"' : '') + '/>' +
+          '<circle class="moonrim" r="15" style="stroke-width:.8"/>' +
+        '</svg><b>' + (i + 1) + '</b></button>';
+    }
+    stripEl.innerHTML = html;
+    $('lunrange').textContent = fmtDay(lun.start) + ' \u2192 ' + fmtDay(lun.end);
+  }
+
+  function markCurrentTile(t) {
+    var cur = null;
+    for (var i = 0; i < lun.tiles.length; i++) {
+      if (state.ms >= lun.tiles[i].start && state.ms < lun.tiles[i].end) { cur = i; break; }
+    }
+    var nodes = stripEl.children;
+    for (var j = 0; j < nodes.length; j++) {
+      if (j === cur) nodes[j].setAttribute('aria-current', 'true');
+      else nodes[j].removeAttribute('aria-current');
+    }
+  }
+
+  /* ---- render ---- */
+  function render(ms, fast) {
+    if (ms < MIN) ms = MIN;
+    if (ms > MAX) ms = MAX;
+    state.ms = ms;
+
+    var e = elong(ms);
+    var t = Math.min(29, Math.floor(e / 12));
+    var illum = (1 - Math.cos(e * RAD)) / 2;
+    var jd = jdOf(ms);
+    var sid = norm360(moonLong(jd) - ayanamsa(jd));
+    var nak = Math.floor(sid / (360 / 27));
+    var pada = Math.floor((sid - nak * (360 / 27)) / (360 / 108)) + 1;
+    var rashi = Math.floor(sid / 30);
+
+    var p = litPath(e, 56);
+    litEl.setAttribute('d', p.d);
+    if (p.mirror) litEl.setAttribute('transform', 'scale(-1 1)');
+    else litEl.removeAttribute('transform');
+
+    markEl.setAttribute('transform', 'rotate(' + (t * 12) + ')');
+    haloEl.setAttribute('opacity', (illum * 0.9).toFixed(2));
+
+    $('phasename').textContent = phaseName(e);
+    $('illum').textContent = Math.round(illum * 100) + '% lit \u00b7 ' + e.toFixed(1) + '\u00b0 from the Sun';
+    $('coords').textContent = 'Sun ' + sunLong(jd).toFixed(1) + '\u00b0 \u00b7 Moon ' + moonLong(jd).toFixed(1) + '\u00b0';
+    $('tno').textContent = 'Tithi ' + (t + 1) + ' of 30 \u00b7 ' + fmtWhen(ms) + ' IST';
+    $('tname').textContent = pakshaName(t).split(' ')[0] + ' ' + tithiName(t);
+    $('paksha').textContent = pakshaName(t);
+    $('phase').textContent = phaseName(e);
+    $('nak').innerHTML = NAK[nak] + '<small>pada ' + pada + '</small>';
+    $('rashi').textContent = RASHI[rashi];
+    $('age').innerHTML = (e / 360 * SYNODIC).toFixed(1) + ' days<small>of ' + SYNODIC.toFixed(2) + '</small>';
+
+    if (!fast) {
+      var nt = nextCross(ms + 1000, ((t + 1) * 12) % 360);
+      var nt2 = Math.min(29, Math.floor(elong(nt + 1000) / 12));
+      $('nextt').innerHTML = tithiName(nt2) + '<small>in ' + fmtGap(nt - ms) + ' \u00b7 ' + fmtWhen(nt) + '</small>';
+      var np = nextCross(ms + 1000, 180);
+      $('purn').innerHTML = fmtDay(np) + '<small>in ' + fmtGap(np - ms) + ' \u00b7 ' + fmtWhen(np) + '</small>';
+      var na = nextCross(ms + 1000, 0);
+      $('ama').innerHTML = fmtDay(na) + '<small>in ' + fmtGap(na - ms) + ' \u00b7 ' + fmtWhen(na) + '</small>';
+      if (document.activeElement !== dtEl) dtEl.value = toInput(ms);
+    }
+
+    if (!lun || ms < lun.start || ms >= lun.end) buildLunation(ms);
+    markCurrentTile(t);
+    sliderEl.value = Math.round((ms - lun.start) / (lun.end - lun.start) * 1000);
+    document.title = tithiName(t) + ' \u00b7 Tithi';
+  }
+
+  /* ---- persistence ---- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ ms: state.ms, live: state.live })); } catch (err) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (o && typeof o.ms === 'number' && isFinite(o.ms) && o.ms >= MIN && o.ms <= MAX) {
+        state.ms = o.ms;
+        state.live = !!o.live;
+        return true;
+      }
+    } catch (err) {}
+    return false;
+  }
+
+  function setLive(on) {
+    state.live = on;
+    $('now').setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) { state.ms = Date.now(); render(state.ms, false); }
+    save();
+  }
+
+  function showErr(msg) {
+    if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
+    errEl.hidden = false;
+    errEl.textContent = msg;
+  }
+
+  /* ---- controls ---- */
+  function jumpTo(ms) {
+    stopPlay();
+    if (!isFinite(ms)) return;
+    if (ms < MIN) { ms = MIN; showErr('That is before 1900 \u2014 the almanac stops there.'); }
+    else if (ms > MAX) { ms = MAX; showErr('That is after 2100 \u2014 the almanac stops there.'); }
+    else showErr('');
+    state.live = false;
+    $('now').setAttribute('aria-pressed', 'false');
+    render(ms, false);
+    save();
+  }
+
+  $('now').addEventListener('click', function () { showErr(''); setLive(true); });
+
+  dtEl.addEventListener('change', function () {
+    var v = fromInput(dtEl.value);
+    if (v === null) {
+      showErr('That is not a moment the almanac can read \u2014 the dial stays where it was.');
+      dtEl.value = toInput(state.ms);
+      return;
+    }
+    jumpTo(v);
+  });
+
+  $('prevH').addEventListener('click', function () { jumpTo(state.ms - 3600000); });
+  $('nextH').addEventListener('click', function () { jumpTo(state.ms + 3600000); });
+  $('prevD').addEventListener('click', function () { jumpTo(state.ms - DAY); });
+  $('nextD').addEventListener('click', function () { jumpTo(state.ms + DAY); });
+
+  sliderEl.addEventListener('input', function () {
+    stopPlay();
+    if (!lun) return;
+    var v = +sliderEl.value / 1000;
+    var ms = lun.start + v * (lun.end - lun.start);
+    state.live = false;
+    $('now').setAttribute('aria-pressed', 'false');
+    render(ms, true);
+    save();
+  });
+  sliderEl.addEventListener('change', function () { render(state.ms, false); });
+
+  stripEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.tile') : null;
+    if (!b) return;
+    jumpTo(+b.getAttribute('data-t'));
+  });
+
+  $('rand').addEventListener('click', function () {
+    var ms = MIN + Math.random() * (MAX - MIN);
+    jumpTo(Math.round(ms / 60000) * 60000);
+    toast('A date from the hat');
+  });
+
+  /* ---- play ---- */
+  function playStep(ts) {
+    if (!playing) return;
+    if (lastTs) {
+      var dt = Math.min(120, ts - lastTs);
+      state.ms += dt * ((lun.end - lun.start) / 16000);
+      if (state.ms >= lun.end) buildLunation(state.ms + 1000);
+      if (state.ms > MAX) { state.ms = MAX; stopPlay(); }
+      state.live = false;
+      $('now').setAttribute('aria-pressed', 'false');
+      frameN++;
+      render(state.ms, frameN % 14 !== 0);
+      if (frameN % 14 === 0) save();
+    }
+    lastTs = ts;
+    raf = requestAnimationFrame(playStep);
+  }
+  function startPlay() {
+    if (playing) return;
+    playing = true;
+    lastTs = 0; frameN = 0;
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = 'Pause';
+    raf = requestAnimationFrame(playStep);
+  }
+  function stopPlay() {
+    if (!playing) return;
+    playing = false;
+    cancelAnimationFrame(raf);
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = 'Play';
+    render(state.ms, false);
+    save();
+  }
+  playBtn.addEventListener('click', function () { if (playing) stopPlay(); else startPlay(); });
+
+  /* ---- export ---- */
+  function summary() {
+    var e = elong(state.ms), t = Math.min(29, Math.floor(e / 12));
+    var jd = jdOf(state.ms), sid = norm360(moonLong(jd) - ayanamsa(jd));
+    var nak = Math.floor(sid / (360 / 27));
+    var pada = Math.floor((sid - nak * (360 / 27)) / (360 / 108)) + 1;
+    var rashi = Math.floor(sid / 30);
+    var nt = nextCross(state.ms + 1000, ((t + 1) * 12) % 360);
+    var nt2 = Math.min(29, Math.floor(elong(nt + 1000) / 12));
+    var np = nextCross(state.ms + 1000, 180);
+    var na = nextCross(state.ms + 1000, 0);
+    return [
+      'Tithi \u00b7 ' + fmtWhen(state.ms) + ' IST',
+      pakshaName(t) + ' ' + tithiName(t) + ' (tithi ' + (t + 1) + ' of 30)',
+      'Moon: ' + Math.round((1 - Math.cos(e * RAD)) / 2 * 100) + '% lit, ' + phaseName(e).toLowerCase() +
+        ', ' + (e / 360 * SYNODIC).toFixed(1) + ' days old',
+      'Nakshatra: ' + NAK[nak] + ', pada ' + pada,
+      'Rashi: ' + RASHI[rashi],
+      'Next tithi: ' + tithiName(nt2) + ' in ' + fmtGap(nt - state.ms) + ' (' + fmtWhen(nt) + ' IST)',
+      'Next Purnima: ' + fmtWhen(np) + ' IST',
+      'Next Amavasya: ' + fmtWhen(na) + ' IST'
+    ].join('\n');
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600);
+  }
+
+  $('copy').addEventListener('click', function () {
+    var text = summary();
+    var done = function () { toast('Reading copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('Reading copied'); }
+    catch (err) { toast('Copy blocked \u2014 select the text instead'); }
+    document.body.removeChild(ta);
+  }
+
+  $('json').addEventListener('click', function () {
+    var e = elong(state.ms), t = Math.min(29, Math.floor(e / 12));
+    var jd = jdOf(state.ms), sid = norm360(moonLong(jd) - ayanamsa(jd));
+    var nak = Math.floor(sid / (360 / 27));
+    var obj = {
+      generated: new Date().toISOString(),
+      moment_ist: fmtWhen(state.ms) + ' IST',
+      moment_utc: new Date(state.ms).toISOString(),
+      tithi: { number: t + 1, name: tithiName(t), paksha: pakshaName(t) },
+      phase: phaseName(e),
+      illumination_pct: Math.round((1 - Math.cos(e * RAD)) / 2 * 100),
+      elongation_deg: +e.toFixed(2),
+      moon_age_days: +(e / 360 * SYNODIC).toFixed(2),
+      nakshatra: { name: NAK[nak], pada: Math.floor((sid - nak * (360 / 27)) / (360 / 108)) + 1 },
+      rashi: RASHI[Math.floor(sid / 30)],
+      next_purnima_ist: fmtWhen(nextCross(state.ms + 1000, 180)) + ' IST',
+      next_amavasya_ist: fmtWhen(nextCross(state.ms + 1000, 0)) + ' IST'
+    };
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var p = istParts(state.ms);
+    a.href = url;
+    a.download = 'tithi-' + p.y + pad(p.mo + 1) + pad(p.d) + '-' + pad(p.h) + pad(p.mi) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('Saved as JSON');
+  });
+
+  /* ---- keyboard ---- */
+  document.addEventListener('keydown', function (ev) {
+    var tgt = ev.target;
+    var tag = (tgt && tgt.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var k = ev.key;
+    if (k === 'ArrowLeft') { ev.preventDefault(); jumpTo(state.ms - (ev.shiftKey ? 3600000 : DAY)); }
+    else if (k === 'ArrowRight') { ev.preventDefault(); jumpTo(state.ms + (ev.shiftKey ? 3600000 : DAY)); }
+    else if (k === 't' || k === 'T') { showErr(''); setLive(true); }
+    else if (k === 'r' || k === 'R') { $('rand').click(); }
+    else if (k === ' ' && tag !== 'BUTTON') { ev.preventDefault(); if (playing) stopPlay(); else startPlay(); }
+  });
+
+  /* ---- a small secret: the moon keeps count ---- */
+  var WORD = '';
+  function toggleEclipse() {
+    eclipse = !eclipse;
+    document.body.classList.toggle('eclipse', eclipse);
+    grahanEl.hidden = !eclipse;
+    drawStrip();
+    render(state.ms, false);
+  }
+  $('dial').addEventListener('click', function () {
+    clicks++;
+    if (clicks >= 7) { clicks = 0; toggleEclipse(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    var tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (ev.key && ev.key.length === 1) {
+      WORD = (WORD + ev.key.toLowerCase()).slice(-8);
+      if (WORD.indexOf('grahan') !== -1) { WORD = ''; toggleEclipse(); }
+    }
+  });
+
+  /* ---- live clock while "now" is on ---- */
+  setInterval(function () {
+    if (!state.live || playing) return;
+    if (document.activeElement === dtEl) return;
+    render(Date.now(), false);
+  }, 1000);
+
+  /* ---- boot ---- */
+  var restored = load();
+  $('now').setAttribute('aria-pressed', state.live ? 'true' : 'false');
+  if (!restored) state.live = true;
+  if (state.live) state.ms = Date.now();
+  render(state.ms, false);
+})();
+</script>
+</body>
+</html>
