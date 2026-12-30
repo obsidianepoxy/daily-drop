@@ -151,5 +151,14 @@
     "theme": "enamel-station-sign",
     "date": "2026-12-30",
     "file": "drops/berth-board/index.html"
+  },
+  {
+    "slug": "matchbox",
+    "title": "Matchbox — move one match, make the sum true",
+    "blurb": "Each sum is laid out in matchsticks and is false: lift one match, set it down on another spot and make the sum true — thirty puzzles, one move each.",
+    "category": "puzzle",
+    "theme": "matchbox-label",
+    "date": "2026-12-30",
+    "file": "drops/matchbox/index.html"
   }
 ]

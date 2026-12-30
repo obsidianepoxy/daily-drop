@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchbox — move one match, make the sum true</title>
+<meta name="description" content="Thirty one-move matchstick puzzles. Each sum is laid out in matches and is false: lift one match, set it down somewhere else, and make the sum true.">
+<meta name="theme-color" content="#0e3b2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230e3b2c'/%3E%3Cpath d='M6 25 L21 11' stroke='%23f7ecd2' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='8.5' r='4.2' fill='%23d63a2c'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --green:#0e3b2c;
+    --green-deep:#07261c;
+    --yellow:#f3c32b;
+    --yellow-hi:#ffd95a;
+    --red:#d63a2c;
+    --red-deep:#8e1a12;
+    --cream:#f7ecd2;
+    --ink:#16120d;
+    --strip:#1c1610;
+    --disp:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --cw:clamp(40px,13vw,88px);
+    --gap:clamp(4px,1.4vw,16px);
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    font-family:var(--serif);
+    font-size:16px; line-height:1.5;
+    color:var(--cream);
+    background-color:var(--green);
+    background-image:
+      radial-gradient(1100px 520px at 78% -8%, rgba(243,195,43,.12), transparent 62%),
+      repeating-linear-gradient(135deg, rgba(0,0,0,.11) 0 2px, transparent 2px 10px);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--red); color:var(--cream); }
+  :focus-visible{ outline:3px solid var(--cream); outline-offset:3px; }
+  button{ font:inherit; color:inherit; }
+  h1,p{ margin:0; }
+
+  .stage{ display:grid; grid-template-columns:minmax(250px,330px) 1fr; min-height:100vh; }
+
+  /* ---------- the box cover ---------- */
+  .cover{
+    position:relative; overflow:hidden;
+    background:var(--yellow);
+    color:var(--ink);
+    border-right:8px solid var(--red);
+    padding:clamp(20px,3vw,34px) clamp(18px,2.6vw,30px) clamp(18px,2.6vw,28px);
+    display:flex; flex-direction:column;
+    gap:clamp(10px,1.6vw,16px);
+  }
+  .cover::before{
+    content:""; position:absolute; inset:0;
+    background:repeating-conic-gradient(from 196deg at 50% 112%, rgba(214,58,44,.22) 0deg 4.5deg, transparent 4.5deg 9deg);
+    pointer-events:none;
+  }
+  .cover::after{
+    content:""; position:absolute; inset:9px; border:2px solid var(--red); border-radius:5px;
+    pointer-events:none;
+  }
+  .cover > *{ position:relative; z-index:1; }
+
+  .topline{
+    font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase;
+    display:flex; align-items:center; gap:8px; padding-top:4px;
+  }
+  .topline .dot{ width:8px; height:8px; border-radius:50%; background:var(--red); display:inline-block; }
+
+  .wordmark{
+    font-family:var(--disp); font-weight:700; text-transform:uppercase;
+    font-size:clamp(40px,5.2vw,64px); line-height:.8; letter-spacing:.01em;
+    text-shadow:4px 4px 0 var(--red);
+  }
+
+  .strike{ display:block; width:100%; max-width:230px; height:auto; margin:2px 0 0; }
+
+  .how{ font-size:clamp(14px,1.6vw,16px); line-height:1.45; max-width:30ch; }
+  .how b{ font-weight:700; }
+  .hint{
+    font-family:var(--mono); font-size:10.5px; line-height:1.6; letter-spacing:.04em;
+    text-transform:uppercase; color:rgba(22,18,13,.72); max-width:34ch;
+  }
+  .foot{
+    margin-top:auto; padding-top:14px;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase;
+    color:rgba(22,18,13,.6); border-top:1px solid rgba(22,18,13,.28);
+  }
+
+  /* ---------- the tray ---------- */
+  .tray{
+    display:flex; flex-direction:column; justify-content:center; gap:clamp(12px,2vw,20px);
+    padding:clamp(18px,3.4vw,48px); min-width:0;
+  }
+
+  .strip{
+    position:relative;
+    background-color:var(--strip);
+    background-image:
+      radial-gradient(rgba(255,240,210,.055) 1px, transparent 1.6px),
+      radial-gradient(rgba(0,0,0,.5) 1px, transparent 1.4px);
+    background-size:6px 6px, 9px 9px;
+    background-position:0 0, 3px 4px;
+    border-radius:6px;
+    padding:clamp(12px,2.2vw,20px) clamp(10px,2.2vw,26px) clamp(18px,3vw,34px);
+    box-shadow:0 0 0 1px #000, 0 22px 44px rgba(0,0,0,.42), inset 0 0 70px rgba(0,0,0,.55);
+  }
+  .caption{
+    display:flex; justify-content:space-between; gap:12px;
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.24em; text-transform:uppercase;
+    color:rgba(247,236,210,.44);
+  }
+  .caption span:last-child{ color:rgba(214,58,44,.85); }
+
+  .board{
+    display:flex; justify-content:center; align-items:center;
+    gap:var(--gap); padding:clamp(14px,2.6vw,28px) 0 0;
+    overflow-x:auto;
+  }
+  .cell{ position:relative; flex:0 0 auto; width:var(--cw); aspect-ratio:60/100; }
+
+  .slot{
+    position:absolute; width:73.3%; aspect-ratio:44/9;
+    margin-left:-36.65%; margin-top:-7.5%;
+    appearance:none; -webkit-appearance:none;
+    border:0; padding:0; background:none; cursor:pointer;
+    border-radius:5px;
+    transition:opacity .12s ease, filter .12s ease;
+  }
+  .cell.op .slot{ width:66.7%; margin-left:-33.35%; margin-top:-6.8%; }
+  .cell.eq .slot{ width:53.3%; margin-left:-26.65%; margin-top:-5.45%; cursor:default; }
+
+  .slot.on{
+    background:linear-gradient(180deg,#f6e3b8 0%,#e6c78c 48%,#c49b5c 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .slot.on::after{
+    content:""; position:absolute; right:-9%; top:50%; width:27%; aspect-ratio:1;
+    transform:translateY(-50%); border-radius:50%;
+    background:radial-gradient(circle at 36% 30%, #ff9b7a 0 12%, #d63a2c 52%, #7e150e 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,.55);
+  }
+  .slot.on:hover{ filter:brightness(1.12); }
+  .slot.on:hover::after{ box-shadow:0 0 12px rgba(255,110,70,.95), 0 1px 2px rgba(0,0,0,.5); }
+  .slot.sel{ translate:0 -9px; filter:drop-shadow(0 8px 6px rgba(0,0,0,.65)); }
+  .slot.sel::after{ box-shadow:0 0 16px 3px rgba(255,120,70,.95); }
+
+  .slot.off{ opacity:0; border:2px dashed rgba(247,236,210,.34); pointer-events:none; }
+  .board.picking .slot.off{ opacity:.55; pointer-events:auto; animation:breathe 1.8s ease-in-out infinite; }
+  .board.picking .slot.off:hover, .board.picking .slot.off:focus-visible{
+    opacity:1; border-color:var(--yellow); background:rgba(243,195,43,.22);
+  }
+  @keyframes breathe{ 50%{ opacity:.95; } }
+
+  .verdict{
+    min-height:2.6em; font-size:clamp(15px,1.7vw,19px); line-height:1.4;
+    color:var(--cream); max-width:52ch;
+  }
+  .verdict.info{ color:rgba(247,236,210,.8); }
+  .verdict.bad{ color:#ffb6a8; }
+  .verdict.good{ color:var(--yellow-hi); font-weight:700; font-size:clamp(20px,2.8vw,30px); line-height:1.15; }
+
+  .controls{ display:flex; flex-wrap:wrap; gap:10px; }
+
+  .btn{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    padding:12px 16px; border-radius:3px; border:2px solid #0a0806;
+    background:var(--yellow); color:var(--ink); cursor:pointer;
+    box-shadow:3px 3px 0 rgba(0,0,0,.6);
+    transition:translate .08s ease, box-shadow .08s ease, background .12s ease;
+  }
+  .btn:hover:not(:disabled){ background:var(--yellow-hi); translate:1px 1px; box-shadow:2px 2px 0 rgba(0,0,0,.6); }
+  .btn:active:not(:disabled){ translate:3px 3px; box-shadow:0 0 0 rgba(0,0,0,.6); }
+  .btn:disabled{ opacity:.3; cursor:default; box-shadow:none; }
+  .btn.primary{ background:var(--red); color:var(--cream); }
+  .btn.primary:hover:not(:disabled){ background:#e64a3a; }
+
+  .progress{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
+  .ticks{ display:flex; flex-wrap:wrap; gap:4px; }
+  .tick{
+    width:5px; height:16px; border-radius:1px;
+    background:rgba(247,236,210,.16);
+  }
+  .tick.done{
+    background:linear-gradient(180deg, var(--red) 0 5px, var(--yellow) 5px);
+    box-shadow:0 0 8px rgba(243,195,43,.45);
+  }
+  .count{
+    font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+    color:rgba(247,236,210,.55);
+  }
+
+  @media (max-width:860px){
+    .stage{ grid-template-columns:1fr; }
+    .cover{ border-right:0; border-bottom:8px solid var(--red); }
+    .cover .foot{ margin-top:6px; }
+    .wordmark{ font-size:clamp(42px,12vw,56px); }
+    .strike{ max-width:180px; }
+    .tray{ justify-content:flex-start; }
+    .verdict{ min-height:3.2em; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <aside class="cover">
+    <p class="topline"><span class="dot" aria-hidden="true"></span>No. 1 &middot; one-move puzzles</p>
+    <h1 class="wordmark">Match<br>box</h1>
+    <svg class="strike" viewBox="0 0 220 76" aria-hidden="true">
+      <path d="M14 66 L146 40" stroke="#8a6431" stroke-width="10" stroke-linecap="round"/>
+      <path d="M14 66 L146 40" stroke="#f0d59e" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="153" cy="38" r="9.5" fill="#d63a2c"/>
+      <circle cx="150" cy="35" r="3" fill="#ff9b7a" opacity=".8"/>
+      <path d="M166 30 q16 -12 8 -26" fill="none" stroke="rgba(22,18,13,.34)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 7"/>
+    </svg>
+    <p class="how">Each sum below is built from matches and is <b>false</b>. Lift one match, set it down somewhere else, and make it true.</p>
+    <p class="hint">Tap a match to pick it up &mdash; the empty spots light up. Tap one to put it down.</p>
+    <p class="foot">Daily Drop &middot; a fresh tool every hour</p>
+  </aside>
+
+  <main class="tray">
+    <div class="strip">
+      <p class="caption"><span id="pno">Puzzle 01 / 30</span><span>strike here</span></p>
+      <div class="board" id="board" role="group" aria-label="Matchstick sum"></div>
+    </div>
+    <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
+    <div class="controls">
+      <button class="btn" id="undo" type="button" disabled>Undo</button>
+      <button class="btn" id="reveal" type="button">Show the move</button>
+      <button class="btn primary" id="next" type="button">Next puzzle</button>
+    </div>
+    <div class="progress">
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <p class="count" id="count">0 of 30 struck</p>
+      <button class="btn" id="restart" type="button" hidden>Start over</button>
+    </div>
+  </main>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* [puzzle, one-move solution] — every puzzle is false and has exactly one move that makes it true */
+  var PUZZLES = [
+    ["0-82", "8-62"], ["8+90", "8-80"], ["5-86", "6-06"], ["3+81", "9-81"],
+    ["5+24", "6-24"], ["7+99", "1+89"], ["4+93", "4+59"], ["6+45", "5+49"],
+    ["8+73", "8+19"], ["1+95", "1+56"], ["3-78", "9-18"], ["8+35", "6+39"],
+    ["8+20", "6+28"], ["5+77", "6+17"], ["1+81", "1+67"], ["6-58", "6-60"],
+    ["6-86", "6+06"], ["2-19", "2+13"], ["3-94", "9-54"], ["3+63", "9-63"],
+    ["6+15", "5+16"], ["9-33", "6-33"], ["0+53", "8-53"], ["9-28", "8-26"],
+    ["0-89", "0+99"], ["0-17", "0+11"], ["5+45", "9-45"], ["6+08", "8-08"],
+    ["3+08", "9+09"], ["7-75", "7-16"]
+  ];
+
+  /* digit glyphs in seven segments: a top, b top-right, c bottom-right, d bottom, e bottom-left, f top-left, g middle */
+  var SEG = {
+    '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+    '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd'
+  };
+  var OPSETS = { '+': ['ch', 'cv'], '-': ['ch'] };
+
+  /* slot geometry: x and y in % of the cell, r = rotation in degrees */
+  var GEO = {
+    digit: [
+      { s: 'a', x: 50, y: 8, r: 0 }, { s: 'g', x: 50, y: 50, r: 0 }, { s: 'd', x: 50, y: 92, r: 0 },
+      { s: 'f', x: 13.3, y: 29, r: 90 }, { s: 'b', x: 86.7, y: 29, r: 90 },
+      { s: 'e', x: 13.3, y: 71, r: 90 }, { s: 'c', x: 86.7, y: 71, r: 90 }
+    ],
+    op: [ { s: 'ch', x: 50, y: 50, r: 0 }, { s: 'cv', x: 50, y: 50, r: 90 } ],
+    eq: [ { s: 'e1', x: 50, y: 40, r: 0 }, { s: 'e2', x: 50, y: 60, r: 0 } ]
+  };
+
+  var SLOTNAME = {
+    a: 'top', b: 'top right', c: 'bottom right', d: 'bottom', e: 'bottom left',
+    f: 'top left', g: 'middle', ch: 'bar', cv: 'stroke', e1: 'upper bar', e2: 'lower bar'
+  };
+  var CELLNAME = ['first number', 'the sign', 'second number', 'the equals sign', 'the answer'];
+
+  var SIG = {}, OSIG = {};
+  Object.keys(SEG).forEach(function (d) { SIG[SEG[d].split('').sort().join(',')] = d; });
+  Object.keys(OPSETS).forEach(function (o) { OSIG[OPSETS[o].slice().sort().join(',')] = o; });
+
+  var board = document.getElementById('board');
+  var verdictEl = document.getElementById('verdict');
+  var pnoEl = document.getElementById('pno');
+  var ticksEl = document.getElementById('ticks');
+  var countEl = document.getElementById('count');
+  var undoBtn = document.getElementById('undo');
+  var revealBtn = document.getElementById('reveal');
+  var nextBtn = document.getElementById('next');
+  var restartBtn = document.getElementById('restart');
+
+  var PROMPT = 'Lift one match, set it down somewhere else, and make the sum true.';
+  var order = [], idx = 0, cells = [], selected = null, undoSnap = null, state = 'idle', solved = {};
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function shuffled(n) {
+    var a = [], i, j, t;
+    for (i = 0; i < n; i++) a.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function keyOf(set) { return Array.from(set).sort().join(','); }
+
+  function setVerdict(text, cls) {
+    verdictEl.textContent = text;
+    verdictEl.className = 'verdict' + (cls ? ' ' + cls : '');
+  }
+
+  /* ---------- build the board for an equation like "8+90" ---------- */
+  function buildBoard(eq) {
+    board.innerHTML = '';
+    cells = [];
+    var ch = eq.split('');
+    var layout = [
+      { type: 'digit', ch: ch[0] }, { type: 'op', ch: ch[1] }, { type: 'digit', ch: ch[2] },
+      { type: 'eq', ch: '=' }, { type: 'digit', ch: ch[3] }
+    ];
+
+    layout.forEach(function (item, i) {
+      var set;
+      if (item.type === 'digit') set = new Set(SEG[item.ch].split(''));
+      else if (item.type === 'op') set = new Set(OPSETS[item.ch]);
+      else set = new Set(['e1', 'e2']);
+      cells.push({ type: item.type, set: set });
+
+      var cellEl = document.createElement('div');
+      cellEl.className = 'cell ' + item.type;
+      GEO[item.type].forEach(function (g) {
+        var el = document.createElement(item.type === 'eq' ? 'span' : 'button');
+        el.className = 'slot' + (item.type === 'eq' ? ' fixed' : '');
+        el.setAttribute('data-i', i);
+        el.setAttribute('data-s', g.s);
+        el.style.left = g.x + '%';
+        el.style.top = g.y + '%';
+        el.style.transform = 'rotate(' + g.r + 'deg)';
+        if (item.type !== 'eq') el.type = 'button';
+        cellEl.appendChild(el);
+      });
+      board.appendChild(cellEl);
+    });
+  }
+
+  /* ---------- paint the current sets onto the board ---------- */
+  function render() {
+    var btns = board.querySelectorAll('.slot');
+    var locked = (state === 'solved' || state === 'revealed');
+    for (var k = 0; k < btns.length; k++) {
+      var b = btns[k];
+      var i = +b.getAttribute('data-i'), s = b.getAttribute('data-s');
+      var c = cells[i];
+      var on = c.set.has(s);
+      if (c.type === 'eq') {
+        b.className = 'slot fixed on';
+        continue;
+      }
+      var isSel = !!(selected && selected.i === i && selected.s === s);
+      b.classList.toggle('on', on);
+      b.classList.toggle('off', !on);
+      b.classList.toggle('sel', isSel);
+      b.disabled = locked || (!on && !selected);
+      b.setAttribute('aria-label', (on ? 'Match at ' : 'Empty spot at ') + SLOTNAME[s] + ' of ' + CELLNAME[i]);
+      if (on) b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      else b.removeAttribute('aria-pressed');
+    }
+    board.classList.toggle('picking', !!selected && !locked);
+  }
+
+  function readEquation() {
+    var g = [];
+    for (var i = 0; i < 5; i++) {
+      var c = cells[i];
+      if (c.type === 'eq') { g.push('='); continue; }
+      var k = keyOf(c.set);
+      var sym = c.type === 'digit' ? SIG[k] : OSIG[k];
+      if (sym === undefined) return { ok: false };
+      g.push(sym);
+    }
+    var a = +g[0], op = g[1], b = +g[2], res = +g[4];
+    var truth = op === '+' ? (a + b === res) : (a - b === res);
+    return { ok: true, truth: truth, text: g[0] + ' ' + (op === '-' ? '\u2212' : op) + ' ' + g[2] + ' = ' + g[4] };
+  }
+
+  function pretty(eq) {
+    return eq[0] + ' ' + (eq[1] === '-' ? '\u2212' : eq[1]) + ' ' + eq[2] + ' = ' + eq[3];
+  }
+
+  function snapshot() { return cells.map(function (c) { return new Set(c.set); }); }
+  function restore(snap) { for (var i = 0; i < 5; i++) cells[i].set = new Set(snap[i]); }
+
+  function applyEquation(eq) {
+    var ch = eq.split('');
+    for (var i = 0; i < 5; i++) {
+      var c = cells[i];
+      if (c.type === 'digit') c.set = new Set(SEG[ch[i === 0 ? 0 : i === 2 ? 2 : 3]].split(''));
+      else if (c.type === 'op') c.set = new Set(OPSETS[ch[1]]);
+    }
+  }
+
+  function allSolved() { return Object.keys(solved).length === PUZZLES.length; }
+
+  function updateControls() {
+    undoBtn.disabled = !undoSnap;
+    revealBtn.disabled = (state === 'solved' || state === 'revealed');
+    nextBtn.textContent = state === 'solved' ? 'Next puzzle \u2192' : 'Next puzzle';
+  }
+
+  function drawTicks() {
+    for (var j = 0; j < order.length; j++) {
+      var t = ticksEl.children[j];
+      if (t) t.className = 'tick' + (solved[order[j]] ? ' done' : '');
+    }
+    countEl.textContent = Object.keys(solved).length + ' of ' + PUZZLES.length + ' struck';
+  }
+
+  function loadPuzzle() {
+    var id = order[idx];
+    selected = null; undoSnap = null; state = 'idle';
+    buildBoard(PUZZLES[id][0]);
+    setVerdict(PROMPT, '');
+    pnoEl.textContent = 'Puzzle ' + pad(idx + 1) + ' / ' + PUZZLES.length;
+    restartBtn.hidden = !allSolved();
+    render();
+    updateControls();
+    drawTicks();
+  }
+
+  function doMove(from, to) {
+    undoSnap = snapshot();
+    cells[from.i].set.delete(from.s);
+    cells[to.i].set.add(to.s);
+    selected = null;
+    var eq = readEquation();
+
+    if (!eq.ok) {
+      state = 'invalid';
+      render(); updateControls();
+      setVerdict('That doesn\u2019t read as a number or a sign. Undo to put the match back.', 'bad');
+      return;
+    }
+    if (eq.truth) {
+      state = 'solved';
+      solved[order[idx]] = true;
+      render(); updateControls(); drawTicks();
+      restartBtn.hidden = !allSolved();
+      setVerdict('True \u2014 ' + eq.text + '.', 'good');
+      if (allSolved()) setVerdict('True \u2014 ' + eq.text + '. Every match in the box is struck.', 'good');
+      return;
+    }
+    state = 'wrong';
+    render(); updateControls();
+    setVerdict(eq.text + ' is still false. Undo, and set the match down somewhere else.', 'bad');
+  }
+
+  board.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button.slot') : null;
+    if (!b || b.disabled) return;
+    if (state === 'solved' || state === 'revealed') return;
+    var i = +b.getAttribute('data-i'), s = b.getAttribute('data-s');
+    if (cells[i].set.has(s)) {
+      if (selected && selected.i === i && selected.s === s) {
+        selected = null;
+        setVerdict(PROMPT, '');
+      } else {
+        selected = { i: i, s: s };
+        setVerdict('Match picked up \u2014 tap one of the dashed spots to set it down.', 'info');
+      }
+      render();
+    } else if (selected) {
+      doMove(selected, { i: i, s: s });
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && selected) {
+      selected = null;
+      setVerdict(PROMPT, '');
+      render();
+    }
+  });
+
+  undoBtn.addEventListener('click', function () {
+    if (!undoSnap) return;
+    restore(undoSnap);
+    undoSnap = null; selected = null; state = 'idle';
+    setVerdict(PROMPT, '');
+    render(); updateControls();
+  });
+
+  revealBtn.addEventListener('click', function () {
+    if (state === 'solved' || state === 'revealed') return;
+    var sol = PUZZLES[order[idx]][1];
+    undoSnap = snapshot();
+    applyEquation(sol);
+    selected = null; state = 'revealed';
+    render(); updateControls();
+    setVerdict('The move: ' + pretty(sol) + '. Tap Undo to try it yourself.', 'info');
+  });
+
+  nextBtn.addEventListener('click', function () {
+    idx = (idx + 1) % PUZZLES.length;
+    loadPuzzle();
+  });
+
+  restartBtn.addEventListener('click', function () {
+    solved = {};
+    order = shuffled(PUZZLES.length);
+    idx = 0;
+    loadPuzzle();
+  });
+
+  /* ---------- go ---------- */
+  (function init() {
+    for (var i = 0; i < PUZZLES.length; i++) {
+      var t = document.createElement('span');
+      t.className = 'tick';
+      ticksEl.appendChild(t);
+    }
+    order = shuffled(PUZZLES.length);
+    loadPuzzle();
+  })();
+})();
+</script>
+</body>
+</html>
