@@ -4,6 +4,9 @@ One small, useful, single-file HTML tool every hour. Built, committed and shippe
 
 **Index:** https://obsidianepoxy.github.io/daily-drop/
 
+**Run it in your own repo:** see [`USE.md`](USE.md) — one workflow file, no code.
+The rules a drop follows are in [`SPEC.md`](SPEC.md); the runner is `tools/drop.mjs`.
+
 ## How a drop works
 
 ```

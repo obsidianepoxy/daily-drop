@@ -1,0 +1,94 @@
+# daily-drop — a reusable workflow.
+#
+# Call it from your own repo:
+#
+#   jobs:
+#     drop:
+#       uses: obsidianepoxy/daily-drop/.github/workflows/drop.yml@main
+#       permissions: { contents: write }
+#
+# That is the whole setup. See USE.md for the two-minute version.
+name: daily drop
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: "catalogue (no key needed) or forge (your own model key)"
+        type: string
+        default: catalogue
+      model:
+        description: "model name, forge mode only"
+        type: string
+        default: gpt-4o-mini
+      api-url:
+        description: "OpenAI-compatible base URL, forge mode only"
+        type: string
+        default: https://api.openai.com/v1
+    secrets:
+      DROP_API_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "catalogue (no key needed) or forge (your own model key)"
+        type: choice
+        options: [catalogue, forge]
+        default: catalogue
+      model:
+        description: "model name, forge mode only"
+        default: gpt-4o-mini
+      api-url:
+        description: "OpenAI-compatible base URL, forge mode only"
+        default: https://api.openai.com/v1
+
+jobs:
+  drop:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    concurrency:
+      group: daily-drop-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: your repo
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: the tool
+        uses: actions/checkout@v4
+        with:
+          repository: obsidianepoxy/daily-drop
+          path: .drop-tool
+          sparse-checkout: |
+            tools
+            drops
+            drops.json
+            SPEC.md
+
+      - name: make a drop
+        id: drop
+        env:
+          DROP_API_KEY: ${{ secrets.DROP_API_KEY }}
+        run: >-
+          node .drop-tool/tools/drop.mjs
+          --mode "${{ inputs.mode }}"
+          --model "${{ inputs.model }}"
+          --api-url "${{ inputs.api-url }}"
+          --target .
+
+      - name: commit it
+        run: |
+          git config user.name "daily-drop"
+          git config user.email "daily-drop@users.noreply.github.com"
+          git add drops drops.json index.html
+          if git diff --cached --quiet; then
+            echo "nothing new this time"
+            exit 0
+          fi
+          git commit -m "drop: ${{ steps.drop.outputs.title }}"
+          git push
