@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sixdot — text to embossed braille card</title>
+<meta name="description" content="Type a word or a note and Sixdot embosses it as a Grade 1 braille card: copy the braille text, save the card as a PNG, read any cell by clicking it.">
+<meta name="theme-color" content="#1d3ea4">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d3ea4'/%3E%3Cg fill='%23f7f1e0'%3E%3Ccircle cx='11' cy='8' r='2.3'/%3E%3Ccircle cx='21' cy='8' r='2.3'/%3E%3Ccircle cx='11' cy='16' r='2.3'/%3E%3Ccircle cx='21' cy='16' r='2.3'/%3E%3Ccircle cx='11' cy='24' r='2.3'/%3E%3Ccircle cx='21' cy='24' r='2.3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --blue:#1d3ea4;
+    --blue-deep:#132a78;
+    --cream:#f7f1e0;
+    --card:#f5efdf;
+    --ink:#221d15;
+    --ink-soft:#6f6551;
+    --rule:#cfc4a6;
+    --gold:#ffcf3d;
+    --disp:"Young Serif",Georgia,"Times New Roman",serif;
+    --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+    --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --d:18px;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    background-color:var(--blue);
+    background-image:
+      radial-gradient(rgba(255,255,255,.075) 1.2px, transparent 1.4px),
+      radial-gradient(120% 90% at 50% -10%, #2c55cf 0%, #1d3ea4 45%, #12276f 100%);
+    background-size:18px 18px, cover;
+    background-attachment:fixed, fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--gold); color:var(--ink); }
+  :focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+  h1,h2,p{ margin:0; }
+  button,input,textarea{ font:inherit; color:inherit; }
+
+  .page{ max-width:820px; margin:0 auto; padding:clamp(16px,3vw,34px) clamp(14px,4vw,26px) 28px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .logo{
+    flex:none; width:46px; height:46px; border-radius:12px;
+    background:var(--cream); color:var(--blue);
+    display:grid; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr);
+    place-items:center; padding:8px 9px; gap:2px;
+    border:0; cursor:default; box-shadow:0 4px 0 rgba(6,14,50,.35);
+  }
+  .logo i{ display:block; width:6px; height:6px; border-radius:50%; background:var(--blue); }
+  .logo.spin i{ animation:pop .5s ease both; }
+  .logo.spin i:nth-child(2){ animation-delay:.08s; }
+  .logo.spin i:nth-child(3){ animation-delay:.16s; }
+  .logo.spin i:nth-child(4){ animation-delay:.24s; }
+  .logo.spin i:nth-child(5){ animation-delay:.32s; }
+  .logo.spin i:nth-child(6){ animation-delay:.4s; }
+  @keyframes pop{ 0%{transform:scale(0)} 60%{transform:scale(1.7)} 100%{transform:scale(1)} }
+
+  .brand h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(34px,7vw,54px); line-height:1; letter-spacing:-.01em;
+  }
+  .brand .tag{ font-size:14px; color:#c9d4f7; margin-top:4px; }
+  .mast .glyph{
+    margin-left:auto; font-family:var(--mono); font-size:26px; color:var(--gold);
+    cursor:default; user-select:none;
+  }
+
+  /* ---------- type strip ---------- */
+  .typebar{
+    margin-top:clamp(16px,2.6vw,24px);
+    background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:12px;
+    display:grid; gap:10px;
+  }
+  .typebar label{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#bccbf5; }
+  .typebar textarea{
+    width:100%; min-height:72px; resize:vertical;
+    background:var(--cream); color:var(--ink);
+    border:0; border-radius:9px; padding:12px 14px;
+    font-family:var(--body); font-size:18px; line-height:1.4;
+  }
+  .typebar textarea::placeholder{ color:#9a8f76; }
+  .typebar textarea:focus-visible{ outline:3px solid var(--gold); outline-offset:0; }
+  .typefoot{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; color:#bccbf5; }
+  .typefoot .warn{ color:var(--gold); }
+
+  /* ---------- the card ---------- */
+  .cardwrap{ margin-top:16px; }
+  .card{
+    position:relative;
+    background:var(--card);
+    color:var(--ink);
+    border-radius:16px;
+    padding:clamp(16px,3.4vw,30px) clamp(14px,3.4vw,30px) clamp(14px,2.6vw,22px);
+    box-shadow:0 26px 50px rgba(5,11,44,.45), 0 2px 0 rgba(255,255,255,.6) inset;
+  }
+  .card::after{
+    content:""; position:absolute; inset:8px; border-radius:11px;
+    border:1px dashed rgba(120,104,64,.35); pointer-events:none;
+  }
+  .cardhead{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft);
+    padding-bottom:10px; border-bottom:1px solid var(--rule);
+  }
+  .braille{
+    padding:clamp(14px,3vw,26px) 0;
+    min-height:96px;
+    display:flex; flex-direction:column; gap:calc(var(--d)*1.1);
+  }
+  .line{ display:flex; flex-wrap:wrap; column-gap:calc(var(--d)*.95); row-gap:calc(var(--d)*.9); align-items:flex-start; }
+  .unit{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .unit.space{ width:calc(var(--d)*2 + var(--d)*.5); }
+  .unit.space .cell{ width:100%; height:calc(var(--d)*3 + var(--d)*.9); padding:0; margin:0; cursor:default; }
+  .unit.space .cell:hover{ background:transparent; }
+  .cell{
+    display:inline-grid;
+    grid-template-columns:repeat(2, var(--d));
+    grid-auto-rows:var(--d);
+    column-gap:calc(var(--d)*.5);
+    row-gap:calc(var(--d)*.45);
+    padding:calc(var(--d)*.22);
+    margin:calc(var(--d)*-.22);
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .cell:hover{ background:rgba(110,94,52,.09); }
+  .cell:focus-visible{ outline:3px solid var(--blue); outline-offset:1px; }
+  .dot{ display:block; width:var(--d); height:var(--d); border-radius:50%; }
+  .dot.on{
+    background:radial-gradient(circle at 34% 28%, #fffef7 0%, #f1e8d2 48%, #d6c8a4 100%);
+    box-shadow:0 1.5px 2px rgba(88,70,34,.4), 0 -1px 1px rgba(255,255,255,.95), inset 0 0 0 1px rgba(120,100,58,.16);
+  }
+  .key{
+    display:none; font-family:var(--mono); font-size:11px; line-height:1; color:var(--ink-soft);
+    min-height:11px;
+  }
+  .card.showkeys .key{ display:block; }
+  .card.showkeys .unit.space .key{ display:none; }
+  .key.sign{ color:#a2401f; }
+  .card .blank{
+    font-family:var(--disp); font-size:clamp(19px,3vw,25px); color:#a4987c;
+    padding:8px 0;
+  }
+  .cardfoot{
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    border-top:1px solid var(--rule); padding-top:10px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .peek{
+    margin-top:10px; min-height:22px; font-family:var(--mono); font-size:12px; color:#c9d4f7;
+  }
+  .peek b{ color:var(--gold); font-weight:400; }
+
+  /* ---------- controls ---------- */
+  .panel{
+    margin-top:16px; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.2); border-radius:14px;
+    padding:14px; display:grid; gap:12px;
+  }
+  .opts{ display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; }
+  .opt{ display:flex; align-items:center; gap:8px; font-size:14px; color:#e7ecfc; }
+  .opt input[type=checkbox]{ width:17px; height:17px; accent-color:var(--gold); }
+  .opt input[type=range]{ width:130px; accent-color:var(--gold); }
+  .opt .val{ font-family:var(--mono); font-size:12px; color:#bccbf5; min-width:32px; }
+  .btns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    cursor:pointer; border:1px solid rgba(255,255,255,.35);
+    background:transparent; color:var(--cream);
+    border-radius:999px; padding:8px 15px; font-size:13.5px; font-family:var(--body);
+  }
+  .btn:hover{ background:rgba(255,255,255,.14); }
+  .btn.primary{ background:var(--cream); color:var(--blue-deep); border-color:var(--cream); font-weight:700; }
+  .btn.primary:hover{ background:var(--gold); border-color:var(--gold); color:var(--ink); }
+  .btn[disabled]{ opacity:.4; cursor:not-allowed; }
+  .btn.done{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .hint{ font-size:12.5px; color:#bccbf5; }
+
+  /* ---------- alphabet ---------- */
+  details.alpha{ margin-top:16px; border-top:1px solid rgba(255,255,255,.2); padding-top:12px; }
+  details.alpha summary{
+    cursor:pointer; font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:#c9d4f7; list-style:none;
+  }
+  details.alpha summary::-webkit-details-marker{ display:none; }
+  details.alpha summary::before{ content:"+ "; color:var(--gold); }
+  details.alpha[open] summary::before{ content:"\2212 "; }
+  .alphagrid{
+    margin-top:14px; display:grid; gap:14px 16px;
+    grid-template-columns:repeat(auto-fill,minmax(62px,1fr));
+  }
+  .alpha-item{
+    background:var(--card); color:var(--ink); border-radius:9px; padding:9px 6px 7px;
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    cursor:pointer; border:0;
+  }
+  .alpha-item:hover{ background:#fff9e8; }
+  .alpha-item .cell{ cursor:inherit; --d:11px; }
+  .alpha-item .lbl{ font-family:var(--mono); font-size:11px; color:var(--ink-soft); }
+
+  footer{
+    margin-top:20px; padding-top:12px; border-top:1px solid rgba(255,255,255,.2);
+    font-size:12.5px; color:#bccbf5; display:grid; gap:8px;
+  }
+  footer p{ max-width:64ch; }
+  footer .sig{ display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+  footer .glyph{ color:var(--gold); letter-spacing:0; }
+  .eggline{ color:var(--gold); font-family:var(--mono); font-size:13px; }
+  .eggline[hidden]{ display:none; }
+
+  @media (max-width:420px){
+    .logo{ width:40px; height:40px; padding:7px 8px; }
+    .mast .glyph{ font-size:20px; }
+    .opt input[type=range]{ width:104px; }
+  }
+</style>
+</head>
+<body>
+<!-- six dots, one name. type it anywhere. -->
+<div class="page">
+
+  <header class="mast">
+    <button class="logo" id="logo" type="button" aria-label="Sixdot mark, six dots" title="six dots">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </button>
+    <div class="brand">
+      <h1>Sixdot</h1>
+      <p class="tag">Type it, emboss it, read it with your fingertips.</p>
+    </div>
+    <span class="glyph" aria-hidden="true" title="six dots, one name">&#10247;</span>
+  </header>
+
+  <section class="typebar">
+    <label for="txt">Your words &mdash; Grade 1 English braille</label>
+    <textarea id="txt" maxlength="300" spellcheck="false" autocomplete="off" placeholder="Type a name, a note, a secret…"></textarea>
+    <div class="typefoot">
+      <span id="counter">0 / 300 characters</span>
+      <span id="warn" class="warn" hidden></span>
+    </div>
+  </section>
+
+  <section class="cardwrap">
+    <article class="card" id="card" aria-label="Embossed braille card">
+      <div class="cardhead">
+        <span>Braille &middot; Grade 1</span>
+        <span id="cardmeta">0 cells</span>
+      </div>
+      <div class="braille" id="braille" aria-live="polite"></div>
+      <div class="cardfoot">
+        <span>dot pitch 2.5 mm</span>
+        <span id="carddims">&asymp; 0 &times; 0 mm</span>
+      </div>
+    </article>
+    <p class="peek" id="peek">Click any cell to read its letter and dot numbers.</p>
+  </section>
+
+  <section class="panel">
+    <div class="opts">
+      <label class="opt"><input type="checkbox" id="keys"> letter key under each cell</label>
+      <label class="opt">dot size <input type="range" id="size" min="12" max="26" step="1" value="18"> <span class="val" id="sizeval">18</span></label>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="copy" type="button">Copy braille text</button>
+      <button class="btn" id="png" type="button">Save card as PNG</button>
+      <button class="btn" id="rnd" type="button">Surprise me</button>
+      <button class="btn" id="reset" type="button">Reset</button>
+    </div>
+    <p class="hint">Keys: <b>/</b> jumps to the text box, <b>Ctrl&#8984;+Enter</b> copies the braille, <b>R</b> rolls a new phrase, <b>Ctrl&#8984;+S</b> saves the card.</p>
+  </section>
+
+  <details class="alpha">
+    <summary>The alphabet, in six dots</summary>
+    <div class="alphagrid" id="alphagrid"></div>
+  </details>
+
+  <footer>
+    <p>Sixdot turns typed text into Grade 1 English braille &mdash; the 26 letters, the number sign, the capital sign and common punctuation &mdash; shown as embossed dots you can copy as braille text or save as a card image. Nothing leaves this page.</p>
+    <p class="eggline" id="eggline" hidden></p>
+    <div class="sig"><span>Daily Drop</span><span>braille, on a blue desk</span></div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- the braille table (Unicode braille bit order: dot1=1, dot2=2, dot3=4, dot4=8, dot5=16, dot6=32) ---------- */
+  var A = {
+    a: 0x01, b: 0x03, c: 0x09, d: 0x19, e: 0x11, f: 0x0B, g: 0x1B, h: 0x13, i: 0x0A, j: 0x1A,
+    k: 0x05, l: 0x07, m: 0x0D, n: 0x1D, o: 0x15, p: 0x0F, q: 0x1F, r: 0x17, s: 0x0E, t: 0x1E,
+    u: 0x25, v: 0x27, w: 0x3A, x: 0x2D, y: 0x3D, z: 0x35
+  };
+  var PUNCT = {
+    ',': 0x02, ';': 0x06, ':': 0x12, '.': 0x32, '!': 0x16, '?': 0x26, '-': 0x24,
+    "'": 0x04, '"': 0x26, '(': 0x36, ')': 0x36, '/': 0x0C, '&': 0x2F, '*': 0x21,
+    '=': 0x3F, '+': 0x16
+  };
+  var CAP = 0x20, NUM = 0x3C, LETSIGN = 0x30;
+
+  var PHRASES = [
+    'Hello from Daily Drop',
+    'The quick brown fox jumps over the lazy dog',
+    'Mind the gap',
+    'Tea first, then everything else',
+    'Room 42, second floor',
+    'One more chapter',
+    'Kyoto, platform 7',
+    'Good morning, sunshine',
+    'Salt, flour, water, patience',
+    'Meet me at the lighthouse',
+    'Do not fold, do not bend',
+    'Night bus to the coast',
+    'Bring a pen and a map',
+    'Two sugars, no milk'
+  ];
+
+  /* ---------- elements ---------- */
+  var txt = document.getElementById('txt');
+  var card = document.getElementById('card');
+  var brailleEl = document.getElementById('braille');
+  var metaEl = document.getElementById('cardmeta');
+  var dimsEl = document.getElementById('carddims');
+  var peekEl = document.getElementById('peek');
+  var counter = document.getElementById('counter');
+  var warnEl = document.getElementById('warn');
+  var keysChk = document.getElementById('keys');
+  var sizeRng = document.getElementById('size');
+  var sizeVal = document.getElementById('sizeval');
+  var copyBtn = document.getElementById('copy');
+  var pngBtn = document.getElementById('png');
+  var rndBtn = document.getElementById('rnd');
+  var resetBtn = document.getElementById('reset');
+  var logo = document.getElementById('logo');
+  var alphaGrid = document.getElementById('alphagrid');
+  var eggline = document.getElementById('eggline');
+
+  var STORE = 'sixdot.v1';
+  var state = { text: 'Hello from Daily Drop', keys: false, size: 18 };
+  var cellInfo = [];       // flat list, in DOM order: {label, dots, sign, space}
+  var current = { lines: [[]], skipped: 0 };
+
+  /* ---------- translation ---------- */
+  function build(text) {
+    var lines = [[]];
+    var num = false, skipped = 0;
+    var chars = Array.from(String(text || ''));
+    for (var n = 0; n < chars.length; n++) {
+      var ch = chars[n];
+      var line = lines[lines.length - 1];
+      if (ch === '\n') { lines.push([]); num = false; continue; }
+      if (ch === ' ' || ch === '\t') { line.push({ mask: 0, space: true, key: '', label: 'space', dots: [] }); num = false; continue; }
+      if (ch >= '0' && ch <= '9') {
+        if (!num) { line.push({ mask: NUM, key: '#', sign: true, label: 'number sign', dots: dotsOf(NUM) }); num = true; }
+        var idx = ch === '0' ? 9 : (parseInt(ch, 10) - 1);
+        var letter = 'abcdefghij'.charAt(idx);
+        line.push({ mask: A[letter], key: ch, label: ch, dots: dotsOf(A[letter]) });
+        continue;
+      }
+      var low = ch.toLowerCase();
+      if (A[low]) {
+        if (num) {
+          if ('abcdefghij'.indexOf(low) !== -1) line.push({ mask: LETSIGN, key: '*', sign: true, label: 'letter sign', dots: dotsOf(LETSIGN) });
+          num = false;
+        }
+        if (ch !== low) line.push({ mask: CAP, key: '^', sign: true, label: 'capital sign', dots: dotsOf(CAP) });
+        line.push({ mask: A[low], key: low, label: low, dots: dotsOf(A[low]) });
+        continue;
+      }
+      if (PUNCT[ch] !== undefined) {
+        line.push({ mask: PUNCT[ch], key: ch, label: ch, dots: dotsOf(PUNCT[ch]) });
+        num = false;
+        continue;
+      }
+      skipped++;
+    }
+    return { lines: lines, skipped: skipped };
+  }
+
+  function dotsOf(mask) {
+    var out = [];
+    for (var d = 1; d <= 6; d++) if (mask & (1 << (d - 1))) out.push(d);
+    return out;
+  }
+
+  function popcount(mask) {
+    var c = 0;
+    for (var d = 0; d < 6; d++) if (mask & (1 << d)) c++;
+    return c;
+  }
+
+  function unicodeBraille(lines) {
+    return lines.map(function (line) {
+      return line.map(function (c) { return String.fromCharCode(0x2800 + c.mask); }).join('');
+    }).join('\n');
+  }
+
+  /* ---------- rendering ---------- */
+  function makeCell(info, opts) {
+    opts = opts || {};
+    var cell = document.createElement(opts.asButton ? 'span' : 'span');
+    cell.className = 'cell';
+    var order = [1, 4, 2, 5, 3, 6]; // row-major for the 2x3 grid
+    for (var k = 0; k < 6; k++) {
+      var dotN = order[k];
+      var dot = document.createElement('span');
+      dot.className = 'dot' + ((info.mask & (1 << (dotN - 1))) ? ' on' : '');
+      cell.appendChild(dot);
+    }
+    return cell;
+  }
+
+  function render() {
+    var text = txt.value;
+    current = build(text);
+    var lines = current.lines;
+
+    // trim trailing blank lines for display
+    var shown = lines.slice();
+    while (shown.length > 1 && shown[shown.length - 1].length === 0) shown.pop();
+
+    var cells = 0, dots = 0, maxLen = 0;
+    shown.forEach(function (line) {
+      var len = 0;
+      line.forEach(function (c) { if (!c.space) { cells++; dots += popcount(c.mask); } len++; });
+      if (len > maxLen) maxLen = len;
+    });
+
+    brailleEl.innerHTML = '';
+    cellInfo = [];
+
+    if (cells === 0) {
+      var blank = document.createElement('p');
+      blank.className = 'blank';
+      blank.textContent = 'A blank card — type something above and it embosses here.';
+      brailleEl.appendChild(blank);
+    } else {
+      var frag = document.createDocumentFragment();
+      shown.forEach(function (line) {
+        var row = document.createElement('div');
+        row.className = 'line';
+        line.forEach(function (c) {
+          var unit = document.createElement('span');
+          unit.className = 'unit' + (c.space ? ' space' : '');
+          if (c.space) {
+            unit.innerHTML = '<span class="cell" aria-hidden="true"></span>';
+          } else {
+            var cell = makeCell(c);
+            cell.setAttribute('role', 'button');
+            cell.setAttribute('tabindex', '0');
+            cell.setAttribute('aria-label', describe(c));
+            var info = { label: c.label, dots: c.dots, sign: !!c.sign };
+            cellInfo.push(info);
+            cell._info = info;
+            unit.appendChild(cell);
+            var key = document.createElement('span');
+            key.className = 'key' + (c.sign ? ' sign' : '');
+            key.textContent = c.key;
+            unit.appendChild(key);
+          }
+          row.appendChild(unit);
+        });
+        frag.appendChild(row);
+      });
+      brailleEl.appendChild(frag);
+    }
+
+    metaEl.textContent = cells + (cells === 1 ? ' cell' : ' cells') + ' \u00b7 ' + dots + (dots === 1 ? ' dot' : ' dots');
+    var wmm = Math.round(maxLen * 6.0), hmm = Math.round(shown.length * 10 + 6);
+    dimsEl.innerHTML = '&asymp; ' + wmm + ' &times; ' + hmm + ' mm';
+
+    var n = Array.from(text).length;
+    counter.textContent = n + ' / 300 characters';
+    if (current.skipped > 0) {
+      warnEl.hidden = false;
+      warnEl.textContent = current.skipped + ' character' + (current.skipped === 1 ? '' : 's') + ' have no Grade 1 braille and were left out.';
+    } else {
+      warnEl.hidden = true;
+      warnEl.textContent = '';
+    }
+
+    copyBtn.disabled = cells === 0;
+    pngBtn.disabled = cells === 0;
+
+    peekEl.innerHTML = 'Click any cell to read its letter and dot numbers.';
+    save();
+  }
+
+  function describe(c) {
+    if (c.space) return 'space';
+    var d = c.dots.length ? 'dot' + (c.dots.length === 1 ? ' ' : 's ') + c.dots.join(', ') : 'no dots';
+    var name = c.sign ? c.label : (c.label.length === 1 && /[a-z]/.test(c.label) ? 'letter ' + c.label : 'character ' + c.label);
+    return name + ', ' + d;
+  }
+
+  /* ---------- cell peek ---------- */
+  function peekAt(cell) {
+    var info = cell._info;
+    if (!info) return;
+    peekEl.innerHTML = '<b>' + esc(info.sign ? info.label : (/[a-z]/.test(info.label) ? 'letter ' + info.label : info.label)) + '</b> \u2014 ' +
+      (info.dots.length ? 'dot' + (info.dots.length === 1 ? ' ' : 's ') + info.dots.join(', ') : 'no dots');
+  }
+
+  brailleEl.addEventListener('click', function (e) {
+    var cell = e.target.closest ? e.target.closest('.cell') : null;
+    if (cell && cell._info) peekAt(cell);
+  });
+  brailleEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var cell = e.target.closest ? e.target.closest('.cell') : null;
+    if (cell && cell._info) { e.preventDefault(); peekAt(cell); }
+  });
+
+  /* ---------- persistence ---------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ text: txt.value, keys: keysChk.checked, size: parseInt(sizeRng.value, 10) }));
+    } catch (err) { /* storage blocked — the page still works */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.text === 'string') state.text = s.text.slice(0, 300);
+      if (typeof s.keys === 'boolean') state.keys = s.keys;
+      if (typeof s.size === 'number' && s.size >= 12 && s.size <= 26) state.size = s.size;
+    } catch (err) { /* ignore corrupt state */ }
+  }
+
+  function applyState() {
+    txt.value = state.text;
+    keysChk.checked = state.keys;
+    sizeRng.value = String(state.size);
+    sizeVal.textContent = String(state.size);
+    document.documentElement.style.setProperty('--d', state.size + 'px');
+    card.classList.toggle('showkeys', state.keys);
+  }
+
+  /* ---------- actions ---------- */
+  function flash(btn, msg) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = msg;
+    btn.classList.add('done');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () {
+      btn.textContent = btn.dataset.label;
+      btn.classList.remove('done');
+    }, 1500);
+  }
+
+  function copyBraille() {
+    var text = unicodeBraille(current.lines);
+    if (!text.replace(/[\u2800\s]/g, '')) return;
+    var done = function () { flash(copyBtn, 'Copied \u2713'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text) ? done() : flash(copyBtn, 'Copy blocked'); });
+    } else if (legacyCopy(text)) { done(); }
+    else flash(copyBtn, 'Copy blocked');
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (err) { return false; }
+  }
+
+  function exportPNG() {
+    var lines = current.lines.slice();
+    while (lines.length > 1 && lines[lines.length - 1].length === 0) lines.pop();
+    var hasInk = lines.some(function (l) { return l.some(function (c) { return !c.space; }); });
+    if (!hasInk) return;
+
+    var maxLen = 1;
+    lines.forEach(function (l) { if (l.length > maxLen) maxLen = l.length; });
+
+    var D = 22, GX = D * 0.5, GY = D * 0.45;
+    var CELLW = 2 * D + GX, CELLGAP = D * 0.95;
+    var CELLH = 3 * D + 2 * GY, LINEGAP = D * 1.15;
+    var PAD = 46, HEAD = 40, FOOT = 30;
+    var W = Math.round(PAD * 2 + maxLen * CELLW + (maxLen - 1) * CELLGAP);
+    var H = Math.round(PAD * 2 + HEAD + lines.length * CELLH + (lines.length - 1) * LINEGAP + FOOT);
+
+    var scale = 2;
+    var cv = document.createElement('canvas');
+    cv.width = W * scale;
+    cv.height = H * scale;
+    var ctx = cv.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // card
+    roundRect(ctx, 0.5, 0.5, W - 1, H - 1, 16);
+    ctx.fillStyle = '#f5efdf';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,104,64,.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // header
+    ctx.fillStyle = '#6f6551';
+    ctx.font = '600 11px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('BRAILLE \u00b7 GRADE 1', PAD, PAD + 10);
+
+    var y = PAD + HEAD;
+    var r = D * 0.34;
+    lines.forEach(function (line) {
+      var x = PAD;
+      line.forEach(function (c) {
+        if (!c.space) {
+          var col = [x + r, x + D + GX + r];
+          var row = [y + r, y + D + GY + r, y + 2 * (D + GY) + r];
+          for (var d = 1; d <= 6; d++) {
+            if (!(c.mask & (1 << (d - 1)))) continue;
+            var cx = col[(d - 1) % 2 === 0 ? 0 : 1];
+            var cy = row[Math.floor((d - 1) / 2)];
+            // slight highlight, then the ink dot
+            ctx.beginPath();
+            ctx.arc(cx - 1.2, cy - 1.2, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,.85)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#211c14';
+            ctx.fill();
+          }
+        }
+        x += CELLW + CELLGAP;
+      });
+      y += CELLH + LINEGAP;
+    });
+
+    // footer
+    ctx.fillStyle = '#6f6551';
+    ctx.font = '600 11px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText('SIXDOT \u00b7 DAILY DROP', PAD, H - PAD + 4);
+
+    cv.toBlob(function (blob) {
+      if (!blob) { flash(pngBtn, 'Save failed'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'sixdot-card.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      flash(pngBtn, 'Saved \u2713');
+    }, 'image/png');
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function surprise() {
+    var pool = PHRASES.filter(function (p) { return p !== txt.value; });
+    txt.value = pool[Math.floor(Math.random() * pool.length)];
+    render();
+  }
+
+  function reset() {
+    state = { text: '', keys: false, size: 18 };
+    applyState();
+    render();
+    txt.focus();
+  }
+
+  /* ---------- alphabet reference ---------- */
+  (function buildAlphabet() {
+    var letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+    var frag = document.createDocumentFragment();
+    letters.forEach(function (ch) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'alpha-item';
+      var info = { mask: A[ch], label: ch, dots: dotsOf(A[ch]) };
+      var cell = makeCell(info);
+      cell.setAttribute('aria-hidden', 'true');
+      btn.appendChild(cell);
+      var lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = ch + ' \u00b7 ' + info.dots.join('');
+      btn.appendChild(lbl);
+      btn.addEventListener('click', function () {
+        txt.value = (txt.value ? txt.value + ' ' : '') + ch;
+        render();
+      });
+      frag.appendChild(btn);
+    });
+    alphaGrid.appendChild(frag);
+  })();
+
+  /* ---------- events ---------- */
+  txt.addEventListener('input', render);
+  keysChk.addEventListener('change', function () {
+    card.classList.toggle('showkeys', keysChk.checked);
+    save();
+  });
+  sizeRng.addEventListener('input', function () {
+    sizeVal.textContent = sizeRng.value;
+    document.documentElement.style.setProperty('--d', sizeRng.value + 'px');
+    save();
+  });
+  copyBtn.addEventListener('click', copyBraille);
+  pngBtn.addEventListener('click', exportPNG);
+  rndBtn.addEventListener('click', surprise);
+  resetBtn.addEventListener('click', reset);
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener('keydown', function (e) {
+    var inField = document.activeElement === txt;
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key === 'Enter') { e.preventDefault(); copyBraille(); return; }
+    if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); exportPNG(); return; }
+    if (e.key === '/' && !inField) { e.preventDefault(); txt.focus(); return; }
+    if ((e.key === 'r' || e.key === 'R') && !inField && !mod && !e.altKey) { e.preventDefault(); surprise(); return; }
+    if (e.key === 'Escape' && inField) { txt.blur(); return; }
+  });
+
+  /* ---------- a small hidden thing ---------- */
+  var buf = '';
+  var eggs = 0;
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length === 1 && /[a-z]/i.test(e.key)) {
+      buf = (buf + e.key.toLowerCase()).slice(-12);
+      if (buf.slice(-5) === 'louis') {
+        buf = '';
+        egg();
+      }
+    }
+  });
+
+  function egg() {
+    eggs++;
+    logo.classList.remove('spin');
+    void logo.offsetWidth;
+    logo.classList.add('spin');
+    eggline.hidden = false;
+    eggline.textContent = unicodeBraille(build('Louis Braille').lines).replace(/\n/g, ' ') + '  \u2014  six dots, one name';
+    document.querySelectorAll('.card .dot.on').forEach(function (d) {
+      d.style.transition = 'transform .5s cubic-bezier(.3,1.6,.5,1)';
+      d.style.transform = 'scale(1.45)';
+      setTimeout(function () { d.style.transform = ''; }, 700);
+    });
+    setTimeout(function () { logo.classList.remove('spin'); }, 1200);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- boot ---------- */
+  load();
+  applyState();
+  render();
+  window.addEventListener('resize', function () { /* layout is fluid; nothing to redraw */ });
+})();
+</script>
+</body>
+</html>

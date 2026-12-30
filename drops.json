@@ -423,5 +423,19 @@
       "Jost",
       "Geist Mono"
     ]
+  },
+  {
+    "slug": "sixdot",
+    "title": "Sixdot — text to embossed braille card",
+    "blurb": "Type a word and it embosses it as a Grade 1 braille card — click any cell to read its letter and dot numbers, copy the braille text or save the card as a PNG.",
+    "category": "accessibility",
+    "theme": "embossed-ivory-card-on-cobalt-desk",
+    "date": "2026-12-31",
+    "file": "drops/sixdot/index.html",
+    "fonts": [
+      "Young Serif",
+      "Atkinson Hyperlegible",
+      "Fragment Mono"
+    ]
   }
 ]
