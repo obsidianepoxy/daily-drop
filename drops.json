@@ -115,5 +115,14 @@
     "theme": "cheque-leaf",
     "date": "2026-12-30",
     "file": "drops/cheque-writer/index.html"
+  },
+  {
+    "slug": "kontrast",
+    "title": "Kontrast — does this text pass on that colour?",
+    "blurb": "Pick a text colour and a ground colour: read the WCAG contrast ratio, see every size pass or fail, and one click nudges the colour until it passes.",
+    "category": "colour",
+    "theme": "bauhaus-poster",
+    "date": "2026-12-30",
+    "file": "drops/kontrast/index.html"
   }
 ]
