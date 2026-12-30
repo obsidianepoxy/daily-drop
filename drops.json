@@ -285,5 +285,19 @@
       "Crimson Pro",
       "Azeret Mono"
     ]
+  },
+  {
+    "slug": "heliotilt",
+    "title": "Heliotilt — the angle your rooftop solar panel wants",
+    "blurb": "Set your latitude, the date and a panel tilt: the sky chart draws that day's sun path, the panel's normal and the angle the sun strikes at, then gives the best tilt for the day and a clear-sky energy estimate.",
+    "category": "sun",
+    "theme": "sun-bleached-sky-chart",
+    "date": "2026-12-30",
+    "file": "drops/heliotilt/index.html",
+    "fonts": [
+      "Darker Grotesque",
+      "Manrope",
+      "Roboto Mono"
+    ]
   }
 ]
