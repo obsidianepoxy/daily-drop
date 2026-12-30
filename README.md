@@ -1,6 +1,6 @@
 # daily-drop
 
-A drop a day: twenty-four small, useful, single-file HTML tools. Built, committed and shipped automatically.
+A drop a day: a few small, useful, single-file HTML tools. Built, committed and shipped automatically.
 
 **Index:** https://obsidianepoxy.github.io/daily-drop/
 
