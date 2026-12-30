@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stopdown — depth of field off the lens barrel</title>
+<meta name="description" content="Drag the focus ring, stop the aperture down and read what stays sharp: near and far limits, hyperfocal distance, diffraction and a depth ruler you can save as a PNG.">
+<meta name="theme-color" content="#0b0d0e">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23101315'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23dfe4e4' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%235ef0c0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Instrument+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#0b0d0e;
+    --panel:#12161a;
+    --panel-2:#171c21;
+    --line:rgba(214,220,222,.13);
+    --line-2:rgba(214,220,222,.26);
+    --ink:#dfe4e4;
+    --dim:#8b969b;
+    --dim-2:#5f6a70;
+    --acc:#5ef0c0;
+    --amber:#ffb347;
+    --disp:"Michroma",Arial,sans-serif;
+    --body:"Instrument Sans","Segoe UI",Arial,sans-serif;
+    --mono:"Share Tech Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.5;
+    background:
+      radial-gradient(1100px 720px at 46% -12%, rgba(94,240,192,.07), transparent 62%),
+      radial-gradient(900px 520px at 108% 106%, rgba(64,120,170,.07), transparent 60%),
+      repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 5px),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--acc); color:#06231a; }
+  :focus-visible{ outline:2px solid var(--acc); outline-offset:3px; }
+  h1,p,dl,dd,dt{ margin:0; }
+  a{ color:inherit; }
+  button,input,select{ font:inherit; color:inherit; }
+
+  /* ---------- bokeh layer (hidden until the word is typed) ---------- */
+  #bokeh{ position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity .7s ease; overflow:hidden; }
+  body.bokeh #bokeh{ opacity:1; }
+  #bokeh i{ position:absolute; border-radius:50%; filter:blur(7px); mix-blend-mode:screen;
+    animation-name:drift; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
+  @keyframes drift{
+    0%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(26px,-30px) scale(1.12); }
+    100%{ transform:translate(0,0) scale(1); }
+  }
+
+  /* ---------- top bar ---------- */
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px clamp(14px,3vw,30px); border-bottom:1px solid var(--line); position:relative; z-index:2; }
+  .home{ font-family:var(--mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--dim); text-decoration:none; }
+  .home:hover{ color:var(--acc); }
+  .topnote{ font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim-2); }
+
+  /* ---------- layout ---------- */
+  .shell{ position:relative; z-index:1; max-width:1260px; margin:0 auto;
+    padding:clamp(16px,2.6vw,34px) clamp(14px,3vw,30px) 30px;
+    display:grid; gap:clamp(18px,3vw,44px);
+    grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); align-items:start; }
+  .stage{ grid-column:1; grid-row:1; min-width:0; }
+  .panel{ grid-column:2; grid-row:1; min-width:0; }
+  @media (max-width:940px){
+    .shell{ grid-template-columns:minmax(0,1fr); }
+    .stage{ grid-column:1; grid-row:1; }
+    .panel{ grid-column:1; grid-row:2; }
+  }
+
+  /* ---------- the lens ---------- */
+  .lensWrap{ position:relative; width:min(100%,520px); margin:0 auto; aspect-ratio:1/1;
+    touch-action:none; cursor:grab; border-radius:50%; user-select:none; -webkit-user-select:none; }
+  .lensWrap.grabbing{ cursor:grabbing; }
+  .lensWrap:focus-visible{ outline-offset:6px; }
+  #lens{ display:block; width:100%; height:100%; }
+  .lensRead{ position:absolute; inset:0; display:grid; place-content:center; text-align:center; pointer-events:none; }
+  .lensRead b{ display:block; font-family:var(--mono); font-weight:400; font-size:clamp(17px,3.2vw,25px);
+    letter-spacing:.03em; color:#f2f7f6; text-shadow:0 1px 10px rgba(0,0,0,.9); }
+  .lensRead span{ display:block; font-family:var(--mono); font-size:clamp(9.5px,1.5vw,12px);
+    letter-spacing:.12em; color:var(--acc); margin-top:2px; text-shadow:0 1px 8px rgba(0,0,0,.9); }
+
+  .dragHint{ margin:12px auto 0; text-align:center; font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--dim-2); }
+
+  /* ---------- depth ruler ---------- */
+  .rulerWrap{ margin:16px auto 0; width:min(100%,520px); }
+  #ruler{ display:block; width:100%; height:134px; border-radius:11px; border:1px solid var(--line);
+    background:#0e1215; cursor:crosshair; touch-action:manipulation; }
+  .rulerCap{ margin-top:8px; text-align:center; font-family:var(--mono); font-size:10px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--dim-2); }
+
+  /* ---------- panel ---------- */
+  .wordmark{ font-family:var(--disp); font-weight:400; font-size:clamp(26px,4.1vw,44px);
+    letter-spacing:.1em; line-height:1; }
+  .lede{ margin-top:12px; max-width:48ch; color:var(--dim); font-size:clamp(14px,1.5vw,16px); }
+
+  .ctl{ margin-top:22px; border-top:1px solid var(--line); padding-top:6px; }
+  .field{ padding:14px 0; border-bottom:1px solid var(--line); }
+  .fh{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+  .fh label{ font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .fh output{ font-family:var(--mono); font-size:15px; color:var(--ink); }
+  .fh .unit{ display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:12px; color:var(--dim); }
+  .num{ width:88px; padding:5px 8px; text-align:right; font-family:var(--mono); font-size:14px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:7px; }
+  .num:focus{ outline:none; border-color:var(--acc); }
+  .num.bad{ border-color:var(--amber); color:var(--amber); }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; display:block; width:100%; height:26px; background:transparent; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:4px; border-radius:2px;
+    background:linear-gradient(90deg, var(--acc) var(--p,50%), rgba(214,220,222,.16) var(--p,50%)); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; margin-top:-7px;
+    border-radius:50%; background:var(--ink); border:3px solid var(--bg); box-shadow:0 0 0 1px var(--acc); }
+  input[type=range]::-moz-range-track{ height:4px; border-radius:2px; background:rgba(214,220,222,.16); }
+  input[type=range]::-moz-range-progress{ height:4px; border-radius:2px; background:var(--acc); }
+  input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%; background:var(--ink);
+    border:3px solid var(--bg); box-shadow:0 0 0 1px var(--acc); }
+
+  select{ display:block; width:100%; padding:8px 10px; font-family:var(--mono); font-size:13px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+  select:focus{ outline:none; border-color:var(--acc); }
+
+  .stops{ display:flex; flex-wrap:wrap; gap:6px; }
+  .stop{ padding:6px 10px; font-family:var(--mono); font-size:12.5px; border-radius:7px;
+    border:1px solid var(--line); background:rgba(255,255,255,.02); color:var(--dim); cursor:pointer; }
+  .stop:hover{ border-color:var(--line-2); color:var(--ink); }
+  .stop[aria-pressed="true"]{ background:var(--acc); border-color:var(--acc); color:#06231a; }
+
+  .readout{ display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+    margin-top:18px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel); }
+  .cell{ padding:10px 12px; box-shadow:1px 0 0 var(--line), 0 1px 0 var(--line); }
+  .cell dt{ font-family:var(--mono); font-size:9.5px; letter-spacing:.15em; text-transform:uppercase; color:var(--dim-2); }
+  .cell dd{ margin-top:4px; font-family:var(--mono); font-size:19px; line-height:1.1; color:var(--ink); }
+  .cell dd small{ display:block; margin-top:3px; font-size:10px; color:var(--dim); letter-spacing:.04em; }
+  .cell.hot dd{ color:var(--acc); }
+
+  .warn{ margin-top:12px; padding:9px 12px; border-radius:9px; border:1px solid rgba(255,179,71,.4);
+    background:rgba(255,179,71,.08); color:var(--amber); font-size:13px; }
+  .warn[hidden]{ display:none; }
+
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .btn{ padding:9px 13px; font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    border:1px solid var(--line-2); border-radius:8px; background:transparent; color:var(--ink); cursor:pointer; }
+  .btn:hover{ border-color:var(--acc); color:var(--acc); }
+  .btn.primary{ background:var(--acc); border-color:var(--acc); color:#06231a; }
+  .btn.primary:hover{ color:#06231a; filter:brightness(1.08); }
+
+  .recipes{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px; }
+  .recipes .tag{ font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim-2); margin-right:2px; }
+  .chip{ padding:5px 10px; font-family:var(--mono); font-size:11.5px; border-radius:999px;
+    border:1px dashed var(--line-2); background:transparent; color:var(--dim); cursor:pointer; }
+  .chip:hover{ border-style:solid; border-color:var(--acc); color:var(--acc); }
+
+  .keys{ margin-top:18px; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--dim-2); line-height:1.9; }
+  .keys kbd{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:4px;
+    border:1px solid var(--line-2); color:var(--dim); }
+
+  /* ---------- footer ---------- */
+  .foot{ position:relative; z-index:1; max-width:1260px; margin:0 auto;
+    padding:0 clamp(14px,3vw,30px) 34px; display:flex; justify-content:space-between; align-items:center;
+    gap:14px; flex-wrap:wrap; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--dim-2); }
+  .egg{ color:var(--dim-2); font-size:15px; line-height:1; letter-spacing:0; }
+
+  .toast{ position:fixed; left:50%; bottom:22px; z-index:60; transform:translate(-50%,16px);
+    padding:9px 16px; border-radius:999px; background:var(--acc); color:#06231a;
+    font-family:var(--mono); font-size:12px; letter-spacing:.08em; opacity:0; pointer-events:none;
+    transition:opacity .22s, transform .22s; white-space:nowrap; }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion:reduce){
+    #bokeh i{ animation:none; }
+    .toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div id="bokeh" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="home" href="../../index.html">Daily Drop &#8599;</a>
+  <span class="topnote">depth of field</span>
+</header>
+
+<main class="shell">
+  <section class="panel" aria-label="Controls and readings">
+    <h1 class="wordmark">STOPDOWN</h1>
+    <p class="lede">Turn the focus ring and stop the aperture down. The barrel shows what stays sharp — near limit, far limit and the hyperfocal point.</p>
+
+    <div class="ctl">
+      <div class="field">
+        <div class="fh">
+          <label for="sensor">sensor</label>
+          <span class="unit" id="sensorCoc">CoC 0.030 mm</span>
+        </div>
+        <select id="sensor" aria-label="Sensor size">
+          <option value="ff">Full frame — 36 × 24 mm</option>
+          <option value="apsc">APS-C — 1.5× crop</option>
+          <option value="mft">Micro 4/3 — 2× crop</option>
+          <option value="inch">1-inch — 2.7× crop</option>
+          <option value="phone">Phone 1/1.3&#8243; — 3.7× crop</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="fh">
+          <label for="focal">focal length</label>
+          <output id="focalOut" for="focal">50 mm</output>
+        </div>
+        <input type="range" id="focal" min="8" max="300" step="1" value="50" aria-label="Focal length in millimetres">
+      </div>
+
+      <div class="field">
+        <div class="fh">
+          <label id="stopsLabel">aperture</label>
+          <output id="stopOut">f/8</output>
+        </div>
+        <div class="stops" id="stops" role="group" aria-labelledby="stopsLabel"></div>
+      </div>
+
+      <div class="field">
+        <div class="fh">
+          <label for="focusR">focus at</label>
+          <span class="unit">
+            <input class="num" id="focusN" type="number" inputmode="decimal" step="0.01" min="0.1" max="200" value="3" aria-label="Focus distance in metres">
+            <span>m</span>
+          </span>
+        </div>
+        <input type="range" id="focusR" min="0" max="1000" step="1" value="447" aria-label="Focus distance">
+      </div>
+    </div>
+
+    <dl class="readout">
+      <div class="cell"><dt>sharp from</dt><dd id="rNear">—</dd></div>
+      <div class="cell"><dt>sharp to</dt><dd id="rFar">—</dd></div>
+      <div class="cell hot"><dt>depth of field</dt><dd id="rDepth">—</dd></div>
+      <div class="cell"><dt>hyperfocal</dt><dd id="rHyp">—</dd></div>
+      <div class="cell"><dt>circle of confusion</dt><dd id="rCoc">—</dd></div>
+      <div class="cell"><dt>diffraction blur</dt><dd id="rDiff">—</dd></div>
+      <div class="cell"><dt>magnification</dt><dd id="rMag">—</dd></div>
+      <div class="cell"><dt>diagonal view</dt><dd id="rFov">—</dd></div>
+      <div class="cell"><dt>35 mm equivalent</dt><dd id="rEq">—</dd></div>
+    </dl>
+
+    <p class="warn" id="warn" hidden></p>
+
+    <div class="acts">
+      <button class="btn primary" id="btnCopy" type="button">Copy summary</button>
+      <button class="btn" id="btnPng" type="button">Save PNG</button>
+      <button class="btn" id="btnHyper" type="button">Snap to hyperfocal</button>
+      <button class="btn" id="btnSurprise" type="button">Surprise me</button>
+      <button class="btn" id="btnReset" type="button">Reset</button>
+    </div>
+
+    <div class="recipes" id="recipes">
+      <span class="tag">recipes</span>
+    </div>
+
+    <p class="keys">
+      <kbd>[</kbd> <kbd>]</kbd> aperture &nbsp;·&nbsp; <kbd>−</kbd> <kbd>=</kbd> focal &nbsp;·&nbsp;
+      <kbd>,</kbd> <kbd>.</kbd> focus &nbsp;·&nbsp; <kbd>C</kbd> copy &nbsp;·&nbsp; <kbd>S</kbd> surprise &nbsp;·&nbsp; <kbd>R</kbd> reset
+    </p>
+  </section>
+
+  <section class="stage" aria-label="Lens barrel and depth ruler">
+    <div class="lensWrap" id="lensWrap" tabindex="0" role="slider"
+         aria-label="Focus distance — drag around the ring or use the arrow keys"
+         aria-valuemin="0.1" aria-valuemax="200" aria-valuenow="3" aria-valuetext="3.00 metres">
+      <svg id="lens" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="gBarrel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2a3035"/>
+            <stop offset=".42" stop-color="#161b1f"/>
+            <stop offset=".72" stop-color="#1d2328"/>
+            <stop offset="1" stop-color="#0d1113"/>
+          </linearGradient>
+          <radialGradient id="gGlass" cx=".38" cy=".34" r=".8">
+            <stop offset="0" stop-color="#175048"/>
+            <stop offset=".55" stop-color="#0b2224"/>
+            <stop offset="1" stop-color="#060b0c"/>
+          </radialGradient>
+          <radialGradient id="gEdge" cx=".5" cy=".5" r=".5">
+            <stop offset=".82" stop-color="rgba(0,0,0,0)"/>
+            <stop offset="1" stop-color="rgba(0,0,0,.55)"/>
+          </radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="197" fill="url(#gBarrel)" stroke="#343b40" stroke-width="1.5"/>
+        <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(214,220,222,.10)"/>
+        <circle cx="200" cy="200" r="126" fill="none" stroke="#2b3237" stroke-width="7"/>
+        <g id="scaleRing"></g>
+        <g id="aperture"></g>
+        <circle cx="200" cy="200" r="121" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3"/>
+        <circle cx="200" cy="200" r="197" fill="url(#gEdge)" pointer-events="none"/>
+        <path d="M200 22 l-10 16 h20 z" fill="#5ef0c0"/>
+        <circle cx="200" cy="200" r="8" fill="none" stroke="rgba(94,240,192,.35)"/>
+      </svg>
+      <div class="lensRead" aria-hidden="true">
+        <b id="cFocus">3.00 m</b>
+        <span id="cStop">f/8 · 50 mm</span>
+      </div>
+    </div>
+
+    <p class="dragHint">drag round the ring to focus · click the ruler to jump</p>
+
+    <div class="rulerWrap">
+      <canvas id="ruler" aria-label="Depth ruler — sharp zone between the near and far limits"></canvas>
+      <p class="rulerCap">sharp zone · log scale · 5 cm to 1 km</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>one of today&#8217;s drops</span>
+  <span class="egg" id="egg" title="five letters, out of focus">&#9673;</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- psst: five letters, out of focus -->
+<script>
+(function () {
+  'use strict';
+
+  var STOPS = [1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32];
+  var SENSORS = [
+    { id: 'ff',    name: 'Full frame', coc: 0.030, crop: 1 },
+    { id: 'apsc',  name: 'APS-C',      coc: 0.020, crop: 1.5 },
+    { id: 'mft',   name: 'Micro 4/3',  coc: 0.015, crop: 2 },
+    { id: 'inch',  name: '1-inch',     coc: 0.011, crop: 2.7 },
+    { id: 'phone', name: 'Phone',      coc: 0.006, crop: 3.7 }
+  ];
+  var SMIN = 0.1, SMAX = 200, FMIN = 8, FMAX = 300;
+  var DEFAULTS = { sensor: 'ff', f: 50, N: 8, s: 3 };
+  var KEY = 'stopdown.v1';
+  var state = { sensor: DEFAULTS.sensor, f: DEFAULTS.f, N: DEFAULTS.N, s: DEFAULTS.s };
+
+  var $ = function (s) { return document.querySelector(s); };
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ---------- distance <-> angle on the barrel ---------- */
+  var LG = Math.log(SMAX / SMIN);
+  function thetaOf(s) { return (Math.log(s / SMIN) / LG) * 300 - 150; }
+  function sOfTheta(t) { return SMIN * Math.exp((t + 150) / 300 * LG); }
+  function sliderToS(v) { return SMIN * Math.exp((v / 1000) * LG); }
+  function sToSlider(s) { return Math.round(1000 * Math.log(s / SMIN) / LG); }
+
+  /* ---------- formatting ---------- */
+  function fmtM(m) {
+    if (!isFinite(m)) return '\u221e';
+    if (m < 1) return Math.round(m * 100) + ' cm';
+    if (m < 10) return m.toFixed(2) + ' m';
+    if (m < 100) return m.toFixed(1) + ' m';
+    return Math.round(m) + ' m';
+  }
+  function fmtDepth(m) {
+    if (!isFinite(m)) return '\u221e';
+    if (m < 0.01) return (m * 1000).toFixed(1) + ' mm';
+    if (m < 1) return (m * 100).toFixed(1) + ' cm';
+    if (m < 10) return m.toFixed(2) + ' m';
+    return m.toFixed(1) + ' m';
+  }
+
+  /* ---------- the optics ---------- */
+  function compute(st) {
+    var S = SENSORS.filter(function (x) { return x.id === st.sensor; })[0] || SENSORS[0];
+    var f = st.f, N = st.N, c = S.coc;
+    var H = f * f / (N * c) + f;              /* hyperfocal, mm */
+    var smm = st.s * 1000;
+    var near = smm * (H - f) / (H + smm - 2 * f);
+    var far = smm >= H ? Infinity : smm * (H - f) / (H - smm);
+    var depth = far - near;
+    var mag = smm > f * 1.05 ? f / (smm - f) : null;
+    var diag = 43.2666 / S.crop;
+    var fov = 2 * Math.atan(diag / (2 * f)) * 180 / Math.PI;
+    var airy = 2.44 * 0.00055 * N;            /* Airy disc diameter, mm */
+    return {
+      S: S, H: H, near: near, far: far, depth: depth, mag: mag, fov: fov,
+      airy: airy, ratio: airy / c, smm: smm, minFocus: Math.max(0.1, f * 2.5 / 1000)
+    };
+  }
+
+  /* ---------- persistence ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      if (SENSORS.some(function (x) { return x.id === o.sensor; })) state.sensor = o.sensor;
+      if (isFinite(o.f)) state.f = clamp(Math.round(+o.f), FMIN, FMAX);
+      if (STOPS.indexOf(+o.N) !== -1) state.N = +o.N;
+      if (isFinite(o.s) && +o.s > 0) state.s = clamp(+o.s, SMIN, SMAX);
+    } catch (e) { /* a broken save just means defaults */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+  }
+
+  /* ---------- DOM ---------- */
+  var lensWrap = $('#lensWrap'), scaleRing = $('#scaleRing'), apG = $('#aperture');
+  var focalR = $('#focal'), focalOut = $('#focalOut');
+  var sensorSel = $('#sensor'), sensorCoc = $('#sensorCoc');
+  var focusR = $('#focusR'), focusN = $('#focusN');
+  var stopsEl = $('#stops'), stopOut = $('#stopOut');
+  var cFocus = $('#cFocus'), cStop = $('#cStop');
+  var rNear = $('#rNear'), rFar = $('#rFar'), rDepth = $('#rDepth'), rHyp = $('#rHyp');
+  var rCoc = $('#rCoc'), rDiff = $('#rDiff'), rMag = $('#rMag'), rFov = $('#rFov'), rEq = $('#rEq');
+  var warnEl = $('#warn'), toastEl = $('#toast'), recipesEl = $('#recipes');
+  var ruler = $('#ruler'), rctx = ruler.getContext('2d');
+
+  /* ---------- build the scale ring (static) ---------- */
+  var MARKS = [0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30, 50, 100, 200];
+  function pol(r, deg) {
+    var a = deg * Math.PI / 180;
+    return [200 + Math.sin(a) * r, 200 - Math.cos(a) * r];
+  }
+  function buildScale() {
+    var s = '', i, a, p1, p2, t;
+    for (i = -150; i <= 150; i += 2.5) {
+      p1 = pol(167, i); p2 = pol(175, i);
+      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) +
+           '" y2="' + p2[1].toFixed(1) + '" stroke="rgba(214,220,222,.16)" stroke-width=".8"/>';
+    }
+    MARKS.forEach(function (d) {
+      a = thetaOf(d);
+      p1 = pol(160, a); p2 = pol(183, a);
+      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) +
+           '" y2="' + p2[1].toFixed(1) + '" stroke="#c3cccc" stroke-width="1.5"/>';
+      t = pol(148, a);
+      var label = d >= 1 ? String(d) : String(d).replace(/^0/, '');
+      s += '<text x="' + t[0].toFixed(1) + '" y="' + t[1].toFixed(1) + '" transform="rotate(' + a.toFixed(1) + ' ' +
+           t[0].toFixed(1) + ' ' + t[1].toFixed(1) + ')" text-anchor="middle" dominant-baseline="central" ' +
+           'font-family="Share Tech Mono, monospace" font-size="11" fill="#a7b2b6">' + label + '</text>';
+    });
+    scaleRing.innerHTML = s;
+  }
+
+  /* ---------- the aperture blades ---------- */
+  function buildAperture() {
+    var R = 118, NB = 9, i;
+    var r = Math.min(R * 0.985, R * Math.pow(1 / state.N, 0.62));
+    var h = Math.sqrt(Math.max(0, R * R - r * r));
+    var s = '<circle cx="200" cy="200" r="118" fill="url(#gGlass)"/>';
+    for (i = 0; i < NB; i++) {
+      var phi = (i / NB) * 360 + 90;
+      var rad = phi * Math.PI / 180;
+      var nx = Math.cos(rad), ny = Math.sin(rad);
+      var dx = -Math.sin(rad), dy = Math.cos(rad);
+      var cx0 = 200 + nx * r, cy0 = 200 + ny * r;
+      var ax = cx0 + dx * h, ay = cy0 + dy * h;
+      var bx = cx0 - dx * h, by = cy0 - dy * h;
+      s += '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' A' + R + ' ' + R + ' 0 0 0 ' +
+           bx.toFixed(1) + ' ' + by.toFixed(1) + ' Z" fill="' + (i % 2 ? '#232a2f' : '#12161a') +
+           '" stroke="rgba(214,220,222,.26)" stroke-width=".8"/>';
+    }
+    apG.innerHTML = s;
+  }
+
+  /* ---------- the depth ruler ---------- */
+  var RLO = 0.05, RHI = 1000, RLG = Math.log(RHI / RLO);
+  function logMap(d) {
+    var v = clamp(d, RLO, RHI);
+    return (Math.log(v) - Math.log(RLO)) / RLG;
+  }
+  function paintRuler(c, X, Y, W, H, res, big) {
+    var padB = big ? 32 : 26;
+    var padT = big ? 34 : 20;
+    var bandTop = Y + padT;
+    var bandBot = Y + H - padB;
+    var bandH = bandBot - bandTop;
+    c.save();
+    c.beginPath(); c.rect(X, Y, W, H); c.clip();
+    c.fillStyle = '#0e1215'; c.fillRect(X, Y, W, H);
+
+    var ticks = W < 460 ? [0.1, 1, 10, 100, 1000] : [0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000];
+    c.font = (big ? 17 : 11) + 'px "Share Tech Mono", monospace';
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    ticks.forEach(function (t) {
+      var x = X + logMap(t) * W;
+      c.strokeStyle = 'rgba(214,220,222,.12)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, bandTop); c.lineTo(x, bandBot); c.stroke();
+      c.fillStyle = 'rgba(140,155,162,.9)';
+      c.textAlign = (t >= 1000 || (t === 0.1 && x < X + 26)) ? (t >= 1000 ? 'right' : 'left') : 'center';
+      c.fillText(t >= 1000 ? '1 km' : (t < 1 ? Math.round(t * 100) + ' cm' : t + ' m'), x, bandBot + (big ? 8 : 5));
+    });
+    c.textAlign = 'center';
+
+    var xn = X + logMap(res.near / 1000) * W;
+    var xf = X + logMap(isFinite(res.far) ? res.far / 1000 : RHI) * W;
+    var xs = X + logMap(state.s) * W;
+    var xh = X + logMap(res.H / 1000) * W;
+
+    /* the sharp band */
+    c.fillStyle = 'rgba(94,240,192,.20)';
+    c.fillRect(xn, bandTop, Math.max(2, xf - xn), bandH);
+    c.strokeStyle = 'rgba(94,240,192,.95)'; c.lineWidth = big ? 3 : 2;
+    c.beginPath(); c.moveTo(xn, bandTop); c.lineTo(xn, bandBot); c.stroke();
+    if (isFinite(res.far)) { c.beginPath(); c.moveTo(xf, bandTop); c.lineTo(xf, bandBot); c.stroke(); }
+
+    /* labels for the limits */
+    c.font = (big ? 18 : 11.5) + 'px "Share Tech Mono", monospace';
+    c.fillStyle = '#5ef0c0';
+    c.textBaseline = 'top';
+    var nearTxt = fmtM(res.near / 1000), farTxt = fmtM(res.far / 1000);
+    var wNear = c.measureText(nearTxt).width, wFar = c.measureText(farTxt).width;
+    var lblY = bandTop - (big ? 26 : 16);
+    if (xf - xn < (big ? 300 : 130)) {
+      c.textAlign = 'center';
+      c.fillText(nearTxt + '  \u2192  ' + farTxt, clamp((xn + xf) / 2, X + (big ? 130 : 56), X + W - (big ? 130 : 56)), lblY);
+    } else {
+      c.textAlign = 'left';
+      c.fillText(nearTxt, xn + 4, lblY);
+      if (xf + 6 + wFar <= X + W) { c.textAlign = 'left'; c.fillText(farTxt, xf + 6, lblY); }
+      else { c.textAlign = 'right'; c.fillText(farTxt, xf - 4, lblY); }
+    }
+
+    /* hyperfocal tick */
+    if (xh >= X && xh <= X + W) {
+      c.fillStyle = '#ffb347';
+      c.beginPath();
+      c.moveTo(xh, bandBot);
+      c.lineTo(xh - (big ? 9 : 6), bandBot - (big ? 13 : 9));
+      c.lineTo(xh + (big ? 9 : 6), bandBot - (big ? 13 : 9));
+      c.closePath(); c.fill();
+    }
+
+    /* subject */
+    c.strokeStyle = '#eef4f3'; c.lineWidth = big ? 3 : 2;
+    c.beginPath(); c.moveTo(xs, bandTop); c.lineTo(xs, bandBot); c.stroke();
+    c.fillStyle = '#eef4f3';
+    c.beginPath(); c.arc(xs, bandTop, big ? 6 : 4, 0, Math.PI * 2); c.fill();
+    c.font = (big ? 16 : 10.5) + 'px "Share Tech Mono", monospace';
+    c.textAlign = 'center'; c.textBaseline = 'bottom';
+    c.fillText(fmtM(state.s), xs, bandBot - 5);
+    c.restore();
+  }
+
+  var rulerH = 134;
+  function sizeRuler() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = ruler.clientWidth || 600;
+    ruler.width = Math.round(w * dpr);
+    ruler.height = Math.round(rulerH * dpr);
+    rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawRuler() {
+    var res = compute(state);
+    paintRuler(rctx, 0, 0, ruler.clientWidth || 600, rulerH, res, false);
+  }
+
+  /* ---------- readouts ---------- */
+  function setFill(el) {
+    var min = +el.min, max = +el.max;
+    el.style.setProperty('--p', (((+el.value - min) / (max - min)) * 100).toFixed(1) + '%');
+  }
+  function render() {
+    var res = compute(state);
+    var S = res.S;
+
+    buildAperture();
+    scaleRing.setAttribute('transform', 'rotate(' + (-thetaOf(state.s)).toFixed(2) + ' 200 200)');
+
+    cFocus.textContent = fmtM(state.s);
+    cStop.textContent = 'f/' + state.N + ' \u00b7 ' + state.f + ' mm';
+
+    focalR.value = state.f;
+    setFill(focalR);
+    focalOut.textContent = state.f + ' mm';
+    focusR.value = sToSlider(state.s);
+    setFill(focusR);
+    sensorSel.value = state.sensor;
+    sensorCoc.textContent = 'CoC ' + S.coc.toFixed(3) + ' mm';
+    if (document.activeElement !== focusN) focusN.value = String(Math.round(state.s * 100) / 100);
+    stopOut.textContent = 'f/' + state.N;
+
+    Array.prototype.forEach.call(stopsEl.children, function (b) {
+      b.setAttribute('aria-pressed', String(+b.dataset.n === state.N));
+    });
+
+    rNear.textContent = fmtM(res.near / 1000);
+    rFar.textContent = fmtM(res.far / 1000);
+    rDepth.textContent = fmtDepth(res.depth / 1000);
+    rHyp.textContent = fmtM(res.H / 1000);
+    rCoc.textContent = S.coc.toFixed(3) + ' mm';
+    rDiff.innerHTML = res.airy.toFixed(3) + ' mm<small>' + res.ratio.toFixed(2) + ' \u00d7 CoC</small>';
+    rMag.innerHTML = res.mag ? (res.mag >= 1 ? res.mag.toFixed(2) + ' \u00d7' : '1 : ' + (1 / res.mag).toFixed(1)) + '<small>' + S.name + '</small>'
+                             : '\u2014<small>inside minimum focus</small>';
+    rFov.textContent = res.fov.toFixed(1) + '\u00b0';
+    rEq.textContent = Math.round(state.f * S.crop) + ' mm';
+
+    var notes = [];
+    if (res.ratio > 1) notes.push('Diffraction is eating the sharpness: the Airy disc (' + res.airy.toFixed(3) + ' mm) is wider than the circle of confusion. Open up a stop or two.');
+    if (state.s < res.minFocus) notes.push('Closer than this lens can focus — ' + state.f + ' mm glass rarely gets nearer than about ' + fmtM(res.minFocus) + '.');
+    if (res.far === Infinity) notes.push('The far limit is at infinity. Everything from ' + fmtM(res.near / 1000) + ' out is acceptably sharp.');
+    if (notes.length) { warnEl.textContent = notes.join(' '); warnEl.hidden = false; }
+    else { warnEl.hidden = true; }
+
+    lensWrap.setAttribute('aria-valuenow', String(Math.round(state.s * 100) / 100));
+    lensWrap.setAttribute('aria-valuetext', fmtM(state.s));
+
+    drawRuler();
+  }
+
+  function setState(patch) {
+    if (patch.sensor !== undefined) state.sensor = patch.sensor;
+    if (patch.f !== undefined) state.f = clamp(Math.round(patch.f), FMIN, FMAX);
+    if (patch.N !== undefined) state.N = STOPS.indexOf(+patch.N) !== -1 ? +patch.N : state.N;
+    if (patch.s !== undefined) state.s = clamp(+patch.s, SMIN, SMAX);
+    save();
+    render();
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
+  }
+
+  /* ---------- aperture buttons ---------- */
+  STOPS.forEach(function (n) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'stop'; b.dataset.n = String(n);
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', 'f/' + n);
+    b.textContent = 'f/' + n;
+    b.addEventListener('click', function () { setState({ N: n }); });
+    stopsEl.appendChild(b);
+  });
+  function stepStop(dir) {
+    var i = STOPS.indexOf(state.N);
+    var j = clamp(i + dir, 0, STOPS.length - 1);
+    if (j !== i) setState({ N: STOPS[j] });
+  }
+
+  /* ---------- recipes ---------- */
+  var PRESETS = [
+    { n: 'Portrait',   f: 85,  N: 1.4, s: 2.5 },
+    { n: 'Street',     f: 35,  N: 8,   s: 3 },
+    { n: 'Macro',      f: 100, N: 11,  s: 0.35 },
+    { n: 'Landscape',  f: 24,  N: 11,  s: 'hyper' },
+    { n: 'Group',      f: 35,  N: 5.6, s: 5 },
+    { n: 'Night sky',  f: 14,  N: 2.8, s: 200 }
+  ];
+  function applyPreset(p) {
+    var s = p.s === 'hyper' ? clamp(compute({ sensor: state.sensor, f: p.f, N: p.N, s: 1 }).H / 1000, SMIN, SMAX) : p.s;
+    setState({ f: p.f, N: p.N, s: s });
+    toast(p.n + ' — ' + p.f + ' mm, f/' + p.N);
+  }
+  PRESETS.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = p.n;
+    b.addEventListener('click', function () { applyPreset(p); });
+    recipesEl.appendChild(b);
+  });
+
+  /* ---------- the focus ring drag ---------- */
+  var drag = null;
+  function angleFrom(cx, cy, e) {
+    return Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI;
+  }
+  lensWrap.addEventListener('pointerdown', function (e) {
+    var r = lensWrap.getBoundingClientRect();
+    drag = {
+      cx: r.left + r.width / 2, cy: r.top + r.height / 2,
+      a0: angleFrom(r.left + r.width / 2, r.top + r.height / 2, e),
+      t0: thetaOf(state.s)
+    };
+    try { lensWrap.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+    lensWrap.classList.add('grabbing');
+    e.preventDefault();
+  });
+  lensWrap.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var d = angleFrom(drag.cx, drag.cy, e) - drag.a0;
+    d = ((d + 540) % 360) - 180;
+    setState({ s: sOfTheta(clamp(drag.t0 + d, -150, 150)) });
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    drag = null;
+    lensWrap.classList.remove('grabbing');
+    try { lensWrap.releasePointerCapture(e.pointerId); } catch (err) { /* fine */ }
+  }
+  lensWrap.addEventListener('pointerup', endDrag);
+  lensWrap.addEventListener('pointercancel', endDrag);
+  lensWrap.addEventListener('lostpointercapture', function () { drag = null; lensWrap.classList.remove('grabbing'); });
+
+  /* ---------- inputs ---------- */
+  focalR.addEventListener('input', function () { setState({ f: +focalR.value }); });
+  focusR.addEventListener('input', function () { setState({ s: sliderToS(+focusR.value) }); });
+  sensorSel.addEventListener('change', function () { setState({ sensor: sensorSel.value }); });
+
+  focusN.addEventListener('input', function () {
+    var v = parseFloat(focusN.value);
+    if (!isFinite(v) || v <= 0) { focusN.classList.add('bad'); return; }
+    focusN.classList.remove('bad');
+    var capped = v > SMAX;
+    setState({ s: v });
+    if (capped) { focusN.value = String(SMAX); toast('capped at ' + SMAX + ' m'); }
+  });
+  focusN.addEventListener('blur', function () {
+    focusN.classList.remove('bad');
+    focusN.value = String(Math.round(state.s * 100) / 100);
+  });
+  focusN.addEventListener('keydown', function (e) { if (e.key === 'Enter') focusN.blur(); });
+
+  ruler.addEventListener('click', function (e) {
+    var r = ruler.getBoundingClientRect();
+    var t = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setState({ s: clamp(RLO * Math.exp(t * RLG), SMIN, SMAX) });
+  });
+
+  /* ---------- actions ---------- */
+  function summary() {
+    var r = compute(state), S = r.S;
+    return [
+      'Stopdown \u2014 depth of field',
+      S.name + ' \u00b7 ' + state.f + ' mm \u00b7 f/' + state.N + ' \u00b7 focused at ' + fmtM(state.s),
+      'Sharp from ' + fmtM(r.near / 1000) + ' to ' + fmtM(r.far / 1000) +
+        ' \u2014 ' + (isFinite(r.depth) ? fmtDepth(r.depth / 1000) + ' deep' : 'infinite depth'),
+      'Hyperfocal ' + fmtM(r.H / 1000) + ' \u00b7 CoC ' + S.coc.toFixed(3) + ' mm \u00b7 diffraction blur ' + r.airy.toFixed(3) + ' mm',
+      'Magnification ' + (r.mag ? '1:' + (1 / r.mag).toFixed(1) : '\u2014') + ' \u00b7 diagonal view ' + r.fov.toFixed(1) + '\u00b0 \u00b7 35 mm equivalent ' + Math.round(state.f * S.crop) + ' mm',
+      'obsidianepoxy.github.io/daily-drop/drops/stopdown/'
+    ].join('\n');
+  }
+  function copySummary() {
+    var text = summary();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? 'summary copied' : 'copy blocked — select the text instead');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('summary copied'); }, fallback);
+    } else fallback();
+  }
+
+  function savePng() {
+    var W = 1200, H = 630;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    var r = compute(state), S = r.S;
+    c.fillStyle = '#0b0d0e'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#5ef0c0'; c.font = '17px "Share Tech Mono", monospace';
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.fillText('DAILY DROP  \u00b7  STOPDOWN', 60, 70);
+    c.fillStyle = '#dfe4e4'; c.font = '46px Michroma, Arial, sans-serif';
+    c.fillText('STOPDOWN', 60, 130);
+    c.fillStyle = '#8b969b'; c.font = '24px "Share Tech Mono", monospace';
+    c.fillText(S.name + '  \u00b7  ' + state.f + ' mm  \u00b7  f/' + state.N + '  \u00b7  focused at ' + fmtM(state.s), 60, 180);
+
+    c.fillStyle = '#5ef0c0'; c.font = '46px "Share Tech Mono", monospace';
+    c.fillText(fmtM(r.near / 1000) + ' \u2192 ' + fmtM(r.far / 1000), 60, 280);
+    c.fillStyle = '#dfe4e4'; c.font = '26px "Share Tech Mono", monospace';
+    c.fillText((isFinite(r.depth) ? fmtDepth(r.depth / 1000) + ' deep' : 'infinite depth') +
+      '   \u00b7   hyperfocal ' + fmtM(r.H / 1000) +
+      '   \u00b7   CoC ' + S.coc.toFixed(3) + ' mm', 60, 322);
+
+    paintRuler(c, 60, 372, 1080, 180, r, true);
+
+    c.fillStyle = '#5f6a70'; c.font = '18px "Share Tech Mono", monospace';
+    c.fillText('one of today\u2019s drops  \u00b7  obsidianepoxy.github.io/daily-drop', 60, 600);
+
+    try {
+      var a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = 'stopdown-dof.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('saved stopdown-dof.png');
+    } catch (e) { toast('could not build the PNG here'); }
+  }
+
+  function surprise() {
+    var pick = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+    applyPreset(pick);
+  }
+  function reset() {
+    state.sensor = DEFAULTS.sensor; state.f = DEFAULTS.f; state.N = DEFAULTS.N; state.s = DEFAULTS.s;
+    save(); render(); toast('back to 50 mm, f/8, 3 m');
+  }
+
+  $('#btnCopy').addEventListener('click', copySummary);
+  $('#btnPng').addEventListener('click', savePng);
+  $('#btnSurprise').addEventListener('click', surprise);
+  $('#btnReset').addEventListener('click', reset);
+  $('#btnHyper').addEventListener('click', function () {
+    var H = compute(state).H / 1000;
+    if (H > SMAX) { toast('hyperfocal is past ' + SMAX + ' m — widen the lens'); return; }
+    setState({ s: clamp(H, SMIN, SMAX) });
+    toast('focused at the hyperfocal distance');
+  });
+
+  /* ---------- keyboard ---------- */
+  var buffer = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+
+    if (k.length === 1 && /[a-z]/i.test(k)) {
+      buffer = (buffer + k.toLowerCase()).slice(-8);
+      if (buffer.slice(-5) === 'bokeh') { toggleBokeh(); buffer = ''; }
+    }
+
+    var inNumber = (e.target && e.target.id === 'focusN');
+
+    if (e.target === lensWrap) {
+      if (k === 'ArrowLeft' || k === 'ArrowDown') { setState({ s: state.s / 1.12 }); e.preventDefault(); return; }
+      if (k === 'ArrowRight' || k === 'ArrowUp') { setState({ s: state.s * 1.12 }); e.preventDefault(); return; }
+      if (k === 'Home') { setState({ s: SMIN }); e.preventDefault(); return; }
+      if (k === 'End') { setState({ s: SMAX }); e.preventDefault(); return; }
+    }
+    if (inNumber || e.target === sensorSel) return;
+
+    if (k === '[') { stepStop(-1); e.preventDefault(); }
+    else if (k === ']') { stepStop(1); e.preventDefault(); }
+    else if (k === '-' || k === '_') { setState({ f: state.f - 5 }); e.preventDefault(); }
+    else if (k === '=' || k === '+') { setState({ f: state.f + 5 }); e.preventDefault(); }
+    else if (k === ',') { setState({ s: state.s / 1.12 }); e.preventDefault(); }
+    else if (k === '.') { setState({ s: state.s * 1.12 }); e.preventDefault(); }
+    else if (k === 'c' || k === 'C') { copySummary(); }
+    else if (k === 's' || k === 'S') { surprise(); }
+    else if (k === 'r' || k === 'R') { reset(); }
+  });
+
+  /* ---------- easter egg ---------- */
+  var bokehBuilt = false;
+  function toggleBokeh() {
+    if (!bokehBuilt) {
+      var el = document.getElementById('bokeh');
+      var hues = [160, 190, 45, 320, 275];
+      var s = '';
+      for (var i = 0; i < 16; i++) {
+        var size = 44 + Math.random() * 150;
+        var dur = (14 + Math.random() * 16).toFixed(1);
+        s += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) +
+             '%;width:' + size.toFixed(0) + 'px;height:' + size.toFixed(0) + 'px;background:hsla(' +
+             hues[i % 5] + ',80%,60%,.15);animation-duration:' + dur + 's;animation-delay:-' +
+             (Math.random() * dur).toFixed(1) + 's"></i>';
+      }
+      el.innerHTML = s;
+      bokehBuilt = true;
+    }
+    document.body.classList.toggle('bokeh');
+    toast(document.body.classList.contains('bokeh') ? '\u25c9 bokeh mode' : 'bokeh off');
+  }
+  document.getElementById('egg').addEventListener('click', toggleBokeh);
+
+  /* ---------- boot ---------- */
+  load();
+  buildScale();
+  sizeRuler();
+  render();
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { sizeRuler(); drawRuler(); }, 120);
+  });
+})();
+</script>
+</body>
+</html>

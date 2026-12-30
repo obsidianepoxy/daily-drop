@@ -327,5 +327,19 @@
       "Karla",
       "Tiro Devanagari Hindi"
     ]
+  },
+  {
+    "slug": "stopdown",
+    "title": "Stopdown — depth of field off the lens barrel",
+    "blurb": "Drag the focus ring, stop the aperture down and read exactly what stays sharp — near limit, far limit, hyperfocal distance, diffraction and a depth ruler you can save as a PNG.",
+    "category": "optics",
+    "theme": "lens-barrel-cutaway",
+    "date": "2026-12-30",
+    "file": "drops/stopdown/index.html",
+    "fonts": [
+      "Michroma",
+      "Instrument Sans",
+      "Share Tech Mono"
+    ]
   }
 ]
