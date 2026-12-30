@@ -409,5 +409,19 @@
       "Chakra Petch",
       "Spline Sans Mono"
     ]
+  },
+  {
+    "slug": "sandwave",
+    "title": "Sandwave — a Chladni plate of sand on steel",
+    "blurb": "Pick a vibration mode on a square steel plate and watch the sand walk to its nodal lines: shake it, switch the symmetric or antisymmetric family, read the relative pitch, save the figure as a PNG and share the mode.",
+    "category": "acoustics",
+    "theme": "sand-on-steel-specimen-plaque",
+    "date": "2026-12-31",
+    "file": "drops/sandwave/index.html",
+    "fonts": [
+      "Alfa Slab One",
+      "Jost",
+      "Geist Mono"
+    ]
   }
 ]
