@@ -313,5 +313,19 @@
       "Barlow Condensed",
       "Martian Mono"
     ]
+  },
+  {
+    "slug": "tana-bana",
+    "title": "Tana-Bana — weave a pattern on a handloom draft",
+    "blurb": "Give each of sixteen warp threads a shaft, tie the four treadles and set the picks: the cloth draws itself in your two colours, with floats counted, and saves as a PNG.",
+    "category": "weaving",
+    "theme": "indigo-madder-handloom",
+    "date": "2026-12-30",
+    "file": "drops/tana-bana/index.html",
+    "fonts": [
+      "Yeseva One",
+      "Karla",
+      "Tiro Devanagari Hindi"
+    ]
   }
 ]
