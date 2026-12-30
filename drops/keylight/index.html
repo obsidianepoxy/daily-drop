@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keylight — Morse code on a lamp and a key</title>
+<meta name="description" content="Type a message and it flashes out in Morse on a lamp with the beeps to match; hold the key (or the space bar) to send dits and dahs and watch them decode to text.">
+<meta name="theme-color" content="#1f2417">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231f2417'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffb627'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23d7cba4' stroke-width='2'/%3E%3Ccircle cx='11' cy='12' r='2.4' fill='%23fff3c4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Overpass+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --olive-deep:#171b10;
+    --olive:#232919;
+    --olive-2:#2e3620;
+    --khaki:#d7cba4;
+    --khaki-2:#c6b78b;
+    --tape:#bfb083;
+    --ink:#1d2114;
+    --cream:#ece3c2;
+    --amber:#ffb627;
+    --amber-hot:#fff0bf;
+    --rust:#b6422a;
+    --disp:"Saira Stencil One","Impact","Haettenschweiler","Arial Narrow",sans-serif;
+    --mono:"Overpass Mono","Courier New",ui-monospace,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--cream); font-family:var(--mono); font-size:15px; line-height:1.45;
+    background:
+      radial-gradient(900px 520px at 18% -8%, rgba(255,182,39,.07), transparent 62%),
+      repeating-linear-gradient(135deg, rgba(0,0,0,.09) 0 2px, transparent 2px 8px),
+      var(--olive);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--amber); color:var(--ink); }
+  :focus-visible{ outline:3px solid var(--amber); outline-offset:3px; }
+  h1,h2,p{ margin:0; }
+  button, input, textarea{ font:inherit; color:inherit; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .sheet{ max-width:1180px; margin:0 auto; padding:clamp(14px,2.6vw,30px) clamp(12px,3vw,28px) 34px; }
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:14px 20px; flex-wrap:wrap;
+    border-bottom:2px solid rgba(215,203,164,.22); padding-bottom:12px; margin-bottom:16px;
+  }
+  .kicker{
+    font-size:11.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--amber);
+    margin-bottom:2px;
+  }
+  h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(44px,8.6vw,104px); line-height:.86;
+    letter-spacing:.02em; color:var(--cream); text-shadow:3px 3px 0 #0d1009;
+  }
+  .sub{ margin-top:6px; color:#a9a17e; font-size:13px; letter-spacing:.06em; }
+  .stamp{
+    flex:none; border:3px solid var(--rust); color:var(--rust); border-radius:3px;
+    padding:6px 12px 7px; text-align:center; transform:rotate(-3deg);
+    font-family:var(--disp); font-size:15px; letter-spacing:.1em; line-height:1.05;
+    box-shadow: inset 0 0 0 1px rgba(182,66,42,.35);
+  }
+  .stamp small{ display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; }
+
+  /* ---------- rig ---------- */
+  .rig{ display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:18px; align-items:start; }
+
+  .panel{
+    position:relative; color:var(--ink); border:3px solid #10140a; border-radius:5px;
+    padding:12px 15px 18px;
+    box-shadow:7px 7px 0 rgba(0,0,0,.42);
+    background-image:
+      radial-gradient(circle at 11px 11px, #8d8058 0 4px, transparent 4.6px),
+      radial-gradient(circle at calc(100% - 11px) 11px, #8d8058 0 4px, transparent 4.6px),
+      radial-gradient(circle at 11px calc(100% - 11px), #8d8058 0 4px, transparent 4.6px),
+      radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), #8d8058 0 4px, transparent 4.6px),
+      linear-gradient(180deg,#ddd1ab,#cabc90);
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin:-12px -15px 14px; padding:8px 14px;
+    background:#1a1e12; color:var(--amber); border-radius:2px 2px 0 0;
+    font-family:var(--disp); font-size:13.5px; letter-spacing:.13em;
+  }
+  .panel-head span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .panel-head b{ font-weight:400; color:#9a9272; font-family:var(--mono); font-size:11px; letter-spacing:.1em; }
+
+  /* ---------- the set (left) ---------- */
+  .lamp-wrap{ display:flex; flex-direction:column; align-items:center; padding:14px 0 4px; }
+  .lamp-bezel{
+    padding:11px; border-radius:50%;
+    background:conic-gradient(from 200deg,#6d6137,#b8a25c,#5d5330,#b09a56,#6d6137);
+    box-shadow:inset 0 0 0 2px #2a2614, 0 7px 0 rgba(0,0,0,.35);
+  }
+  .lamp{
+    width:104px; height:104px; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #6b5f3c, #26271a 72%);
+    box-shadow:inset 0 -10px 20px rgba(0,0,0,.75), inset 0 6px 12px rgba(255,255,255,.06);
+    transition:background .05s linear, box-shadow .05s linear;
+  }
+  .lamp.on{
+    background:radial-gradient(circle at 40% 34%, var(--amber-hot), var(--amber) 46%, #c06c00 100%);
+    box-shadow:inset 0 -10px 20px rgba(150,80,0,.35), 0 0 42px 10px rgba(255,182,39,.55), 0 0 130px 34px rgba(255,182,39,.2);
+  }
+  .lamp-cap{ margin-top:12px; font-size:10.5px; letter-spacing:.26em; color:#6b6242; text-transform:uppercase; }
+
+  .key{
+    display:block; width:100%; margin:12px 0 6px; padding:0; border:0; background:none; cursor:pointer;
+    border-radius:8px; touch-action:none; -webkit-user-select:none; user-select:none;
+  }
+  .key svg{ display:block; width:100%; max-width:270px; height:auto; margin:0 auto; overflow:visible; }
+  .key .k-base{ fill:#2b3120; stroke:#10140a; stroke-width:2; }
+  .key .k-brass{ fill:#a68f49; }
+  .key .k-bar{ stroke:#b79f52; stroke-width:11; stroke-linecap:round; }
+  .key .k-knob{ fill:#231d15; stroke:#0f0d09; stroke-width:2; }
+  .key .k-shine{ fill:rgba(255,255,255,.22); }
+  .key .k-lever{ transform-origin:39px 86px; transition:transform .045s ease-out; }
+  .key.down .k-lever{ transform:rotate(7deg); }
+  .key.down{ filter:brightness(1.08); }
+  .key:active{ transform:translateY(1px); }
+
+  .readouts{
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px;
+    background:#10140a; border:2px solid #10140a; border-radius:3px; overflow:hidden; margin-top:8px;
+  }
+  .readouts div{ background:#22271a; padding:7px 8px 8px; }
+  .readouts .k{ display:block; font-size:9.5px; letter-spacing:.18em; color:#8e8768; }
+  .readouts b{ display:block; font-weight:600; font-size:15px; color:var(--amber); letter-spacing:.02em; white-space:nowrap; }
+
+  .dec-head{
+    display:flex; align-items:center; gap:8px; margin-top:16px;
+    font-family:var(--disp); font-size:12.5px; letter-spacing:.12em; color:#3d3a26;
+  }
+  .dec-head .grow{ flex:1; }
+  .mini{
+    font-family:var(--mono); font-weight:600; font-size:10px; letter-spacing:.1em;
+    background:#2b3120; color:var(--cream); border:2px solid #10140a; border-radius:3px;
+    padding:3px 8px; cursor:pointer; white-space:nowrap;
+  }
+  .mini:hover{ background:var(--rust); }
+  .mini:disabled{ opacity:.4; cursor:not-allowed; }
+  .dec-text{
+    margin-top:6px; min-height:70px; max-height:150px; overflow:auto; padding:9px 10px;
+    background:#e7dcb6; border:2px solid #10140a; border-radius:3px;
+    font-size:19px; font-weight:600; letter-spacing:.06em; line-height:1.35; word-break:break-word;
+    display:flex; flex-wrap:wrap; align-items:center; gap:0 2px;
+  }
+  .dec-text .ph{ color:#7b7350; font-weight:400; font-size:13px; letter-spacing:.02em; font-style:italic; }
+  .dec-cur{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; }
+  .dec-cur i{ display:inline-block; background:var(--rust); border-radius:4px; }
+  .dec-cur i.dot{ width:8px; height:8px; border-radius:50%; }
+  .dec-cur i.dash{ width:22px; height:8px; }
+  .hint{ margin-top:12px; font-size:12px; line-height:1.5; color:#4e4a31; }
+  .hint kbd{
+    font-family:var(--mono); font-size:11px; background:#2b3120; color:var(--cream);
+    border-radius:3px; padding:1px 5px;
+  }
+
+  /* ---------- traffic (right) ---------- */
+  .msg-label{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#4e4a31; }
+  .msg-label b{ font-weight:600; letter-spacing:.06em; }
+  #msg{
+    display:block; width:100%; margin-top:6px; min-height:86px; resize:vertical;
+    background:#e9dfba; border:2px solid #10140a; border-radius:3px; padding:10px 12px;
+    font-size:19px; font-weight:600; letter-spacing:.04em; line-height:1.4; color:var(--ink);
+    text-transform:uppercase; caret-color:var(--rust);
+  }
+  #msg::placeholder{ color:#8d8560; font-weight:400; text-transform:none; letter-spacing:.01em; }
+  #msg:focus-visible{ outline:3px solid var(--rust); outline-offset:1px; }
+
+  .tape{
+    position:relative; margin-top:12px; padding:13px 16px; min-height:62px; max-height:190px; overflow:auto;
+    background-color:var(--tape);
+    background-image:
+      radial-gradient(circle at 8px 50%, #9b8d62 0 3.2px, transparent 3.8px),
+      radial-gradient(circle at calc(100% - 8px) 50%, #9b8d62 0 3.2px, transparent 3.8px),
+      linear-gradient(180deg, rgba(255,255,255,.22), rgba(0,0,0,.06));
+    border:2px solid #10140a; border-radius:3px;
+    display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px 0;
+  }
+  .tape .word{ display:inline-flex; flex-wrap:wrap; align-items:center; margin-right:8px; }
+  .tape .ch{ display:inline-flex; align-items:center; gap:4px; margin-right:13px; }
+  .tape i{ display:inline-block; background:var(--ink); }
+  .tape i.dot{ width:8px; height:8px; border-radius:50%; }
+  .tape i.dash{ width:22px; height:8px; border-radius:4px; }
+  .tape .sep{ color:#6c6240; font-weight:700; margin:0 12px 0 2px; }
+  .tape .tape-empty{ color:#6a6040; font-style:italic; font-size:13px; align-self:center; }
+
+  .warn{ margin-top:8px; font-size:11.5px; color:#7a2c18; letter-spacing:.02em; }
+
+  .controls{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 14px; margin-top:14px; }
+  .ctl{ min-width:0; }
+  .ctl label{ display:flex; justify-content:space-between; gap:8px; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#4e4a31; margin-bottom:2px; }
+  .ctl label b{ font-weight:600; letter-spacing:.04em; color:var(--ink); }
+  .ctl input[type=range]{ display:block; width:100%; margin:0; height:22px; accent-color:var(--rust); cursor:pointer; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+  .btn{
+    font-family:var(--disp); font-size:15px; letter-spacing:.08em;
+    background:#232919; color:var(--cream); border:2px solid #10140a; border-radius:4px;
+    padding:9px 15px 10px; cursor:pointer; box-shadow:3px 3px 0 rgba(0,0,0,.35);
+    transition:transform .06s, background .12s, color .12s;
+  }
+  .btn:hover{ background:var(--rust); }
+  .btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.35); }
+  .btn:disabled{ opacity:.38; cursor:not-allowed; box-shadow:none; }
+  .btn.primary{ background:var(--amber); color:var(--ink); }
+  .btn.primary:hover{ background:#ffd066; }
+  .btn.primary.playing{ background:var(--rust); color:var(--cream); }
+
+  .progress{ margin-top:12px; height:9px; border:2px solid #10140a; border-radius:5px; background:#b3a67d; overflow:hidden; }
+  .progress i{ display:block; height:100%; width:0%; background:repeating-linear-gradient(90deg, var(--rust) 0 7px, #d05a35 7px 14px); transition:width .08s linear; }
+
+  /* ---------- footer ---------- */
+  footer{
+    display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    margin-top:26px; padding-top:12px; border-top:2px solid rgba(215,203,164,.18);
+    font-size:11px; letter-spacing:.14em; color:#8d8567; text-transform:uppercase;
+  }
+  footer .sig{ letter-spacing:.05em; }
+  footer .sig span{ cursor:help; color:#b0a77f; }
+
+  /* ---------- beacon ---------- */
+  .beacon-bar{
+    position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:20;
+    display:flex; align-items:center; gap:14px; padding:10px 14px;
+    background:#1a1e12; color:var(--amber); border:2px solid var(--amber); border-radius:5px;
+    box-shadow:0 0 30px rgba(255,182,39,.28); font-size:12px; letter-spacing:.12em;
+    max-width:calc(100vw - 24px); flex-wrap:wrap; justify-content:center; text-align:center;
+  }
+  .beacon-bar[hidden]{ display:none; }
+  .beacon-bar button{ font-family:var(--mono); font-size:11px; background:var(--amber); color:var(--ink); border:0; border-radius:3px; padding:4px 9px; cursor:pointer; letter-spacing:.08em; }
+  body.beacon .masthead h1{ animation:beaconPulse 1.1s ease-in-out infinite; }
+  @keyframes beaconPulse{ 0%,100%{ text-shadow:3px 3px 0 #0d1009; } 50%{ text-shadow:3px 3px 0 #0d1009, 0 0 26px rgba(255,182,39,.7); } }
+
+  @media (max-width:880px){
+    .rig{ grid-template-columns:minmax(0,1fr); }
+    .lamp{ width:86px; height:86px; }
+    .stamp{ display:none; }
+  }
+  @media (max-width:520px){
+    .controls{ grid-template-columns:minmax(0,1fr); }
+    .btn{ font-size:14px; padding:9px 12px 10px; }
+    .readouts b{ font-size:13px; }
+    #msg{ font-size:17px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .lamp, .progress i, .key .k-lever{ transition:none; }
+    body.beacon .masthead h1{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="masthead">
+    <div>
+      <p class="kicker">Signal set &middot; model 27-B</p>
+      <h1>KEYLIGHT</h1>
+      <p class="sub">Morse code, on a lamp and a key</p>
+    </div>
+    <div class="stamp" aria-hidden="true">DIT &middot; DAH<small>FIELD ISSUE</small></div>
+  </header>
+
+  <main class="rig">
+
+    <!-- ============ the set ============ -->
+    <section class="panel" aria-labelledby="setHead">
+      <div class="panel-head"><span id="setHead">SET &middot; KEY &amp; LAMP</span><b>KEY-1</b></div>
+
+      <div class="lamp-wrap">
+        <div class="lamp-bezel"><div class="lamp" id="lamp" aria-hidden="true"></div></div>
+        <div class="lamp-cap">Lamp</div>
+      </div>
+
+      <button type="button" class="key" id="key" aria-label="Telegraph key. Hold it to send a dit, hold it longer for a dah.">
+        <svg viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d8bd6a"/><stop offset="1" stop-color="#8b7432"/>
+            </linearGradient>
+          </defs>
+          <rect class="k-base" x="8" y="118" width="224" height="20" rx="7"/>
+          <rect class="k-brass" x="30" y="86" width="18" height="34" rx="4" fill="url(#brass)"/>
+          <circle class="k-brass" cx="39" cy="86" r="10" fill="url(#brass)"/>
+          <circle class="k-brass" cx="39" cy="112" r="4" fill="#7d6a2f"/>
+          <g class="k-lever">
+            <line class="k-bar" x1="39" y1="86" x2="196" y2="64" stroke="url(#brass)"/>
+            <circle class="k-knob" cx="202" cy="62" r="17"/>
+            <circle class="k-shine" cx="196" cy="55" r="5"/>
+          </g>
+        </svg>
+      </button>
+
+      <div class="readouts">
+        <div><span class="k">LAST</span><b id="lastSym">&mdash;</b></div>
+        <div><span class="k">HELD</span><b id="lastDur">&mdash;</b></div>
+        <div><span class="k">UNIT</span><b id="unitOut">&mdash;</b></div>
+      </div>
+
+      <div class="dec-head">
+        <span class="grow">DECODED</span>
+        <button type="button" class="mini" id="toSend" title="Copy the decoded text into the message box">SEND &rarr;</button>
+        <button type="button" class="mini" id="copyDec">COPY</button>
+        <button type="button" class="mini" id="clearDec">CLEAR</button>
+      </div>
+      <div class="dec-text" id="decBox">
+        <span id="decText" class="ph" aria-live="polite">&hellip;hold the key to send</span><span class="dec-cur" id="decCur" aria-hidden="true"></span>
+      </div>
+
+      <p class="hint">Hold the key &mdash; or the <kbd>space</kbd> bar &mdash; for a short <b>dit</b>, hold it longer for a <b>dah</b>. Pause to end a letter, pause longer for a space between words. Speed is set by the wpm slider.</p>
+    </section>
+
+    <!-- ============ traffic ============ -->
+    <section class="panel" aria-labelledby="trafficHead">
+      <div class="panel-head"><span id="trafficHead">TRAFFIC &middot; COMPOSE</span><b>TX</b></div>
+
+      <label class="msg-label" for="msg"><span>Your message</span><b id="count">0 / 300</b></label>
+      <textarea id="msg" maxlength="300" rows="2" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="Type a message in letters, digits or punctuation&hellip;"></textarea>
+
+      <div class="tape" id="tape" role="img" aria-label="Morse code for your message"></div>
+      <p class="warn" id="warn" hidden></p>
+
+      <div class="controls">
+        <div class="ctl">
+          <label for="wpm">Speed <b id="wpmOut">18 wpm</b></label>
+          <input type="range" id="wpm" min="5" max="40" step="1" value="18">
+        </div>
+        <div class="ctl">
+          <label for="pitch">Tone <b id="pitchOut">640 Hz</b></label>
+          <input type="range" id="pitch" min="380" max="1000" step="10" value="640">
+        </div>
+        <div class="ctl">
+          <label for="vol">Volume <b id="volOut">60%</b></label>
+          <input type="range" id="vol" min="0" max="100" step="5" value="60">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="playBtn">&#9654; SEND IT</button>
+        <button type="button" class="btn" id="copyMorse">COPY MORSE</button>
+        <button type="button" class="btn" id="wavBtn">SAVE .WAV</button>
+        <button type="button" class="btn" id="clearBtn">CLEAR</button>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Runs offline &middot; one file &middot; settings are kept on this device</span>
+    <span class="sig">73 <span id="egHint" title="Old operators still know the sequence: up up down down left right left right b a">&#183;&#8722;&#183;&#8722;&#183;</span></span>
+  </footer>
+</div>
+
+<div class="beacon-bar" id="beaconBar" hidden>
+  <span>BEACON ON &mdash; CQ CQ CQ DE DROP K</span>
+  <button type="button" id="beaconStop">STOP (esc)</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     morse table
+  --------------------------------------------------------------- */
+  var MORSE = {
+    A:'.-', B:'-...', C:'-.-.', D:'-..', E:'.', F:'..-.', G:'--.', H:'....', I:'..', J:'.---',
+    K:'-.-', L:'.-..', M:'--', N:'-.', O:'---', P:'.--.', Q:'--.-', R:'.-.', S:'...', T:'-',
+    U:'..-', V:'...-', W:'.--', X:'-..-', Y:'-.--', Z:'--..',
+    '0':'-----', '1':'.----', '2':'..---', '3':'...--', '4':'....-',
+    '5':'.....', '6':'-....', '7':'--...', '8':'---..', '9':'----.',
+    '.':'.-.-.-', ',':'--..--', '?':'..--..', "'":'.----.', '!':'-.-.--', '/':'-..-.',
+    '(':'-.--.', ')':'-.--.-', '&':'.-...', ':':'---...', ';':'-.-.-.', '=':'-...-',
+    '+':'.-.-.', '-':'-....-', '_':'..--.-', '"':'.-..-.', '$':'...-..-', '@':'.--.-.'
+  };
+  var REV = {};
+  Object.keys(MORSE).forEach(function (k) { REV[MORSE[k]] = k; });
+
+  var MAX = 300;
+  var LS = 'keylight.v1';
+
+  /* ---------------------------------------------------------------
+     state
+  --------------------------------------------------------------- */
+  var state = { text: 'HELLO FROM KEYLIGHT', wpm: 18, pitch: 640, vol: 0.6, decoded: '' };
+  try {
+    var raw = JSON.parse(localStorage.getItem(LS) || 'null');
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.text === 'string') state.text = raw.text.slice(0, MAX);
+      if (typeof raw.decoded === 'string') state.decoded = raw.decoded.slice(0, 600);
+      if (isFinite(raw.wpm)) state.wpm = Math.min(40, Math.max(5, Math.round(raw.wpm)));
+      if (isFinite(raw.pitch)) state.pitch = Math.min(1000, Math.max(380, Math.round(raw.pitch)));
+      if (isFinite(raw.vol)) state.vol = Math.min(1, Math.max(0, +raw.vol));
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------------------------------------------------------------
+     elements
+  --------------------------------------------------------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var msgEl = $('msg'), tapeEl = $('tape'), warnEl = $('warn'), countEl = $('count');
+  var wpmEl = $('wpm'), pitchEl = $('pitch'), volEl = $('vol');
+  var wpmOut = $('wpmOut'), pitchOut = $('pitchOut'), volOut = $('volOut'), unitOut = $('unitOut');
+  var playBtn = $('playBtn'), copyMorseBtn = $('copyMorse'), wavBtn = $('wavBtn'), clearBtn = $('clearBtn');
+  var lampEl = $('lamp'), keyBtn = $('key');
+  var lastSymEl = $('lastSym'), lastDurEl = $('lastDur');
+  var decTextEl = $('decText'), decCurEl = $('decCur');
+  var toSendBtn = $('toSend'), copyDecBtn = $('copyDec'), clearDecBtn = $('clearDec');
+  var progEl = $('prog');
+  var beaconBar = $('beaconBar'), beaconStopBtn = $('beaconStop');
+
+  /* ---------------------------------------------------------------
+     analysis + tape
+  --------------------------------------------------------------- */
+  function unit() { return 1.2 / state.wpm; }   /* seconds per dit at this wpm */
+
+  function analyse(str) {
+    var groups = [], skipped = [];
+    var words = String(str).toUpperCase().split(/\s+/).filter(Boolean);
+    for (var i = 0; i < words.length; i++) {
+      var codes = [];
+      for (var j = 0; j < words[i].length; j++) {
+        var ch = words[i][j];
+        if (MORSE[ch]) codes.push(MORSE[ch]); else skipped.push(ch);
+      }
+      if (codes.length) groups.push(codes);
+    }
+    return { groups: groups, skipped: skipped };
+  }
+
+  var morseStr = '';
+
+  function glyphSpan(sym) {
+    var i = document.createElement('i');
+    i.className = sym === '.' ? 'dot' : 'dash';
+    return i;
+  }
+
+  function renderTape() {
+    var res = analyse(state.text);
+    morseStr = res.groups.map(function (w) { return w.join(' '); }).join(' / ');
+
+    tapeEl.innerHTML = '';
+    if (!res.groups.length) {
+      var e = document.createElement('span');
+      e.className = 'tape-empty';
+      e.textContent = '\u2026nothing to send. Type a message above, or hold the key.';
+      tapeEl.appendChild(e);
+    } else {
+      res.groups.forEach(function (word, wi) {
+        var w = document.createElement('span');
+        w.className = 'word';
+        word.forEach(function (code) {
+          var ch = document.createElement('span');
+          ch.className = 'ch';
+          for (var k = 0; k < code.length; k++) ch.appendChild(glyphSpan(code[k]));
+          w.appendChild(ch);
+        });
+        tapeEl.appendChild(w);
+        if (wi < res.groups.length - 1) {
+          var sep = document.createElement('span');
+          sep.className = 'sep';
+          sep.textContent = '/';
+          tapeEl.appendChild(sep);
+        }
+      });
+    }
+    tapeEl.setAttribute('aria-label', morseStr ? 'Morse: ' + morseStr : 'No message to send');
+
+    var uniq = [];
+    res.skipped.forEach(function (c) { if (uniq.indexOf(c) === -1) uniq.push(c); });
+    if (uniq.length) {
+      warnEl.hidden = false;
+      warnEl.textContent = 'Left out (no Morse code for these): ' + uniq.join(' ') + ' \u2014 ' + res.skipped.length + ' character' + (res.skipped.length === 1 ? '' : 's') + '.';
+    } else {
+      warnEl.hidden = true;
+      warnEl.textContent = '';
+    }
+
+    var has = res.groups.length > 0;
+    playBtn.disabled = !has;
+    copyMorseBtn.disabled = !has;
+    wavBtn.disabled = !has;
+    return res;
+  }
+
+  function refreshCount() {
+    countEl.textContent = msgEl.value.length + ' / ' + MAX;
+  }
+
+  /* ---------------------------------------------------------------
+     audio
+  --------------------------------------------------------------- */
+  var ac = null, master = null, nodes = [];
+
+  function ensureAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) {
+      try {
+        ac = new AC();
+        master = ac.createGain();
+        master.gain.value = state.vol;
+        master.connect(ac.destination);
+      } catch (e) { ac = null; return; }
+    }
+    if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+  }
+  function nowSec() { return ac ? ac.currentTime : performance.now() / 1000; }
+
+  function beepAt(at, dur) {
+    if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.value = state.pitch;
+    var f = Math.min(0.006, dur / 4);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(1, at + f);
+    g.gain.setValueAtTime(1, at + Math.max(f, dur - f));
+    g.gain.linearRampToValueAtTime(0, at + dur);
+    o.connect(g); g.connect(master);
+    o.start(at); o.stop(at + dur + 0.03);
+    nodes.push(o);
+  }
+
+  var keyOsc = null, keyGain = null;
+  function startTone() {
+    if (!ac || keyOsc) return;
+    keyOsc = ac.createOscillator();
+    keyGain = ac.createGain();
+    keyOsc.type = 'sine';
+    keyOsc.frequency.value = state.pitch;
+    var t = ac.currentTime;
+    keyGain.gain.setValueAtTime(0, t);
+    keyGain.gain.linearRampToValueAtTime(1, t + 0.008);
+    keyOsc.connect(keyGain); keyGain.connect(master);
+    keyOsc.start();
+  }
+  function stopTone() {
+    if (!keyOsc) return;
+    try {
+      var t = ac.currentTime;
+      keyGain.gain.cancelScheduledValues(t);
+      keyGain.gain.setValueAtTime(keyGain.gain.value, t);
+      keyGain.gain.linearRampToValueAtTime(0, t + 0.012);
+      keyOsc.stop(t + 0.05);
+    } catch (e) {}
+    keyOsc = null; keyGain = null;
+  }
+
+  /* ---------------------------------------------------------------
+     playback
+  --------------------------------------------------------------- */
+  function timeline(groups, u) {
+    var t = 0, on = [];
+    groups.forEach(function (word, wi) {
+      word.forEach(function (code, ci) {
+        for (var i = 0; i < code.length; i++) {
+          var d = (code[i] === '.' ? 1 : 3) * u;
+          on.push([t, t + d]);
+          t += d;
+          if (i < code.length - 1) t += u;
+        }
+        if (ci < word.length - 1) t += 3 * u;
+      });
+      if (wi < groups.length - 1) t += 7 * u;
+    });
+    return { on: on, total: t };
+  }
+
+  var play = null;
+  var beaconOn = false;
+  var BEACON_TEXT = 'CQ CQ CQ DE DROP K';
+
+  function setLamp(on) { lampEl.classList.toggle('on', !!on); }
+
+  function scheduleTones(tl, at) {
+    if (!ac) return;
+    for (var i = 0; i < tl.on.length; i++) {
+      beepAt(at + tl.on[i][0], Math.max(0.02, tl.on[i][1] - tl.on[i][0]));
+    }
+  }
+
+  function startPlay(groups, opts) {
+    stopPlay();
+    if (!groups || !groups.length) return;
+    ensureAudio();
+    var tl = timeline(groups, unit());
+    if (!tl.on.length) return;
+    nodes = [];
+    var at = nowSec() + 0.06;
+    scheduleTones(tl, at);
+    play = { tl: tl, start: at, idx: -1, loop: !!(opts && opts.loop), raf: 0 };
+    play.raf = requestAnimationFrame(tickPlay);
+    playBtn.classList.add('playing');
+    playBtn.innerHTML = '&#9632; STOP';
+  }
+
+  function tickPlay() {
+    if (!play) return;
+    var now = nowSec();
+    var t = now - play.start;
+    if (t >= play.tl.total) {
+      if (play.loop) {
+        var gap = 1.5;
+        var at = now + gap;
+        nodes = [];
+        scheduleTones(play.tl, at);
+        play.start = at;
+        play.idx = -1;
+        t = -gap;
+      } else {
+        finishPlay();
+        return;
+      }
+    }
+    var on = play.tl.on;
+    while (play.idx + 1 < on.length && on[play.idx + 1][0] <= t) play.idx++;
+    var lit = play.idx >= 0 && t >= on[play.idx][0] && t < on[play.idx][1];
+    setLamp(lit);
+    var frac = play.tl.total > 0 ? Math.min(1, Math.max(0, t / play.tl.total)) : 1;
+    progEl.style.width = (frac * 100).toFixed(1) + '%';
+    play.raf = requestAnimationFrame(tickPlay);
+  }
+
+  function finishPlay() {
+    if (!play) return;
+    cancelAnimationFrame(play.raf);
+    play = null;
+    setLamp(false);
+    progEl.style.width = '100%';
+    playBtn.classList.remove('playing');
+    playBtn.innerHTML = '&#9654; SEND IT';
+    setTimeout(function () { if (!play) progEl.style.width = '0%'; }, 900);
+  }
+
+  function stopPlay() {
+    if (!play) return;
+    cancelAnimationFrame(play.raf);
+    play = null;
+    for (var i = 0; i < nodes.length; i++) { try { nodes[i].stop(); } catch (e) {} }
+    nodes = [];
+    setLamp(false);
+    progEl.style.width = '0%';
+    playBtn.classList.remove('playing');
+    playBtn.innerHTML = '&#9654; SEND IT';
+  }
+
+  /* ---------------------------------------------------------------
+     keying (send with the key)
+  --------------------------------------------------------------- */
+  var keyHeld = false, keyT0 = 0, cur = '', tLetter = 0, tWord = 0;
+
+  function renderDecoded() {
+    var show = state.decoded || '';
+    decTextEl.textContent = show || '\u2026hold the key to send';
+    decTextEl.className = show ? '' : 'ph';
+    decCurEl.innerHTML = '';
+    for (var i = 0; i < cur.length; i++) decCurEl.appendChild(glyphSpan(cur[i]));
+    toSendBtn.disabled = !show;
+    copyDecBtn.disabled = !show;
+    clearDecBtn.disabled = !show;
+  }
+
+  function flushLetter() {
+    if (!cur) return;
+    var ch = REV[cur];
+    state.decoded += ch ? ch : '?';
+    if (state.decoded.length > 600) state.decoded = state.decoded.slice(-600);
+    cur = '';
+    renderDecoded();
+    save();
+  }
+  function addSpace() {
+    flushLetter();
+    if (state.decoded && !/\s$/.test(state.decoded)) state.decoded += ' ';
+    renderDecoded();
+    save();
+  }
+
+  function keyPress() {
+    if (keyHeld) return;
+    if (beaconOn) stopBeacon();
+    if (play) stopPlay();
+    clearTimeout(tLetter); clearTimeout(tWord);
+    ensureAudio();
+    keyHeld = true;
+    keyT0 = performance.now();
+    keyBtn.classList.add('down');
+    setLamp(true);
+    startTone();
+  }
+
+  function keyRelease() {
+    if (!keyHeld) return;
+    keyHeld = false;
+    var held = (performance.now() - keyT0) / 1000;
+    keyBtn.classList.remove('down');
+    setLamp(false);
+    stopTone();
+    var u = unit();
+    var sym = held >= 2.5 * u ? '-' : '.';
+    cur += sym;
+    lastSymEl.textContent = sym === '.' ? 'DIT' : 'DAH';
+    lastDurEl.textContent = held.toFixed(2) + ' s';
+    renderDecoded();
+    tLetter = setTimeout(flushLetter, 3 * u * 1000);
+    tWord = setTimeout(addSpace, 7 * u * 1000);
+  }
+
+  /* ---------------------------------------------------------------
+     wav export
+  --------------------------------------------------------------- */
+  function writeStr(view, off, s) {
+    for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  }
+  function makeWav() {
+    var res = analyse(state.text);
+    var tl = timeline(res.groups, unit());
+    if (!tl.on.length) return null;
+    var sr = 16000;
+    var limit = 60;
+    var truncated = tl.total > limit;
+    var total = Math.min(tl.total + 0.05, limit);
+    var n = Math.floor(total * sr);
+    var data = new Float32Array(n);
+    var w = 2 * Math.PI * state.pitch / sr;
+    var amp = Math.max(0.02, state.vol) * 0.55;
+    for (var k = 0; k < tl.on.length; k++) {
+      var i0 = Math.floor(tl.on[k][0] * sr), i1 = Math.min(n, Math.floor(tl.on[k][1] * sr));
+      if (i1 <= i0) continue;
+      var fade = Math.min(Math.floor(0.005 * sr), Math.floor((i1 - i0) / 2)) || 1;
+      for (var i = i0; i < i1; i++) {
+        var g = 1;
+        if (i - i0 < fade) g = (i - i0) / fade;
+        else if (i1 - 1 - i < fade) g = (i1 - 1 - i) / fade;
+        data[i] += Math.sin(w * i) * amp * g;
+      }
+    }
+    var buf = new ArrayBuffer(44 + n * 2);
+    var view = new DataView(buf);
+    writeStr(view, 0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); writeStr(view, 8, 'WAVE');
+    writeStr(view, 12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeStr(view, 36, 'data'); view.setUint32(40, n * 2, true);
+    for (var j = 0; j < n; j++) {
+      var s = Math.max(-1, Math.min(1, data[j]));
+      view.setInt16(44 + j * 2, Math.round(s * 32767), true);
+    }
+    return { blob: new Blob([buf], { type: 'audio/wav' }), truncated: truncated };
+  }
+
+  function download(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+
+  /* ---------------------------------------------------------------
+     clipboard
+  --------------------------------------------------------------- */
+  function copyText(txt, btn, okLabel) {
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = okLabel;
+      setTimeout(function () { btn.textContent = old; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { legacyCopy(txt); done(); });
+    } else { legacyCopy(txt); done(); }
+  }
+  function legacyCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
+  /* ---------------------------------------------------------------
+     settings UI
+  --------------------------------------------------------------- */
+  function syncSettings() {
+    wpmEl.value = state.wpm;
+    pitchEl.value = state.pitch;
+    volEl.value = Math.round(state.vol * 100);
+    wpmOut.textContent = state.wpm + ' wpm';
+    pitchOut.textContent = state.pitch + ' Hz';
+    volOut.textContent = Math.round(state.vol * 100) + '%';
+    unitOut.textContent = Math.round(unit() * 1000) + ' ms';
+    if (master) master.gain.value = state.vol;
+  }
+
+  /* ---------------------------------------------------------------
+     beacon (easter egg)
+  --------------------------------------------------------------- */
+  function startBeacon() {
+    beaconOn = true;
+    document.body.classList.add('beacon');
+    beaconBar.hidden = false;
+    startPlay(analyse(BEACON_TEXT).groups, { loop: true });
+  }
+  function stopBeacon() {
+    if (!beaconOn) return;
+    beaconOn = false;
+    document.body.classList.remove('beacon');
+    beaconBar.hidden = true;
+    stopPlay();
+  }
+
+  /* ---------------------------------------------------------------
+     wiring
+  --------------------------------------------------------------- */
+  msgEl.value = state.text;
+  refreshCount();
+  syncSettings();
+  renderTape();
+  renderDecoded();
+
+  msgEl.addEventListener('input', function () {
+    state.text = msgEl.value.slice(0, MAX);
+    refreshCount();
+    renderTape();
+    save();
+  });
+  msgEl.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!playBtn.disabled) { stopBeacon(); startPlay(analyse(state.text).groups, {}); }
+    }
+  });
+
+  wpmEl.addEventListener('input', function () { state.wpm = +wpmEl.value; syncSettings(); save(); });
+  pitchEl.addEventListener('input', function () {
+    state.pitch = +pitchEl.value; syncSettings(); save();
+    if (keyOsc) keyOsc.frequency.value = state.pitch;
+  });
+  volEl.addEventListener('input', function () { state.vol = (+volEl.value) / 100; syncSettings(); save(); });
+
+  playBtn.addEventListener('click', function () {
+    if (play) { if (beaconOn) stopBeacon(); else stopPlay(); return; }
+    stopBeacon();
+    startPlay(analyse(state.text).groups, {});
+  });
+
+  copyMorseBtn.addEventListener('click', function () {
+    if (morseStr) copyText(morseStr, copyMorseBtn, 'COPIED');
+  });
+
+  wavBtn.addEventListener('click', function () {
+    var out = makeWav();
+    if (!out) return;
+    download(out.blob, 'keylight-' + state.wpm + 'wpm.wav');
+    if (out.truncated) {
+      warnEl.hidden = false;
+      warnEl.textContent = 'The .wav holds the first 60 seconds \u2014 raise the speed to fit more in.';
+    }
+  });
+
+  clearBtn.addEventListener('click', function () {
+    state.text = '';
+    msgEl.value = '';
+    refreshCount();
+    renderTape();
+    save();
+    msgEl.focus();
+  });
+
+  /* the key: pointer, space bar, keyboard-activated click */
+  keyBtn.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { keyBtn.setPointerCapture(e.pointerId); } catch (err) {}
+    keyPress();
+  });
+  keyBtn.addEventListener('pointerup', function () { keyRelease(); });
+  keyBtn.addEventListener('pointercancel', function () { keyRelease(); });
+  keyBtn.addEventListener('lostpointercapture', function () { keyRelease(); });
+  keyBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  keyBtn.addEventListener('click', function (e) {
+    if (e.detail === 0) {           /* keyboard-activated: send a short dit */
+      keyPress();
+      setTimeout(keyRelease, 90);
+    }
+  });
+
+  function isTyping(e) {
+    var t = e.target;
+    if (!t) return false;
+    return t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !isTyping(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (!e.repeat) keyPress();
+    }
+    if (e.key === 'Escape' && beaconOn) { stopBeacon(); }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.code === 'Space' && !isTyping(e)) {
+      e.preventDefault();
+      keyRelease();
+    }
+  });
+  window.addEventListener('blur', function () { if (keyHeld) keyRelease(); });
+
+  /* decoded-text actions */
+  toSendBtn.addEventListener('click', function () {
+    if (!state.decoded) return;
+    var joined = (state.text ? state.text + ' ' : '') + state.decoded;
+    state.text = joined.slice(0, MAX).trim();
+    msgEl.value = state.text;
+    refreshCount();
+    renderTape();
+    save();
+    msgEl.focus();
+  });
+  copyDecBtn.addEventListener('click', function () {
+    if (state.decoded) copyText(state.decoded, copyDecBtn, 'COPIED');
+  });
+  clearDecBtn.addEventListener('click', function () {
+    state.decoded = ''; cur = '';
+    clearTimeout(tLetter); clearTimeout(tWord);
+    renderDecoded();
+    save();
+  });
+
+  beaconStopBtn.addEventListener('click', function () { stopBeacon(); });
+
+  /* konami */
+  var KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  var kpos = 0;
+  document.addEventListener('keydown', function (e) {
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === KONAMI[kpos]) {
+      kpos++;
+      if (kpos === KONAMI.length) { kpos = 0; if (!beaconOn) startBeacon(); }
+    } else {
+      kpos = (k === KONAMI[0]) ? 1 : 0;
+    }
+  });
+
+  /* keep the page sane if audio is unavailable */
+  if (!(window.AudioContext || window.webkitAudioContext)) {
+    volOut.textContent = 'n/a';
+  }
+})();
+</script>
+</body>
+</html>

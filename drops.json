@@ -258,5 +258,18 @@
       "Anton",
       "Kalam"
     ]
+  },
+  {
+    "slug": "keylight",
+    "title": "Keylight — Morse code on a lamp and a key",
+    "blurb": "Type a message and it flashes out in Morse on a lamp with the beeps to match; hold the key (or the space bar) to send dits and dahs and watch them decode to text, then save the sound as a .wav.",
+    "category": "signal",
+    "theme": "field-telegraph",
+    "date": "2026-12-30",
+    "file": "drops/keylight/index.html",
+    "fonts": [
+      "Saira Stencil One",
+      "Overpass Mono"
+    ]
   }
 ]
