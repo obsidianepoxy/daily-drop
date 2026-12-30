@@ -145,6 +145,7 @@
     display:flex; justify-content:space-between; align-items:center; gap:8px 20px; flex-wrap:wrap;
     font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
   }
+  .foot-links{ display:flex; flex-wrap:wrap; gap:6px 16px; }
   footer a{ color:var(--muted); border-bottom:1px solid var(--line); }
   footer a:hover{ color:var(--lime); border-bottom-color:var(--lime); }
 
@@ -196,7 +197,11 @@
 
   <footer>
     <span>Daily Drop &mdash; small single-page tools, a few a day</span>
-    <span><a href="drops.json">drops.json</a></span>
+    <span class="foot-links">
+      <a href="drops.json">drops.json</a>
+      <a href="https://obsidianepoxy.github.io/">obsidianepoxy.github.io</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop">source</a>
+    </span>
   </footer>
 </div>
 
