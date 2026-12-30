@@ -3,226 +3,250 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — the card catalogue</title>
-<meta name="description" content="Every Daily Drop, filed on a manila index card in one drawer. Search the cards, pick a tab, open a tool.">
-<meta name="theme-color" content="#5d4630">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%235d4630'/%3E%3Crect x='4' y='6' width='24' height='20' fill='%23f6eedb'/%3E%3Crect x='4' y='6' width='24' height='4' fill='%23a8321f'/%3E%3Crect x='8' y='14' width='16' height='2' fill='%232b2318'/%3E%3Crect x='8' y='19' width='10' height='2' fill='%232b2318'/%3E%3C/svg%3E">
+<title>Daily Drop — the sounding log</title>
+<meta name="description" content="Every Daily Drop, read out as a sonar log: one fresh hand-built tool an hour. Search the log, pick a bearing, open a tool.">
+<meta name="theme-color" content="#03171a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2303171a'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%237dffc4' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%237dffc4' stroke-width='1' opacity='.5'/%3E%3Ccircle cx='21' cy='11' r='2.2' fill='%237dffc4'/%3E%3C/svg%3E">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   :root{
-    --wood:#5d4630;
-    --wood-d:#3f2f20;
-    --wood-hi:#7a5d41;
-    --card:#f6eedb;
-    --card-2:#eee3c9;
-    --ink:#2b2318;
-    --ink-2:rgba(43,35,24,.66);
-    --ink-3:rgba(43,35,24,.4);
-    --red:#a8321f;
-    --green:#35523d;
-    --serif:Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua","Times New Roman",serif;
+    --abyss:#03171a;
+    --abyss-2:#062328;
+    --phos:#7dffc4;
+    --phos-dim:rgba(125,255,196,.55);
+    --phos-faint:rgba(125,255,196,.16);
+    --amber:#ffc861;
+    --text:#c9f4e2;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
-    --pad:clamp(16px,4vw,52px);
+    --pad:clamp(16px,4vw,48px);
   }
   html,body{ margin:0; }
   body{
     min-height:100vh;
-    background-color:var(--wood);
+    font-family:var(--mono);
+    font-size:15px; line-height:1.5;
+    color:var(--text);
+    background-color:var(--abyss);
     background-image:
-      repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 2px, transparent 2px 11px),
-      linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 30%, var(--wood-d) 100%);
-    color:var(--card); font-family:var(--serif); line-height:1.45;
-    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+      radial-gradient(900px 480px at 82% -140px, rgba(125,255,196,.12), transparent 65%),
+      radial-gradient(700px 500px at -10% 110%, rgba(60,160,255,.08), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(125,255,196,.025) 0 1px, transparent 1px 4px);
+    -webkit-font-smoothing:antialiased;
   }
-  ::selection{ background:var(--red); color:var(--card); }
-  :focus-visible{ outline:2.5px solid #ffd27a; outline-offset:3px; }
-  a{ color:inherit; }
+  ::selection{ background:var(--phos); color:var(--abyss); }
+  :focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  a{ color:inherit; text-decoration:none; }
   button,input{ font:inherit; color:inherit; }
+  h1,h2,p{ margin:0; }
 
-  .shell{ max-width:1180px; margin:0 auto; padding:clamp(22px,4vw,50px) var(--pad) 60px; }
+  .log{ max-width:1120px; margin:0 auto; padding:clamp(20px,4vw,52px) var(--pad) 64px; }
 
-  /* ---------- the label plate ---------- */
-  .plate{
-    display:inline-block; background:var(--card); color:var(--ink);
-    border:3px double var(--wood-d); padding:clamp(14px,2.4vw,22px) clamp(18px,3vw,34px) clamp(12px,2vw,18px);
-    box-shadow:0 6px 0 rgba(0,0,0,.35), 0 16px 26px rgba(0,0,0,.4);
-    transform:rotate(-.7deg); max-width:100%;
+  /* ---------- head ---------- */
+  .head{ display:grid; grid-template-columns:1fr auto; gap:clamp(14px,3vw,40px); align-items:center; }
+  .kicker{
+    display:inline-flex; align-items:center; gap:9px;
+    font-size:10.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--phos-dim);
   }
-  .plate .eyebrow{
-    margin:0; font-family:var(--mono); font-size:10.5px; letter-spacing:.22em; text-transform:uppercase;
-    color:var(--red); font-weight:700;
+  .kicker::before{
+    content:""; width:7px; height:7px; border-radius:50%; background:var(--phos);
+    box-shadow:0 0 12px var(--phos); animation:blink 1.8s ease-in-out infinite;
   }
-  .plate h1{
-    margin:.08em 0 .1em; font-weight:400; font-size:clamp(34px,6.6vw,70px); line-height:.95;
-    letter-spacing:.01em; font-variant:small-caps;
+  .head h1{
+    margin:.22em 0 .16em;
+    font-size:clamp(34px,7.4vw,76px); line-height:.94; font-weight:700;
+    letter-spacing:.02em; text-transform:uppercase; color:#e9fff6;
+    text-shadow:0 0 26px rgba(125,255,196,.35);
   }
-  .plate .tag{ margin:0; font-style:italic; font-size:clamp(14px,1.6vw,17px); color:var(--ink-2); }
+  .head h1 em{ font-style:normal; color:var(--phos); }
+  .lede{ max-width:48ch; font-size:13px; color:var(--phos-dim); }
 
-  /* ---------- the search strip ---------- */
-  .strip{
-    margin-top:clamp(18px,3vw,30px); display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 26px;
-    border-bottom:2px solid rgba(246,238,219,.35); padding-bottom:14px;
+  .radar{
+    position:relative; width:clamp(110px,15vw,190px); aspect-ratio:1; border-radius:50%;
+    border:1px solid rgba(125,255,196,.3); overflow:hidden;
+    background:radial-gradient(circle at 50% 50%, rgba(125,255,196,.09), transparent 72%);
+    box-shadow:0 0 40px rgba(125,255,196,.12) inset, 0 0 30px rgba(125,255,196,.08);
   }
-  .field{ display:flex; flex-direction:column; gap:5px; flex:1 1 300px; min-width:0; }
-  .field span{
-    font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase;
-    color:rgba(246,238,219,.66);
+  .radar .ring{ position:absolute; border-radius:50%; border:1px solid rgba(125,255,196,.16); }
+  .radar .ring.r1{ inset:12%; }
+  .radar .ring.r2{ inset:28%; }
+  .radar .ring.r3{ inset:44%; }
+  .radar .cross-h,.radar .cross-v{ position:absolute; background:rgba(125,255,196,.12); }
+  .radar .cross-h{ left:0; right:0; top:50%; height:1px; }
+  .radar .cross-v{ top:0; bottom:0; left:50%; width:1px; }
+  .radar .sweep{
+    position:absolute; inset:-2px; border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(125,255,196,.5), rgba(125,255,196,.08) 42deg, transparent 78deg);
+    animation:spin 5s linear infinite;
   }
-  .field input{
-    width:100%; background:var(--card); color:var(--ink); border:0; border-radius:2px;
-    padding:11px 13px; font-family:var(--mono); font-size:15px;
-    box-shadow:inset 2px 2px 0 rgba(0,0,0,.22);
+  .radar .blip{
+    position:absolute; width:6px; height:6px; border-radius:50%; background:#b9ffe0;
+    box-shadow:0 0 10px 2px rgba(125,255,196,.8); animation:ping 3s ease-in-out infinite;
   }
-  .field input::placeholder{ color:rgba(43,35,24,.42); }
-  .field input:focus{ outline:2.5px solid #ffd27a; outline-offset:2px; }
-  .tally{
-    margin:0; font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
-    color:rgba(246,238,219,.7); padding-bottom:8px;
-  }
+  .radar .b1{ top:27%; left:63%; }
+  .radar .b2{ top:62%; left:33%; animation-delay:1s; }
+  .radar .b3{ top:45%; left:78%; animation-delay:2s; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @keyframes blink{ 50%{ opacity:.25; } }
+  @keyframes ping{ 0%,100%{ opacity:.35; transform:scale(.8); } 50%{ opacity:1; transform:scale(1.15); } }
 
-  /* ---------- drawer tabs ---------- */
-  .tabs{ display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 0; }
-  .tab{
-    font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
-    background:var(--card-2); color:var(--ink-2); border:0; border-bottom:3px solid transparent;
-    padding:8px 13px 7px; cursor:pointer; border-radius:4px 4px 0 0;
-    box-shadow:0 3px 0 rgba(0,0,0,.28);
+  /* ---------- console strip ---------- */
+  .console{
+    margin-top:clamp(22px,3.6vw,40px);
+    border-top:1px solid var(--phos-faint); border-bottom:1px solid var(--phos-faint);
+    padding:14px 0; display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center;
   }
-  .tab:hover{ background:var(--card); color:var(--ink); }
-  .tab[aria-pressed="true"]{ background:var(--red); color:var(--card); border-bottom-color:#6f1f12; }
+  .prompt{ display:flex; align-items:center; gap:10px; flex:1 1 280px; min-width:0; }
+  .prompt label{ color:var(--phos); font-size:18px; line-height:1; }
+  .prompt input{
+    width:100%; background:transparent; border:0; border-bottom:1px solid rgba(125,255,196,.3);
+    padding:6px 2px; font-size:15px; color:#e9fff6; letter-spacing:.02em; border-radius:0;
+  }
+  .prompt input::placeholder{ color:rgba(125,255,196,.32); }
+  .prompt input:focus{ outline:0; border-bottom-color:var(--phos); box-shadow:0 1px 0 var(--phos); }
+  .readout{
+    font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--phos-dim); white-space:nowrap;
+  }
+  .readout b{ color:var(--phos); font-weight:400; }
 
-  /* ---------- the cards ---------- */
-  main{ margin-top:clamp(22px,3.4vw,38px); }
-  .cards{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,2.2vw,28px); }
-  @media (max-width:940px){ .cards{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:600px){ .cards{ grid-template-columns:minmax(0,1fr); } }
+  /* ---------- bearings ---------- */
+  .bearings{ display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  .bearing{
+    cursor:pointer; background:transparent; border:1px solid var(--phos-faint); border-radius:2px;
+    padding:5px 10px; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--phos-dim);
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .bearing:hover{ border-color:var(--phos-dim); color:var(--text); }
+  .bearing[aria-pressed="true"]{ background:var(--phos); border-color:var(--phos); color:#03221c; }
 
-  .card{
-    position:relative; display:flex; flex-direction:column; text-decoration:none;
-    background:var(--card); color:var(--ink);
-    padding:15px 16px 38px; border-top:7px solid var(--red);
-    box-shadow:0 4px 0 rgba(0,0,0,.28), 0 16px 22px rgba(0,0,0,.34);
-    transform:rotate(-.55deg);
-    transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+  /* ---------- the log rows ---------- */
+  .entries{ margin-top:clamp(16px,2.6vw,26px); }
+  .row{
+    display:grid; grid-template-columns:46px minmax(0,1fr) auto; gap:4px 18px; align-items:baseline;
+    padding:15px 6px 15px 0; border-top:1px solid rgba(125,255,196,.13);
+    position:relative; transition:background .15s, padding-left .15s;
   }
-  .card:nth-child(2n){ transform:rotate(.6deg); border-top-color:var(--green); }
-  .card:nth-child(3n){ transform:rotate(-.2deg); }
-  .card:hover, .card:focus-visible{
-    transform:rotate(0deg) translateY(-5px); background:#fffaf0;
-    box-shadow:0 6px 0 rgba(0,0,0,.3), 0 26px 32px rgba(0,0,0,.42);
+  .row:last-child{ border-bottom:1px solid rgba(125,255,196,.13); }
+  .row:hover, .row:focus-visible{ background:rgba(125,255,196,.055); padding-left:12px; }
+  .row .no{ font-size:11px; letter-spacing:.1em; color:var(--phos-dim); }
+  .row h2{ font-size:clamp(17px,2.4vw,22px); font-weight:700; letter-spacing:.01em; color:#e9fff6; }
+  .row:hover h2{ color:var(--phos); }
+  .row .blurb{ margin-top:4px; font-size:12.5px; line-height:1.5; color:rgba(201,244,226,.72); max-width:70ch; }
+  .row .meta{ margin-top:7px; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:rgba(125,255,196,.42); }
+  .row .meta i{ font-style:normal; color:var(--phos-dim); }
+  .row .go{
+    font-size:18px; color:var(--phos-dim); align-self:center; transition:transform .15s, color .15s;
   }
-  .card::after{
-    content:""; position:absolute; left:50%; bottom:12px; width:15px; height:15px; margin-left:-7.5px;
-    border-radius:50%; background:var(--wood-d); box-shadow:inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.35);
-  }
-  .no{
-    align-self:flex-end; font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--red); border:1px solid rgba(168,50,31,.45); padding:2px 7px;
-  }
-  .card h2{
-    margin:10px 0 6px; font-weight:700; font-size:clamp(19px,1.9vw,23px); line-height:1.15;
-    letter-spacing:.005em;
-  }
-  .card .blurb{ margin:0 0 12px; font-size:14.5px; line-height:1.5; color:var(--ink-2); }
-  .card .meta{
-    margin:auto 0 0; padding-top:10px; border-top:1px dashed rgba(43,35,24,.3);
-    font-family:var(--mono); font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-3);
-  }
-  .card .meta i{ font-style:normal; color:var(--red); }
-  .card .open{
-    margin-top:8px; font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--green);
-  }
+  .row:hover .go{ transform:translateX(5px); color:var(--phos); }
 
+  /* ---------- blank ---------- */
   .blank{
-    grid-column:1/-1; background:var(--card); color:var(--ink); border-top:7px solid var(--red);
-    padding:clamp(24px,4vw,44px); text-align:center;
-    box-shadow:0 4px 0 rgba(0,0,0,.28), 0 16px 22px rgba(0,0,0,.34);
+    border:1px dashed rgba(125,255,196,.28); padding:34px 22px; margin-top:20px;
+    text-align:center;
   }
-  .blank h2{ margin:0 0 8px; font-size:clamp(22px,3vw,30px); font-weight:400; font-variant:small-caps; }
-  .blank p{ margin:0 auto 16px; max-width:44ch; color:var(--ink-2); font-size:15px; }
+  .blank h2{ font-size:18px; letter-spacing:.08em; text-transform:uppercase; color:var(--phos); }
+  .blank p{ margin-top:8px; font-size:12.5px; color:var(--phos-dim); }
   .blank button{
-    font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase;
-    background:var(--red); color:var(--card); border:0; padding:10px 16px; cursor:pointer;
+    margin-top:16px; cursor:pointer; background:transparent; border:1px solid var(--phos-dim);
+    padding:8px 16px; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--phos);
   }
+  .blank button:hover{ background:var(--phos); color:#03221c; }
 
-  .foot{
-    margin-top:clamp(34px,5vw,60px); padding-top:14px; border-top:2px solid rgba(246,238,219,.3);
-    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:rgba(246,238,219,.55);
+  footer{
+    margin-top:44px; padding-top:14px; border-top:1px solid var(--phos-faint);
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px;
+    font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:rgba(125,255,196,.4);
+  }
+  footer a:hover{ color:var(--phos); }
+
+  @media (max-width:640px){
+    .head{ grid-template-columns:1fr; }
+    .radar{ display:none; }
+    .row{ grid-template-columns:34px minmax(0,1fr) auto; gap:4px 10px; }
+    .row .blurb{ font-size:12px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="log">
 
-  <header>
-    <div class="plate">
-      <p class="eyebrow">Daily Drop &middot; drawer 1 &middot; one tool an hour</p>
-      <h1>Card Catalogue</h1>
-      <p class="tag">Every drop so far, filed on its own card. Search the drawer, pull a card, open the tool.</p>
+  <header class="head">
+    <div>
+      <span class="kicker">Daily Drop · sounding log</span>
+      <h1>One tool,<br>every <em>hour</em>.</h1>
+      <p class="lede">Each contact below is a hand-built tool that lives in one page. Search the log, pick a bearing, open it.</p>
     </div>
-
-    <div class="strip">
-      <label class="field" for="q">
-        <span>Search the drawer</span>
-        <input id="q" type="search" placeholder="a word, a kind, a theme" autocomplete="off" spellcheck="false">
-      </label>
-      <p class="tally" id="tally">opening the drawer</p>
+    <div class="radar" aria-hidden="true">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+      <span class="cross-h"></span><span class="cross-v"></span>
+      <span class="sweep"></span>
+      <span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span>
     </div>
-
-    <nav class="tabs" id="tabs" aria-label="Filter by kind"></nav>
   </header>
 
-  <main>
-    <div class="cards" id="cards"></div>
-  </main>
+  <div class="console">
+    <div class="prompt">
+      <label for="q" aria-hidden="true">&gt;</label>
+      <input id="q" type="search" placeholder="search the log — name, blurb, category…" autocomplete="off" spellcheck="false" aria-label="Search the log">
+    </div>
+    <p class="readout" id="readout">reading the log…</p>
+  </div>
 
-  <footer class="foot">Daily Drop &middot; one file per tool &middot; no two cards the same look</footer>
+  <div class="bearings" id="bearings" role="group" aria-label="Filter by category"></div>
+
+  <main class="entries" id="entries" aria-live="polite"></main>
+
+  <footer>
+    <span>Daily Drop · a fresh tool every hour</span>
+    <a href="drops.json">drops.json</a>
+  </footer>
+
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var cardsEl = document.getElementById('cards');
+  var entriesEl = document.getElementById('entries');
   var qEl = document.getElementById('q');
-  var tallyEl = document.getElementById('tally');
-  var tabsEl = document.getElementById('tabs');
+  var readoutEl = document.getElementById('readout');
+  var bearingsEl = document.getElementById('bearings');
 
   var drops = [];
   var kind = 'all';
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
   }
   function fileOf(d) { return d.file || ('drops/' + d.slug + '/index.html'); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function prettyDate(s) {
     var p = String(s || '').split('-');
     if (p.length !== 3) return String(s || '');
     var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    var m = months[Number(p[1]) - 1] || p[1];
-    return Number(p[2]) + ' ' + m + ' ' + p[0];
+    return Number(p[2]) + ' ' + (months[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
   }
-  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-  function buildTabs() {
+  function drawBearings() {
     var seen = {}, order = [];
     drops.forEach(function (d) {
       var k = String(d.category || 'tool').toLowerCase();
       if (!seen[k]) { seen[k] = true; order.push(k); }
     });
-    var html = '<button type="button" class="tab" data-kind="all" aria-pressed="' + (kind === 'all') + '">all &middot; ' + drops.length + '</button>';
+    var html = '<button type="button" class="bearing" data-kind="all" aria-pressed="' + (kind === 'all') + '">all \u00b7 ' + drops.length + '</button>';
     order.forEach(function (k) {
-      html += '<button type="button" class="tab" data-kind="' + esc(k) + '" aria-pressed="' + (kind === k) + '">' + esc(k) + '</button>';
+      html += '<button type="button" class="bearing" data-kind="' + esc(k) + '" aria-pressed="' + (kind === k) + '">' + esc(k) + '</button>';
     });
-    tabsEl.innerHTML = html;
-    Array.prototype.forEach.call(tabsEl.querySelectorAll('.tab'), function (b) {
+    bearingsEl.innerHTML = html;
+    Array.prototype.forEach.call(bearingsEl.querySelectorAll('.bearing'), function (b) {
       b.addEventListener('click', function () {
         kind = b.getAttribute('data-kind');
-        Array.prototype.forEach.call(tabsEl.querySelectorAll('.tab'), function (x) {
+        Array.prototype.forEach.call(bearingsEl.querySelectorAll('.bearing'), function (x) {
           x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
         });
         draw();
@@ -232,9 +256,9 @@
 
   function draw() {
     if (!drops.length) {
-      cardsEl.innerHTML = '<div class="blank"><h2>The drawer is empty</h2>' +
-        '<p>The catalogue could not be read, so no cards can be filed. Reload and it will try again.</p></div>';
-      tallyEl.textContent = 'no cards';
+      entriesEl.innerHTML = '<div class="blank"><h2>The log is silent</h2>' +
+        '<p>drops.json could not be read, so there is nothing to sound out. Reload and it will try again.</p></div>';
+      readoutEl.textContent = 'no contacts';
       return;
     }
 
@@ -246,41 +270,42 @@
     });
 
     if (!shown.length) {
-      cardsEl.innerHTML = '<div class="blank"><h2>No card matches</h2>' +
-        '<p>Nothing in the drawer answers &ldquo;' + esc(needle || kind) + '&rdquo;. There are ' + drops.length +
-        ' cards filed &mdash; clear the search and look again.</p>' +
-        '<button type="button" id="reset">Show every card</button></div>';
+      entriesEl.innerHTML = '<div class="blank"><h2>No contact on that bearing</h2>' +
+        '<p>Nothing in the log answers &ldquo;' + esc(needle || kind) + '&rdquo;. There are ' + drops.length +
+        ' contacts on file &mdash; clear the search and look again.</p>' +
+        '<button type="button" id="reset">Show every contact</button></div>';
       var rb = document.getElementById('reset');
       if (rb) rb.addEventListener('click', function () {
         qEl.value = ''; kind = 'all';
-        Array.prototype.forEach.call(tabsEl.querySelectorAll('.tab'), function (x) {
+        Array.prototype.forEach.call(bearingsEl.querySelectorAll('.bearing'), function (x) {
           x.setAttribute('aria-pressed', x.getAttribute('data-kind') === 'all' ? 'true' : 'false');
         });
         draw(); qEl.focus();
       });
-      tallyEl.textContent = '0 of ' + drops.length + ' cards';
+      readoutEl.innerHTML = 'showing <b>0</b> of <b>' + drops.length + '</b> contacts';
       return;
     }
 
-    cardsEl.innerHTML = shown.map(function (d) {
-      return '<a class="card" href="' + esc(fileOf(d)) + '">' +
-        '<span class="no">No. ' + pad2(d.no) + '</span>' +
-        '<h2>' + esc(d.title) + '</h2>' +
-        '<p class="blurb">' + esc(d.blurb) + '</p>' +
-        '<p class="meta"><i>' + esc(d.category || 'tool') + '</i> &middot; ' + esc(d.theme || 'one of a kind') +
-          ' &middot; ' + esc(prettyDate(d.date)) + '</p>' +
-        '<span class="open">Open the card &rarr;</span>' +
+    entriesEl.innerHTML = shown.map(function (d) {
+      return '<a class="row" href="' + esc(fileOf(d)) + '">' +
+        '<span class="no">' + pad2(d.no) + '</span>' +
+        '<div>' +
+          '<h2>' + esc(d.title) + '</h2>' +
+          '<p class="blurb">' + esc(d.blurb) + '</p>' +
+          '<p class="meta"><i>' + esc(d.category || 'tool') + '</i> &middot; ' + esc(d.theme || 'one of a kind') +
+            ' &middot; ' + esc(prettyDate(d.date)) + '</p>' +
+        '</div>' +
+        '<span class="go" aria-hidden="true">&rarr;</span>' +
       '</a>';
     }).join('');
 
-    tallyEl.textContent = shown.length + ' of ' + drops.length + ' cards';
+    readoutEl.innerHTML = 'showing <b>' + shown.length + '</b> of <b>' + drops.length + '</b> contacts';
   }
 
   fetch('drops.json', { cache: 'no-store' })
     .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
     .then(function (data) {
       var list = Array.isArray(data) ? data.slice() : [];
-      /* file numbers in chronological order, show newest first */
       list.forEach(function (d, i) { d._i = i; });
       var chrono = list.slice().sort(function (a, b) {
         var c = String(a.date || '').localeCompare(String(b.date || ''));
@@ -294,7 +319,7 @@
     })
     .catch(function () { drops = []; })
     .then(function () {
-      buildTabs();
+      drawBearings();
       draw();
     });
 

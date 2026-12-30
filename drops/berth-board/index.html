@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berth Board — which berth is your seat?</title>
+<meta name="description" content="Type your seat number and coach class — SL, 3E, 3A, 2A or 1A — and the bay is drawn with your berth lit up: lower, middle, upper, side lower or side upper.">
+<meta name="theme-color" content="#152a4e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23152a4e'/%3E%3Crect x='6' y='8' width='20' height='16' rx='3' fill='%23f4efdf'/%3E%3Crect x='9' y='11' width='6' height='4' rx='1' fill='%23c23a2e'/%3E%3Crect x='17' y='11' width='6' height='4' rx='1' fill='%23152a4e'/%3E%3Crect x='9' y='17' width='14' height='3' rx='1' fill='%23152a4e'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --cream:#efe8d6;
+    --cream-2:#e4dbc3;
+    --paper:#fbf7ec;
+    --navy:#152a4e;
+    --navy-2:#0c1c36;
+    --red:#c23a2e;
+    --gold:#d8c58a;
+    --ink:#152a4e;
+    --cond:"Helvetica Neue",Helvetica,"Arial Narrow",Arial,"Liberation Sans",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --pad:clamp(14px,3.6vw,40px);
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    font-family:var(--cond);
+    color:var(--ink);
+    line-height:1.4;
+    -webkit-font-smoothing:antialiased;
+    background-color:var(--cream);
+    background-image:
+      radial-gradient(900px 420px at 50% -180px, rgba(255,255,255,.75), rgba(255,255,255,0) 70%),
+      radial-gradient(circle at 18% 32%, rgba(21,42,78,.035) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 72% 64%, rgba(21,42,78,.03) 0 1.5px, transparent 2px);
+    background-size:auto, 17px 17px, 23px 23px;
+  }
+  ::selection{ background:var(--red); color:#fff; }
+  :focus-visible{ outline:3px solid var(--red); outline-offset:3px; }
+  button,input{ font:inherit; color:inherit; }
+  h1,h2,p{ margin:0; }
+
+  .sheet{ max-width:960px; margin:0 auto; padding:clamp(14px,3vw,36px) var(--pad) 60px; }
+
+  /* ---------- enamel signboard ---------- */
+  .board{
+    position:relative; overflow:hidden;
+    background:linear-gradient(180deg,#1a3259 0%, var(--navy) 42%, var(--navy-2) 100%);
+    color:#f5f0e0;
+    border-radius:16px;
+    padding:clamp(18px,3.4vw,30px) clamp(18px,3.6vw,34px) clamp(16px,3vw,26px);
+    box-shadow: 0 2px 0 #07142a, 0 14px 30px rgba(10,22,44,.28);
+    outline:2px solid #f5f0e0; outline-offset:-8px;
+  }
+  .board::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(104deg, transparent 38%, rgba(255,255,255,.13) 45%, rgba(255,255,255,0) 53%);
+  }
+  .bolts i{
+    position:absolute; width:11px; height:11px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff8e2 0 18%, #b9ad8b 40%, #5b5236 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,.5);
+  }
+  .bolts i:nth-child(1){ top:7px; left:7px; }
+  .bolts i:nth-child(2){ top:7px; right:7px; }
+  .bolts i:nth-child(3){ bottom:7px; left:7px; }
+  .bolts i:nth-child(4){ bottom:7px; right:7px; }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:clamp(8.5px,1.5vw,11px); letter-spacing:.28em;
+    text-transform:uppercase; color:var(--gold); padding-left:2px;
+  }
+  .board h1{
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .22em;
+    margin:.12em 0 .1em;
+    font-size:clamp(40px,10.5vw,96px); line-height:.9; font-weight:800;
+    letter-spacing:.01em; text-transform:uppercase;
+  }
+  .board h1 .b{ color:var(--gold); }
+  .board h1 .r{
+    display:inline-block; width:.62em; height:.62em; border-radius:50%;
+    background:var(--red); margin-left:.12em; align-self:center;
+    box-shadow: inset 0 0 0 .07em #f5f0e0;
+  }
+  .board .tag{ font-size:clamp(13px,1.9vw,17px); color:rgba(245,240,224,.82); max-width:46ch; padding-left:2px; }
+
+  /* ---------- section labels ---------- */
+  .sect{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--navy); font-weight:700; margin:clamp(20px,3.2vw,30px) 0 8px;
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:8px;
+  }
+  .sect span{ letter-spacing:.06em; font-weight:400; color:rgba(21,42,78,.6); text-transform:none; }
+
+  /* ---------- class tabs ---------- */
+  .classes{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tab{
+    display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+    min-width:62px; padding:7px 12px 8px; cursor:pointer;
+    background:var(--paper); border:2.5px solid var(--navy); border-radius:10px;
+    color:var(--navy); text-align:left;
+    box-shadow:0 2px 0 rgba(21,42,78,.18);
+    transition:transform .08s ease, background .12s ease;
+  }
+  .tab b{ font-family:var(--mono); font-size:15px; letter-spacing:.06em; }
+  .tab i{ font-style:normal; font-size:10px; letter-spacing:.03em; opacity:.72; white-space:nowrap; }
+  .tab:hover{ transform:translateY(-1px); }
+  .tab[aria-pressed="true"]{
+    background:var(--navy); color:#f5f0e0;
+    box-shadow:inset 0 0 0 2px #f5f0e0, 0 2px 0 rgba(21,42,78,.25);
+  }
+  .tab[aria-pressed="true"] i{ opacity:.8; }
+  .classnote{ font-size:12.5px; color:rgba(21,42,78,.68); margin-top:8px; }
+
+  /* ---------- seat input ---------- */
+  .seatrow{ display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:14px; }
+  .seatfield{ display:flex; flex-direction:column; gap:5px; flex:1 1 180px; min-width:0; }
+  .seatfield span{
+    font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase;
+    color:rgba(21,42,78,.62);
+  }
+  .seatfield input{
+    width:100%; padding:6px 14px 8px;
+    font-family:var(--mono); font-size:clamp(34px,8vw,48px); font-weight:700; letter-spacing:.03em;
+    background:var(--paper); color:var(--navy);
+    border:3px solid var(--navy); border-radius:12px;
+    box-shadow: inset 0 3px 0 rgba(21,42,78,.1);
+  }
+  .seatfield input::placeholder{ color:rgba(21,42,78,.28); }
+  .steppers{ display:flex; gap:8px; }
+  .steppers button{
+    cursor:pointer; background:var(--paper); color:var(--navy);
+    border:2.5px solid var(--navy); border-radius:10px;
+    min-width:46px; height:50px; padding:0 12px;
+    font-family:var(--mono); font-size:17px; font-weight:700;
+    box-shadow:0 3px 0 var(--navy);
+  }
+  .steppers button:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--navy); }
+  .steppers button.wide{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:400; }
+
+  .err{
+    min-height:1.5em; margin-top:8px; font-family:var(--mono); font-size:12px; letter-spacing:.02em;
+    color:var(--red); font-weight:700;
+  }
+
+  /* ---------- answer plate ---------- */
+  .answer{
+    position:relative; background:var(--paper); border:3px solid var(--navy); border-radius:16px;
+    padding:clamp(14px,2.6vw,22px); box-shadow:0 5px 0 rgba(21,42,78,.2);
+  }
+  .ans-top{ display:flex; gap:14px; align-items:flex-start; justify-content:space-between; }
+  .ans-seat{
+    font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+    color:rgba(21,42,78,.66);
+  }
+  .ans-type{
+    font-size:clamp(30px,7.4vw,56px); line-height:.98; font-weight:800; text-transform:uppercase;
+    letter-spacing:.01em; color:var(--navy); margin:.1em 0 .08em;
+  }
+  .ans-bay{ font-family:var(--mono); font-size:13px; letter-spacing:.03em; color:var(--navy); }
+  .ans-code{
+    flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:clamp(64px,15vw,88px); padding:8px 6px 9px; border-radius:12px;
+    background:var(--red); color:#fff; border:2.5px solid var(--navy);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
+  }
+  .ans-code b{ font-family:var(--mono); font-size:clamp(24px,5.6vw,34px); letter-spacing:.04em; line-height:1; }
+  .ans-code span{ font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; opacity:.85; margin-top:4px; }
+  .ans-desc{ margin-top:12px; padding-top:12px; border-top:2px dotted rgba(21,42,78,.3); font-size:clamp(13.5px,1.8vw,16px); }
+  .ans-extra{ margin-top:6px; font-family:var(--mono); font-size:11.5px; letter-spacing:.02em; color:rgba(21,42,78,.7); }
+  .ans-empty .ae-big{ font-size:clamp(24px,5.4vw,38px); font-weight:800; text-transform:uppercase; }
+  .ans-empty .ae-sub{ margin-top:4px; font-size:13.5px; color:rgba(21,42,78,.68); max-width:52ch; }
+
+  /* ---------- bay diagram ---------- */
+  .baypanel{ background:var(--paper); border:3px solid var(--navy); border-radius:16px; padding:clamp(10px,2.2vw,18px); }
+  .bayhead{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; align-items:baseline;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(21,42,78,.72); margin-bottom:10px;
+  }
+  .bayhead b{ color:var(--navy); letter-spacing:.14em; }
+  .baygrid{ display:grid; grid-template-columns:44px 1fr 1fr 18px .68fr; gap:8px; }
+  .baygrid.c4{ grid-template-columns:44px 1fr 1fr; }
+  .rowlab{
+    font-family:var(--mono); font-size:8.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:rgba(21,42,78,.62); display:flex; align-items:center;
+  }
+  .aisle{
+    font-family:var(--mono); font-size:8px; letter-spacing:.24em; text-transform:uppercase;
+    color:rgba(21,42,78,.42); writing-mode:vertical-rl; display:flex; align-items:center; justify-content:center;
+    border-left:2px dotted rgba(21,42,78,.25); border-right:2px dotted rgba(21,42,78,.25);
+  }
+  .berth{
+    position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-height:clamp(52px,11vw,68px); padding:6px 4px; cursor:pointer;
+    background:var(--paper); border:2.5px solid var(--navy); border-radius:10px;
+    transition:transform .08s ease, background .12s ease;
+  }
+  .berth .num{ font-family:var(--mono); font-size:clamp(16px,4.4vw,23px); font-weight:700; letter-spacing:.02em; line-height:1; }
+  .berth .code{ font-family:var(--mono); font-size:9px; letter-spacing:.14em; color:rgba(21,42,78,.58); }
+  .berth:hover{ transform:translateY(-1px); }
+  .berth[aria-pressed="true"]{
+    background:var(--red); color:#fff; border-color:var(--navy);
+    transform:translateY(-2px); box-shadow:0 4px 0 var(--navy);
+  }
+  .berth[aria-pressed="true"] .code{ color:rgba(255,255,255,.86); }
+  .berth.void{ visibility:hidden; }
+  .bayfoot{
+    margin-top:10px; font-family:var(--mono); font-size:10px; letter-spacing:.06em;
+    color:rgba(21,42,78,.55);
+  }
+
+  /* ---------- whole coach strip ---------- */
+  .coach{
+    display:flex; gap:8px; overflow-x:auto; padding:4px 2px 12px;
+    scrollbar-width:thin; scroll-snap-type:x proximity;
+  }
+  .cbay{
+    flex:0 0 auto; scroll-snap-align:start;
+    border:2px solid var(--navy); border-radius:10px; background:var(--paper);
+    padding:6px 7px 7px; color:var(--navy);
+  }
+  .cbay.cur{ background:var(--navy); color:#f5f0e0; }
+  .cbay .cbh{
+    display:block; text-align:left; font-family:var(--mono); font-size:8.5px; letter-spacing:.14em;
+    text-transform:uppercase; opacity:.7; margin-bottom:4px;
+  }
+  .chips{ display:grid; gap:3px; grid-template-columns:repeat(4,1fr); }
+  .chips.c3{ grid-template-columns:repeat(3,1fr); }
+  .chips.c2{ grid-template-columns:repeat(2,1fr); }
+  .chip{
+    font-family:var(--mono); font-size:10px; line-height:1; padding:4px 0 3px; min-width:24px;
+    background:transparent; border:1.5px solid rgba(21,42,78,.45); border-radius:4px;
+    color:inherit; cursor:pointer;
+  }
+  .cbay.cur .chip{ border-color:rgba(245,240,224,.45); }
+  .chip:hover{ border-color:var(--red); }
+  .chip.on{ background:var(--red); border-color:var(--red); color:#fff; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:4px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.04em; color:rgba(21,42,78,.72);
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend b{
+    display:inline-block; min-width:22px; text-align:center; padding:2px 4px;
+    border:1.5px solid var(--navy); border-radius:4px; font-size:9.5px; letter-spacing:.08em;
+  }
+
+  footer{
+    margin-top:30px; padding-top:14px; border-top:2px solid rgba(21,42,78,.25);
+    font-size:12px; color:rgba(21,42,78,.6); max-width:70ch;
+  }
+  footer b{ font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+
+  @media (max-width:520px){
+    .baygrid{ grid-template-columns:38px 1fr 1fr 14px .62fr; gap:6px; }
+    .baygrid.c4{ grid-template-columns:38px 1fr 1fr; }
+    .rowlab{ font-size:7.5px; letter-spacing:.06em; }
+    .berth .code{ font-size:8px; letter-spacing:.08em; }
+    .ans-code{ width:62px; }
+    .board h1 .r{ display:none; }
+    .steppers button{ min-width:42px; height:46px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="board">
+    <span class="bolts" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <p class="eyebrow">Indian Railways · coach guide</p>
+    <h1>Berth <span class="b">Board</span><span class="r" aria-hidden="true"></span></h1>
+    <p class="tag">Type your seat number. The bay is drawn, your berth lights up, and it says exactly which one it is.</p>
+  </header>
+
+  <section aria-label="Choose coach class and seat">
+    <h2 class="sect">1 · Coach class</h2>
+    <div class="classes" id="classes" role="group" aria-label="Coach class"></div>
+    <p class="classnote" id="classNote"></p>
+
+    <h2 class="sect">2 · Seat number</h2>
+    <div class="seatrow">
+      <label class="seatfield">
+        <span>Seat / berth no.</span>
+        <input id="seat" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="47" aria-describedby="err">
+      </label>
+      <div class="steppers">
+        <button type="button" id="prev" aria-label="Seat one lower">&minus;</button>
+        <button type="button" id="next" aria-label="Seat one higher">+</button>
+        <button type="button" id="rand" class="wide">Surprise me</button>
+      </div>
+    </div>
+    <p class="err" id="err" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-label="Your berth">
+    <h2 class="sect">3 · Your berth</h2>
+    <div class="answer" id="answer" aria-live="polite"></div>
+  </section>
+
+  <section aria-label="The bay, drawn">
+    <h2 class="sect">The bay <span id="baySub"></span></h2>
+    <div class="baypanel" id="bayPanel"></div>
+  </section>
+
+  <section aria-label="The whole coach">
+    <h2 class="sect">The whole coach <span id="coachSub"></span></h2>
+    <div class="coach" id="coach"></div>
+    <div class="legend" aria-hidden="true">
+      <span><b>LB</b> lower</span>
+      <span><b>MB</b> middle</span>
+      <span><b>UB</b> upper</span>
+      <span><b>SL</b> side lower</span>
+      <span><b>SU</b> side upper</span>
+    </div>
+  </section>
+
+  <footer>
+    <b>How it is worked out</b><br>
+    Sleeper, 3E and 3A coaches are numbered in repeating bays of eight: lower, middle, upper, lower, middle, upper, side lower, side upper. 2A bays hold six, with no middle berth. 1A is cabins of four, odd numbers lower and even numbers upper. The pattern is the same in LHB and older ICF coaches — only the last berth number changes (LHB: SL 80, 3A 72, 2A 52, 1A 24; ICF: 72, 64, 46, 18). A few rebuilt coaches differ, so treat a live chart as final.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CLS = {
+    'SL': { name: 'Sleeper',  cycle: 8, max: 80, icf: 72, note: 'Sleeper — open bays of 8 berths. 80 berths in an LHB coach, 72 in an older ICF coach.' },
+    '3E': { name: '3A Economy', cycle: 8, max: 80, icf: 72, note: 'AC 3-Tier Economy — same 8-berth bays as 3A. 80 berths in an LHB coach.' },
+    '3A': { name: 'AC 3-Tier', cycle: 8, max: 72, icf: 64, note: 'AC 3-Tier — open bays of 8 berths. 72 berths in an LHB coach, 64 in ICF.' },
+    '2A': { name: 'AC 2-Tier', cycle: 6, max: 52, icf: 46, note: 'AC 2-Tier — bays of 6, no middle berth. 52 berths in an LHB coach, 46 in ICF.' },
+    '1A': { name: 'AC First',  cycle: 4, max: 24, icf: 18, note: 'AC First — cabins of 4, lower and upper only. 24 berths in an LHB coach, 18 in ICF.' }
+  };
+  var ORDER = ['SL', '3E', '3A', '2A', '1A'];
+
+  var TYPE = {
+    8: ['LB', 'MB', 'UB', 'LB', 'MB', 'UB', 'SL', 'SU'],
+    6: ['LB', 'UB', 'LB', 'UB', 'SL', 'SU'],
+    4: ['LB', 'UB', 'LB', 'UB']
+  };
+  var INFO = {
+    LB: { label: 'Lower berth', desc: 'Lower berth — the bottom one in the main bay. It is the seat for three during the day and a full berth at night.' },
+    MB: { label: 'Middle berth', desc: 'Middle berth — it folds down at night between the lower and the upper. 2A and 1A coaches have no middle berth.' },
+    UB: { label: 'Upper berth', desc: 'Upper berth — the top one in the main bay. A ladder hooks on when it is time to climb up.' },
+    SL: { label: 'Side lower berth', desc: 'Side lower — across the aisle, running along the coach\u2019s length. The one most people ask for on a long trip.' },
+    SU: { label: 'Side upper berth', desc: 'Side upper — the top berth across the aisle, sitting over the side lower.' }
+  };
+
+  /* rows of the drawn bay: [row label, pos left, pos right, pos side] */
+  var ROWS = {
+    8: [['Upper', 3, 6, 8], ['Middle', 2, 5, null], ['Lower', 1, 4, 7]],
+    6: [['Upper', 2, 4, 6], ['Lower', 1, 3, 5]],
+    4: [['Upper', 2, 4, null], ['Lower', 1, 3, null]]
+  };
+
+  var state = { cls: 'SL', seat: 47 };
+
+  var el = {
+    classes: document.getElementById('classes'),
+    classNote: document.getElementById('classNote'),
+    seat: document.getElementById('seat'),
+    err: document.getElementById('err'),
+    answer: document.getElementById('answer'),
+    bayPanel: document.getElementById('bayPanel'),
+    baySub: document.getElementById('baySub'),
+    coach: document.getElementById('coach'),
+    coachSub: document.getElementById('coachSub')
+  };
+
+  function c() { return CLS[state.cls]; }
+
+  /* the seat's place in the coach, or null when the seat is empty/invalid */
+  function place() {
+    var k = c(), n = state.seat;
+    if (n == null) return null;
+    var cycle = k.cycle;
+    var pos = ((n - 1) % cycle) + 1;
+    var bay = Math.ceil(n / cycle);
+    var code = TYPE[cycle][pos - 1];
+    return {
+      n: n, pos: pos, bay: bay, code: code,
+      start: (bay - 1) * cycle + 1,
+      end: Math.min(bay * cycle, k.max),
+      bays: Math.ceil(k.max / cycle)
+    };
+  }
+
+  function renderClasses() {
+    var html = '';
+    ORDER.forEach(function (key) {
+      html += '<button type="button" class="tab" data-cls="' + key + '" aria-pressed="' + (key === state.cls) + '">' +
+        '<b>' + key + '</b><i>' + CLS[key].name + '</i></button>';
+    });
+    el.classes.innerHTML = html;
+    Array.prototype.forEach.call(el.classes.querySelectorAll('.tab'), function (b) {
+      b.addEventListener('click', function () {
+        setClass(b.getAttribute('data-cls'));
+      });
+    });
+  }
+
+  function setClass(key) {
+    state.cls = key;
+    var k = c();
+    if (state.seat != null && state.seat > k.max) {
+      state.seat = k.max;
+      el.seat.value = String(k.max);
+    }
+    Array.prototype.forEach.call(el.classes.querySelectorAll('.tab'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-cls') === key ? 'true' : 'false');
+    });
+    renderAll();
+  }
+
+  function renderAnswer() {
+    var k = c(), p = place();
+    if (!p) {
+      el.answer.innerHTML = '<div class="ans-empty"><p class="ae-big">Type a seat number</p>' +
+        '<p class="ae-sub">Any number from 1 to ' + k.max + ' in ' + state.cls + '. The bay below fills in as you type.</p></div>';
+      return;
+    }
+    var isCabin = k.cycle === 4;
+    var mates = [];
+    for (var i = p.start; i <= p.end; i++) if (i !== p.n) mates.push(i);
+    var extra = isCabin
+      ? 'Same cabin: ' + mates.join(' \u00b7 ') + '. Odd numbers are lower, even are upper.'
+      : 'Same bay: ' + mates.join(' \u00b7 ') + '.';
+    if (p.code === 'SL' || p.code === 'SU') extra += ' Side berths sit across the aisle.';
+
+    el.answer.innerHTML =
+      '<div class="ans-top"><div>' +
+        '<p class="ans-seat">Seat ' + p.n + ' \u00b7 ' + state.cls + '</p>' +
+        '<p class="ans-type">' + INFO[p.code].label + '</p>' +
+        '<p class="ans-bay">' + (isCabin ? 'Cabin ' : 'Bay ') + p.bay + ' \u00b7 berths ' + p.start + '\u2013' + p.end + '</p>' +
+      '</div>' +
+      '<div class="ans-code"><b>' + p.code + '</b><span>berth code</span></div></div>' +
+      '<p class="ans-desc">' + INFO[p.code].desc + '</p>' +
+      '<p class="ans-extra">' + extra + '</p>';
+  }
+
+  function berthHTML(num, p, voidCell) {
+    if (voidCell || num == null) return '<span class="berth void" aria-hidden="true"></span>';
+    var code = TYPE[c().cycle][((num - 1) % c().cycle)];
+    var on = p && p.n === num;
+    return '<button type="button" class="berth" data-n="' + num + '" aria-pressed="' + (on ? 'true' : 'false') + '" ' +
+      'aria-label="Seat ' + num + ', ' + INFO[code].label + '"><span class="num">' + num + '</span>' +
+      '<span class="code">' + code + '</span></button>';
+  }
+
+  function renderBay() {
+    var k = c(), p = place();
+    var bay = p ? p.bay : 1;
+    var cycle = k.cycle;
+    var rows = ROWS[cycle];
+    var isCabin = cycle === 4;
+    var base = (bay - 1) * cycle;
+    var start = base + 1, end = Math.min(base + cycle, k.max);
+
+    var html = '<div class="bayhead"><b>' + (isCabin ? 'Cabin ' : 'Bay ') + bay + ' \u00b7 berths ' + start + '\u2013' + end + '</b>' +
+      '<span>' + state.cls + ' \u00b7 ' + k.name + '</span></div>';
+    html += '<div class="baygrid' + (isCabin ? ' c4' : '') + '">';
+
+    rows.forEach(function (row) {
+      html += '<span class="rowlab">' + row[0] + '</span>';
+      html += berthHTML(base + row[1], p, false);
+      html += berthHTML(base + row[2], p, false);
+      if (!isCabin) {
+        html += '<span class="aisle">aisle</span>';
+        html += berthHTML(row[3] == null ? null : base + row[3], p, row[3] == null);
+      }
+    });
+    html += '</div>';
+    html += '<p class="bayfoot">' + (isCabin
+      ? 'Left stack faces right stack \u00b7 lower and upper only \u00b7 click a berth to pick it.'
+      : 'The two stacks face each other across the bay \u00b7 side berths are across the aisle \u00b7 click a berth to pick it.') + '</p>';
+
+    el.bayPanel.innerHTML = html;
+    el.baySub.textContent = p ? '\u2014 ' + (isCabin ? 'cabin ' : 'bay ') + bay + ' of ' + p.bays : '';
+
+    Array.prototype.forEach.call(el.bayPanel.querySelectorAll('.berth[data-n]'), function (b) {
+      b.addEventListener('click', function () { setSeat(Number(b.getAttribute('data-n'))); });
+    });
+  }
+
+  function renderCoach() {
+    var k = c(), p = place();
+    var cycle = k.cycle;
+    var bays = Math.ceil(k.max / cycle);
+    var cols = cycle === 8 ? '' : (cycle === 6 ? ' c3' : ' c2');
+    var html = '';
+    for (var b = 1; b <= bays; b++) {
+      var start = (b - 1) * cycle + 1;
+      var end = Math.min(b * cycle, k.max);
+      var cur = p && p.bay === b;
+      html += '<div class="cbay' + (cur ? ' cur' : '') + '" data-bay="' + b + '">' +
+        '<span class="cbh">' + (cycle === 4 ? 'Cabin ' : 'Bay ') + b + '</span>' +
+        '<div class="chips' + cols + '">';
+      for (var n = start; n <= end; n++) {
+        var on = p && p.n === n;
+        html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-n="' + n + '" ' +
+          'aria-label="Seat ' + n + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + n + '</button>';
+      }
+      html += '</div></div>';
+    }
+    el.coach.innerHTML = html;
+    el.coachSub.textContent = '\u2014 ' + bays + (cycle === 4 ? ' cabins \u00b7 ' : ' bays \u00b7 ') + k.max + ' berths';
+    Array.prototype.forEach.call(el.coach.querySelectorAll('.chip'), function (b) {
+      b.addEventListener('click', function () { setSeat(Number(b.getAttribute('data-n'))); });
+    });
+  }
+
+  function renderAll() {
+    renderAnswer();
+    renderBay();
+    renderCoach();
+  }
+
+  function setError(msg) {
+    el.err.textContent = msg || '';
+  }
+
+  function setSeat(n, fromInput) {
+    var k = c();
+    state.seat = n;
+    if (!fromInput) el.seat.value = n == null ? '' : String(n);
+    setError('');
+    renderAll();
+  }
+
+  /* read the input box: empty, text, out of range */
+  function readInput() {
+    var raw = el.seat.value.replace(/[^0-9]/g, '');
+    if (raw === '') {
+      state.seat = null;
+      setError(el.seat.value.trim() === '' ? '' : 'Numbers only \u2014 try 47.');
+      renderAll();
+      return;
+    }
+    var n = parseInt(raw, 10);
+    var k = c();
+    if (n < 1) {
+      state.seat = null;
+      setError('Seats start at 1.');
+      renderAll();
+      return;
+    }
+    if (n > k.max) {
+      state.seat = null;
+      setError('No berth ' + n + ' in ' + state.cls + '. ' + state.cls + ' coaches go up to ' + k.max +
+        ' (older ICF coaches stop at ' + k.icf + ').');
+      renderAll();
+      return;
+    }
+    state.seat = n;
+    setError('');
+    renderAll();
+  }
+
+  function step(delta) {
+    var k = c();
+    var n = state.seat == null ? 1 : state.seat + delta;
+    if (n < 1) n = k.max;
+    if (n > k.max) n = 1;
+    el.seat.value = String(n);
+    setSeat(n, true);
+  }
+
+  el.seat.addEventListener('input', readInput);
+  el.seat.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); step(-1); }
+  });
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.getElementById('rand').addEventListener('click', function () {
+    var k = c();
+    var n = 1 + Math.floor(Math.random() * k.max);
+    el.seat.value = String(n);
+    setSeat(n, true);
+  });
+
+  /* start: SL, seat 47 — the result is on screen from the first paint */
+  el.seat.value = String(state.seat);
+  el.classNote.textContent = c().note;
+  renderClasses();
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -142,5 +142,14 @@
     "theme": "lacquer-and-hinoki",
     "date": "2026-12-30",
     "file": "drops/soroban/index.html"
+  },
+  {
+    "slug": "berth-board",
+    "title": "Berth Board — which berth is your seat?",
+    "blurb": "Type your seat number and coach class — SL, 3E, 3A, 2A or 1A — and the bay is drawn with your berth lit up: lower, middle, upper, side lower or side upper.",
+    "category": "travel",
+    "theme": "enamel-station-sign",
+    "date": "2026-12-30",
+    "file": "drops/berth-board/index.html"
   }
 ]
