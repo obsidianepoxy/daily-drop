@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Chase Board — your run chase, solved ball by ball</title>
+<meta name="description" content="Set the runs needed, the balls left, the wickets in hand and how hard you are swinging. The board lights up with the required rate and the chance of getting there.">
+<meta name="theme-color" content="#060d0a">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060d0a'/%3E%3Cg fill='%23ffb31f'%3E%3Ccircle cx='9' cy='9' r='2.6'/%3E%3Ccircle cx='16' cy='9' r='2.6'/%3E%3Ccircle cx='23' cy='9' r='2.6'/%3E%3Ccircle cx='9' cy='16' r='2.6'/%3E%3Ccircle cx='23' cy='16' r='2.6'/%3E%3Ccircle cx='9' cy='23' r='2.6'/%3E%3Ccircle cx='16' cy='23' r='2.6'/%3E%3Ccircle cx='23' cy='23' r='2.6'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --night:#050b08;
+    --frame:#0a1511;
+    --panel:#0c1913;
+    --panel-2:#102218;
+    --edge:#1c3a2b;
+    --edge-2:#12291e;
+    --off:#152a1f;
+    --amber:#ffb31f;
+    --amber-soft:#ffd374;
+    --mint:#4fe39a;
+    --white:#e8f4ec;
+    --dim:#7d9c8c;
+    --dim-2:#56705f;
+    --disp:"Bebas Neue","Arial Narrow",Impact,sans-serif;
+    --body:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+    --mono:"Martian Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+    --dot:clamp(6px,1.9vw,14px);
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--white); font-family:var(--body); font-size:17px; line-height:1.45;
+    background:
+      radial-gradient(900px 520px at 12% -14%, rgba(255,179,31,.10), transparent 62%),
+      radial-gradient(760px 460px at 92% -8%, rgba(79,227,154,.07), transparent 60%),
+      linear-gradient(180deg,#08130e 0%, var(--night) 46%, #040906 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--amber); color:#1a1200; }
+  :focus-visible{ outline:2px solid var(--mint); outline-offset:3px; }
+  h1,h2,h3,p,ul,li{ margin:0; }
+  button{ font:inherit; color:inherit; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .glow{ position:fixed; pointer-events:none; z-index:0; }
+  .glow.a{ inset:-140px auto auto -120px; width:520px; height:520px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,179,31,.16), rgba(255,179,31,0) 66%); }
+  .glow.b{ inset:-180px -140px auto auto; width:460px; height:460px; border-radius:50%;
+    background:radial-gradient(circle, rgba(79,227,154,.12), rgba(79,227,154,0) 66%); }
+
+  .shell{ position:relative; z-index:1; max-width:1120px; margin:0 auto; padding:clamp(16px,3vw,34px) clamp(14px,3vw,30px) 54px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:clamp(12px,2vw,20px); }
+  .mast h1{ font-family:var(--disp); font-weight:400; font-size:clamp(44px,8.4vw,86px); line-height:.86; letter-spacing:.012em; }
+  .mast h1 span{ color:var(--amber); }
+  .kicker{ font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+  .live{ display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--mint); border:1px solid var(--edge); border-radius:999px; padding:6px 12px; background:rgba(10,21,17,.8); }
+  .live i{ width:7px; height:7px; border-radius:50%; background:var(--mint); box-shadow:0 0 10px var(--mint); animation:pulse 1.8s infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1 } 50%{ opacity:.25 } }
+
+  /* ---------- the board ---------- */
+  .board{
+    position:relative; border:1px solid var(--edge); border-radius:20px; padding:clamp(16px,2.6vw,28px);
+    background:
+      radial-gradient(600px 260px at 50% 0%, rgba(255,179,31,.07), transparent 70%),
+      linear-gradient(180deg, var(--panel-2), var(--panel));
+    box-shadow:0 30px 70px -40px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .board::before{ content:""; position:absolute; inset:7px; border:1px solid rgba(28,58,43,.5); border-radius:14px; pointer-events:none; }
+  .bolts{ position:absolute; inset:0; pointer-events:none; }
+  .bolts i{ position:absolute; width:6px; height:6px; border-radius:50%; background:#24493a; box-shadow:inset 0 -1px 0 rgba(0,0,0,.6); }
+  .bolts i:nth-child(1){ left:14px; top:14px } .bolts i:nth-child(2){ right:14px; top:14px }
+  .bolts i:nth-child(3){ left:14px; bottom:14px } .bolts i:nth-child(4){ right:14px; bottom:14px }
+
+  .board-top{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .led{ display:flex; gap:calc(var(--dot)*.9); align-items:flex-start; }
+  .led .ch{ display:grid; grid-template-columns:repeat(5,var(--dot)); grid-template-rows:repeat(7,var(--dot)); gap:calc(var(--dot)*.34); }
+  .led i{ display:block; border-radius:50%; background:var(--off); transition:background .18s ease, box-shadow .18s ease; }
+  .led i.on{ background:var(--amber); box-shadow:0 0 calc(var(--dot)*.7) rgba(255,179,31,.72); }
+
+  .board-meta{ text-align:right; }
+  .board-meta .lbl{ font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--dim); display:block; }
+  #verdict{ font-family:var(--disp); font-size:clamp(22px,3vw,30px); letter-spacing:.02em; color:var(--amber-soft); display:block; margin-top:4px; }
+
+  .segbar{ display:flex; gap:5px; margin:clamp(14px,2vw,20px) 0; }
+  .segbar span{ flex:1; height:clamp(10px,1.4vw,14px); border-radius:2px; background:var(--off); transition:background .2s ease; }
+  .segbar span.on{ background:var(--amber); box-shadow:0 0 10px rgba(255,179,31,.4); }
+
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; border-top:1px solid var(--edge-2); padding-top:clamp(12px,1.8vw,18px); }
+  .stat b{ display:block; font-family:var(--mono); font-weight:600; font-size:clamp(20px,3.1vw,30px); letter-spacing:-.02em; color:var(--white); line-height:1.05; }
+  .stat span{ display:block; font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim-2); margin-top:7px; }
+  .stat b.amber{ color:var(--amber); }
+
+  /* ---------- operator desk ---------- */
+  .desk{ margin-top:clamp(18px,2.6vw,28px); border:1px solid var(--edge-2); border-radius:16px; background:linear-gradient(180deg,#0b1712,#091310); padding:clamp(14px,2.2vw,24px); }
+  .desk h2{ font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--dim-2); font-weight:400; margin-bottom:14px; }
+  .faders{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(14px,2.2vw,26px) clamp(20px,3.4vw,40px); }
+  .fader{ min-width:0; }
+  .fader .top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .fader label{ font-family:var(--body); font-weight:600; font-size:16px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .fader .val{ display:flex; align-items:baseline; gap:6px; }
+  .fader input[type="number"]{ width:78px; background:#061009; border:1px solid var(--edge); border-radius:7px; color:var(--amber); font-family:var(--mono); font-size:19px; font-weight:600; text-align:right; padding:4px 7px; }
+  .fader .unit{ font-family:var(--mono); font-size:9px; letter-spacing:.14em; color:var(--dim-2); text-transform:uppercase; }
+
+  input[type="range"]{ -webkit-appearance:none; appearance:none; width:100%; height:26px; background:transparent; margin:8px 0 0; cursor:pointer; }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:10px; border-radius:3px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 1px, transparent 1px 12px),
+      linear-gradient(180deg,#1a3a2b,#0d1f16);
+    border:1px solid var(--edge);
+  }
+  input[type="range"]::-moz-range-track{
+    height:10px; border-radius:3px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 1px, transparent 1px 12px),
+      linear-gradient(180deg,#1a3a2b,#0d1f16);
+    border:1px solid var(--edge);
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:14px; height:24px; margin-top:-8px; border-radius:4px;
+    background:linear-gradient(180deg,#ffd374,var(--amber)); border:1px solid #8a5c00;
+    box-shadow:0 0 14px rgba(255,179,31,.5);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:14px; height:24px; border-radius:4px; background:linear-gradient(180deg,#ffd374,var(--amber)); border:1px solid #8a5c00;
+  }
+  .fader .hint{ font-family:var(--mono); font-size:9px; letter-spacing:.1em; color:var(--dim-2); margin-top:4px; text-transform:uppercase; }
+
+  /* ---------- scenarios ---------- */
+  .scen{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:clamp(14px,2vw,22px); }
+  .chip{ border:1px solid var(--edge-2); border-radius:12px; padding:12px 14px; background:rgba(9,19,16,.7); }
+  .chip .k{ font-family:var(--mono); font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim-2); display:block; }
+  .chip .v{ font-family:var(--mono); font-weight:600; font-size:clamp(18px,2.4vw,24px); color:var(--white); display:inline-block; margin-top:6px; }
+  .chip .d{ font-family:var(--mono); font-size:11px; margin-left:8px; }
+  .chip .d.down{ color:#ff7a6b; } .chip .d.up{ color:var(--mint); }
+
+  /* ---------- actions ---------- */
+  .actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:clamp(16px,2.2vw,24px); }
+  .btn{ border:1px solid var(--edge); background:#0b1712; color:var(--white); font-family:var(--body); font-weight:600;
+    letter-spacing:.1em; text-transform:uppercase; font-size:14px; padding:11px 18px; border-radius:10px; cursor:pointer; transition:background .15s, border-color .15s, transform .1s; }
+  .btn:hover{ background:#12261b; border-color:#2c5a44; }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--amber); color:#1a1200; border-color:#8a5c00; }
+  .btn.primary:hover{ background:#ffc44a; }
+  .btn kbd{ font-family:var(--mono); font-size:9px; opacity:.55; margin-left:6px; letter-spacing:0; }
+
+  .foot{ margin-top:clamp(18px,2.6vw,30px); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    border-top:1px solid var(--edge-2); padding-top:14px; }
+  .foot p{ font-size:14px; color:var(--dim); max-width:62ch; }
+  .foot .keys{ font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim-2); }
+  .foot .egg{ font-family:var(--mono); font-size:14px; color:var(--dim-2); letter-spacing:.3em; cursor:default; user-select:none; }
+  .foot .egg:hover{ color:var(--amber); }
+
+  /* ---------- toast ---------- */
+  #toast{ position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); background:var(--amber); color:#1a1200;
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; padding:10px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- easter egg ---------- */
+  .eggwrap{ position:fixed; inset:0; display:none; place-items:center; background:rgba(3,8,5,.86); z-index:70; }
+  .eggwrap.on{ display:grid; }
+  .eggwrap .inner{ text-align:center; }
+  .eggwrap .sixes{ display:flex; gap:clamp(4px,1.6vw,18px); justify-content:center; }
+  .eggwrap .sixes span{ font-family:var(--disp); font-size:clamp(52px,16vw,150px); color:var(--amber); line-height:1;
+    text-shadow:0 0 40px rgba(255,179,31,.6); animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .eggwrap .word{ font-family:var(--disp); font-size:clamp(26px,5vw,52px); letter-spacing:.3em; color:var(--white); margin-top:8px; }
+  @keyframes pop{ from{ transform:translateY(40px) scale(.6); opacity:0 } to{ transform:none; opacity:1 } }
+
+  @media (max-width:720px){
+    .faders{ grid-template-columns:1fr; }
+    .scen{ grid-template-columns:1fr; }
+    .stats{ grid-template-columns:repeat(2,1fr); gap:14px 10px; }
+    .board-meta{ text-align:left; }
+    .board-top{ gap:10px; }
+  }
+  @media (max-width:420px){
+    body{ font-size:16px; }
+    .fader input[type="number"]{ width:64px; font-size:17px; }
+    .btn{ padding:10px 14px; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="glow a" aria-hidden="true"></div>
+<div class="glow b" aria-hidden="true"></div>
+
+<div class="shell">
+  <header class="mast">
+    <div>
+      <p class="kicker">Night match &middot; one of today&rsquo;s drops</p>
+      <h1>THE CHASE <span>BOARD</span></h1>
+    </div>
+    <span class="live"><i aria-hidden="true"></i>Live model</span>
+  </header>
+
+  <section class="board" aria-labelledby="boardHead">
+    <h2 id="boardHead" class="sr">Win chance and the numbers behind it</h2>
+    <div class="bolts" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <div class="board-top">
+      <div class="led" id="led" role="img" aria-label="Win chance"></div>
+      <div class="board-meta">
+        <span class="lbl">Win chance</span>
+        <span id="verdict">—</span>
+      </div>
+    </div>
+
+    <div class="segbar" id="segbar" aria-hidden="true"></div>
+
+    <div class="stats">
+      <div class="stat"><b id="oRuns">—</b><span>runs needed</span></div>
+      <div class="stat"><b id="oBalls">—</b><span>balls left</span></div>
+      <div class="stat"><b id="oWkts">—</b><span>wickets in hand</span></div>
+      <div class="stat"><b id="oRate" class="amber">—</b><span>runs per over</span></div>
+    </div>
+  </section>
+
+  <section class="desk" aria-labelledby="deskHead">
+    <h2 id="deskHead">Set the situation</h2>
+    <div class="faders">
+      <div class="fader">
+        <div class="top">
+          <label for="rRuns">Runs needed</label>
+          <span class="val"><input id="rRuns" type="number" min="1" max="250" step="1" inputmode="numeric" value="62"><span class="unit">runs</span></span>
+        </div>
+        <input id="sRuns" type="range" min="1" max="250" step="1" value="62" aria-label="Runs needed slider">
+        <p class="hint">1 to 250</p>
+      </div>
+
+      <div class="fader">
+        <div class="top">
+          <label for="rBalls">Balls left</label>
+          <span class="val"><input id="rBalls" type="number" min="1" max="300" step="1" inputmode="numeric" value="42"><span class="unit">balls</span></span>
+        </div>
+        <input id="sBalls" type="range" min="1" max="300" step="1" value="42" aria-label="Balls left slider">
+        <p class="hint">1 to 300 &mdash; 42 is seven overs</p>
+      </div>
+
+      <div class="fader">
+        <div class="top">
+          <label for="rWkts">Wickets in hand</label>
+          <span class="val"><input id="rWkts" type="number" min="0" max="10" step="1" inputmode="numeric" value="7"><span class="unit">left</span></span>
+        </div>
+        <input id="sWkts" type="range" min="0" max="10" step="1" value="7" aria-label="Wickets in hand slider">
+        <p class="hint">0 to 10</p>
+      </div>
+
+      <div class="fader">
+        <div class="top">
+          <label for="rAggr">How hard you swing</label>
+          <span class="val"><input id="rAggr" type="number" min="0" max="100" step="5" inputmode="numeric" value="55"><span class="unit">/ 100</span></span>
+        </div>
+        <input id="sAggr" type="range" min="0" max="100" step="5" value="55" aria-label="Aggression slider">
+        <p class="hint">0 nurdle &middot; 100 slog</p>
+      </div>
+    </div>
+
+    <div class="scen">
+      <div class="chip"><span class="k">Lose a wicket now</span><br><span class="v" id="scWkt">—</span><span class="d" id="scWktD"></span></div>
+      <div class="chip"><span class="k">Next over is a maiden</span><br><span class="v" id="scMdn">—</span><span class="d" id="scMdnD"></span></div>
+      <div class="chip"><span class="k">Next over goes for 12</span><br><span class="v" id="scBig">—</span><span class="d" id="scBigD"></span></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn primary" id="bRandom" type="button">Surprise me<kbd>R</kbd></button>
+    <button class="btn" id="bCopy" type="button">Copy the line<kbd>C</kbd></button>
+    <button class="btn" id="bPng" type="button">Save as PNG<kbd>P</kbd></button>
+    <button class="btn" id="bReset" type="button">Reset<kbd>Esc</kbd></button>
+  </div>
+
+  <footer class="foot">
+    <p>Set the chase in the four faders: the board lights up with the chance of getting there. The number is worked out ball by ball from a fixed table of outcomes &mdash; dot, single, boundary, wicket &mdash; slid between a nurdle and a slog. No player data, no pitch report: it is a toy model, not a forecast. Your settings stay in this browser.</p>
+    <p class="keys">Keys: R surprise &middot; C copy &middot; P save PNG &middot; Esc reset<br>Daily Drop &middot; small tools, a few a day</p>
+    <span class="egg" id="eggHint" title="Some words are worth six." aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="eggwrap" id="egg" aria-hidden="true">
+  <div class="inner">
+    <div class="sixes"><span>6</span><span>6</span><span>6</span><span>6</span><span>6</span><span>6</span></div>
+    <div class="word">MAXIMUM</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* --- LED dot-matrix glyphs: 5 wide, 7 tall --------------------------- */
+  var GLYPH = {
+    '0': ['01110','10001','10001','10001','10001','10001','01110'],
+    '1': ['00100','01100','00100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00001','00010','00100','01000','11111'],
+    '3': ['11111','00010','00100','00010','00001','10001','01110'],
+    '4': ['00010','00110','01010','10010','11111','00010','00010'],
+    '5': ['11111','10000','11110','00001','00001','10001','01110'],
+    '6': ['00110','01000','10000','11110','10001','10001','01110'],
+    '7': ['11111','00001','00010','00100','01000','01000','01000'],
+    '8': ['01110','10001','10001','01110','10001','10001','01110'],
+    '9': ['01110','10001','10001','01111','00001','00010','01100'],
+    '%': ['11001','11010','00010','00100','01000','01011','10011'],
+    '.': ['00000','00000','00000','00000','00000','01100','01100'],
+    '-': ['00000','00000','00000','11111','00000','00000','00000'],
+    ' ': ['00000','00000','00000','00000','00000','00000','00000']
+  };
+
+  function ledHTML(text) {
+    var out = '';
+    for (var c = 0; c < text.length; c++) {
+      var g = GLYPH[text[c]] || GLYPH[' '];
+      out += '<span class="ch">';
+      for (var r = 0; r < 7; r++) {
+        for (var k = 0; k < 5; k++) {
+          out += '<i' + (g[r][k] === '1' ? ' class="on"' : '') + '></i>';
+        }
+      }
+      out += '</span>';
+    }
+    return out;
+  }
+
+  /* --- state ------------------------------------------------------------ */
+  var DEFAULTS = { runs: 62, balls: 42, wkts: 7, aggr: 55 };
+  var LIMITS = { runs: [1, 250], balls: [1, 300], wkts: [0, 10], aggr: [0, 100] };
+  var KEY = 'dd-chaseboard-v1';
+  var state = { runs: DEFAULTS.runs, balls: DEFAULTS.balls, wkts: DEFAULTS.wkts, aggr: DEFAULTS.aggr };
+
+  var el = {
+    led: document.getElementById('led'),
+    verdict: document.getElementById('verdict'),
+    seg: document.getElementById('segbar'),
+    oRuns: document.getElementById('oRuns'),
+    oBalls: document.getElementById('oBalls'),
+    oWkts: document.getElementById('oWkts'),
+    oRate: document.getElementById('oRate'),
+    scWkt: document.getElementById('scWkt'), scWktD: document.getElementById('scWktD'),
+    scMdn: document.getElementById('scMdn'), scMdnD: document.getElementById('scMdnD'),
+    scBig: document.getElementById('scBig'), scBigD: document.getElementById('scBigD'),
+    toast: document.getElementById('toast'),
+    rRuns: document.getElementById('rRuns'), sRuns: document.getElementById('sRuns'),
+    rBalls: document.getElementById('rBalls'), sBalls: document.getElementById('sBalls'),
+    rWkts: document.getElementById('rWkts'), sWkts: document.getElementById('sWkts'),
+    rAggr: document.getElementById('rAggr'), sAggr: document.getElementById('sAggr')
+  };
+
+  function clampInt(v, lo, hi, fallback) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n) || isNaN(n)) n = fallback;
+    if (n < lo) n = lo;
+    if (n > hi) n = hi;
+    return n;
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      state.runs = clampInt(s.runs, 1, 250, DEFAULTS.runs);
+      state.balls = clampInt(s.balls, 1, 300, DEFAULTS.balls);
+      state.wkts = clampInt(s.wkts, 0, 10, DEFAULTS.wkts);
+      state.aggr = clampInt(s.aggr, 0, 100, DEFAULTS.aggr);
+    } catch (e) {}
+  }
+
+  /* --- per-ball outcome tables ------------------------------------------ */
+  var CALM = { dot: 0.42, one: 0.39, two: 0.10, three: 0.01, four: 0.045, six: 0.005, wk: 0.02 };
+  var SLOG = { dot: 0.20, one: 0.18, two: 0.08, three: 0.01, four: 0.22, six: 0.20, wk: 0.11 };
+
+  function normalise(p) {
+    var s = p.dot + p.one + p.two + p.three + p.four + p.six + p.wk;
+    return { dot: p.dot / s, one: p.one / s, two: p.two / s, three: p.three / s, four: p.four / s, six: p.six / s, wk: p.wk / s };
+  }
+  function probsFor(aggr) {
+    var t = aggr / 100;
+    var p = {};
+    ['dot', 'one', 'two', 'three', 'four', 'six', 'wk'].forEach(function (k) {
+      p[k] = CALM[k] * (1 - t) + SLOG[k] * t;
+    });
+    return normalise(p);
+  }
+
+  /* --- the model: P(win) by dynamic programming over balls --------------
+     P[b][r][w] = chance of scoring r runs in the next b balls with w wickets
+     left. Built row by row in b, so memory stays at two rows.            */
+  function winChance(runs, balls, wkts, p) {
+    if (wkts <= 0) return 0;
+    if (runs <= 0) return 1;
+    if (balls <= 0) return 0;
+    var R = runs, B = balls, W = wkts;
+    var stride = W + 1;
+    var size = (R + 1) * stride;
+    var prev = new Float64Array(size);
+    var cur = new Float64Array(size);
+    var runsOut = [0, 1, 2, 3, 4, 6];
+    var probs = [p.dot, p.one, p.two, p.three, p.four, p.six];
+    var pw = p.wk;
+    for (var b = 1; b <= B; b++) {
+      for (var r = 1; r <= R; r++) {
+        var base = r * stride;
+        for (var w = 0; w <= W; w++) {
+          var s = 0;
+          for (var o = 0; o < 6; o++) {
+            var pr = probs[o];
+            if (pr === 0) continue;
+            var rr = r - runsOut[o];
+            s += pr * (rr <= 0 ? 1 : prev[rr * stride + w]);
+          }
+          if (w > 0) s += pw * prev[base + w - 1];
+          cur[base + w] = s;
+        }
+      }
+      var tmp = prev; prev = cur; cur = tmp;
+    }
+    return prev[R * stride + W];
+  }
+
+  function verdictFor(pct, wkts) {
+    if (wkts === 0) return 'All out \u2014 nothing left to bat with.';
+    if (pct >= 99) return 'Chase done. Take a bow.';
+    if (pct >= 75) return 'Comfortable \u2014 just bat it out.';
+    if (pct >= 50) return 'In front \u2014 don\u2019t give it away.';
+    if (pct >= 25) return 'On a knife edge.';
+    if (pct >= 8) return 'Under the pump.';
+    return 'Need a miracle.';
+  }
+
+  /* --- rendering -------------------------------------------------------- */
+  var segCells = [];
+  (function buildSeg() {
+    var html = '';
+    for (var i = 0; i < 20; i++) html += '<span></span>';
+    el.seg.innerHTML = html;
+    segCells = Array.prototype.slice.call(el.seg.children);
+  })();
+
+  var lastResult = { pct: 0, rate: 0 };
+
+  function update() {
+    var R = state.runs, B = state.balls, W = state.wkts, A = state.aggr;
+    var p = probsFor(A);
+    var win = winChance(R, B, W, p);
+    var pct = Math.round(win * 100);
+    if (pct < 0) pct = 0; if (pct > 100) pct = 100;
+    var rate = R * 6 / B;
+    lastResult = { pct: pct, rate: rate };
+
+    el.led.innerHTML = ledHTML(pct + '%');
+    el.led.setAttribute('aria-label', 'Win chance ' + pct + ' percent');
+    el.verdict.textContent = verdictFor(pct, W);
+    el.oRuns.textContent = R;
+    el.oBalls.textContent = B;
+    el.oWkts.textContent = W;
+    el.oRate.textContent = rate.toFixed(2);
+
+    var filled = Math.round(pct / 5);
+    for (var i = 0; i < segCells.length; i++) {
+      segCells[i].className = i < filled ? 'on' : '';
+    }
+
+    /* scenarios */
+    var w1 = W > 0 ? Math.round(winChance(R, B, W - 1, p) * 100) : 0;
+    el.scWkt.textContent = w1 + '%';
+    var d1 = w1 - pct;
+    el.scWktD.textContent = d1 === 0 ? '' : (d1 > 0 ? '+' : '') + d1;
+    el.scWktD.className = 'd ' + (d1 < 0 ? 'down' : 'up');
+
+    if (B >= 6) {
+      var w2 = Math.round(winChance(R, B - 6, W, p) * 100);
+      el.scMdn.textContent = w2 + '%';
+      var d2 = w2 - pct;
+      el.scMdnD.textContent = d2 === 0 ? '' : (d2 > 0 ? '+' : '') + d2;
+      el.scMdnD.className = 'd ' + (d2 < 0 ? 'down' : 'up');
+    } else {
+      el.scMdn.textContent = '\u2014';
+      el.scMdnD.textContent = 'no full over left';
+      el.scMdnD.className = 'd';
+    }
+
+    if (B >= 6) {
+      var w3 = Math.round(winChance(Math.max(0, R - 12), B - 6, W, p) * 100);
+      el.scBig.textContent = w3 + '%';
+      var d3 = w3 - pct;
+      el.scBigD.textContent = d3 === 0 ? '' : (d3 > 0 ? '+' : '') + d3;
+      el.scBigD.className = 'd ' + (d3 < 0 ? 'down' : 'up');
+    } else {
+      el.scBig.textContent = '\u2014';
+      el.scBigD.textContent = 'no full over left';
+      el.scBigD.className = 'd';
+    }
+
+    save();
+  }
+
+  /* rAF throttle so a dragged fader never queues up work */
+  var queued = false;
+  function scheduleUpdate() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; update(); });
+  }
+
+  /* --- input wiring ----------------------------------------------------- */
+  function syncControls() {
+    el.sRuns.value = state.runs; el.rRuns.value = state.runs;
+    el.sBalls.value = state.balls; el.rBalls.value = state.balls;
+    el.sWkts.value = state.wkts; el.rWkts.value = state.wkts;
+    el.sAggr.value = state.aggr; el.rAggr.value = state.aggr;
+  }
+
+  function setField(key, raw, fromNumber, field) {
+    var lim = LIMITS[key];
+    var v = clampInt(raw, lim[0], lim[1], state[key]);
+    state[key] = v;
+    if (fromNumber) {
+      /* leave the field alone while it is mid-typing, but pull back an overshoot */
+      var n = Math.round(Number(raw));
+      if (isFinite(n) && n > lim[1] && field) field.value = lim[1];
+      el.sRuns.value = state.runs; el.sBalls.value = state.balls;
+      el.sWkts.value = state.wkts; el.sAggr.value = state.aggr;
+    } else {
+      syncControls();
+    }
+    scheduleUpdate();
+  }
+
+  el.sRuns.addEventListener('input', function () { setField('runs', this.value, false); });
+  el.sBalls.addEventListener('input', function () { setField('balls', this.value, false); });
+  el.sWkts.addEventListener('input', function () { setField('wkts', this.value, false); });
+  el.sAggr.addEventListener('input', function () { setField('aggr', this.value, false); });
+
+  el.rRuns.addEventListener('input', function () { setField('runs', this.value, true, this); });
+  el.rBalls.addEventListener('input', function () { setField('balls', this.value, true, this); });
+  el.rWkts.addEventListener('input', function () { setField('wkts', this.value, true, this); });
+  el.rAggr.addEventListener('input', function () { setField('aggr', this.value, true, this); });
+
+  function commitNumbers() {
+    el.rRuns.value = state.runs; el.rBalls.value = state.balls;
+    el.rWkts.value = state.wkts; el.rAggr.value = state.aggr;
+    syncControls();
+    update();
+  }
+  ['rRuns', 'rBalls', 'rWkts', 'rAggr'].forEach(function (id) {
+    el[id].addEventListener('change', commitNumbers);
+    el[id].addEventListener('blur', commitNumbers);
+  });
+
+  /* --- toast ------------------------------------------------------------ */
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.className = 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.className = ''; }, 1900);
+  }
+
+  /* --- actions ---------------------------------------------------------- */
+  function summaryLine() {
+    var R = state.runs, B = state.balls, W = state.wkts;
+    var overs = Math.floor(B / 6), rem = B % 6;
+    return R + ' needed off ' + B + ' ball' + (B === 1 ? '' : 's') +
+      ' (' + overs + '.' + rem + ' overs), ' + W + ' wicket' + (W === 1 ? '' : 's') +
+      ' in hand \u2014 needs ' + lastResult.rate.toFixed(2) + ' an over. Win chance ' +
+      lastResult.pct + '% at swing ' + state.aggr + '/100.';
+  }
+
+  function copyLine() {
+    var text = summaryLine();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? 'Copied' : 'Copy blocked \u2014 select the text');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* --- PNG export: the board, drawn on a canvas ------------------------- */
+  function drawLED(ctx, text, x, y, dot, gap) {
+    var cx = x;
+    for (var c = 0; c < text.length; c++) {
+      var g = GLYPH[text[c]] || GLYPH[' '];
+      for (var r = 0; r < 7; r++) {
+        for (var k = 0; k < 5; k++) {
+          var on = g[r][k] === '1';
+          ctx.beginPath();
+          ctx.arc(cx + k * (dot + gap) + dot / 2, y + r * (dot + gap) + dot / 2, dot / 2, 0, Math.PI * 2);
+          ctx.fillStyle = on ? '#ffb31f' : '#152a1f';
+          ctx.fill();
+        }
+      }
+      cx += 5 * (dot + gap) + dot * 2.4;
+    }
+    return cx;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function exportPng() {
+    var W = 1200, H = 630;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b1a13');
+    bg.addColorStop(1, '#050b08');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    roundRect(ctx, 48, 48, W - 96, H - 96, 26);
+    ctx.fillStyle = '#0c1913';
+    ctx.fill();
+    ctx.strokeStyle = '#1c3a2b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#7d9c8c';
+    ctx.font = '600 18px "Martian Mono", monospace';
+    ctx.fillText('THE CHASE BOARD', 96, 118);
+
+    var right = drawLED(ctx, lastResult.pct + '%', 96, 160, 26, 9);
+    ctx.fillStyle = '#ffd374';
+    ctx.font = '400 44px "Bebas Neue", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(verdictFor(lastResult.pct, state.wkts), W - 96, 200);
+    ctx.textAlign = 'left';
+
+    var segY = 420;
+    var segW = (W - 192 - 19 * 8) / 20;
+    for (var i = 0; i < 20; i++) {
+      ctx.fillStyle = i < Math.round(lastResult.pct / 5) ? '#ffb31f' : '#152a1f';
+      roundRect(ctx, 96 + i * (segW + 8), segY, segW, 18, 3);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#e8f4ec';
+    ctx.font = '600 26px "Martian Mono", monospace';
+    ctx.fillText(state.runs + ' needed off ' + state.balls + ' balls \u00b7 ' + state.wkts + ' wickets in hand', 96, 500);
+    ctx.fillStyle = '#7d9c8c';
+    ctx.font = '400 20px "Martian Mono", monospace';
+    ctx.fillText('required rate ' + lastResult.rate.toFixed(2) + ' an over \u00b7 swing ' + state.aggr + '/100', 96, 544);
+    ctx.fillText('Daily Drop \u00b7 small tools, a few a day', 96, 596);
+
+    function download(blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'chase-board-' + lastResult.pct + 'pct.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    if (cv.toBlob) {
+      cv.toBlob(function (blob) { if (blob) { download(blob); toast('Saved PNG'); } }, 'image/png');
+    } else {
+      try {
+        var a2 = document.createElement('a');
+        a2.href = cv.toDataURL('image/png');
+        a2.download = 'chase-board.png';
+        a2.click();
+        toast('Saved PNG');
+      } catch (e) { toast('Could not save'); }
+    }
+  }
+
+  /* --- surprise me ------------------------------------------------------ */
+  function randomise() {
+    var balls = 1 + Math.floor(Math.random() * 120);
+    var wkts = 1 + Math.floor(Math.random() * 10);
+    var maxRuns = Math.max(1, Math.round(balls * 1.9));
+    var runs = 1 + Math.floor(Math.random() * maxRuns);
+    var aggr = 5 * Math.floor(Math.random() * 21);
+    state.balls = balls; state.wkts = wkts; state.runs = runs; state.aggr = aggr;
+    syncControls();
+    update();
+    toast('New situation');
+  }
+
+  function reset() {
+    state.runs = DEFAULTS.runs; state.balls = DEFAULTS.balls;
+    state.wkts = DEFAULTS.wkts; state.aggr = DEFAULTS.aggr;
+    syncControls();
+    update();
+    toast('Back to 62 off 42');
+  }
+
+  document.getElementById('bRandom').addEventListener('click', randomise);
+  document.getElementById('bCopy').addEventListener('click', copyLine);
+  document.getElementById('bPng').addEventListener('click', exportPng);
+  document.getElementById('bReset').addEventListener('click', reset);
+
+  /* --- keyboard --------------------------------------------------------- */
+  function typingInField(t) {
+    if (!t) return false;
+    var tag = (t.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  }
+
+  /* ✳ some words are worth six. */
+  var typed = '';
+  var eggTimer = null;
+  function openEgg() {
+    var wrap = document.getElementById('egg');
+    wrap.classList.add('on');
+    wrap.setAttribute('aria-hidden', 'false');
+    var spans = wrap.querySelectorAll('.sixes span');
+    for (var i = 0; i < spans.length; i++) {
+      spans[i].style.animationDelay = (i * 0.08) + 's';
+      spans[i].style.animation = 'none';
+      /* restart the pop */
+      void spans[i].offsetWidth;
+      spans[i].style.animation = '';
+    }
+    clearTimeout(eggTimer);
+    eggTimer = setTimeout(function () {
+      wrap.classList.remove('on');
+      wrap.setAttribute('aria-hidden', 'true');
+    }, 2400);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var inField = typingInField(e.target);
+    var k = (e.key || '').toLowerCase();
+
+    if (k === 'escape') { reset(); return; }
+    if (inField) return;
+
+    if (k === 'r') { randomise(); return; }
+    if (k === 'c') { copyLine(); return; }
+    if (k === 'p') { exportPng(); return; }
+
+    if (/^[a-z]$/.test(k)) {
+      typed = (typed + k).slice(-3);
+      if (typed === 'six') { typed = ''; openEgg(); }
+    }
+  });
+
+  /* clicking the hint glyph is a quiet nudge, not a reveal */
+  document.getElementById('eggHint').addEventListener('click', function () {
+    typed = '';
+    toast('\u2026 one word, three letters');
+  });
+
+  /* --- boot ------------------------------------------------------------- */
+  load();
+  syncControls();
+  update();
+})();
+</script>
+</body>
+</html>

@@ -299,5 +299,19 @@
       "Manrope",
       "Roboto Mono"
     ]
+  },
+  {
+    "slug": "chaseboard",
+    "title": "The Chase Board — your run chase, solved ball by ball",
+    "blurb": "Set the runs needed, the balls left, the wickets in hand and how hard you are swinging; the LED board lights up with the required rate and the chance of getting there, with three what-if chips.",
+    "category": "cricket",
+    "theme": "night-stadium-scoreboard",
+    "date": "2026-12-30",
+    "file": "drops/chaseboard/index.html",
+    "fonts": [
+      "Bebas Neue",
+      "Barlow Condensed",
+      "Martian Mono"
+    ]
   }
 ]
