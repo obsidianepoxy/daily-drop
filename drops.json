@@ -133,5 +133,14 @@
     "theme": "paper-sketch",
     "date": "2026-12-30",
     "file": "drops/graphite/index.html"
+  },
+  {
+    "slug": "soroban",
+    "title": "Soroban — the bead abacus, in your browser",
+    "blurb": "Drag, tap or type on a 13-rod soroban: each rod reads 0 to 9, the number is spelled out in Indian digits, and a target game asks you to build a random number on the beads.",
+    "category": "counting",
+    "theme": "lacquer-and-hinoki",
+    "date": "2026-12-30",
+    "file": "drops/soroban/index.html"
   }
 ]

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soroban — the bead abacus, in your browser</title>
+<meta name="description" content="A 13-rod soroban you can drag, tap or type on. Each rod reads 0 to 9, the number is written out in Indian digits, and a target game keeps the bead work honest.">
+<meta name="theme-color" content="#172026">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23172026'/%3E%3Crect x='6' y='5' width='20' height='3' rx='1' fill='%23c0803f'/%3E%3Crect x='6' y='15' width='20' height='3' rx='1' fill='%23c0803f'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%23e2563a'/%3E%3Ccircle cx='16' cy='22' r='3' fill='%23f0e7d6'/%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#172026;
+    --bg-hi:#26363f;
+    --ink:#f0e7d6;
+    --muted:rgba(240,231,214,.6);
+    --faint:rgba(240,231,214,.15);
+    --accent:#e2563a;
+    --sans:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --pad:clamp(16px,4vw,48px);
+  }
+  html{ background:#0e1519; }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    background:radial-gradient(120% 70% at 50% -10%, var(--bg-hi) 0%, var(--bg) 50%, #0e1519 100%) fixed;
+    color:var(--ink); font-family:var(--sans); line-height:1.45;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 7px);
+  }
+  ::selection{ background:var(--accent); color:#160b07; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  button{ font:inherit; color:inherit; }
+
+  .wrap{ position:relative; z-index:1; max-width:980px; margin:0 auto; padding:clamp(22px,3.6vw,44px) var(--pad) 56px; }
+
+  /* ---------- masthead ---------- */
+  .top{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:clamp(12px,3vw,34px); align-items:end; }
+  .kicker{
+    margin:0; font-family:var(--mono); font-size:11px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--muted);
+  }
+  .kicker b{ color:var(--accent); font-weight:700; }
+  h1{
+    margin:.06em 0 0; font-weight:900; text-transform:uppercase; letter-spacing:.015em;
+    font-size:clamp(44px,9.4vw,104px); line-height:.84;
+  }
+  .sub{ margin:clamp(12px,1.8vw,18px) 0 0; max-width:48ch; font-size:clamp(13.5px,1.5vw,16px); color:var(--muted); }
+  .sub b{ color:var(--ink); font-weight:700; }
+
+  .readout{ text-align:right; padding-bottom:.35em; }
+  .numlab{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .num{
+    display:block; font-family:var(--mono); font-weight:700; font-size:clamp(26px,4.6vw,50px);
+    line-height:1.05; letter-spacing:-.01em; font-variant-numeric:tabular-nums; color:var(--ink);
+    white-space:nowrap;
+  }
+  .num.zero{ color:rgba(240,231,214,.45); }
+
+  /* ---------- the instrument ---------- */
+  .board{ margin-top:clamp(16px,2.8vw,30px); overflow-x:auto; overflow-y:hidden; padding-bottom:18px; }
+  svg#abacus{ display:block; width:100%; height:auto; touch-action:pan-x; user-select:none;
+    filter:drop-shadow(0 24px 26px rgba(0,0,0,.5)); }
+  .swipe{ display:none; margin:2px 0 0; font-family:var(--mono); font-size:10px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--muted); }
+  .bead{ transition:transform .14s cubic-bezier(.2,.85,.25,1); }
+  .dg{ font-family:var(--mono); font-size:15px; fill:rgba(240,231,214,.4); pointer-events:none; }
+  .dg.on{ fill:var(--accent); font-weight:700; }
+  body.hid .dg{ opacity:0; }
+  .rod{ cursor:pointer; }
+  .rod .hit{ fill:transparent; stroke:none; }
+  .rod:hover .hit{ fill:rgba(255,255,255,.045); }
+  .rod:focus-visible{ outline:none; }
+  .rod:focus-visible .hit{ fill:rgba(226,86,58,.16); stroke:var(--accent); stroke-width:2; }
+
+  /* ---------- controls ---------- */
+  .row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-top:clamp(14px,2vw,20px); }
+  button{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    background:transparent; border:1px solid var(--faint); color:var(--ink);
+    padding:10px 14px; border-radius:2px; cursor:pointer;
+    transition:border-color .12s ease, background .12s ease, color .12s ease;
+  }
+  button:hover{ border-color:var(--ink); }
+  button.primary{ background:var(--accent); border-color:var(--accent); color:#1c0d08; font-weight:700; }
+  button.primary:hover{ background:#f06a4e; border-color:#f06a4e; }
+  button[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:#172026; }
+  .hint{ margin:0 0 0 auto; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+
+  /* ---------- the target game ---------- */
+  .game{
+    margin-top:clamp(20px,3vw,32px); padding-top:clamp(16px,2.4vw,22px);
+    border-top:1px solid var(--faint);
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px clamp(18px,3vw,36px); align-items:center;
+  }
+  .tbox{
+    padding:12px 20px 14px; border:1px solid var(--faint); border-left:3px solid var(--accent);
+    background:rgba(255,255,255,.025); min-width:min(240px,100%);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .tbox.done{ border-color:var(--accent); border-left-color:var(--accent); background:rgba(226,86,58,.12); }
+  .tlabel{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  #target{ display:block; font-family:var(--mono); font-weight:700; font-size:clamp(28px,4.6vw,42px); line-height:1.05;
+    font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .tbox.done #target{ color:var(--accent); }
+  .cmsg{ margin:0 0 10px; font-size:14px; color:var(--muted); min-height:1.45em; }
+  .cmsg.ok{ color:var(--ink); }
+  .cbtns{ display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; }
+  .streak{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+
+  .foot{
+    margin-top:clamp(26px,4vw,44px); padding-top:14px; border-top:1px solid var(--faint);
+    font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:rgba(240,231,214,.34);
+  }
+
+  @media (max-width:640px){
+    svg#abacus{ min-width:600px; }
+    .swipe{ display:block; }
+    .top{ grid-template-columns:minmax(0,1fr); }
+    .readout{ text-align:left; padding-bottom:0; }
+    .game{ grid-template-columns:minmax(0,1fr); }
+    .hint{ margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="kicker">Daily Drop <b>&middot;</b> No. 16 <b>&middot;</b> counting</p>
+      <h1>Soroban</h1>
+      <p class="sub">Thirteen rods, one five-bead and four ones above each. <b>Drag</b> a bead to the bar, <b>tap</b> one, or <b>Tab</b> to a rod and type its digit &mdash; the number underneath follows you.</p>
+    </div>
+    <div class="readout">
+      <span class="numlab">on the beads</span>
+      <output class="num zero" id="num" aria-live="polite">0</output>
+    </div>
+  </header>
+
+  <div class="board">
+    <svg id="abacus" viewBox="0 0 710 384" role="group" aria-label="Soroban: thirteen rods. Each rod is focusable; use the arrow keys or 0 to 9 to set its digit."></svg>
+  </div>
+  <p class="swipe">Swipe the board sideways for all thirteen rods &rarr;</p>
+
+  <div class="row">
+    <button type="button" id="clear">Clear beads</button>
+    <button type="button" id="hide" aria-pressed="false">Hide digits</button>
+    <p class="hint" id="hint">All beads at rest &mdash; every rod reads 0</p>
+  </div>
+
+  <section class="game" aria-label="Target game">
+    <div class="tbox" id="tbox">
+      <span class="tlabel">Set the beads to</span>
+      <b id="target">&mdash;</b>
+    </div>
+    <div>
+      <p class="cmsg" id="cmsg" role="status">A target number appears below. Build it on the rods &mdash; any arrangement of beads that reads the same counts.</p>
+      <div class="cbtns">
+        <button type="button" class="primary" id="next">New target</button>
+        <span class="streak" id="streak">Streak 0</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">Soroban &middot; 1 heaven bead = 5, 4 earth beads = 1 each &middot; one file, works offline</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var RODS = 13, VBW = 710, VBH = 384, SP = 50, X0 = 55, BH = 42;
+  var HY = 16, BY = 100, BARY = 114, EY = 114, BOTTOM = 324;
+  var PLACES = ['units', 'tens', 'hundreds', 'thousands', 'ten thousands', 'lakhs', 'ten lakhs',
+                'crores', 'ten crores', 'arabs', 'ten arabs', 'kharabs', 'ten kharabs'];
+
+  var H = [], E = [];
+  for (var i0 = 0; i0 < RODS; i0++) { H.push(0); E.push(0); }
+
+  var svg = document.getElementById('abacus');
+  var numEl = document.getElementById('num');
+  var hintEl = document.getElementById('hint');
+  var hideBtn = document.getElementById('hide');
+  var clearBtn = document.getElementById('clear');
+  var targetEl = document.getElementById('target');
+  var tbox = document.getElementById('tbox');
+  var cmsg = document.getElementById('cmsg');
+  var nextBtn = document.getElementById('next');
+  var streakEl = document.getElementById('streak');
+
+  var nf = new Intl.NumberFormat('en-IN');
+
+  /* ---------- build the instrument ---------- */
+  function beadShape(cx, cy) {
+    return '<path d="M' + (cx - 15) + ' ' + (cy - 21) + 'L' + (cx + 15) + ' ' + (cy - 21) +
+           'L' + (cx + 23) + ' ' + cy + 'L' + (cx + 15) + ' ' + (cy + 21) +
+           'L' + (cx - 15) + ' ' + (cy + 21) + 'L' + (cx - 23) + ' ' + cy +
+           'Z" fill="url(#beadg)" stroke="#120b07" stroke-width="2" stroke-linejoin="round"/>' +
+           '<path d="M' + (cx - 11) + ' ' + (cy - 15) + 'L' + (cx + 9) + ' ' + (cy - 15) +
+           '" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-linecap="round" fill="none"/>';
+  }
+
+  function build() {
+    var s = '';
+    s += '<defs>' +
+      '<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#dda45f"/><stop offset=".5" stop-color="#bd7c3d"/>' +
+        '<stop offset="1" stop-color="#9a5e2b"/></linearGradient>' +
+      '<linearGradient id="barwood" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#f0c184"/><stop offset="1" stop-color="#b1733a"/></linearGradient>' +
+      '<linearGradient id="well" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#150c07"/><stop offset=".45" stop-color="#2e1c10"/>' +
+        '<stop offset="1" stop-color="#1b100a"/></linearGradient>' +
+      '<radialGradient id="beadg" cx="35%" cy="28%" r="80%">' +
+        '<stop offset="0" stop-color="#533825"/><stop offset=".6" stop-color="#2a1b11"/>' +
+        '<stop offset="1" stop-color="#150d08"/></radialGradient>' +
+      '<pattern id="grain" width="7" height="7" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 0V7" stroke="rgba(40,20,6,.28)" stroke-width="1"/></pattern>' +
+      '</defs>';
+
+    s += '<rect x="6" y="0" width="698" height="340" rx="12" fill="url(#wood)"/>';
+    s += '<rect x="6" y="0" width="698" height="340" rx="12" fill="url(#grain)" opacity=".55"/>';
+    s += '<rect x="24" y="16" width="662" height="308" fill="url(#well)"/>';
+
+    for (var i = 0; i < RODS; i++) {
+      var cx = X0 + i * SP;
+      s += '<line x1="' + cx + '" y1="16" x2="' + cx + '" y2="' + BOTTOM + '" stroke="#8a5f36" stroke-width="3"/>';
+    }
+
+    s += '<rect x="24" y="' + BY + '" width="662" height="14" fill="url(#barwood)"/>';
+    s += '<rect x="24" y="' + BARY + '" width="662" height="3" fill="rgba(0,0,0,.5)"/>';
+    s += '<rect x="24" y="16" width="662" height="308" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3"/>';
+
+    /* rods: hit area, focus target, digit label */
+    for (var r = 0; r < RODS; r++) {
+      var rx = X0 + r * SP;
+      var place = PLACES[RODS - 1 - r];
+      s += '<g class="rod" data-rod="' + r + '" tabindex="0" role="spinbutton" aria-valuemin="0" ' +
+           'aria-valuemax="9" aria-valuenow="0" aria-valuetext="0" ' +
+           'aria-label="Rod ' + (RODS - r) + ', ' + place + '">' +
+           '<rect class="hit" x="' + (rx - 25) + '" y="16" width="50" height="308"/>' +
+           '<text class="dg" x="' + rx + '" y="366" text-anchor="middle">0</text>' +
+           '</g>';
+    }
+
+    /* beads */
+    s += '<g id="beads">';
+    for (var b = 0; b < RODS; b++) {
+      var bx = X0 + b * SP;
+      s += '<g class="bead" data-kind="h" data-rod="' + b + '">' + beadShape(bx, HY + 21) + '</g>';
+      for (var k = 0; k < 4; k++) {
+        s += '<g class="bead" data-kind="e" data-rod="' + b + '">' + beadShape(bx, EY + 21 + k * BH) + '</g>';
+      }
+    }
+    s += '</g>';
+
+    svg.innerHTML = s;
+  }
+
+  build();
+
+  var beadH = svg.querySelectorAll('.bead[data-kind="h"]');
+  var beadE = svg.querySelectorAll('.bead[data-kind="e"]');
+  var rodGroups = svg.querySelectorAll('.rod');
+  var digitTexts = svg.querySelectorAll('.dg');
+
+  /* ---------- state -> pixels ---------- */
+  function digitOf(i) { return 5 * H[i] + E[i]; }
+  function setDigit(i, d) { d = Math.max(0, Math.min(9, d)); H[i] = d >= 5 ? 1 : 0; E[i] = d >= 5 ? d - 5 : d; }
+  function value() {
+    var v = 0;
+    for (var i = 0; i < RODS; i++) v = v * 10 + digitOf(i);
+    return v;
+  }
+
+  function paint() {
+    for (var i = 0; i < RODS; i++) {
+      beadH[i].style.transform = 'translateY(' + (H[i] ? BH : 0) + 'px)';
+      for (var k = 0; k < 4; k++) {
+        beadE[i * 4 + k].style.transform = 'translateY(' + (k < E[i] ? 0 : BH) + 'px)';
+      }
+      var d = digitOf(i);
+      var t = digitTexts[i];
+      t.textContent = String(d);
+      if (d > 0) t.classList.add('on'); else t.classList.remove('on');
+      rodGroups[i].setAttribute('aria-valuenow', String(d));
+      rodGroups[i].setAttribute('aria-valuetext', String(d));
+    }
+
+    var v = value();
+    if (document.body.classList.contains('hid')) {
+      numEl.textContent = v === 0 ? '0' : '—';
+      numEl.classList.toggle('zero', v === 0);
+    } else {
+      numEl.textContent = nf.format(v);
+      numEl.classList.toggle('zero', v === 0);
+    }
+
+    var moved = 0;
+    for (var j = 0; j < RODS; j++) moved += H[j] + E[j];
+    hintEl.textContent = moved === 0
+      ? 'All beads at rest — every rod reads 0'
+      : moved + ' bead' + (moved === 1 ? '' : 's') + ' at the bar';
+
+    if (matched && v !== target) {
+      matched = false;
+      tbox.classList.remove('done');
+      cmsg.classList.remove('ok');
+      cmsg.textContent = 'Make ' + nf.format(target) + ' on the rods — a five-bead and the ones below it are yours to move.';
+      nextBtn.textContent = 'New target';
+    }
+    if (!matched && target && v === target) win();
+  }
+
+  /* ---------- target game ---------- */
+  var target = 0, matched = false, streak = 0;
+
+  function newTarget() {
+    var len = 2 + Math.floor(Math.random() * 4);
+    var s = String(1 + Math.floor(Math.random() * 9));
+    for (var k = 1; k < len; k++) s += String(Math.floor(Math.random() * 10));
+    target = Number(s);
+    matched = false;
+    targetEl.textContent = nf.format(target);
+    tbox.classList.remove('done');
+    cmsg.classList.remove('ok');
+    cmsg.textContent = 'Make ' + nf.format(target) + ' on the rods — a five-bead and the ones below it are yours to move.';
+    nextBtn.textContent = 'New target';
+    paint();
+  }
+
+  function win() {
+    matched = true;
+    streak++;
+    tbox.classList.add('done');
+    cmsg.classList.add('ok');
+    cmsg.textContent = 'Set — ' + nf.format(target) + ' on the beads. ' +
+      (streak > 1 ? streak + ' in a row.' : 'That is one.');
+    nextBtn.textContent = 'Next target';
+    streakEl.textContent = 'Streak ' + streak;
+  }
+
+  /* ---------- pointer: tap and drag ---------- */
+  var drag = null;
+
+  function svgPt(evt) {
+    var r = svg.getBoundingClientRect();
+    return { x: (evt.clientX - r.left) / r.width * VBW, y: (evt.clientY - r.top) / r.height * VBH };
+  }
+  function rodAt(x) {
+    var i = Math.round((x - X0) / SP);
+    if (i < 0 || i >= RODS) return -1;
+    return Math.abs(x - (X0 + i * SP)) <= 26 ? i : -1;
+  }
+  function clamp(n, lo, hi) { return n < lo ? lo : n > hi ? hi : n; }
+
+  svg.addEventListener('pointerdown', function (evt) {
+    var p = svgPt(evt);
+    var i = rodAt(p.x);
+    if (i < 0) return;
+    if (p.y < HY || p.y > BOTTOM) return;
+    if (p.y >= BY && p.y < BARY) return;           /* the bar itself */
+    evt.preventDefault();
+
+    var inHeaven = p.y < BY;
+    if (inHeaven) {
+      H[i] = H[i] ? 0 : 1;
+    } else {
+      var row = clamp(Math.floor((p.y - BARY) / BH), 0, 4);
+      E[i] = row < E[i] ? row : clamp(row + 1, 0, 4);
+    }
+    drag = { i: i, zone: inHeaven ? 'h' : 'e', id: evt.pointerId, sx: p.x, sy: p.y, moved: false };
+    try { svg.setPointerCapture(evt.pointerId); } catch (e) {}
+    if (rodGroups[i] && rodGroups[i].focus) rodGroups[i].focus({ preventScroll: true });
+    paint();
+  }, { passive: false });
+
+  svg.addEventListener('pointermove', function (evt) {
+    if (!drag || evt.pointerId !== drag.id) return;
+    var p = svgPt(evt);
+    if (!drag.moved && Math.abs(p.y - drag.sy) < 5 && Math.abs(p.x - drag.sx) < 5) return;
+    drag.moved = true;
+    var i = drag.i;
+    if (drag.zone === 'h') {
+      H[i] = p.y > 58 ? 1 : 0;
+    } else {
+      E[i] = clamp(Math.round((p.y - BARY) / BH), 0, 4);
+    }
+    paint();
+  });
+
+  function endDrag(evt) { if (drag && evt.pointerId === drag.id) drag = null; }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  /* ---------- keyboard ---------- */
+  svg.addEventListener('keydown', function (evt) {
+    var g = evt.target && evt.target.closest ? evt.target.closest('.rod') : null;
+    if (!g) return;
+    var i = Number(g.getAttribute('data-rod'));
+    var d = digitOf(i), handled = true;
+
+    if (/^[0-9]$/.test(evt.key)) d = Number(evt.key);
+    else if (evt.key === 'ArrowUp' || evt.key === 'ArrowRight') d = (d + 1) % 10;
+    else if (evt.key === 'ArrowDown' || evt.key === 'ArrowLeft') d = (d + 9) % 10;
+    else if (evt.key === 'PageUp') d = Math.min(9, d + 5);
+    else if (evt.key === 'PageDown') d = Math.max(0, d - 5);
+    else if (evt.key === 'Home' || evt.key === 'Delete' || evt.key === 'Backspace') d = 0;
+    else if (evt.key === 'End') d = 9;
+    else handled = false;
+
+    if (!handled) return;
+    evt.preventDefault();
+    setDigit(i, d);
+    paint();
+  });
+
+  /* ---------- buttons ---------- */
+  clearBtn.addEventListener('click', function () {
+    for (var i = 0; i < RODS; i++) { H[i] = 0; E[i] = 0; }
+    paint();
+  });
+
+  hideBtn.addEventListener('click', function () {
+    var on = hideBtn.getAttribute('aria-pressed') !== 'true';
+    hideBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    hideBtn.textContent = on ? 'Show digits' : 'Hide digits';
+    document.body.classList.toggle('hid', on);
+    paint();
+  });
+
+  nextBtn.addEventListener('click', newTarget);
+
+  /* ---------- go ---------- */
+  newTarget();
+})();
+</script>
+</body>
+</html>
