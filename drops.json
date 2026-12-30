@@ -437,5 +437,18 @@
       "Atkinson Hyperlegible",
       "Fragment Mono"
     ]
+  },
+  {
+    "slug": "transfer-window",
+    "title": "Transfer Window — the cheapest route between two planets",
+    "blurb": "Pick two planets and it works out the Hohmann transfer — the burn to leave, the burn to arrive, the coast time and the lead angle the target needs — then flies the route on a stitched mission patch you can save as a PNG.",
+    "category": "space",
+    "theme": "embroidered-flight-patch",
+    "date": "2026-12-31",
+    "file": "drops/transfer-window/index.html",
+    "fonts": [
+      "Staatliches",
+      "Red Hat Mono"
+    ]
   }
 ]

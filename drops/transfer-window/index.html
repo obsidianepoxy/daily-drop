@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transfer Window — the cheapest route between two planets</title>
+<meta name="description" content="Pick two planets and Transfer Window works out a Hohmann transfer: the burn to leave, the burn to arrive, the coast time and the lead angle the target needs at launch. Fly the route on a stitched mission patch and save it as a PNG.">
+<meta name="theme-color" content="#0d1726">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2316243c'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23d9a441' stroke-width='2' stroke-dasharray='3 2.6'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23d9a441'/%3E%3Ccircle cx='27' cy='16' r='2' fill='%23f3e9d6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;500;700&family=Staatliches&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --suit:#0d1726;
+    --panel:rgba(8,15,27,.45);
+    --gold:#d9a441;
+    --gold-hi:#f3c96f;
+    --cream:#f3e9d6;
+    --mute:#93a4bc;
+    --red:#d0593f;
+    --line:rgba(217,164,65,.42);
+    --disp:"Staatliches","Arial Narrow",Impact,sans-serif;
+    --mono:"Red Hat Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.55;
+    color:var(--cream);
+    background-color:var(--suit);
+    background-image:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 7px),
+      repeating-linear-gradient(-45deg,rgba(0,0,0,.16) 0 2px,transparent 2px 7px),
+      radial-gradient(130% 90% at 50% -10%,#1b2c47 0%,#0d1726 55%,#0a121e 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--gold); color:#0d1726; }
+  :focus-visible{ outline:2px solid var(--gold-hi); outline-offset:3px; border-radius:4px; }
+  h1,h2,p{ margin:0; }
+  a{ color:var(--gold-hi); }
+
+  .wrap{ max-width:1200px; margin:0 auto; padding:clamp(16px,2.4vw,32px) clamp(14px,3vw,32px) 26px; }
+
+  /* ---------- header ---------- */
+  .top{
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap:8px 26px; padding-bottom:14px; margin-bottom:22px;
+    border-bottom:2px dashed var(--line);
+  }
+  .tab{
+    display:inline-block; font-size:10px; letter-spacing:.3em; text-transform:uppercase;
+    color:#0d1726; background:var(--gold); padding:4px 10px 3px; border-radius:3px; font-weight:700;
+  }
+  h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(40px,7.2vw,76px);
+    line-height:.9; letter-spacing:.035em; margin:9px 0 0;
+  }
+  .tagline{ color:var(--mute); font-size:12.5px; letter-spacing:.03em; max-width:34ch; text-align:right; }
+  @media (max-width:720px){ .tagline{ text-align:left; } }
+
+  /* ---------- board ---------- */
+  .board{ display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(18px,3vw,40px); align-items:start; }
+  @media (max-width:880px){ .board{ grid-template-columns:minmax(0,1fr); } }
+
+  .left{ min-width:0; }
+  .patchwrap{ max-width:520px; margin:0 auto; filter:drop-shadow(0 16px 26px rgba(0,0,0,.5)); }
+  canvas#patch{ display:block; width:100%; height:auto; border-radius:50%; cursor:pointer; }
+  .flight{
+    text-align:center; margin:12px auto 4px; font-size:12px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--gold-hi); min-height:1.5em;
+  }
+  .cap{ text-align:center; font-size:11px; color:var(--mute); letter-spacing:.03em; }
+
+  /* ---------- right column ---------- */
+  .right{ min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .route{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .rname{ font-family:var(--disp); font-weight:400; font-size:clamp(30px,4.6vw,50px); line-height:1; letter-spacing:.04em; text-transform:uppercase; }
+  .rarrow{ font-size:clamp(20px,3vw,32px); color:var(--gold); line-height:1; }
+  .rsub{ font-size:11.5px; color:var(--mute); letter-spacing:.06em; margin-top:-4px; }
+
+  .stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  @media (max-width:430px){ .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .stat{
+    border:1.5px dashed var(--line); border-radius:12px; padding:9px 12px 8px;
+    background:var(--panel); min-width:0;
+  }
+  .sl{ display:block; font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sv{ display:flex; align-items:baseline; gap:4px; margin-top:2px; }
+  .sv b{ font-family:var(--disp); font-weight:400; font-size:clamp(24px,3.4vw,34px); line-height:1.05; letter-spacing:.02em; }
+  .sv i{ font-style:normal; font-size:10px; color:var(--mute); letter-spacing:.06em; }
+  .lead{ font-size:12px; color:var(--mute); }
+  .lead b{ color:var(--cream); font-weight:500; }
+  .empty{
+    border:1.5px dashed var(--red); border-radius:12px; padding:12px 14px;
+    color:var(--cream); font-size:13px; background:rgba(208,89,63,.1);
+  }
+
+  .panel{ border:1.5px dashed var(--line); border-radius:14px; padding:13px 15px; background:var(--panel); }
+  .lab{ display:block; font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); }
+  .lab b{ color:var(--cream); font-weight:700; letter-spacing:.04em; }
+
+  .budget .brow{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .bval{ font-size:12px; color:var(--mute); }
+  .bval b{ font-family:var(--disp); font-weight:400; font-size:22px; color:var(--cream); letter-spacing:.03em; }
+  .verdict{ margin-top:6px; font-size:12.5px; }
+  .verdict.ok{ color:#8fd3a4; }
+  .verdict.short{ color:#f09a7e; }
+
+  .controls{ display:flex; flex-direction:column; gap:12px; }
+  .crow{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:430px){ .crow{ grid-template-columns:1fr; } }
+  .field{ display:block; min-width:0; }
+  select{
+    width:100%; margin-top:5px; padding:9px 10px; font:inherit; font-size:14px; color:var(--cream);
+    background:#101c30; border:1.5px dashed rgba(217,164,65,.55); border-radius:9px; outline:none;
+    appearance:none; -webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+    background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+    padding-right:30px;
+  }
+  select:focus-visible{ border-color:var(--gold-hi); }
+  input[type=range]{ width:100%; margin:7px 0 0; accent-color:var(--gold); height:22px; cursor:pointer; }
+
+  .btns{ display:flex; flex-wrap:wrap; gap:8px; }
+  button{
+    font:700 11.5px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase;
+    padding:11px 13px; border-radius:10px; cursor:pointer;
+    color:var(--cream); background:transparent; border:1.5px dashed rgba(217,164,65,.6);
+    transition:background .15s ease, color .15s ease, transform .1s ease;
+  }
+  button:hover{ background:rgba(217,164,65,.14); }
+  button:active{ transform:translateY(1px); }
+  button.primary{ background:var(--gold); border:1.5px solid var(--gold-hi); color:#101c30; }
+  button.primary:hover{ background:var(--gold-hi); }
+  button[disabled]{ opacity:.4; cursor:not-allowed; }
+
+  .keys{ font-size:11px; color:var(--mute); letter-spacing:.04em; }
+  kbd{
+    font:700 10.5px/1 var(--mono); border:1px solid var(--line); border-radius:4px;
+    padding:2px 5px; color:var(--cream); background:rgba(217,164,65,.1);
+  }
+
+  details.how{ border-top:1.5px dashed var(--line); padding-top:10px; font-size:12.5px; color:var(--mute); }
+  details.how summary{ cursor:pointer; color:var(--gold); font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  details.how p{ margin-top:8px; line-height:1.6; }
+
+  footer{
+    margin-top:26px; padding-top:14px; border-top:2px dashed var(--line);
+    display:flex; flex-wrap:wrap; gap:8px 26px; justify-content:space-between; align-items:baseline;
+    font-size:11.5px; color:var(--mute);
+  }
+  footer .about{ max-width:66ch; line-height:1.6; }
+  footer .fl{ white-space:nowrap; letter-spacing:.06em; }
+  footer .fl a{ text-decoration:none; border-bottom:1px dashed var(--line); }
+  footer .fl a:hover{ border-bottom-color:var(--gold-hi); }
+  .egg{ cursor:pointer; color:var(--gold); font-size:14px; }
+
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%,20px);
+    background:#101c30; color:var(--cream); border:1.5px dashed var(--gold);
+    border-radius:12px; padding:10px 16px; font-size:12.5px; letter-spacing:.04em;
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+    max-width:min(90vw,420px); text-align:center; z-index:20;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="tab">Daily Drop</span>
+      <h1>Transfer Window</h1>
+    </div>
+    <p class="tagline">The cheapest way from one planet to another, sewn onto a flight patch.</p>
+  </header>
+
+  <main class="board">
+
+    <section class="left">
+      <div class="patchwrap">
+        <canvas id="patch" width="720" height="720" role="img" aria-label="Mission patch showing the transfer orbit from Earth to Mars"></canvas>
+      </div>
+      <p class="flight" id="flight" aria-live="polite">Coast time: 259 days</p>
+      <p class="cap">Schematic patch — orbits drawn as circles, distances squeezed.</p>
+    </section>
+
+    <section class="right">
+
+      <div class="route">
+        <span class="rname" id="fromName">Earth</span>
+        <span class="rarrow" aria-hidden="true">&#10230;</span>
+        <span class="rname" id="toName">Mars</span>
+      </div>
+      <p class="rsub" id="routeSub">300 km parking orbit &#183; 300 km capture orbit</p>
+
+      <div class="stats">
+        <div class="stat"><span class="sl" id="l1">Burn at Earth</span><span class="sv"><b id="v1">3.59</b><i>km/s</i></span></div>
+        <div class="stat"><span class="sl" id="l2">Burn at Mars</span><span class="sv"><b id="v2">2.09</b><i>km/s</i></span></div>
+        <div class="stat"><span class="sl">Total delta-v</span><span class="sv"><b id="v3">5.68</b><i>km/s</i></span></div>
+        <div class="stat"><span class="sl">Coast</span><span class="sv"><b id="v4">259</b><i>days</i></span></div>
+        <div class="stat"><span class="sl">Lead angle</span><span class="sv"><b id="v5">44.3</b><i>&#176;</i></span></div>
+        <div class="stat"><span class="sl">Window every</span><span class="sv"><b id="v6">2.14</b><i>yr</i></span></div>
+      </div>
+
+      <p class="lead" id="leadNote">Mars must be <b>44.3&#176;</b> ahead of Earth when the burn happens.</p>
+      <p class="empty" id="emptyMsg" hidden>Pick two different worlds — a transfer needs somewhere to leave and somewhere to arrive. The patch is waiting.</p>
+
+      <div class="panel budget">
+        <div class="brow">
+          <span class="lab">Your rocket&#8217;s delta-v budget</span>
+          <span class="bval"><b id="bval">8.0</b> km/s</span>
+        </div>
+        <input id="budget" type="range" min="1" max="30" step="0.1" value="8" aria-label="Delta-v budget, km per second">
+        <p class="verdict ok" id="verdict">Enough — 2.3 km/s left in the tank.</p>
+      </div>
+
+      <div class="panel controls">
+        <div class="crow">
+          <label class="field"><span class="lab">Leave from</span><select id="from"></select></label>
+          <label class="field"><span class="lab">Arrive at</span><select id="to"></select></label>
+        </div>
+        <div class="crow">
+          <label class="field"><span class="lab">Parking orbit &#183; <b id="alt1v">300</b> km</span><input id="alt1" type="range" min="100" max="5000" step="50" value="300"></label>
+          <label class="field"><span class="lab">Capture orbit &#183; <b id="alt2v">300</b> km</span><input id="alt2" type="range" min="100" max="5000" step="50" value="300"></label>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="fly" class="primary" type="button">Fly it</button>
+        <button id="rand" type="button">Surprise me</button>
+        <button id="copy" type="button">Copy brief</button>
+        <button id="save" type="button">Save patch PNG</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+
+      <p class="keys"><kbd>F</kbd> fly &nbsp; <kbd>R</kbd> random &nbsp; <kbd>C</kbd> copy &nbsp; <kbd>S</kbd> save</p>
+
+      <details class="how">
+        <summary>How the numbers are worked out</summary>
+        <p>Every planet is treated as a circle around the Sun. The transfer is a Hohmann ellipse — it touches the departure orbit at its near end and the arrival orbit at its far end. The coast is half of that ellipse&#8217;s period, and the target has to be in the right place when you arrive, which is what the lead angle tells you.</p>
+        <p>Burns are patched-conic: the departure burn is measured from a circular parking orbit around the planet you leave, and the arrival burn is what it takes to drop into a circular orbit at the planet you reach. Orbits are coplanar, so there are no plane changes, and real ephemerides are ignored — this is the first cut mission planners make.</p>
+      </details>
+
+    </section>
+  </main>
+
+  <footer>
+    <p class="about">Transfer Window compares the delta-v cost and coast time of a one-way Hohmann transfer between any two planets, and flies the route on a patch you can keep. A good estimate, not a flight plan.</p>
+    <p class="fl">Daily Drop &#183; <a href="../../index.html">all drops</a> &#183; <span class="egg" id="egg" title="it likes being tapped">&#9728;</span></p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---- an egg lives here: the sun in the patch is a button, and a word is a word ---- */
+
+  var MU_SUN = 1.32712440018e11, DAY = 86400, LS = 'dw.transfer.v1';
+  var BODIES = [
+    { id: 'mercury', name: 'Mercury', a: 57.909e6,   R: 2439.7, mu: 22032 },
+    { id: 'venus',   name: 'Venus',   a: 108.209e6,  R: 6051.8, mu: 324859 },
+    { id: 'earth',   name: 'Earth',   a: 149.598e6,  R: 6371.0, mu: 398600.4 },
+    { id: 'mars',    name: 'Mars',    a: 227.956e6,  R: 3389.5, mu: 42828.4 },
+    { id: 'jupiter', name: 'Jupiter', a: 778.479e6,  R: 69911,  mu: 126686534 },
+    { id: 'saturn',  name: 'Saturn',  a: 1432.041e6, R: 58232,  mu: 37931187 },
+    { id: 'uranus',  name: 'Uranus',  a: 2867.043e6, R: 25362,  mu: 5793939 },
+    { id: 'neptune', name: 'Neptune', a: 4514.953e6, R: 24622,  mu: 6835099 }
+  ];
+  var DEF = { from: 'earth', to: 'mars', alt1: 300, alt2: 300, budget: 8 };
+  var S = { from: DEF.from, to: DEF.to, alt1: DEF.alt1, alt2: DEF.alt2, budget: DEF.budget };
+  var R = null;
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  function $(id) { return document.getElementById(id); }
+  function bodyById(id) { for (var i = 0; i < BODIES.length; i++) if (BODIES[i].id === id) return BODIES[i]; return null; }
+  function fx(v, d) { return v.toFixed(d); }
+  function clampAlt(v) { v = Math.round((+v || 0) / 50) * 50; return Math.max(100, Math.min(5000, v)); }
+
+  /* ---------- the physics: a patched-conic Hohmann transfer ---------- */
+  function compute(s) {
+    var A = bodyById(s.from), B = bodyById(s.to);
+    if (!A || !B || A.id === B.id) return null;
+    var r1 = A.a, r2 = B.a;
+    var a = (r1 + r2) / 2;
+    var T1 = 2 * Math.PI * Math.sqrt(r1 * r1 * r1 / MU_SUN);
+    var T2 = 2 * Math.PI * Math.sqrt(r2 * r2 * r2 / MU_SUN);
+    var v1 = Math.sqrt(MU_SUN / r1), v2 = Math.sqrt(MU_SUN / r2);
+    var vp = Math.sqrt(MU_SUN * (2 / r1 - 1 / a));
+    var va = Math.sqrt(MU_SUN * (2 / r2 - 1 / a));
+    var vinf1 = Math.abs(vp - v1), vinf2 = Math.abs(va - v2);
+    var rp1 = A.R + s.alt1, rp2 = B.R + s.alt2;
+    var vc1 = Math.sqrt(A.mu / rp1), vc2 = Math.sqrt(B.mu / rp2);
+    var vh1 = Math.sqrt(2 * A.mu / rp1 + vinf1 * vinf1);
+    var vh2 = Math.sqrt(2 * B.mu / rp2 + vinf2 * vinf2);
+    var dv1 = vh1 - vc1, dv2 = vh2 - vc2;
+    var tof = Math.PI * Math.sqrt(a * a * a / MU_SUN);
+    var days = tof / DAY;
+    var phase = 180 - 360 * (tof / T2);
+    phase = ((phase + 180) % 360 + 360) % 360 - 180;
+    var syn = 1 / Math.abs(1 / (T1 / DAY) - 1 / (T2 / DAY));
+    return {
+      A: A, B: B, r1: r1, r2: r2, a: a, days: days, phase: phase, syn: syn,
+      dv1: dv1, dv2: dv2, total: dv1 + dv2, vinf1: vinf1, vinf2: vinf2,
+      T1: T1 / DAY, T2: T2 / DAY
+    };
+  }
+
+  /* ---------- persistence ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && bodyById(o.from) && bodyById(o.to) && o.from !== o.to) { S.from = o.from; S.to = o.to; }
+      if (o && isFinite(o.alt1)) S.alt1 = clampAlt(o.alt1);
+      if (o && isFinite(o.alt2)) S.alt2 = clampAlt(o.alt2);
+      if (o && isFinite(o.budget)) S.budget = Math.max(1, Math.min(30, Math.round(+o.budget * 10) / 10));
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+  }
+
+  /* ---------- the patch canvas ---------- */
+  var cv = $('patch'), ctx = cv.getContext('2d');
+  var W = 720, DPR = 1;
+  var bgC = document.createElement('canvas'), bgX = bgC.getContext('2d');
+  var GOLD = '#d9a441', GOLDH = '#f3c96f', CREAM = '#f3e9d6', RED = '#d0593f', BLUE = '#6fa8dc';
+  var animFrac = 0, animRun = false, flareStart = 0, flareOn = false, sunTaps = 0;
+
+  function sizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(W * DPR);
+    bgC.width = cv.width; bgC.height = cv.height;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bgX.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function geom(r) {
+    var cx = W / 2, cy = W / 2, Rr = 338;
+    var rmin = Math.min(r.r1, r.r2) * 0.78, rmax = Math.max(r.r1, r.r2) * 1.12;
+    var lo = Math.log(rmin), hi = Math.log(rmax), Rin = 50, Rout = 236;
+    return {
+      cx: cx, cy: cy, Rr: Rr,
+      sc: function (r) { return Rin + (Math.log(r) - lo) / (hi - lo) * (Rout - Rin); }
+    };
+  }
+
+  function drawSun(c, x, y, k) {
+    c.save();
+    c.fillStyle = GOLD; c.shadowColor = 'rgba(243,201,111,.85)'; c.shadowBlur = 16 * k;
+    c.beginPath(); c.arc(x, y, 13 * k, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.strokeStyle = GOLD; c.lineWidth = 2; c.lineCap = 'round';
+    for (var i = 0; i < 12; i++) {
+      var a = i * Math.PI / 6;
+      c.beginPath();
+      c.moveTo(x + Math.cos(a) * 18 * k, y + Math.sin(a) * 18 * k);
+      c.lineTo(x + Math.cos(a) * 26 * k, y + Math.sin(a) * 26 * k);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function arcText(c, text, cx, cy, radius, centre, spread, flip, maxFs) {
+    var n = text.length;
+    if (!n) return;
+    var fs = Math.max(11, Math.min(maxFs, (radius * spread) / (n * 0.62)));
+    c.save();
+    c.font = fs + 'px "Staatliches","Arial Narrow",sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = CREAM;
+    for (var i = 0; i < n; i++) {
+      var frac = n === 1 ? 0.5 : i / (n - 1);
+      var off = (frac - 0.5) * spread;
+      var a = flip ? centre - off : centre + off;
+      var ch = text[i];
+      c.save();
+      c.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+      c.rotate(flip ? a - Math.PI / 2 : a + Math.PI / 2);
+      c.fillText(ch, 0, 0);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function drawBody(c, x, y, b, colour, big) {
+    c.save();
+    c.fillStyle = colour;
+    c.beginPath(); c.arc(x, y, 6.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(243,233,214,.5)'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(x, y, 10.5, 0, Math.PI * 2); c.stroke();
+    c.font = '500 14px "Red Hat Mono",ui-monospace,monospace';
+    c.fillStyle = CREAM; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText(b.name.toUpperCase(), x, y + 15);
+    c.restore();
+  }
+
+  function ellipsePt(r, g, t) {
+    var a = (r.r1 + r.r2) / 2, c0 = (r.r2 - r.r1) / 2, b = Math.sqrt(a * a - c0 * c0);
+    var X = a * Math.cos(t) - c0, Y = b * Math.sin(t);
+    var rad = Math.hypot(X, Y), ang = Math.atan2(Y, X);
+    var px = g.sc(rad);
+    return { x: g.cx + Math.cos(ang) * px, y: g.cy - Math.sin(ang) * px };
+  }
+
+  function drawStatic(r) {
+    var c = bgX;
+    c.clearRect(0, 0, W, W);
+    var cx = W / 2, cy = W / 2, Rr = 338;
+
+    /* field */
+    c.save();
+    c.beginPath(); c.arc(cx, cy, Rr - 16, 0, Math.PI * 2); c.clip();
+    var gr = c.createRadialGradient(cx, cy - 70, 30, cx, cy, Rr);
+    gr.addColorStop(0, '#1e3252'); gr.addColorStop(1, '#0f1b2e');
+    c.fillStyle = gr; c.fillRect(0, 0, W, W);
+    c.globalAlpha = 0.045; c.strokeStyle = '#ffffff'; c.lineWidth = 1.2;
+    for (var i = -W; i < W; i += 7) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + W, W); c.stroke(); }
+    c.globalAlpha = 0.035; c.strokeStyle = '#000000';
+    for (var j = -W; j < W; j += 7) { c.beginPath(); c.moveTo(j + W, 0); c.lineTo(j, W); c.stroke(); }
+    c.restore();
+
+    /* stars */
+    var seed = 20261231;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    for (var s = 0; s < 64; s++) {
+      var ang = rnd() * Math.PI * 2, rad = 252 + rnd() * 74;
+      c.fillStyle = 'rgba(243,233,214,' + (0.12 + rnd() * 0.45).toFixed(2) + ')';
+      c.beginPath();
+      c.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 0.7 + rnd() * 1.4, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    /* stitched border */
+    c.save(); c.lineCap = 'round'; c.lineWidth = 10; c.strokeStyle = GOLD; c.setLineDash([16, 12]);
+    c.beginPath(); c.arc(cx, cy, Rr - 6, 0, Math.PI * 2); c.stroke(); c.restore();
+    c.save(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(243,233,214,.3)'; c.setLineDash([2, 7]);
+    c.beginPath(); c.arc(cx, cy, Rr - 30, 0, Math.PI * 2); c.stroke(); c.restore();
+
+    if (!r) {
+      drawSun(c, cx, cy, 1);
+      arcText(c, 'PICK TWO WORLDS', cx, cy, 284, -Math.PI / 2, 1.9, false, 32);
+      arcText(c, 'TRANSFER WINDOW', cx, cy, 286, Math.PI / 2, 1.1, true, 20);
+      return;
+    }
+
+    var g = geom(r);
+
+    /* the two orbits */
+    [r.r1, r.r2].forEach(function (rr) {
+      c.save(); c.lineWidth = 1.4; c.strokeStyle = 'rgba(111,168,220,.4)'; c.setLineDash([5, 7]);
+      c.beginPath(); c.arc(cx, cy, g.sc(rr), 0, Math.PI * 2); c.stroke(); c.restore();
+    });
+
+    /* the transfer ellipse, dim */
+    c.save(); c.lineWidth = 2; c.strokeStyle = 'rgba(217,164,65,.35)'; c.setLineDash([4, 6]);
+    c.beginPath();
+    for (var t = 0; t <= 160; t++) {
+      var p = ellipsePt(r, g, Math.PI * t / 80);
+      if (t === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+    }
+    c.stroke(); c.restore();
+
+    drawSun(c, cx, cy, 1);
+
+    /* where the two worlds sit at the moment of the burn */
+    drawBody(c, cx + g.sc(r.r1), cy, r.A, CREAM);
+    var pa = r.phase * Math.PI / 180, pr = g.sc(r.r2);
+    drawBody(c, cx + Math.cos(pa) * pr, cy - Math.sin(pa) * pr, r.B, RED);
+
+    arcText(c, (r.A.name + ' TO ' + r.B.name).toUpperCase(), cx, cy, 284, -Math.PI / 2, 2.0, false, 34);
+    arcText(c, 'TRANSFER WINDOW', cx, cy, 286, Math.PI / 2, 1.1, true, 20);
+  }
+
+  function paint() {
+    ctx.clearRect(0, 0, W, W);
+    ctx.drawImage(bgC, 0, 0, W, W);
+    if (!R) return;
+    var g = geom(R);
+    var tEnd = Math.PI * animFrac;
+
+    /* the path already flown */
+    if (animFrac > 0.001) {
+      ctx.save();
+      ctx.lineWidth = 3.2; ctx.strokeStyle = GOLDH; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(243,201,111,.7)'; ctx.shadowBlur = 8;
+      ctx.beginPath();
+      var n = Math.max(2, Math.round(120 * animFrac));
+      for (var i = 0; i <= n; i++) {
+        var p = ellipsePt(R, g, tEnd * i / n);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* the craft */
+    var pp = ellipsePt(R, g, tEnd);
+    ctx.save();
+    ctx.fillStyle = GOLDH; ctx.shadowColor = 'rgba(243,201,111,.95)'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fffaf0';
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    /* a solar flare, if the sun has been poked enough */
+    if (flareOn) {
+      var k = (performance.now() - flareStart) / 1500;
+      if (k >= 1) { flareOn = false; }
+      else {
+        var ease = 1 - Math.pow(1 - k, 2);
+        ctx.save();
+        ctx.globalAlpha = (1 - k) * 0.9;
+        ctx.strokeStyle = GOLDH; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(W / 2, W / 2, 30 + ease * 170, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = (1 - k) * 0.35;
+        ctx.fillStyle = GOLDH;
+        ctx.beginPath(); ctx.arc(W / 2, W / 2, 26 + ease * 60, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        requestAnimationFrame(paint);
+      }
+    }
+  }
+
+  /* ---------- the interface ---------- */
+  var fromSel = $('from'), toSel = $('to'), alt1El = $('alt1'), alt2El = $('alt2'), budgetEl = $('budget');
+  var toastT = 0;
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function fillSelects() {
+    var html = '';
+    for (var i = 0; i < BODIES.length; i++) html += '<option value="' + BODIES[i].id + '">' + BODIES[i].name + '</option>';
+    fromSel.innerHTML = html; toSel.innerHTML = html;
+  }
+
+  function syncInputs() {
+    fromSel.value = S.from; toSel.value = S.to;
+    alt1El.value = S.alt1; alt2El.value = S.alt2; budgetEl.value = S.budget;
+    $('alt1v').textContent = S.alt1; $('alt2v').textContent = S.alt2;
+    $('bval').textContent = fx(S.budget, 1);
+  }
+
+  function brief() {
+    if (!R) return '';
+    var lead = R.phase >= 0
+      ? R.B.name + ' leads ' + R.A.name + ' by ' + fx(Math.abs(R.phase), 1) + '\u00B0'
+      : R.B.name + ' trails ' + R.A.name + ' by ' + fx(Math.abs(R.phase), 1) + '\u00B0';
+    return 'TRANSFER WINDOW \u2014 ' + R.A.name + ' \u2192 ' + R.B.name + '\n' +
+      'Departure: ' + R.A.name + ', ' + S.alt1 + ' km parking orbit\n' +
+      'Arrival:   ' + R.B.name + ', ' + S.alt2 + ' km capture orbit\n' +
+      'Burn 1: ' + fx(R.dv1, 2) + ' km/s   Burn 2: ' + fx(R.dv2, 2) + ' km/s   Total: ' + fx(R.total, 2) + ' km/s\n' +
+      'Coast: ' + fx(R.days, 1) + ' days\n' +
+      'Launch geometry: ' + lead + '\n' +
+      'Windows repeat every ' + fx(R.syn / 365.25, 2) + ' years\n' +
+      'Budget: ' + fx(S.budget, 1) + ' km/s\n' +
+      'Model: patched conics, circular coplanar orbits.';
+  }
+
+  function updateReadouts() {
+    var empty = !R;
+    $('emptyMsg').hidden = !empty;
+    $('fly').disabled = empty;
+    $('copy').disabled = empty;
+
+    if (empty) {
+      $('fromName').textContent = bodyById(S.from).name;
+      $('toName').textContent = bodyById(S.to).name;
+      $('routeSub').textContent = 'Same world at both ends \u2014 no transfer';
+      ['v1', 'v2', 'v3', 'v4', 'v5', 'v6'].forEach(function (id) { $(id).textContent = '\u2014'; });
+      $('l1').textContent = 'Burn at ' + bodyById(S.from).name;
+      $('l2').textContent = 'Burn at ' + bodyById(S.to).name;
+      $('leadNote').textContent = '';
+      $('verdict').textContent = '';
+      $('verdict').className = 'verdict';
+      $('flight').textContent = 'No route yet';
+      cv.setAttribute('aria-label', 'Mission patch with no route: pick two different planets.');
+      return;
+    }
+
+    $('fromName').textContent = R.A.name;
+    $('toName').textContent = R.B.name;
+    $('routeSub').textContent = S.alt1 + ' km parking orbit \u00B7 ' + S.alt2 + ' km capture orbit';
+    $('l1').textContent = 'Burn at ' + R.A.name;
+    $('l2').textContent = 'Burn at ' + R.B.name;
+    $('v1').textContent = fx(R.dv1, 2);
+    $('v2').textContent = fx(R.dv2, 2);
+    $('v3').textContent = fx(R.total, 2);
+    $('v4').textContent = Math.round(R.days);
+    $('v5').textContent = fx(Math.abs(R.phase), 1);
+    $('v6').textContent = fx(R.syn / 365.25, 2);
+
+    $('leadNote').innerHTML = R.phase >= 0
+      ? '<b>' + R.B.name + '</b> must be <b>' + fx(Math.abs(R.phase), 1) + '\u00B0</b> ahead of ' + R.A.name + ' when the burn happens.'
+      : '<b>' + R.B.name + '</b> must be <b>' + fx(Math.abs(R.phase), 1) + '\u00B0</b> behind ' + R.A.name + ' when the burn happens.';
+
+    var left = S.budget - R.total;
+    var v = $('verdict');
+    if (left >= 0) {
+      v.className = 'verdict ok';
+      v.textContent = 'Enough \u2014 ' + fx(left, 1) + ' km/s left in the tank.';
+    } else {
+      v.className = 'verdict short';
+      v.textContent = 'Short by ' + fx(-left, 1) + ' km/s. This trip needs a bigger rocket.';
+    }
+
+    $('flight').textContent = 'Coast time: ' + fx(R.days, 1) + ' days';
+    cv.setAttribute('aria-label', 'Mission patch: transfer orbit from ' + R.A.name + ' to ' + R.B.name +
+      ', ' + fx(R.total, 2) + ' km per second in total, ' + fx(R.days, 1) + ' days of coasting.');
+  }
+
+  function render(keepFrac) {
+    R = compute(S);
+    if (!keepFrac) { animFrac = 0; animRun = false; }
+    drawStatic(R);
+    paint();
+    updateReadouts();
+    syncInputs();
+    save();
+  }
+
+  function fly() {
+    if (!R || animRun) return;
+    if (reduced) { animFrac = 1; paint(); $('flight').textContent = 'Arrived after ' + fx(R.days, 1) + ' days'; return; }
+    animRun = true;
+    var t0 = performance.now(), dur = 3800;
+    function step(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      animFrac = p;
+      paint();
+      $('flight').textContent = 'Day ' + Math.round(R.days * p) + ' of ' + Math.round(R.days);
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        animRun = false;
+        $('flight').textContent = 'Arrived after ' + fx(R.days, 1) + ' days';
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function randomise() {
+    var i = Math.floor(Math.random() * BODIES.length), j = Math.floor(Math.random() * (BODIES.length - 1));
+    if (j >= i) j++;
+    S.from = BODIES[i].id; S.to = BODIES[j].id;
+    S.alt1 = 100 + Math.floor(Math.random() * 40) * 100;
+    S.alt2 = 100 + Math.floor(Math.random() * 40) * 100;
+    S.budget = Math.round((2 + Math.random() * 26) * 10) / 10;
+    render();
+    toast('New route: ' + bodyById(S.from).name + ' \u2192 ' + bodyById(S.to).name);
+  }
+
+  function copyBrief() {
+    var txt = brief();
+    if (!txt) return;
+    function done(ok) { toast(ok ? 'Brief copied to the clipboard.' : 'Copy failed \u2014 select the text by hand.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  }
+
+  function savePng() {
+    if (!cv.toBlob) { toast('This browser cannot save the patch.'); return; }
+    cv.toBlob(function (blob) {
+      if (!blob) { toast('Could not draw the patch.'); return; }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'transfer-window-' + S.from + '-' + S.to + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      toast('Patch saved as a PNG.');
+    }, 'image/png');
+  }
+
+  function reset() {
+    S.from = DEF.from; S.to = DEF.to; S.alt1 = DEF.alt1; S.alt2 = DEF.alt2; S.budget = DEF.budget;
+    try { localStorage.removeItem(LS); } catch (e) {}
+    render();
+    toast('Back to Earth \u2192 Mars.');
+  }
+
+  /* ---------- events ---------- */
+  fromSel.addEventListener('change', function () { S.from = fromSel.value; render(); });
+  toSel.addEventListener('change', function () { S.to = toSel.value; render(); });
+  alt1El.addEventListener('input', function () { S.alt1 = clampAlt(alt1El.value); $('alt1v').textContent = S.alt1; R = compute(S); drawStatic(R); paint(); updateReadouts(); save(); });
+  alt2El.addEventListener('input', function () { S.alt2 = clampAlt(alt2El.value); $('alt2v').textContent = S.alt2; R = compute(S); drawStatic(R); paint(); updateReadouts(); save(); });
+  budgetEl.addEventListener('input', function () { S.budget = Math.max(1, Math.min(30, Math.round(+budgetEl.value * 10) / 10)); $('bval').textContent = fx(S.budget, 1); updateReadouts(); save(); });
+
+  $('fly').addEventListener('click', fly);
+  $('rand').addEventListener('click', randomise);
+  $('copy').addEventListener('click', copyBrief);
+  $('save').addEventListener('click', savePng);
+  $('reset').addEventListener('click', reset);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (tag === 'INPUT' && e.target.type !== 'range') return;
+    var k = (e.key || '').toLowerCase();
+    if (k === 'f') { e.preventDefault(); fly(); }
+    else if (k === 'r') { e.preventDefault(); randomise(); }
+    else if (k === 'c') { e.preventDefault(); copyBrief(); }
+    else if (k === 's') { e.preventDefault(); savePng(); }
+  });
+
+  /* the sun is a button */
+  function sunTap() {
+    sunTaps++;
+    if (sunTaps >= 5) {
+      sunTaps = 0;
+      flareStart = performance.now(); flareOn = true;
+      paint();
+      toast('The sun has been poked enough. It flares, politely.');
+    } else if (sunTaps >= 3) {
+      toast('Warm. Keep tapping.');
+    }
+  }
+  cv.addEventListener('click', function (e) {
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) / rect.width * W;
+    var y = (e.clientY - rect.top) / rect.height * W;
+    var d = Math.hypot(x - W / 2, y - W / 2);
+    if (d < 46) sunTap();
+    else if (R && !animRun) fly();
+  });
+  $('egg').addEventListener('click', sunTap);
+
+  /* a word typed anywhere */
+  var typed = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key || '').length === 1) {
+      typed = (typed + e.key.toLowerCase()).slice(-12);
+      if (typed.indexOf('vostok') !== -1) {
+        typed = '';
+        flareStart = performance.now(); flareOn = true; paint();
+        toast('Vostok 1 \u2014 one orbit, 108 minutes, 1961.');
+      }
+    }
+  });
+
+  window.addEventListener('resize', function () { sizeCanvas(); drawStatic(R); paint(); });
+
+  /* ---------- go ---------- */
+  fillSelects();
+  load();
+  sizeCanvas();
+  syncInputs();
+  render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { drawStatic(R); paint(); });
+  }
+})();
+</script>
+</body>
+</html>
