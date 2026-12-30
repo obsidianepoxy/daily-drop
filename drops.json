@@ -124,5 +124,14 @@
     "theme": "bauhaus-poster",
     "date": "2026-12-30",
     "file": "drops/kontrast/index.html"
+  },
+  {
+    "slug": "graphite",
+    "title": "Graphite — sketch any y = f(x) on squared paper",
+    "blurb": "Write a formula and a pencil draws its curve on squared paper: drag across the sheet, or arrow along it, to read any point on the curve.",
+    "category": "math",
+    "theme": "paper-sketch",
+    "date": "2026-12-30",
+    "file": "drops/graphite/index.html"
   }
 ]
