@@ -97,5 +97,14 @@
     "theme": "chalkboard",
     "date": "2026-12-30",
     "file": "drops/chalkline/index.html"
+  },
+  {
+    "slug": "dice-tray",
+    "title": "The Felt — a dice tray that shows the odds",
+    "blurb": "Roll one to three dice on a velvet tray and read the odds for every total underneath — the chart lights up the total you rolled.",
+    "category": "chance",
+    "theme": "midnight-velvet",
+    "date": "2026-12-30",
+    "file": "drops/dice-tray/index.html"
   }
 ]
