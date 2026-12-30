@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spinewise — how thick your book will be</title>
+<meta name="description" content="Set the trim size, page count and paper. The book's spine widens in front of you and the bench reads off the spine width, the full cover wrap, the signature count and the book's weight.">
+<meta name="theme-color" content="#e9dfc8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e9dfc8'/%3E%3Crect x='6' y='5' width='17' height='22' rx='1' fill='%234a1618'/%3E%3Crect x='23' y='5' width='4' height='22' fill='%23361012'/%3E%3Crect x='9' y='9' width='11' height='1.6' fill='%23d8b45a'/%3E%3Crect x='12' y='20' width='5' height='1.6' fill='%23d8b45a'/%3E%3Crect x='27' y='6' width='2' height='20' fill='%23c9b896'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Azeret+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --linen:#e9dfc8;
+    --linen-2:#dfd2b5;
+    --ink:#241c15;
+    --ink-2:#5b4b39;
+    --rule:#b3a07c;
+    --rule-soft:rgba(36,28,21,.18);
+    --cloth:#4a1618;
+    --cloth-2:#331012;
+    --cloth-3:#5e2024;
+    --gold:#a8822c;
+    --gold-hi:#d8b45a;
+    --paper:#f6efdd;
+    --paper-2:#efe4cc;
+    --disp:"Cinzel","Trajan Pro",Georgia,serif;
+    --body:"Crimson Pro",Georgia,"Times New Roman",serif;
+    --mono:"Azeret Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh; color:var(--ink); font-family:var(--body); font-size:18px; line-height:1.45;
+    background:
+      repeating-linear-gradient(90deg, rgba(36,28,21,.035) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgba(36,28,21,.028) 0 1px, transparent 1px 4px),
+      radial-gradient(1100px 560px at 72% -12%, #f3ebd8, transparent 62%),
+      var(--linen);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; left:0; top:0; bottom:0; width:14px; z-index:5;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 11px, var(--gold) 11px 17px, transparent 17px 28px),
+      var(--cloth-2);
+    border-right:1px solid rgba(0,0,0,.35);
+  }
+  ::selection{ background:var(--cloth); color:var(--gold-hi); }
+  :focus-visible{ outline:2px solid var(--cloth); outline-offset:3px; }
+  h1,h2,h3,p{ margin:0; }
+  button, input, select{ font:inherit; color:inherit; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .wrap{ max-width:1280px; margin:0 auto; padding:26px clamp(14px,3.2vw,40px) 46px; }
+
+  /* ---------- masthead ---------- */
+  .masthead{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px 28px; flex-wrap:wrap; padding-bottom:16px; border-bottom:2px solid var(--ink); }
+  .brand{ display:flex; align-items:center; gap:16px; min-width:0; }
+  .orn{
+    font-size:34px; line-height:1; color:var(--cloth); cursor:default; user-select:none;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
+  .brand h1{
+    font-family:var(--disp); font-weight:700; font-size:clamp(34px,5.6vw,62px); line-height:.95;
+    letter-spacing:.045em; text-transform:uppercase; color:var(--ink);
+  }
+  .brand .tag{ font-family:var(--body); font-style:italic; font-size:clamp(15px,1.6vw,19px); color:var(--ink-2); margin-top:4px; max-width:52ch; }
+  .stamp{
+    flex:0 0 auto; width:104px; height:104px; border-radius:50%; border:2px solid var(--cloth);
+    box-shadow:inset 0 0 0 4px var(--linen), inset 0 0 0 5px var(--cloth);
+    display:grid; place-content:center; text-align:center; transform:rotate(-9deg); opacity:.86;
+    font-family:var(--mono); font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--cloth); line-height:1.7;
+  }
+  .stamp b{ display:block; font-family:var(--disp); font-size:15px; letter-spacing:.08em; }
+
+  /* ---------- bench layout ---------- */
+  .bench{ display:grid; grid-template-columns:352px minmax(0,1fr); gap:clamp(18px,2.6vw,34px); margin-top:22px; align-items:start; }
+
+  /* ---------- controls ---------- */
+  .controls{
+    background:var(--paper); border:1px solid var(--rule); border-top:3px solid var(--cloth);
+    padding:18px 18px 16px; box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 12px 26px -22px rgba(36,28,21,.8);
+    display:grid; gap:15px;
+  }
+  .controls h2{
+    font-family:var(--mono); font-weight:500; font-size:10.5px; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--cloth); display:flex; align-items:center; gap:10px;
+  }
+  .controls h2::after{ content:""; flex:1; height:1px; background:var(--rule); }
+  .field{ display:grid; gap:6px; }
+  .field.two{ grid-template-columns:1fr 1fr; gap:12px; }
+  .field label{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2);
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  }
+  .field label .val{ color:var(--cloth); font-weight:500; letter-spacing:.04em; font-size:12px; }
+  select, input[type=text], input[type=number]{
+    width:100%; min-width:0; background:var(--paper-2); border:1px solid var(--rule); border-radius:1px;
+    padding:9px 10px; font-family:var(--body); font-size:17px; color:var(--ink);
+    -webkit-appearance:none; appearance:none;
+  }
+  select{
+    background-image:linear-gradient(45deg, transparent 50%, var(--cloth) 50%), linear-gradient(135deg, var(--cloth) 50%, transparent 50%);
+    background-position:calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size:5px 5px, 5px 5px; background-repeat:no-repeat;
+    padding-right:30px; cursor:pointer;
+  }
+  input[type=number]{ font-family:var(--mono); font-size:15px; }
+  input[type=text]:focus-visible, select:focus-visible, input[type=number]:focus-visible{ border-color:var(--cloth); outline:2px solid var(--cloth); outline-offset:1px; }
+  .hint{ font-family:var(--mono); font-size:10.5px; letter-spacing:.03em; color:var(--ink-2); line-height:1.55; }
+  .hint.warn{ color:var(--cloth); }
+
+  .pagerow{ display:grid; grid-template-columns:minmax(0,1fr) 84px; gap:10px; align-items:center; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:26px; background:transparent; cursor:pointer; margin:0;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:4px; background:var(--rule); border-radius:2px; }
+  input[type=range]::-moz-range-track{ height:4px; background:var(--rule); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:18px; height:18px; margin-top:-7px; border-radius:50%;
+    background:var(--cloth); border:2px solid var(--gold-hi); box-shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+  input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%; background:var(--cloth); border:2px solid var(--gold-hi); }
+
+  /* ---------- stage + book ---------- */
+  .view{ display:grid; gap:16px; min-width:0; }
+  .stage{
+    position:relative; height:clamp(340px,46vw,520px); overflow:hidden; cursor:grab; touch-action:pan-y;
+    background:
+      radial-gradient(120% 90% at 50% 8%, #6d2b2f 0%, var(--cloth) 42%, var(--cloth-2) 100%);
+    border:1px solid var(--cloth-2);
+    box-shadow:inset 0 0 0 1px rgba(216,180,90,.28), inset 0 0 80px rgba(0,0,0,.55);
+    perspective:1500px; perspective-origin:50% 46%;
+  }
+  .stage::after{
+    content:""; position:absolute; left:50%; bottom:8%; width:58%; height:34px; transform:translateX(-52%);
+    background:radial-gradient(closest-side, rgba(0,0,0,.62), rgba(0,0,0,0)); filter:blur(3px); pointer-events:none;
+  }
+  .stage .grain{
+    position:absolute; inset:0; pointer-events:none; opacity:.5;
+    background:repeating-linear-gradient(115deg, rgba(0,0,0,.10) 0 1px, transparent 1px 5px);
+  }
+  .stage:focus-visible{ outline:3px solid var(--gold-hi); outline-offset:-4px; }
+  .stage.grabbing{ cursor:grabbing; }
+  .stage-note{
+    position:absolute; left:14px; bottom:12px; z-index:4; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:rgba(216,180,90,.72);
+  }
+  .stage-badge{
+    position:absolute; right:14px; top:12px; z-index:4; font-family:var(--mono); font-size:9.5px;
+    letter-spacing:.16em; text-transform:uppercase; color:rgba(216,180,90,.72); text-align:right; line-height:1.7;
+  }
+  .book{
+    position:absolute; left:50%; top:50%; width:var(--bw,240px); height:var(--bh,340px);
+    margin-left:calc(var(--bw,240px) / -2); margin-top:calc(var(--bh,340px) / -2);
+    transform-style:preserve-3d; transform:rotateX(6deg) rotateY(30deg);
+    will-change:transform;
+  }
+  .face{ position:absolute; }
+  .front{
+    inset:0; transform:translateZ(calc(var(--bs,24px) / 2)); overflow:hidden;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.16), transparent 16%, transparent 84%, rgba(0,0,0,.2)),
+      var(--cloth);
+    border:1px solid var(--cloth-2);
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    padding:12% 10%; text-align:center;
+  }
+  .front::before{
+    content:""; position:absolute; inset:7px; border:1px solid rgba(216,180,90,.55); pointer-events:none;
+  }
+  .cover-title{
+    font-family:var(--disp); font-weight:600; color:var(--gold-hi); letter-spacing:.06em; line-height:1.2;
+    font-size:calc(var(--bw,240px) * .072); text-transform:uppercase; text-wrap:balance;
+    text-shadow:0 1px 0 rgba(0,0,0,.5); word-break:break-word; overflow-wrap:anywhere;
+  }
+  .cover-orn{ color:var(--gold); font-size:calc(var(--bw,240px) * .07); line-height:1; letter-spacing:.3em; }
+  .cover-author{
+    font-family:var(--body); font-style:italic; color:rgba(240,224,186,.86);
+    font-size:calc(var(--bw,240px) * .056); letter-spacing:.03em; word-break:break-word; overflow-wrap:anywhere;
+  }
+  .back{
+    inset:0; transform:translateZ(calc(var(--bs,24px) / -2)) rotateY(180deg);
+    background:var(--cloth-2); border:1px solid #240b0d; display:grid; place-content:center;
+    color:rgba(216,180,90,.35); font-size:calc(var(--bw,240px) * .11); letter-spacing:.2em;
+  }
+  .spine{
+    top:0; left:0; width:var(--bs,24px); height:var(--bh,340px); transform-origin:0 50%;
+    transform:translateX(calc(var(--bw,240px) / -2)) translateZ(calc(var(--bs,24px) / -2)) rotateY(-90deg);
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.08) 26%, transparent 60%, rgba(0,0,0,.42)),
+      var(--cloth-3);
+    border-top:1px solid var(--cloth-2); border-bottom:1px solid var(--cloth-2);
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    padding:10% 0; overflow:hidden;
+  }
+  .spine-title{
+    writing-mode:vertical-rl; text-orientation:mixed; font-family:var(--disp); font-weight:600;
+    color:var(--gold-hi); letter-spacing:.06em; font-size:calc(var(--bs,24px) * .4);
+    max-height:72%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+  .spine-author{
+    writing-mode:vertical-rl; text-orientation:mixed; font-family:var(--body); font-style:italic;
+    color:rgba(240,224,186,.8); font-size:calc(var(--bs,24px) * .36); max-height:22%; overflow:hidden; white-space:nowrap;
+  }
+  .spine.hide-title .spine-title, .spine.hide-title .spine-author{ display:none; }
+  .top{
+    top:0; left:0; width:var(--bw,240px); height:var(--bs,24px); transform-origin:50% 0;
+    transform:translateZ(calc(var(--bs,24px) / 2)) rotateX(-90deg);
+    background:repeating-linear-gradient(90deg, #f2e8d2 0 1px, #d3c3a4 1px 3px);
+    border-top:1px solid #c6b593;
+  }
+  .bookplate{
+    position:absolute; left:14%; right:14%; top:50%; transform:translateY(-50%) scale(.9);
+    border:1px solid rgba(216,180,90,.8); background:rgba(51,16,18,.92); padding:7px 4px 6px;
+    display:grid; gap:3px; opacity:0; transition:opacity .35s ease, transform .35s ease; pointer-events:none;
+  }
+  .bookplate span{ font-family:var(--mono); font-size:calc(var(--bw,240px) * .038); letter-spacing:.22em; color:var(--gold-hi); }
+  .bookplate b{ font-family:var(--body); font-style:italic; font-weight:400; font-size:calc(var(--bw,240px) * .05); color:rgba(240,224,186,.9); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .bookplate i{ font-size:calc(var(--bw,240px) * .06); color:var(--gold); font-style:normal; line-height:1; }
+  body.has-plate .bookplate{ opacity:1; transform:translateY(-50%) scale(1); }
+  body.has-plate .cover-orn{ opacity:.25; }
+  @keyframes bookspin{ from{ transform:rotateX(6deg) rotateY(30deg); } to{ transform:rotateX(6deg) rotateY(390deg); } }
+  .book.spin{ animation:bookspin 1.25s cubic-bezier(.5,.05,.3,1) 1; }
+
+  /* ---------- docket ---------- */
+  .docket{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border:1px solid var(--rule); background:var(--paper); }
+  .tile{ padding:14px 16px 13px; border-right:1px solid var(--rule-soft); display:grid; gap:4px; align-content:start; min-width:0; }
+  .tile:last-child{ border-right:0; }
+  .tile .k{ font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-2); }
+  .tile .v{ font-family:var(--disp); font-weight:600; font-size:clamp(22px,2.6vw,32px); line-height:1.05; color:var(--ink); letter-spacing:.01em; }
+  .tile .v small{ font-family:var(--mono); font-weight:400; font-size:.4em; letter-spacing:.1em; color:var(--ink-2); text-transform:uppercase; }
+  .tile .n{ font-family:var(--mono); font-size:10px; letter-spacing:.02em; color:var(--ink-2); line-height:1.5; }
+  .tile.hero{ background:var(--cloth); border-right:1px solid #240b0d; }
+  .tile.hero .k{ color:rgba(216,180,90,.85); }
+  .tile.hero .v{ color:var(--gold-hi); font-size:clamp(30px,4vw,48px); }
+  .tile.hero .v small{ color:rgba(216,180,90,.85); }
+  .tile.hero .n{ color:rgba(240,224,186,.72); }
+  .note{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.04em; line-height:1.6; color:var(--ink-2);
+    display:flex; gap:8px; align-items:baseline;
+  }
+  .note::before{ content:"\203B"; color:var(--cloth); }
+  .note.bad{ color:var(--cloth); }
+
+  /* ---------- spread ---------- */
+  .spreadwrap{ margin-top:28px; border-top:2px solid var(--ink); padding-top:18px; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(18px,3vw,40px); align-items:start; }
+  .spreadwrap h2{ font-family:var(--disp); font-weight:600; font-size:clamp(20px,2.2vw,27px); letter-spacing:.08em; text-transform:uppercase; }
+  .spreadwrap h2 span{ display:block; font-family:var(--mono); font-weight:400; font-size:9.5px; letter-spacing:.22em; color:var(--ink-2); margin-bottom:5px; }
+  #spread{ width:100%; height:auto; display:block; margin-top:10px; }
+  #spread text{ font-family:var(--mono); }
+  .spread-notes{ display:grid; gap:12px; margin-top:12px; }
+  .spread-notes li{ list-style:none; }
+  .spread-notes ul{ margin:0; padding:0; display:grid; gap:11px; }
+  .spread-notes b{ font-family:var(--mono); font-weight:500; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--cloth); display:block; margin-bottom:2px; }
+  .spread-notes p{ font-size:16.5px; line-height:1.42; color:var(--ink-2); }
+  .spread-notes code{ font-family:var(--mono); font-size:.82em; background:var(--paper-2); padding:1px 4px; border:1px solid var(--rule-soft); }
+
+  footer{
+    margin-top:34px; padding-top:12px; border-top:1px solid var(--rule);
+    display:flex; justify-content:space-between; gap:10px 24px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2);
+  }
+  footer .fleft{ display:flex; gap:10px; align-items:center; }
+  footer .glyph{ color:var(--cloth); font-size:15px; line-height:1; cursor:default; }
+
+  @media (max-width:960px){
+    .bench{ grid-template-columns:minmax(0,1fr); }
+    .controls{ order:2; }
+    .view{ order:1; }
+    .spreadwrap{ grid-template-columns:minmax(0,1fr); }
+    .docket{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tile:nth-child(2){ border-right:0; }
+    .tile:nth-child(1), .tile:nth-child(2){ border-bottom:1px solid var(--rule-soft); }
+  }
+  @media (max-width:560px){
+    body::before{ width:8px; }
+    .wrap{ padding-top:18px; }
+    .stamp{ display:none; }
+    .orn{ font-size:26px; }
+    .docket{ grid-template-columns:minmax(0,1fr); }
+    .tile{ border-right:0; border-bottom:1px solid var(--rule-soft); }
+    .tile:last-child{ border-bottom:0; }
+    .stage{ height:360px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .book.spin{ animation:none; }
+    .bookplate{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="orn" id="orn" title="the binder keeps one word for the plate" aria-hidden="true">&#10086;</span>
+      <div>
+        <h1>Spinewise</h1>
+        <p class="tag">Trim, pages and paper in; spine and cover wrap out. Set the book and watch it thicken.</p>
+      </div>
+    </div>
+    <div class="stamp" aria-hidden="true"><span>Daily Drop</span><b>Bound</b><span>by the hour</span></div>
+  </header>
+
+  <main class="bench">
+    <section class="controls" aria-label="Book settings">
+      <h2>On the bench</h2>
+
+      <div class="field">
+        <label for="trim">Trim size</label>
+        <select id="trim">
+          <option value="a5">A5 &mdash; 148 &times; 210</option>
+          <option value="demy">Demy &mdash; 138 &times; 216</option>
+          <option value="trade">Trade &mdash; 140 &times; 216</option>
+          <option value="ustrade">US Trade &mdash; 152 &times; 229</option>
+          <option value="pocket">Pocket &mdash; 110 &times; 178</option>
+          <option value="square">Square &mdash; 210 &times; 210</option>
+          <option value="a4">A4 &mdash; 210 &times; 297</option>
+        </select>
+        <p class="hint" id="trimHint">148 &times; 210 mm</p>
+      </div>
+
+      <div class="field">
+        <label for="pagesNum">Pages <span class="val" id="pagesVal">320</span></label>
+        <div class="pagerow">
+          <input type="range" id="pagesRange" min="16" max="1200" step="2" value="320" aria-label="Pages slider">
+          <input type="number" id="pagesNum" min="16" max="2000" step="2" value="320" inputmode="numeric" aria-label="Page count">
+        </div>
+        <p class="hint" id="pagesHint">16 to 2000. Odd counts round down to the nearest even page.</p>
+      </div>
+
+      <div class="field">
+        <label for="paper">Text paper</label>
+        <select id="paper">
+          <option value="cream80">Cream bookwove &mdash; 80 gsm</option>
+          <option value="offset80">White offset &mdash; 80 gsm</option>
+          <option value="maplitho70">Maplitho &mdash; 70 gsm</option>
+          <option value="recycled100">Recycled natural &mdash; 100 gsm</option>
+          <option value="art130">Art paper &mdash; 130 gsm</option>
+          <option value="bulky60">Bulky paperback &mdash; 60 gsm</option>
+        </select>
+        <p class="hint" id="paperHint">80 gsm &middot; 0.120 mm a sheet &middot; bulk 1.50</p>
+      </div>
+
+      <div class="field two">
+        <div class="field">
+          <label for="sig">Signature</label>
+          <select id="sig">
+            <option value="16">16 pp</option>
+            <option value="32">32 pp</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="coverGsm">Cover board</label>
+          <select id="coverGsm">
+            <option value="250">250 gsm</option>
+            <option value="300">300 gsm</option>
+            <option value="350">350 gsm</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="title">Title on the cover</label>
+        <input type="text" id="title" maxlength="42" value="A Book of Small Hours" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label for="author">Author</label>
+        <input type="text" id="author" maxlength="28" value="Anonymous" autocomplete="off" spellcheck="false">
+      </div>
+
+      <p class="note" id="note">Set the page count and the spine follows.</p>
+    </section>
+
+    <section class="view" aria-label="Book preview and results">
+      <div class="stage" id="stage" tabindex="0" role="group" aria-label="Book preview. Drag, or use the arrow keys, to turn the book.">
+        <span class="grain" aria-hidden="true"></span>
+        <span class="stage-badge" id="stageBadge">trim 148 &times; 210<br>320 pp</span>
+        <div class="book" id="book">
+          <div class="face back" aria-hidden="true">&#10086;</div>
+          <div class="face top" aria-hidden="true"></div>
+          <div class="face spine" id="spineFace">
+            <span class="spine-title" id="spineTitle">A Book of Small Hours</span>
+            <span class="spine-author" id="spineAuthor">Anonymous</span>
+          </div>
+          <div class="face front">
+            <span class="cover-title" id="coverTitle">A Book of Small Hours</span>
+            <span class="cover-orn" aria-hidden="true">&#10086;</span>
+            <span class="cover-author" id="coverAuthor">Anonymous</span>
+            <span class="bookplate" id="bookplate" aria-hidden="true">
+              <i>&#10086;</i><span>EX LIBRIS</span><b id="plateName">Anonymous</b>
+            </span>
+          </div>
+        </div>
+        <span class="stage-note">drag to turn &middot; arrows turn too</span>
+      </div>
+
+      <div class="docket" id="docket">
+        <div class="tile hero">
+          <span class="k">Spine</span>
+          <span class="v" id="outSpine">&mdash;</span>
+          <span class="n" id="outSpineNote">&nbsp;</span>
+        </div>
+        <div class="tile">
+          <span class="k">Cover spread</span>
+          <span class="v" id="outWrap">&mdash;</span>
+          <span class="n">back + spine + front, 3 mm bleed</span>
+        </div>
+        <div class="tile">
+          <span class="k">Signatures</span>
+          <span class="v" id="outSig">&mdash;</span>
+          <span class="n" id="outSigNote">&nbsp;</span>
+        </div>
+        <div class="tile">
+          <span class="k">Book weight</span>
+          <span class="v" id="outWeight">&mdash;</span>
+          <span class="n" id="outWeightNote">&nbsp;</span>
+        </div>
+      </div>
+
+      <p class="note" id="status" aria-live="polite">Spine 19.2 mm &mdash; room for a title on the spine.</p>
+    </section>
+  </main>
+
+  <section class="spreadwrap" aria-label="Cover spread diagram">
+    <div>
+      <h2><span>Printers ask for</span>Cover spread</h2>
+      <svg id="spread" viewBox="0 0 640 320" role="img" aria-label="Cover spread diagram: back cover, spine and front cover with bleed"></svg>
+    </div>
+    <div class="spread-notes">
+      <ul>
+        <li><b>Spine</b><p>Sheets are half the page count, and each sheet has a thickness (caliper): <code>spine = pages &divide; 2 &times; caliper</code>. Caliper itself is <code>gsm &times; bulk &divide; 1000</code>.</p></li>
+        <li><b>Cover wrap</b><p><code>wrap = 2 &times; trim width + spine + 2 &times; bleed</code>, and <code>trim height + 2 &times; bleed</code> tall. A jacketed hardback wants two flaps as well: add about 2 &times; 70 mm to the wrap width.</p></li>
+        <li><b>Signatures</b><p>Folded sections are 16 or 32 pages each. The last one is usually short, and that is normal &mdash; tell the printer how short.</p></li>
+        <li><b>Weight</b><p>Text block is <code>sheets &times; sheet area &times; gsm</code>, plus the cover board cut to the wrap. It is the parcel you carry, before the tape.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span class="fleft"><span class="glyph" id="footGlyph" title="a plate for those who know the word">&#10086;</span> Spinewise &middot; a Daily Drop</span>
+    <span>One file &middot; works offline &middot; the numbers stay on this page</span>
+  </footer>
+</div>
+
+<!-- psst: the word a binder says for the plate goes in through the keyboard -->
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var TRIMS = {
+    a5:      { name: 'A5',       w: 148, h: 210 },
+    demy:    { name: 'Demy',     w: 138, h: 216 },
+    trade:   { name: 'Trade',    w: 140, h: 216 },
+    ustrade: { name: 'US Trade', w: 152, h: 229 },
+    pocket:  { name: 'Pocket',   w: 110, h: 178 },
+    square:  { name: 'Square',   w: 210, h: 210 },
+    a4:      { name: 'A4',       w: 210, h: 297 }
+  };
+  var PAPERS = {
+    cream80:     { name: 'Cream bookwove',  gsm: 80,  cal: 0.120 },
+    offset80:    { name: 'White offset',    gsm: 80,  cal: 0.100 },
+    maplitho70:  { name: 'Maplitho',        gsm: 70,  cal: 0.090 },
+    recycled100: { name: 'Recycled natural',gsm: 100, cal: 0.140 },
+    art130:      { name: 'Art paper',       gsm: 130, cal: 0.100 },
+    bulky60:     { name: 'Bulky paperback', gsm: 60,  cal: 0.095 }
+  };
+  var BLEED = 3;
+  var MIN_PAGES = 16, MAX_PAGES = 2000, STORE = 'spinewise.v1';
+
+  var state = {
+    trim: 'a5', pages: 320, paper: 'cream80', sig: 16, coverGsm: 300,
+    title: 'A Book of Small Hours', author: 'Anonymous',
+    ry: 30, rx: 6, exlibris: false, lastPages: 320
+  };
+
+  function clamp(n, lo, hi) { return n < lo ? lo : (n > hi ? hi : n); }
+  function num(v, fallback) { var n = Number(v); return isFinite(n) ? n : fallback; }
+
+  /* ---------- restore ---------- */
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (TRIMS[saved.trim]) state.trim = saved.trim;
+      if (PAPERS[saved.paper]) state.paper = saved.paper;
+      if (saved.sig === 16 || saved.sig === 32) state.sig = saved.sig;
+      if ([250, 300, 350].indexOf(num(saved.coverGsm, 0)) !== -1) state.coverGsm = num(saved.coverGsm, 300);
+      if (isFinite(num(saved.pages, NaN))) state.pages = clamp(Math.round(num(saved.pages, 320)), MIN_PAGES, MAX_PAGES);
+      if (typeof saved.title === 'string') state.title = saved.title.slice(0, 42);
+      if (typeof saved.author === 'string') state.author = saved.author.slice(0, 28);
+      if (typeof saved.exlibris === 'boolean') state.exlibris = saved.exlibris;
+    }
+  } catch (e) { /* first visit, or storage blocked */ }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        trim: state.trim, pages: state.pages, paper: state.paper, sig: state.sig,
+        coverGsm: state.coverGsm, title: state.title, author: state.author, exlibris: state.exlibris
+      }));
+    } catch (e) { /* private mode: the page still works */ }
+  }
+
+  /* ---------- elements ---------- */
+  var elTrim = $('trim'), elPagesRange = $('pagesRange'), elPagesNum = $('pagesNum'),
+      elPagesVal = $('pagesVal'), elPaper = $('paper'), elSig = $('sig'), elCoverGsm = $('coverGsm'),
+      elTitle = $('title'), elAuthor = $('author'),
+      elTrimHint = $('trimHint'), elPaperHint = $('paperHint'), elPagesHint = $('pagesHint'),
+      elStage = $('stage'), elBook = $('book'), elSpineFace = $('spineFace'),
+      elCoverTitle = $('coverTitle'), elSpineTitle = $('spineTitle'),
+      elCoverAuthor = $('coverAuthor'), elSpineAuthor = $('spineAuthor'), elPlateName = $('plateName'),
+      elOutSpine = $('outSpine'), elOutSpineNote = $('outSpineNote'), elOutWrap = $('outWrap'),
+      elOutSig = $('outSig'), elOutSigNote = $('outSigNote'), elOutWeight = $('outWeight'),
+      elOutWeightNote = $('outWeightNote'), elStatus = $('status'), elNote = $('note'),
+      elBadge = $('stageBadge'), elSpread = $('spread');
+
+  var pagesTyped = true; /* the number box may be empty while someone is typing */
+
+  /* ---------- maths ---------- */
+  function compute() {
+    var t = TRIMS[state.trim], p = PAPERS[state.paper];
+    var pages = state.pages;
+    var sheets = pages / 2;
+    var spine = sheets * p.cal;
+    var wrapW = 2 * t.w + spine + 2 * BLEED;
+    var wrapH = t.h + 2 * BLEED;
+    var textKg = sheets * (t.w * t.h / 1e6) * p.gsm / 1000;
+    var coverKg = (wrapW * wrapH / 1e6) * state.coverGsm / 1000;
+    var sigs = Math.ceil(pages / state.sig);
+    var lastSig = pages - (sigs - 1) * state.sig;
+    return {
+      t: t, p: p, pages: pages, sheets: sheets, spine: spine, wrapW: wrapW, wrapH: wrapH,
+      textKg: textKg, coverKg: coverKg, totalKg: textKg + coverKg,
+      sigs: sigs, lastSig: lastSig, sigSize: state.sig
+    };
+  }
+
+  function mm(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+  /* ---------- book geometry ---------- */
+  function layoutBook() {
+    var c = compute();
+    var stageW = elStage.clientWidth || 520;
+    var bw = clamp(stageW * 0.56, 150, 300);
+    var bh = bw * c.t.h / c.t.w;
+    var bs = Math.max(5, bw * c.spine / c.t.w);
+    elBook.style.setProperty('--bw', bw.toFixed(1) + 'px');
+    elBook.style.setProperty('--bh', bh.toFixed(1) + 'px');
+    elBook.style.setProperty('--bs', bs.toFixed(1) + 'px');
+    elSpineFace.classList.toggle('hide-title', c.spine < 6);
+  }
+
+  function applyTurn() {
+    elBook.style.transform = 'rotateX(' + state.rx.toFixed(1) + 'deg) rotateY(' + state.ry.toFixed(1) + 'deg)';
+  }
+
+  /* ---------- spread diagram ---------- */
+  function drawSpread(c) {
+    var W = 640, PADX = 40, TOP = 48, BOTTOM = 40;
+    var avail = W - PADX * 2;
+    var scale = avail / c.wrapW;
+    var hpx = c.wrapH * scale;
+    var x0 = PADX, y0 = TOP;
+    var bl = BLEED * scale;
+    var bw = c.t.w * scale;
+    var sp = c.spine * scale;
+    var total = y0 + hpx + BOTTOM;
+
+    var parts = [];
+    parts.push('<rect x="' + x0 + '" y="' + y0 + '" width="' + avail.toFixed(1) + '" height="' + hpx.toFixed(1) +
+      '" fill="#efe4cd" stroke="#b3a07c" stroke-width="1" stroke-dasharray="4 3"/>');
+    var px = x0 + bl;
+    parts.push('<rect x="' + px.toFixed(1) + '" y="' + (y0 + bl).toFixed(1) + '" width="' + bw.toFixed(1) +
+      '" height="' + (hpx - 2 * bl).toFixed(1) + '" fill="#5e2024"/>');
+    parts.push('<rect x="' + (px + bw).toFixed(1) + '" y="' + (y0 + bl).toFixed(1) + '" width="' + sp.toFixed(1) +
+      '" height="' + (hpx - 2 * bl).toFixed(1) + '" fill="#331012"/>');
+    parts.push('<rect x="' + (px + bw + sp).toFixed(1) + '" y="' + (y0 + bl).toFixed(1) + '" width="' + bw.toFixed(1) +
+      '" height="' + (hpx - 2 * bl).toFixed(1) + '" fill="#4a1618"/>');
+
+    /* fold lines */
+    var folds = [px + bw, px + bw + sp];
+    folds.forEach(function (fx) {
+      parts.push('<line x1="' + fx.toFixed(1) + '" y1="' + y0 + '" x2="' + fx.toFixed(1) + '" y2="' + (y0 + hpx).toFixed(1) +
+        '" stroke="#d8b45a" stroke-width="1" stroke-dasharray="5 4" opacity=".9"/>');
+    });
+
+    var midY = y0 + hpx / 2 + 4;
+    parts.push('<text x="' + (px + bw / 2).toFixed(1) + '" y="' + midY.toFixed(1) + '" text-anchor="middle" font-size="12" letter-spacing="2" fill="rgba(240,224,186,.8)">BACK</text>');
+    parts.push('<text x="' + (px + bw + sp + bw / 2).toFixed(1) + '" y="' + midY.toFixed(1) + '" text-anchor="middle" font-size="12" letter-spacing="2" fill="rgba(240,224,186,.8)">FRONT</text>');
+    if (sp > 30) {
+      parts.push('<text x="' + (px + bw + sp / 2).toFixed(1) + '" y="' + (midY - 8).toFixed(1) + '" text-anchor="middle" font-size="9" letter-spacing="1" fill="rgba(216,180,90,.9)">SPINE</text>');
+    }
+
+    /* top dimension line */
+    var dy = y0 - 18;
+    parts.push('<line x1="' + x0 + '" y1="' + dy + '" x2="' + (x0 + avail).toFixed(1) + '" y2="' + dy + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<line x1="' + x0 + '" y1="' + (dy - 5) + '" x2="' + x0 + '" y2="' + (dy + 5) + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<line x1="' + (x0 + avail).toFixed(1) + '" y1="' + (dy - 5) + '" x2="' + (x0 + avail).toFixed(1) + '" y2="' + (dy + 5) + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<text x="' + (x0 + avail / 2).toFixed(1) + '" y="' + (dy - 7) + '" text-anchor="middle" font-size="12" fill="#241c15">' + mm(c.wrapW) + ' mm</text>');
+
+    /* left dimension line */
+    var dx = x0 - 16;
+    parts.push('<line x1="' + dx + '" y1="' + y0 + '" x2="' + dx + '" y2="' + (y0 + hpx).toFixed(1) + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<line x1="' + (dx - 5) + '" y1="' + y0 + '" x2="' + (dx + 5) + '" y2="' + y0 + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<line x1="' + (dx - 5) + '" y1="' + (y0 + hpx).toFixed(1) + '" x2="' + (dx + 5) + '" y2="' + (y0 + hpx).toFixed(1) + '" stroke="#241c15" stroke-width="1"/>');
+    parts.push('<text x="' + (dx - 8) + '" y="' + (y0 + hpx / 2).toFixed(1) + '" text-anchor="middle" font-size="12" fill="#241c15" transform="rotate(-90 ' + (dx - 8) + ' ' + (y0 + hpx / 2).toFixed(1) + ')">' + mm(c.wrapH) + ' mm</text>');
+
+    /* spine callout under the diagram */
+    var calloutY = y0 + hpx + 20;
+    var spineX = px + bw + sp / 2;
+    parts.push('<line x1="' + spineX.toFixed(1) + '" y1="' + (y0 + hpx + 2).toFixed(1) + '" x2="' + spineX.toFixed(1) + '" y2="' + (calloutY - 4).toFixed(1) + '" stroke="#a8822c" stroke-width="1"/>');
+    parts.push('<text x="' + spineX.toFixed(1) + '" y="' + calloutY + '" text-anchor="middle" font-size="11" fill="#4a1618">spine ' + mm(c.spine) + ' mm</text>');
+
+    parts.push('<text x="' + x0 + '" y="' + calloutY + '" font-size="10" letter-spacing="1" fill="#5b4b39">dashed = 3 mm bleed</text>');
+
+    elSpread.setAttribute('viewBox', '0 0 ' + W + ' ' + Math.ceil(total));
+    elSpread.innerHTML = parts.join('');
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var c = compute();
+    var t = c.t, p = c.p;
+
+    elTrimHint.textContent = t.w + ' \u00D7 ' + t.h + ' mm';
+    elPaperHint.textContent = p.gsm + ' gsm \u00B7 ' + p.cal.toFixed(3) + ' mm a sheet \u00B7 bulk ' +
+      (p.cal * 1000 / p.gsm).toFixed(2);
+    elBadge.innerHTML = 'trim ' + t.w + ' \u00D7 ' + t.h + '<br>' + c.pages + ' pp';
+
+    elOutSpine.innerHTML = mm(c.spine) + ' <small>mm</small>';
+    elOutSpineNote.textContent = c.sheets + ' sheets \u00D7 ' + p.cal.toFixed(3) + ' mm';
+    elOutWrap.innerHTML = mm(c.wrapW) + ' \u00D7 ' + mm(c.wrapH) + ' <small>mm</small>';
+    elOutSig.innerHTML = c.sigs + ' <small>\u00D7 ' + c.sigSize + ' pp</small>';
+    elOutSigNote.textContent = c.lastSig === c.sigSize
+      ? 'every signature full'
+      : 'last one ' + c.lastSig + ' pp';
+    elOutWeight.innerHTML = Math.round(c.totalKg * 1000) + ' <small>g</small>';
+    elOutWeightNote.textContent = Math.round(c.textKg * 1000) + ' g text + ' + Math.round(c.coverKg * 1000) + ' g cover';
+
+    /* notes */
+    var spineNote = c.spine < 4
+      ? 'Spine ' + mm(c.spine) + ' mm \u2014 too thin for a spine title; print the title on the cover only.'
+      : (c.spine < 8
+        ? 'Spine ' + mm(c.spine) + ' mm \u2014 a short title only, and keep the type small.'
+        : 'Spine ' + mm(c.spine) + ' mm \u2014 room for a title on the spine.');
+    elStatus.textContent = spineNote;
+    elStatus.classList.toggle('bad', c.spine < 4);
+    elNote.textContent = 'Spine = ' + c.sheets + ' sheets \u00D7 ' + p.cal.toFixed(3) + ' mm = ' + mm(c.spine) + ' mm.';
+    elNote.classList.remove('bad');
+
+    /* cover text */
+    var title = state.title.trim() || 'Untitled';
+    var author = state.author.trim() || 'Anonymous';
+    elCoverTitle.textContent = title;
+    elSpineTitle.textContent = title;
+    elCoverAuthor.textContent = author;
+    elSpineAuthor.textContent = author;
+    elPlateName.textContent = state.author.trim() || 'from this shelf';
+
+    layoutBook();
+    drawSpread(c);
+  }
+
+  /* ---------- controls ---------- */
+  function setPages(raw, fromTyping) {
+    var n = Number(raw);
+    if (!isFinite(n) || String(raw).trim() === '') { return false; }
+    n = Math.round(n);
+    var note = '';
+    if (n % 2 !== 0) { n = n - 1; note = 'rounded down to an even page count'; }
+    if (n < MIN_PAGES) { n = MIN_PAGES; note = 'raised to the minimum of ' + MIN_PAGES + ' pages'; }
+    if (n > MAX_PAGES) { n = MAX_PAGES; note = 'capped at ' + MAX_PAGES + ' pages'; }
+    state.pages = n;
+    state.lastPages = n;
+    elPagesVal.textContent = n;
+    elPagesRange.value = clamp(n, 16, 1200);
+    if (!fromTyping) elPagesNum.value = n;
+    elPagesHint.textContent = note
+      ? 'Pages ' + note + '.'
+      : '16 to 2000. Odd counts round down to the nearest even page.';
+    elPagesHint.classList.toggle('warn', !!note);
+    save();
+    render();
+    return true;
+  }
+
+  function showEmptyPages() {
+    elPagesVal.textContent = '\u2014';
+    elOutSpine.innerHTML = '\u2014';
+    elOutSpineNote.textContent = 'waiting for a page count';
+    elOutWrap.innerHTML = '\u2014';
+    elOutSig.innerHTML = '\u2014';
+    elOutSigNote.textContent = '\u2014';
+    elOutWeight.innerHTML = '\u2014';
+    elOutWeightNote.textContent = '\u2014';
+    elStatus.textContent = 'Type a page count \u2014 the spine cannot be cut without one.';
+    elStatus.classList.add('bad');
+    elNote.textContent = 'Nothing on the bench yet: enter a page count between ' + MIN_PAGES + ' and ' + MAX_PAGES + '.';
+    elNote.classList.add('bad');
+    elPagesHint.textContent = 'Enter a page count between ' + MIN_PAGES + ' and ' + MAX_PAGES + '.';
+    elPagesHint.classList.add('warn');
+  }
+
+  elTrim.addEventListener('change', function () { state.trim = TRIMS[elTrim.value] ? elTrim.value : 'a5'; save(); render(); });
+  elPaper.addEventListener('change', function () { state.paper = PAPERS[elPaper.value] ? elPaper.value : 'cream80'; save(); render(); });
+  elSig.addEventListener('change', function () { state.sig = elSig.value === '32' ? 32 : 16; save(); render(); });
+  elCoverGsm.addEventListener('change', function () { state.coverGsm = num(elCoverGsm.value, 300); save(); render(); });
+
+  elPagesRange.addEventListener('input', function () {
+    pagesTyped = true;
+    setPages(elPagesRange.value, false);
+    elPagesNum.value = state.pages;
+  });
+  elPagesNum.addEventListener('input', function () {
+    var v = elPagesNum.value.trim();
+    if (v === '') { pagesTyped = false; showEmptyPages(); return; }
+    pagesTyped = true;
+    setPages(v, true);
+  });
+  elPagesNum.addEventListener('blur', function () {
+    if (elPagesNum.value.trim() === '') { elPagesNum.value = state.pages; }
+    elPagesNum.value = state.pages;
+    elPagesRange.value = clamp(state.pages, 16, 1200);
+    elPagesVal.textContent = state.pages;
+    elPagesHint.textContent = '16 to 2000. Odd counts round down to the nearest even page.';
+    elPagesHint.classList.remove('warn');
+    render();
+  });
+  elPagesNum.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { elPagesNum.blur(); }
+  });
+
+  elTitle.addEventListener('input', function () { state.title = elTitle.value.slice(0, 42); save(); render(); });
+  elAuthor.addEventListener('input', function () { state.author = elAuthor.value.slice(0, 28); save(); render(); });
+
+  /* ---------- drag / keys to turn the book ---------- */
+  var drag = null;
+  elStage.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, ry: state.ry, rx: state.rx };
+    elStage.classList.add('grabbing');
+    try { elStage.focus({ preventScroll: true }); } catch (err) { /* older browsers */ }
+    try { elStage.setPointerCapture(e.pointerId); } catch (err) { /* no pointer capture */ }
+    e.preventDefault();
+  });
+  elStage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    state.ry = clamp(drag.ry + (e.clientX - drag.x) * 0.5, -80, 90);
+    state.rx = clamp(drag.rx - (e.clientY - drag.y) * 0.35, -34, 46);
+    applyTurn();
+  });
+  function endDrag() { drag = null; elStage.classList.remove('grabbing'); }
+  elStage.addEventListener('pointerup', endDrag);
+  elStage.addEventListener('pointercancel', endDrag);
+  elStage.addEventListener('lostpointercapture', endDrag);
+
+  elStage.addEventListener('keydown', function (e) {
+    var step = e.shiftKey ? 18 : 7;
+    if (e.key === 'ArrowLeft') { state.ry = clamp(state.ry - step, -80, 90); applyTurn(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { state.ry = clamp(state.ry + step, -80, 90); applyTurn(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { state.rx = clamp(state.rx + step * 0.6, -34, 46); applyTurn(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { state.rx = clamp(state.rx - step * 0.6, -34, 46); applyTurn(); e.preventDefault(); }
+    else if (e.key === 'Home') { state.ry = 30; state.rx = 6; applyTurn(); e.preventDefault(); }
+  });
+
+  /* ---------- the plate ---------- */
+  var buffer = '';
+  function spinBook() {
+    elBook.classList.remove('spin');
+    void elBook.offsetWidth;
+    elBook.classList.add('spin');
+    window.setTimeout(function () {
+      elBook.classList.remove('spin');
+      applyTurn();
+    }, 1300);
+  }
+  function togglePlate() {
+    state.exlibris = !state.exlibris;
+    document.body.classList.toggle('has-plate', state.exlibris);
+    save();
+    if (state.exlibris) spinBook();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    if (e.key.length !== 1) return;
+    buffer = (buffer + e.key.toLowerCase()).slice(-24);
+    if (buffer.slice(-8) === 'exlibris') { buffer = ''; togglePlate(); }
+  });
+
+  /* ---------- start ---------- */
+  elTrim.value = state.trim;
+  elPaper.value = state.paper;
+  elSig.value = String(state.sig);
+  elCoverGsm.value = String(state.coverGsm);
+  elTitle.value = state.title;
+  elAuthor.value = state.author;
+  elPagesNum.value = state.pages;
+  elPagesRange.value = clamp(state.pages, 16, 1200);
+  elPagesVal.textContent = state.pages;
+  document.body.classList.toggle('has-plate', state.exlibris);
+
+  applyTurn();
+  render();
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () { layoutBook(); drawSpread(compute()); }, 120);
+  });
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    elBook.classList.add('no-spin');
+  }
+})();
+</script>
+</body>
+</html>

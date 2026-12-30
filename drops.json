@@ -271,5 +271,19 @@
       "Saira Stencil One",
       "Overpass Mono"
     ]
+  },
+  {
+    "slug": "spinewise",
+    "title": "Spinewise — how thick your book will be",
+    "blurb": "Set the trim size, page count and paper: the book's spine widens in front of you and the bench reads off the spine width, the full cover wrap with bleed, the signature count and the book's weight.",
+    "category": "print",
+    "theme": "bookbinder-bench",
+    "date": "2026-12-30",
+    "file": "drops/spinewise/index.html",
+    "fonts": [
+      "Cinzel",
+      "Crimson Pro",
+      "Azeret Mono"
+    ]
   }
 ]
