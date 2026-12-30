@@ -76,3 +76,17 @@ index.html                the gallery, created from our template on the first ru
 
 See [`SPEC.md`](SPEC.md): one file, Google Fonts only, its own look, a real job, an easter egg,
 phone + keyboard, zero console errors.
+
+## If something goes wrong
+
+| what you see | what to do |
+| --- | --- |
+| `403` or `permission denied` on the push | the workflow needs `permissions: contents: write` — copy the `jobs:` block above exactly |
+| "every drop in the catalogue is already in this repo" | switch to forge mode, or wait for new drops |
+| "forge mode needs a model key" | add the `DROP_API_KEY` secret, or set `mode: catalogue` |
+| "the model did not produce a valid drop" | nothing was written — just run it again |
+| the site is blank | Settings → Pages → Source must be `main` / `/ (root)` |
+| two runs at once | impossible — the job has a concurrency group and a 10-minute timeout |
+
+Everything it writes is in `drops/`, `drops.json` and (first run only) `index.html`. Delete those
+three and the repo is clean again.
