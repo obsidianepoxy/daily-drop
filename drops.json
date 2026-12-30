@@ -396,5 +396,18 @@
       "Familjen Grotesk",
       "Sometype Mono"
     ]
+  },
+  {
+    "slug": "ohmwork",
+    "title": "Ohmwork — read, find and divide resistors",
+    "blurb": "Click the colour bands to read a resistor's value and tolerance, type a target to find the nearest standard part plus a two-resistor series or parallel match, and check a divider's output, current and heat.",
+    "category": "electronics",
+    "theme": "phosphor-bench-oscilloscope",
+    "date": "2026-12-31",
+    "file": "drops/ohmwork/index.html",
+    "fonts": [
+      "Chakra Petch",
+      "Spline Sans Mono"
+    ]
   }
 ]
