@@ -6,7 +6,11 @@
     "category": "time",
     "date": "2026-12-29",
     "file": "drops/overlap-finder/index.html",
-    "theme": "comic-book"
+    "theme": "comic-book",
+    "fonts": [
+      "Fraunces",
+      "JetBrains Mono"
+    ]
   },
   {
     "slug": "fretwork",
@@ -15,7 +19,11 @@
     "category": "music",
     "theme": "scientific-instrument",
     "date": "2026-12-29",
-    "file": "drops/fretwork/index.html"
+    "file": "drops/fretwork/index.html",
+    "fonts": [
+      "Instrument Serif",
+      "IBM Plex Mono"
+    ]
   },
   {
     "slug": "cup-ledger",
@@ -24,7 +32,11 @@
     "category": "kitchen",
     "theme": "editorial-print",
     "date": "2026-12-29",
-    "file": "drops/cup-ledger/index.html"
+    "file": "drops/cup-ledger/index.html",
+    "fonts": [
+      "Bricolage Grotesque",
+      "Space Mono"
+    ]
   },
   {
     "slug": "pixel-forge",
@@ -33,7 +45,11 @@
     "category": "graphics",
     "theme": "neon-arcade",
     "date": "2026-12-29",
-    "file": "drops/pixel-forge/index.html"
+    "file": "drops/pixel-forge/index.html",
+    "fonts": [
+      "Space Grotesk",
+      "Chivo Mono"
+    ]
   },
   {
     "slug": "split-exe",
@@ -42,7 +58,11 @@
     "category": "money",
     "theme": "retro-OS",
     "date": "2026-12-30",
-    "file": "drops/split-exe/index.html"
+    "file": "drops/split-exe/index.html",
+    "fonts": [
+      "Syne",
+      "DM Mono"
+    ]
   },
   {
     "slug": "gnomon",
@@ -51,7 +71,11 @@
     "category": "sky",
     "theme": "zen-calm",
     "date": "2026-12-30",
-    "file": "drops/gnomon/index.html"
+    "file": "drops/gnomon/index.html",
+    "fonts": [
+      "Unbounded",
+      "JetBrains Mono"
+    ]
   },
   {
     "slug": "groutline",
@@ -60,7 +84,11 @@
     "category": "build",
     "theme": "brutalist",
     "date": "2026-12-30",
-    "file": "drops/groutline/index.html"
+    "file": "drops/groutline/index.html",
+    "fonts": [
+      "Archivo Black",
+      "IBM Plex Mono"
+    ]
   },
   {
     "slug": "roof-rain",
@@ -69,7 +97,11 @@
     "category": "water",
     "theme": "advanced-minimal",
     "date": "2026-12-30",
-    "file": "drops/roof-rain/index.html"
+    "file": "drops/roof-rain/index.html",
+    "fonts": [
+      "DM Serif Display",
+      "Space Mono"
+    ]
   },
   {
     "slug": "mandala-matic",
@@ -78,7 +110,11 @@
     "category": "play",
     "theme": "goofy-toy",
     "date": "2026-12-30",
-    "file": "drops/mandala-matic/index.html"
+    "file": "drops/mandala-matic/index.html",
+    "fonts": [
+      "Playfair Display",
+      "Chivo Mono"
+    ]
   },
   {
     "slug": "watt-bill",
@@ -87,7 +123,11 @@
     "category": "power",
     "theme": "risograph-print",
     "date": "2026-12-30",
-    "file": "drops/watt-bill/index.html"
+    "file": "drops/watt-bill/index.html",
+    "fonts": [
+      "Newsreader",
+      "DM Mono"
+    ]
   },
   {
     "slug": "chalkline",
@@ -96,7 +136,11 @@
     "category": "cycling",
     "theme": "chalkboard",
     "date": "2026-12-30",
-    "file": "drops/chalkline/index.html"
+    "file": "drops/chalkline/index.html",
+    "fonts": [
+      "Sora",
+      "JetBrains Mono"
+    ]
   },
   {
     "slug": "dice-tray",
@@ -105,7 +149,11 @@
     "category": "chance",
     "theme": "midnight-velvet",
     "date": "2026-12-30",
-    "file": "drops/dice-tray/index.html"
+    "file": "drops/dice-tray/index.html",
+    "fonts": [
+      "Outfit",
+      "IBM Plex Mono"
+    ]
   },
   {
     "slug": "cheque-writer",
@@ -114,7 +162,11 @@
     "category": "money",
     "theme": "cheque-leaf",
     "date": "2026-12-30",
-    "file": "drops/cheque-writer/index.html"
+    "file": "drops/cheque-writer/index.html",
+    "fonts": [
+      "Rubik Mono One",
+      "Space Mono"
+    ]
   },
   {
     "slug": "kontrast",
@@ -123,7 +175,11 @@
     "category": "colour",
     "theme": "bauhaus-poster",
     "date": "2026-12-30",
-    "file": "drops/kontrast/index.html"
+    "file": "drops/kontrast/index.html",
+    "fonts": [
+      "Silkscreen",
+      "Chivo Mono"
+    ]
   },
   {
     "slug": "graphite",
@@ -132,7 +188,11 @@
     "category": "math",
     "theme": "paper-sketch",
     "date": "2026-12-30",
-    "file": "drops/graphite/index.html"
+    "file": "drops/graphite/index.html",
+    "fonts": [
+      "VT323",
+      "DM Mono"
+    ]
   },
   {
     "slug": "soroban",
@@ -141,7 +201,11 @@
     "category": "counting",
     "theme": "lacquer-and-hinoki",
     "date": "2026-12-30",
-    "file": "drops/soroban/index.html"
+    "file": "drops/soroban/index.html",
+    "fonts": [
+      "Major Mono Display",
+      "JetBrains Mono"
+    ]
   },
   {
     "slug": "berth-board",
@@ -150,7 +214,11 @@
     "category": "travel",
     "theme": "enamel-station-sign",
     "date": "2026-12-30",
-    "file": "drops/berth-board/index.html"
+    "file": "drops/berth-board/index.html",
+    "fonts": [
+      "Caveat",
+      "IBM Plex Mono"
+    ]
   },
   {
     "slug": "matchbox",
@@ -159,7 +227,11 @@
     "category": "puzzle",
     "theme": "matchbox-label",
     "date": "2026-12-30",
-    "file": "drops/matchbox/index.html"
+    "file": "drops/matchbox/index.html",
+    "fonts": [
+      "Bodoni Moda",
+      "Space Mono"
+    ]
   },
   {
     "slug": "nodal",
