@@ -354,5 +354,19 @@
       "Patrick Hand",
       "Courier Prime"
     ]
+  },
+  {
+    "slug": "metrognome",
+    "title": "Metrognome — tap a tempo, keep the beat",
+    "blurb": "Drag the dial or tap a rhythm and it sets the beats per minute, then clicks out your time signature with a swinging arm, a light for every beat, three click sounds and subdivisions you can switch mid-bar.",
+    "category": "music",
+    "theme": "terrazzo-pastel",
+    "date": "2026-12-30",
+    "file": "drops/metrognome/index.html",
+    "fonts": [
+      "Gabarito",
+      "DM Sans",
+      "Fira Code"
+    ]
   }
 ]
