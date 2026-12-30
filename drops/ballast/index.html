@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ballast — keep the caique level</title>
+<meta name="description" content="A cargo-trimming puzzle: load a Greek caique's hold crate by crate and watch her list, trim and freeboard change as the weight moves.">
+<meta name="theme-color" content="#123f8f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23123f8f'/%3E%3Cpath d='M4 19h24l-5 8H9z' fill='%23f7f2e6'/%3E%3Cpath d='M16 5v14h10z' fill='%23f2c236'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Familjen+Grotesk:wght@400;500;700&family=Sometype+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#f7f2e6;
+    --card:#fffdf7;
+    --ink:#0d2a4d;
+    --cobalt:#123f8f;
+    --sky:#2e7cc0;
+    --lemon:#f2c236;
+    --terra:#c14b2b;
+    --ok:#1c7a4e;
+    --line:#c3d0dd;
+    --mute:#5a7594;
+    --disp:"Bungee",Impact,"Arial Black",sans-serif;
+    --body:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"Sometype Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  html,body{ margin:0; }
+  body{
+    background:var(--paper);
+    background-image:linear-gradient(180deg,#e7f2fa 0,#f7f2e6 360px);
+    background-repeat:no-repeat;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.45;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--lemon); color:var(--ink); }
+  :focus-visible{ outline:3px solid var(--lemon); outline-offset:2px; }
+  h1,h2,p{ margin:0; }
+  button,input{ font:inherit; color:inherit; }
+
+  /* ---------- the cobalt band ---------- */
+  .band{ position:relative; background:var(--cobalt); color:var(--paper); padding:22px 0 32px; overflow:hidden; }
+  .band::after{ content:""; position:absolute; inset:0; background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px); pointer-events:none; }
+  .band-in{ position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 18px; display:flex; align-items:flex-end; gap:10px 22px; flex-wrap:wrap; }
+  .band h1{ font-family:var(--disp); font-weight:400; font-size:clamp(36px,7.4vw,66px); line-height:.92; letter-spacing:.005em; text-transform:uppercase; }
+  .band .tag{ flex:1; min-width:210px; max-width:42ch; font-size:14px; color:#c9ddf3; padding-bottom:6px; }
+  .band .sea{ font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--lemon); padding-bottom:8px; white-space:nowrap; }
+  .wave{ position:absolute; left:0; right:0; bottom:-1px; width:100%; height:20px; display:block; z-index:1; }
+
+  /* ---------- layout ---------- */
+  .layout{ max-width:1180px; margin:18px auto 0; padding:0 18px; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); gap:16px; align-items:start; }
+  .view{ position:sticky; top:12px; display:flex; flex-direction:column; gap:10px; }
+  .stage{ position:relative; aspect-ratio:4/3; border:2px solid var(--ink); border-radius:18px; overflow:hidden; background:#bfe0ee; }
+  #scene{ display:block; width:100%; height:100%; touch-action:pan-y; cursor:grab; }
+  #scene:active{ cursor:grabbing; }
+  .stagetag{ position:absolute; left:10px; top:10px; font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#0d2a4d; background:rgba(247,242,230,.82); border-radius:999px; padding:3px 9px; pointer-events:none; }
+
+  .readouts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .gauge{ border:2px solid var(--ink); border-radius:13px; background:var(--card); padding:8px 10px 10px; }
+  .gauge .k{ font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .gauge .v{ font-family:var(--mono); font-size:19px; font-weight:600; line-height:1.2; }
+  .gauge .v small{ font-size:11px; font-weight:400; color:var(--mute); }
+  .bar{ position:relative; height:7px; border-radius:4px; background:#e4edf4; margin-top:7px; overflow:hidden; }
+  .bar .ok{ position:absolute; top:0; bottom:0; background:rgba(28,122,78,.22); }
+  .bar .needle{ position:absolute; top:-2px; bottom:-2px; width:3px; margin-left:-1.5px; background:var(--cobalt); border-radius:2px; }
+  .bar.over .needle{ background:var(--terra); }
+
+  .stack{ display:flex; flex-direction:column; gap:12px; }
+  .panel{ background:var(--card); border:2px solid var(--ink); border-radius:16px; padding:13px 14px 15px; }
+  .panel h2{ font-family:var(--disp); font-weight:400; font-size:12.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--cobalt); display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px; }
+  .panel h2 small{ font-family:var(--mono); font-weight:400; font-size:10.5px; letter-spacing:.02em; text-transform:none; color:var(--mute); }
+
+  /* ---------- manifest tray ---------- */
+  .tray{ display:flex; flex-wrap:wrap; gap:8px; }
+  .crate{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:100px; max-width:100%; cursor:pointer; text-align:left; line-height:1.15; padding:7px 10px 6px; border:2px solid var(--ink); border-radius:11px; background:#fff; transition:transform .1s ease, background .12s ease; }
+  .crate b{ font-weight:700; font-size:13px; }
+  .crate .kg{ font-family:var(--mono); font-size:11.5px; color:var(--mute); }
+  .crate .num{ font-family:var(--mono); font-size:9.5px; color:var(--mute); letter-spacing:.08em; }
+  .crate:hover{ border-color:var(--cobalt); }
+  .crate[aria-pressed="true"]{ background:var(--lemon); transform:translateY(-2px); }
+  .crate[aria-pressed="true"] .kg, .crate[aria-pressed="true"] .num{ color:#5c4a06; }
+  .tray-empty{ font-size:13px; color:var(--mute); font-style:italic; padding:2px 1px 4px; }
+  .tray-empty[hidden]{ display:none; }
+
+  /* ---------- the hold ---------- */
+  .holdwrap{ position:relative; padding:16px 24px 18px; }
+  .hold{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .slot{ position:relative; cursor:pointer; min-height:56px; padding:4px 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border:1.5px dashed var(--line); border-radius:10px; background:#f1f6fb; color:var(--mute); line-height:1.1; }
+  .slot .code{ font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; }
+  .slot .nm{ font-size:11px; font-weight:700; text-align:center; max-width:100%; overflow-wrap:anywhere; }
+  .slot .kg{ font-family:var(--mono); font-size:11px; }
+  .slot.filled{ border-style:solid; border-color:var(--ink); color:var(--ink); background:#fff; }
+  .slot.filled.w1{ background:#e8f3fd; }
+  .slot.filled.w2{ background:#fdf2cd; }
+  .slot.filled.w3{ background:#f8dfd4; }
+  .slot.cursor{ outline:3px solid var(--lemon); outline-offset:1px; }
+  .slot:hover{ border-color:var(--cobalt); }
+  .lb{ position:absolute; font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .lb.top{ top:0; left:50%; transform:translateX(-50%); }
+  .lb.bot{ bottom:0; left:50%; transform:translateX(-50%); }
+  .lb.l{ left:0; top:50%; transform:translateY(-50%) rotate(-90deg); transform-origin:left center; margin-left:4px; }
+  .lb.r{ right:0; top:50%; transform:translateY(-50%) rotate(90deg); transform-origin:right center; margin-right:4px; }
+  .hint{ margin-top:9px; font-size:12px; color:var(--mute); }
+
+  /* ---------- wind ---------- */
+  .windrow{ display:flex; justify-content:space-between; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); margin-top:2px; }
+  #wind{ width:100%; accent-color:var(--cobalt); height:26px; margin:0; }
+
+  /* ---------- verdict ---------- */
+  .verdict{ border:2px solid var(--ink); border-radius:16px; background:#eaf3fd; padding:11px 14px; display:flex; gap:10px 14px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .verdict b{ display:block; font-size:15px; font-weight:700; }
+  .verdict span{ display:block; font-size:12.5px; color:var(--mute); }
+  .verdict.ok{ background:#dcf1e5; border-color:var(--ok); }
+  .verdict.bad{ background:#fbe3d9; border-color:var(--terra); }
+  .verdict.egg{ background:#fdf2cd; border-color:#b58a10; }
+  .verdict .score{ font-family:var(--mono); font-size:22px; font-weight:600; white-space:nowrap; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{ cursor:pointer; font-weight:700; font-size:12.5px; letter-spacing:.02em; border:2px solid var(--ink); border-radius:999px; padding:8px 13px; background:var(--ink); color:#fff; transition:background .12s ease; }
+  .btn:hover{ background:var(--cobalt); }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .btn.ghost:hover{ background:var(--lemon); }
+  .about{ margin-top:11px; font-size:12.5px; color:var(--mute); line-height:1.5; }
+  .about kbd{ font-family:var(--mono); font-size:11px; background:#eef4f9; border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+
+  footer{ max-width:1180px; margin:26px auto 0; padding:0 18px 34px; display:flex; justify-content:space-between; align-items:center; gap:12px; font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .glyph{ font-size:15px; letter-spacing:0; cursor:default; color:var(--line); }
+
+  #toast{ position:fixed; left:50%; bottom:18px; transform:translate(-50%,20px); background:var(--ink); color:var(--paper); font-size:13px; padding:9px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:40; max-width:90vw; text-align:center; }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:900px){
+    .layout{ grid-template-columns:1fr; }
+    .view{ position:static; }
+  }
+  @media (max-width:420px){
+    .layout{ padding:0 12px; }
+    .band-in{ padding:0 12px; }
+    .readouts{ gap:6px; }
+    .gauge{ padding:7px 8px 9px; }
+    .gauge .v{ font-size:16px; }
+    .slot{ min-height:50px; }
+    .holdwrap{ padding:16px 18px 18px; }
+  }
+  @media (prefers-reduced-motion:reduce){ .crate,.btn,#toast{ transition:none; } }
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="band-in">
+    <h1>Ballast</h1>
+    <p class="tag">Every crate you set down in the hold tips her a little. Balance the manifest before you cast off.</p>
+    <p class="sea" id="seaState">wind 4 · moderate breeze</p>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 20" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 20 L0 10 Q60 0 120 10 T240 10 T360 10 T480 10 T600 10 T720 10 T840 10 T960 10 T1080 10 T1200 10 L1200 20 Z" fill="#f7f2e6"/>
+  </svg>
+</header>
+
+<main class="layout">
+  <section class="view" aria-label="The caique afloat">
+    <div class="stage">
+      <canvas id="scene" role="img" aria-label="A caique floating on the sea, tilting with the cargo in her hold. Drag to look around."></canvas>
+      <span class="stagetag">drag to look around</span>
+    </div>
+    <div class="readouts">
+      <div class="gauge">
+        <div class="k">list</div>
+        <div class="v" id="listVal">0.0°</div>
+        <div class="bar" id="listBar"><i class="ok" id="listOk"></i><i class="needle" id="listNeedle"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="k">trim</div>
+        <div class="v" id="trimVal">0.0°</div>
+        <div class="bar" id="trimBar"><i class="ok" id="trimOk"></i><i class="needle" id="trimNeedle"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="k">freeboard</div>
+        <div class="v" id="freeVal">92<small> cm</small></div>
+        <div class="bar" id="freeBar"><i class="ok" id="freeOk"></i><i class="needle" id="freeNeedle"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stack">
+    <div class="panel">
+      <h2>Manifest <small id="manifestMeta"></small></h2>
+      <div class="tray" id="tray"></div>
+      <p class="tray-empty" id="trayEmpty" hidden>Every crate is aboard. Test the voyage.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Hold <small>3 across · 4 along</small></h2>
+      <div class="holdwrap">
+        <span class="lb top">bow</span>
+        <span class="lb bot">stern</span>
+        <span class="lb l">port</span>
+        <span class="lb r">stbd</span>
+        <div class="hold" id="hold" role="group" aria-label="Cargo hold: three columns across, four rows from bow to stern"></div>
+      </div>
+      <p class="hint" id="hint">Tap a crate, then a slot to set it down. Tap a loaded slot to lift it back out.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Sea <small id="windOut">4 / 10</small></h2>
+      <input id="wind" type="range" min="0" max="10" step="1" value="4" aria-label="Wind strength, Beaufort 0 to 10">
+      <div class="windrow"><span>glassy</span><span>storm</span></div>
+    </div>
+
+    <div class="verdict" id="verdict" aria-live="polite">
+      <div><b id="verdictHead">&nbsp;</b><span id="verdictBody">&nbsp;</span></div>
+      <div class="score" id="verdictScore" hidden></div>
+    </div>
+
+    <div class="panel">
+      <div class="actions">
+        <button class="btn" id="btnSail" type="button">Test the voyage</button>
+        <button class="btn ghost" id="btnNew" type="button">New manifest</button>
+        <button class="btn ghost" id="btnReset" type="button">Reset load</button>
+        <button class="btn ghost" id="btnCopy" type="button">Copy load sheet</button>
+        <button class="btn ghost" id="btnPng" type="button">Save picture</button>
+      </div>
+      <p class="about">
+        A caique's hold is a 3 × 4 grid. Each crate shifts her centre of gravity: the <em>list</em> is the lean to port or starboard, the <em>trim</em> is the dip of the bow or the stern, and the freeboard is how much hull is still above the water. Wind sets how much lean the voyage forgives. Get every crate aboard within both limits and she sails true. Keys: <kbd>1</kbd>–<kbd>9</kbd> pick a crate, arrows move the hold cursor, <kbd>Enter</kbd> sets down or lifts, <kbd>Esc</kbd> drops your selection, <kbd>N</kbd> new manifest, <kbd>R</kbd> reset.
+      </p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Daily Drop</span>
+  <span class="glyph" id="glyph" title="the sea answers to one name">&#8756;</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------- model */
+  var ROWS = 4, COLS = 3, SLOTS = ROWS * COLS;
+  var XS = [-0.95, 0, 0.95];                 // metres off the centreline, port → starboard
+  var ZS = [-2.30, -0.77, 0.77, 2.30];       // metres aft → forward
+  var DECK = 0.80;
+  var LIGHT = 3200;                          // lightship, kg
+  var MAXLOAD = 2800;                        // kg of cargo she can carry
+  var KEY = 'ballast.v1';
+  var NAMES = ['olive oil', 'wine casks', 'salt sacks', 'lemon crates', 'sponge bales',
+               'marble block', 'honey tins', 'timber baulks', 'clay pots', 'fig barrels',
+               'almond sacks', 'lentil tins', 'oregano bales', 'resin drums'];
+  var BEAUFORT = ['calm', 'light air', 'light breeze', 'gentle breeze', 'moderate breeze',
+                  'fresh breeze', 'strong breeze', 'near gale', 'gale', 'strong gale', 'storm'];
+  var COL_NAMES = ['port', 'middle', 'starboard'];
+  var ROW_NAMES = ['stern', 'aft', 'fore', 'bow'];
+  var COL_CODE = ['P', 'M', 'S'];
+  var ROW_CODE = ['S', 'A', 'F', 'B'];
+
+  var state = { manifest: [], placed: new Array(SLOTS).fill(null), wind: 4, best: 0 };
+  var selected = null;
+  var cursor = 4;                             // logical slot index (row 1, middle)
+  var eggT = 0;                               // seconds of the hidden sea god
+
+  var el = function (id) { return document.getElementById(id); };
+  var canvas = el('scene'), ctx = canvas.getContext('2d');
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function deg(r) { return r * 180 / Math.PI; }
+  function rowOf(i) { return Math.floor(i / COLS); }
+  function colOf(i) { return i % COLS; }
+  function slotName(i) { return ROW_NAMES[rowOf(i)] + ', ' + COL_NAMES[colOf(i)]; }
+  function slotCode(i) { return COL_CODE[colOf(i)] + ROW_CODE[rowOf(i)]; }
+
+  function limits(wind) {
+    return { list: 9.5 - 0.55 * wind, trim: 7.5 - 0.42 * wind };
+  }
+
+  function crateById(id) {
+    for (var i = 0; i < state.manifest.length; i++) if (state.manifest[i].id === id) return state.manifest[i];
+    return null;
+  }
+  function placedCrates() {
+    var out = new Array(SLOTS);
+    for (var i = 0; i < SLOTS; i++) out[i] = state.placed[i] ? crateById(state.placed[i]) : null;
+    return out;
+  }
+  function placedCount() {
+    var n = 0;
+    for (var i = 0; i < SLOTS; i++) if (state.placed[i]) n++;
+    return n;
+  }
+
+  /* signed angles in radians: positive list = starboard heavy, positive trim = bow heavy */
+  function moments() {
+    var mx = 0, mz = 0, cargo = 0;
+    for (var i = 0; i < SLOTS; i++) {
+      var c = state.placed[i] ? crateById(state.placed[i]) : null;
+      if (!c) continue;
+      cargo += c.kg;
+      mx += c.kg * XS[colOf(i)];
+      mz += c.kg * ZS[rowOf(i)];
+    }
+    var W = LIGHT + cargo;
+    return { mx: mx, mz: mz, cargo: cargo, W: W, list: Math.atan(mx / (0.5 * W)), trim: Math.atan(mz / (1.5 * W)) };
+  }
+  function anglesOf(placedArr) {
+    var mx = 0, mz = 0, cargo = 0;
+    for (var i = 0; i < SLOTS; i++) {
+      var c = placedArr[i];
+      if (!c) continue;
+      cargo += c.kg; mx += c.kg * XS[colOf(i)]; mz += c.kg * ZS[rowOf(i)];
+    }
+    var W = LIGHT + cargo;
+    return { cargo: cargo, list: Math.abs(deg(Math.atan(mx / (0.5 * W)))), trim: Math.abs(deg(Math.atan(mz / (1.5 * W)))) };
+  }
+
+  /* greedy balancer, used only to check a manifest is solvable */
+  function heuristic(crates) {
+    var placed = new Array(SLOTS).fill(null), mx = 0, mz = 0, W = LIGHT;
+    var sorted = crates.slice().sort(function (a, b) { return b.kg - a.kg; });
+    for (var k = 0; k < sorted.length; k++) {
+      var c = sorted[k], best = -1, bestCost = Infinity;
+      for (var i = 0; i < SLOTS; i++) {
+        if (placed[i]) continue;
+        var nx = mx + c.kg * XS[colOf(i)], nz = mz + c.kg * ZS[rowOf(i)], nW = W + c.kg;
+        var cost = Math.abs(Math.atan(nx / (0.5 * nW))) + 0.8 * Math.abs(Math.atan(nz / (1.5 * nW)));
+        if (cost < bestCost) { bestCost = cost; best = i; }
+      }
+      placed[best] = c;
+      mx += c.kg * XS[colOf(best)]; mz += c.kg * ZS[rowOf(best)]; W += c.kg;
+    }
+    return placed;
+  }
+
+  function makeManifest(wind) {
+    var lim = limits(wind), tries, n, pool, crates, total, i, kg, trial, a;
+    for (tries = 0; tries < 90; tries++) {
+      n = 5 + Math.floor(Math.random() * 4);            // 5 to 8 crates
+      pool = shuffle(NAMES.slice());
+      crates = []; total = 0;
+      for (i = 0; i < n; i++) {
+        kg = 90 + Math.round(Math.pow(Math.random(), 1.35) * 380);
+        crates.push({ id: 'c' + i + '_' + Math.floor(Math.random() * 1e6), name: pool[i % pool.length], kg: kg });
+        total += kg;
+      }
+      if (total > MAXLOAD * 0.86 || total < MAXLOAD * 0.42) continue;
+      trial = heuristic(crates);
+      a = anglesOf(trial);
+      if (a.list <= lim.list * 0.55 && a.trim <= lim.trim * 0.55) return crates;
+    }
+    /* fallback: mirrored pairs, balanced by construction */
+    crates = []; total = 0;
+    var pairs = [200 + Math.round(rnd(0, 200)), 200 + Math.round(rnd(0, 200)), 120 + Math.round(rnd(0, 140))];
+    pool = shuffle(NAMES.slice());
+    var idx = 0;
+    for (i = 0; i < pairs.length; i++) {
+      for (var s = 0; s < 2; s++) {
+        crates.push({ id: 'c' + idx + '_' + Math.floor(Math.random() * 1e6), name: pool[idx % pool.length], kg: pairs[i] });
+        idx++;
+      }
+    }
+    return crates;
+  }
+
+  /* ---------------------------------------------------------------- storage */
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !Array.isArray(s.manifest) || !Array.isArray(s.placed) || s.placed.length !== SLOTS) return null;
+      if (typeof s.wind !== 'number' || isNaN(s.wind)) s.wind = 4;
+      s.wind = clamp(Math.round(s.wind), 0, 10);
+      s.best = typeof s.best === 'number' ? s.best : 0;
+      s.manifest = s.manifest.filter(function (c) { return c && typeof c.kg === 'number' && c.name && c.id; });
+      var ids = {};
+      s.manifest.forEach(function (c) { ids[c.id] = 1; });
+      s.placed = s.placed.map(function (id) { return (id && ids[id]) ? id : null; });
+      if (!s.manifest.length) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  /* ---------------------------------------------------------------- verdict */
+  function verdict() {
+    var m = moments(), lim = limits(state.wind);
+    var list = Math.abs(deg(m.list)), trim = Math.abs(deg(m.trim));
+    var left = state.manifest.length - placedCount();
+    if (m.cargo > MAXLOAD) {
+      return { state: 'bad', head: 'Down to the gunwale', body: 'She is carrying ' + fmt(m.cargo - MAXLOAD) + ' kg more than her hold will float. Take something off.' };
+    }
+    if (m.cargo > 0 && (list > lim.list || trim > lim.trim)) {
+      var which = list > lim.list ? ('listing ' + list.toFixed(1) + '° to ' + (m.mx > 0 ? 'starboard' : 'port') + ' (limit ' + lim.list.toFixed(1) + '°)') :
+                                    ('trimmed ' + trim.toFixed(1) + '° ' + (m.mz > 0 ? 'bow' : 'stern') + ' down (limit ' + lim.trim.toFixed(1) + '°)');
+      return { state: 'bad', head: 'Too tender for this sea', body: 'She is ' + which + '. Move a heavy crate toward the middle, or ease the wind.' };
+    }
+    if (left > 0) {
+      return { state: 'wait', head: left + ' crate' + (left > 1 ? 's' : '') + ' still on the quay', body: 'Level so far — but the manifest is not aboard yet.' };
+    }
+    var score = Math.max(10, Math.round(100 - 42 * (list / lim.list) - 34 * (trim / lim.trim)));
+    return { state: 'ok', head: 'She sails true', body: 'List ' + list.toFixed(1) + '°, trim ' + trim.toFixed(1) + '°, and the sea is ' + BEAUFORT[state.wind] + '.', score: score };
+  }
+
+  /* ---------------------------------------------------------------- 3D bits */
+  var VW = 600, VH = 450, CX = 300, CY = 270, F = 560;
+  var cam = { yaw: -0.48, pitch: 0.24, dist: 10.6 };
+  var LIGHTDIR = (function () { var v = [0.35, 0.85, 0.4], L = Math.sqrt(0.35 * 0.35 + 0.85 * 0.85 + 0.16); return [v[0] / L, v[1] / L, v[2] / L]; })();
+
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(280, Math.round(r.width)), h = Math.max(210, Math.round(r.height));
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    VW = w; VH = h; CX = w * 0.5; CY = h * 0.60; F = Math.min(w * 1.02, h * 1.30);
+  }
+
+  function project(p) {
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    var x1 = p[0] * cy - p[2] * sy;
+    var z1 = p[0] * sy + p[2] * cy;
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var y2 = p[1] * cp - z1 * sp;
+    var z2 = p[1] * sp + z1 * cp;
+    var d = cam.dist - z2;
+    var k = F / Math.max(d, 0.8);
+    return [CX + x1 * k, CY - y2 * k, d];
+  }
+  function camPos() {
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var z = cam.dist * cp;
+    return [-z * sy, cam.dist * sp, z * cy];
+  }
+  function boatPt(p, roll, trim) {
+    var x = p[0], y = p[1] - 0.35, z = p[2];
+    var ct = Math.cos(trim), st = Math.sin(trim);
+    var y1 = y * ct - z * st, z1 = y * st + z * ct;
+    var cr = Math.cos(roll), sr = Math.sin(roll);
+    var x2 = x * cr - y1 * sr, y2 = x * sr + y1 * cr;
+    return [x2, y2 + 0.35, z1];
+  }
+
+  function box(x0, x1, y0, y1, z0, z1, col, two) {
+    var r = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    return [
+      { pts: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col: col, ref: r, two: two },   // top
+      { pts: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], col: col, ref: r, two: two },   // aft
+      { pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col: col, ref: r, two: two },   // fore
+      { pts: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], col: col, ref: r, two: two },   // port
+      { pts: [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], col: col, ref: r, two: two }    // starboard
+    ];
+  }
+
+  /* hull: [z, half width, keel y]; the hull is cut at the waterline (y = 0) */
+  var ST = [[-3.05, 1.00, -0.90], [-1.90, 1.28, -1.10], [-0.60, 1.36, -1.15], [0.70, 1.30, -1.08],
+            [1.95, 1.00, -0.80], [3.00, 0.50, -0.30], [3.55, 0.04, 0.20]];
+  var BAND = 0.42;
+  var hullFaces = [], deckFace = null, topFaces = [];
+
+  (function buildBoat() {
+    var i, s, a, b, zc;
+    for (i = 0; i < ST.length - 1; i++) {
+      a = ST[i]; b = ST[i + 1]; zc = (a[0] + b[0]) / 2;
+      var loA = Math.min(BAND, a[2]), loB = Math.min(BAND, b[2]);
+      for (s = -1; s <= 1; s += 2) {
+        hullFaces.push({ pts: [[s * a[1], DECK, a[0]], [s * b[1], DECK, b[0]], [s * b[1], BAND, b[0]], [s * a[1], BAND, a[0]]], col: [24, 63, 143], ref: [0, 0.3, zc], clip: true });
+        hullFaces.push({ pts: [[s * a[1], BAND, a[0]], [s * b[1], BAND, b[0]], [s * b[1], loB, b[0]], [s * a[1], loA, a[0]]], col: [176, 72, 46], ref: [0, 0.1, zc], clip: true });
+      }
+    }
+    hullFaces.push({ pts: [[-1.00, DECK, -3.05], [1.00, DECK, -3.05], [1.00, BAND, -3.05], [-1.00, BAND, -3.05]], col: [24, 63, 143], ref: [0, 0.3, -3.05], clip: true });
+    hullFaces.push({ pts: [[-1.00, BAND, -3.05], [1.00, BAND, -3.05], [1.00, -0.90, -3.05], [-1.00, -0.90, -3.05]], col: [176, 72, 46], ref: [0, 0.1, -3.05], clip: true });
+
+    var pts = [], k;
+    for (k = 0; k < ST.length; k++) pts.push([-ST[k][1], DECK, ST[k][0]]);
+    for (k = ST.length - 1; k >= 0; k--) pts.push([ST[k][1], DECK, ST[k][0]]);
+    deckFace = { pts: pts, col: [228, 213, 180], ref: [0, 0.2, 0], n: [0, 1, 0] };
+
+    /* mast, boom, sail, flag */
+    topFaces = topFaces.concat(box(-0.055, 0.055, DECK, 4.0, 0.445, 0.555, [176, 126, 66]));
+    topFaces = topFaces.concat(box(-0.04, 0.04, 2.02, 2.10, -2.30, 0.50, [164, 116, 60]));
+    topFaces.push({ pts: [[0, 3.85, 0.42], [0, 2.10, 0.42], [0, 2.10, -2.25]], col: [250, 244, 230], ref: [0.4, 3.0, -0.6], two: true });
+    topFaces.push({ pts: [[0, 4.02, 0.50], [0.62, 3.84, 0.50], [0.62, 3.56, 0.50], [0, 3.70, 0.50]], col: [242, 194, 54], ref: [0.3, 3.8, 0.9], two: true });
+  })();
+
+  function crateFaces() {
+    var out = [], i, c, h, hw = 0.40, col, shade, x, z;
+    for (i = 0; i < SLOTS; i++) {
+      c = state.placed[i] ? crateById(state.placed[i]) : null;
+      if (!c) continue;
+      h = 0.50 + (c.kg / 470) * 0.58;
+      shade = 0.82 + ((i * 37) % 17) / 60;
+      col = [Math.round(198 * shade), Math.round(152 * shade), Math.round(84 * shade)];
+      x = XS[colOf(i)]; z = ZS[rowOf(i)];
+      out = out.concat(box(x - hw, x + hw, DECK, DECK + h, z - hw, z + hw, col));
+    }
+    return out;
+  }
+  var cratesFaces = [];
+
+  function rgb(c, sh) {
+    return 'rgb(' + Math.round(clamp(c[0] * sh, 0, 255)) + ',' + Math.round(clamp(c[1] * sh, 0, 255)) + ',' + Math.round(clamp(c[2] * sh, 0, 255)) + ')';
+  }
+
+  /* keep only the part of a world-space polygon above the waterline (y >= 0) */
+  function clipAboveWater(pts) {
+    var out = [], i, a, b, ain, bin, t;
+    for (i = 0; i < pts.length; i++) {
+      a = pts[i]; b = pts[(i + 1) % pts.length];
+      ain = a[1] >= 0; bin = b[1] >= 0;
+      if (ain) out.push(a);
+      if (ain !== bin) {
+        t = a[1] / (a[1] - b[1]);
+        out.push([a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t]);
+      }
+    }
+    return out;
+  }
+
+  function drawFaceList(faces, roll, trim, cpos) {
+    var i, k, f, wp, proj, cx, cy, cz, nx, ny, nz, e1, e2, rf, L, toCam, sh, depth;
+    var out = [];
+    for (i = 0; i < faces.length; i++) {
+      f = faces[i];
+      wp = []; proj = [];
+      cx = cy = cz = 0;
+      for (k = 0; k < f.pts.length; k++) {
+        var q = boatPt(f.pts[k], roll, trim);
+        wp.push(q); cx += q[0]; cy += q[1]; cz += q[2];
+      }
+      cx /= wp.length; cy /= wp.length; cz /= wp.length;
+      if (f.n) { nx = f.n[0]; ny = f.n[1]; nz = f.n[2]; }
+      else {
+        e1 = [wp[1][0] - wp[0][0], wp[1][1] - wp[0][1], wp[1][2] - wp[0][2]];
+        e2 = [wp[2][0] - wp[0][0], wp[2][1] - wp[0][1], wp[2][2] - wp[0][2]];
+        nx = e1[1] * e2[2] - e1[2] * e2[1];
+        ny = e1[2] * e2[0] - e1[0] * e2[2];
+        nz = e1[0] * e2[1] - e1[1] * e2[0];
+        L = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= L; ny /= L; nz /= L;
+        rf = boatPt(f.ref, roll, trim);
+        if ((cx - rf[0]) * nx + (cy - rf[1]) * ny + (cz - rf[2]) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      }
+      toCam = (cpos[0] - cx) * nx + (cpos[1] - cy) * ny + (cpos[2] - cz) * nz;
+      if (f.two) { if (toCam < 0) { nx = -nx; ny = -ny; nz = -nz; toCam = -toCam; } }
+      else if (toCam <= 0) continue;
+      sh = 0.60 + 0.40 * Math.max(0, nx * LIGHTDIR[0] + ny * LIGHTDIR[1] + nz * LIGHTDIR[2]);
+      if (f.clip) { wp = clipAboveWater(wp); if (wp.length < 3) continue; }
+      depth = 0;
+      for (k = 0; k < wp.length; k++) { var pr = project(wp[k]); proj.push(pr); depth += pr[2]; }
+      out.push({ proj: proj, col: f.col, sh: sh, depth: depth / wp.length });
+    }
+    out.sort(function (a, b) { return b.depth - a.depth; });
+    for (i = 0; i < out.length; i++) {
+      var o = out[i];
+      ctx.beginPath();
+      ctx.moveTo(o.proj[0][0], o.proj[0][1]);
+      for (k = 1; k < o.proj.length; k++) ctx.lineTo(o.proj[k][0], o.proj[k][1]);
+      ctx.closePath();
+      ctx.fillStyle = rgb(o.col, o.sh);
+      ctx.fill();
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(13,42,77,0.16)';
+      ctx.stroke();
+    }
+  }
+
+  function hullHW(z) {
+    for (var i = 0; i < ST.length - 1; i++) {
+      if (z <= ST[i + 1][0]) {
+        var t = clamp((z - ST[i][0]) / (ST[i + 1][0] - ST[i][0]), 0, 1);
+        return ST[i][1] + (ST[i + 1][1] - ST[i][1]) * t;
+      }
+    }
+    return ST[ST.length - 1][1];
+  }
+
+  function drawDeckPlanks(roll, trim) {
+    ctx.strokeStyle = 'rgba(96,76,44,0.22)';
+    ctx.lineWidth = 1;
+    for (var zz = -2.8; zz <= 3.3; zz += 0.72) {
+      var hw = hullHW(zz) * 0.93;
+      var p1 = project(boatPt([-hw, DECK, zz], roll, trim));
+      var p2 = project(boatPt([hw, DECK, zz], roll, trim));
+      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    }
+  }
+
+  function drawTrident(x, y, s, alpha) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#f2c236'; ctx.lineWidth = 0.085; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 1.05); ctx.lineTo(0, -0.35); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.42, 0.05); ctx.quadraticCurveTo(-0.50, -0.62, 0, -0.70); ctx.quadraticCurveTo(0.50, -0.62, 0.42, 0.05); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-0.34, -0.42); ctx.lineTo(-0.34, -0.78); ctx.moveTo(0.34, -0.42); ctx.lineTo(0.34, -0.78); ctx.moveTo(0, -0.70); ctx.lineTo(0, -1.0); ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw(phase, roll, trim, wind) {
+    var i, z, x, p, started;
+
+    /* sky */
+    var sky = ctx.createLinearGradient(0, 0, 0, VH * 0.62);
+    sky.addColorStop(0, '#79b7dd'); sky.addColorStop(0.62, '#cfe7f2'); sky.addColorStop(1, '#f6eedb');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+
+    /* sun */
+    ctx.fillStyle = 'rgba(255,238,184,0.92)';
+    ctx.beginPath(); ctx.arc(VW * 0.80, VH * 0.15, Math.min(VW, VH) * 0.07, 0, 7); ctx.fill();
+
+    /* horizon */
+    var hz = project([0, 0, -80])[1];
+    ctx.fillStyle = '#9fb7c7';
+    ctx.beginPath();
+    ctx.moveTo(VW * 0.00, hz + 2);
+    ctx.lineTo(VW * 0.10, hz - VH * 0.055);
+    ctx.lineTo(VW * 0.17, hz - VH * 0.025);
+    ctx.lineTo(VW * 0.26, hz - VH * 0.070);
+    ctx.lineTo(VW * 0.36, hz - VH * 0.020);
+    ctx.lineTo(VW * 0.44, hz + 2);
+    ctx.closePath(); ctx.fill();
+
+    /* gulls */
+    ctx.strokeStyle = 'rgba(13,42,77,0.55)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+    for (i = 0; i < 3; i++) {
+      var gx = VW * (0.20 + i * 0.14) + Math.sin(phase * 0.5 + i) * 16;
+      var gy = VH * (0.10 + i * 0.035) + Math.cos(phase * 0.7 + i * 2) * 5;
+      var gw = VH * 0.016 * (1 + i * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(gx - gw, gy); ctx.quadraticCurveTo(gx - gw * 0.4, gy - gw * 0.7, gx, gy);
+      ctx.quadraticCurveTo(gx + gw * 0.4, gy - gw * 0.7, gx + gw, gy);
+      ctx.stroke();
+    }
+
+    /* sea */
+    var HALF = 90, FARZ = -80, NEARZ = 8;
+    var fl = project([-HALF, 0, FARZ]), fr = project([HALF, 0, FARZ]);
+    var nr = project([HALF, 0, NEARZ]), nl = project([-HALF, 0, NEARZ]);
+    var sg = ctx.createLinearGradient(0, fl[1], 0, VH);
+    sg.addColorStop(0, '#86b9d6'); sg.addColorStop(0.16, '#2f7cae'); sg.addColorStop(0.55, '#12518f'); sg.addColorStop(1, '#07294e');
+    ctx.beginPath();
+    ctx.moveTo(fl[0], fl[1]); ctx.lineTo(fr[0], fr[1]);
+    ctx.lineTo(nr[0], nr[1]); ctx.lineTo(nr[0], VH + 60); ctx.lineTo(nl[0], VH + 60); ctx.lineTo(nl[0], nl[1]);
+    ctx.closePath(); ctx.fillStyle = sg; ctx.fill();
+
+    /* wave crests in real 3D */
+    var amp = 0.045 + wind * 0.015 + (eggT > 0 ? 0.16 : 0);
+    var zs = [-70, -45, -28, -17, -10, -6, -3, 0, 3, 6, 9];
+    for (i = 0; i < zs.length; i++) {
+      z = zs[i];
+      ctx.beginPath(); started = false;
+      for (x = -40; x <= 40; x += 1.6) {
+        var y = Math.sin(x * 0.5 + phase * 1.7 + z * 0.5) * amp * (1 + Math.abs(z) * 0.02)
+              + Math.sin(x * 0.95 - phase * 2.2 + z * 0.9) * amp * 0.45;
+        p = project([x, y, z]);
+        if (p[2] < 1.4) continue;
+        if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.05 + Math.min(0.20, 0.55 / (Math.abs(z) + 4))).toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    /* shadow on the water */
+    var wl = project([0, 0, 0]);
+    ctx.fillStyle = 'rgba(5,32,64,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(CX, wl[1] + VH * 0.012, Math.min(VW * 0.31, VH * 0.42), VH * 0.030, 0, 0, 7);
+    ctx.fill();
+
+    /* boat */
+    var cpos = camPos();
+    drawFaceList([deckFace], roll, trim, cpos);
+    drawDeckPlanks(roll, trim);
+    drawFaceList(cratesFaces.concat(topFaces), roll, trim, cpos);
+    drawFaceList(hullFaces, roll, trim, cpos);
+
+    /* rigging */
+    var mastTop = project(boatPt([0, 3.95, 0.5], roll, trim));
+    var bowTip = project(boatPt([0, DECK, 3.5], roll, trim));
+    var sternTip = project(boatPt([0, DECK, -3.0], roll, trim));
+    ctx.strokeStyle = 'rgba(13,42,77,0.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(mastTop[0], mastTop[1]); ctx.lineTo(bowTip[0], bowTip[1]);
+    ctx.moveTo(mastTop[0], mastTop[1]); ctx.lineTo(sternTip[0], sternTip[1]); ctx.stroke();
+
+    /* the hidden sea god */
+    if (eggT > 0) {
+      var a = Math.min(1, eggT / 0.6);
+      drawTrident(VW * 0.80, VH * 0.30 - Math.sin(phase * 2) * VH * 0.01, VH * 0.16, a * (0.7 + 0.3 * Math.sin(phase * 6)));
+    }
+  }
+
+  /* ---------------------------------------------------------------- ticking */
+  var last = 0, phase = 0, kick = 0;
+  function tick(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var slow = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
+    phase += dt * slow * (0.7 + state.wind * 0.10);
+    if (kick > 0) kick = Math.max(0, kick - dt * 1.1);
+    if (eggT > 0) {
+      eggT = Math.max(0, eggT - dt);
+      if (eggT === 0) document.body.classList.remove('egg');
+    }
+    var m = moments();
+    var swellRoll = Math.sin(phase * 1.4) * (0.004 + state.wind * 0.0022) + Math.sin(phase * 8) * 0.09 * kick;
+    var swellTrim = Math.sin(phase * 0.9 + 1.1) * (0.002 + state.wind * 0.0011);
+    draw(phase, -m.list + swellRoll, m.trim + swellTrim, state.wind);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------------------------------------------------------- drawing the page */
+  function weightClass(kg) { return kg < 200 ? 'w1' : (kg < 330 ? 'w2' : 'w3'); }
+
+  function renderTray() {
+    var tray = el('tray'), meta = el('manifestMeta'), empty = el('trayEmpty');
+    var onBoard = {}, i, c, total = 0, left = 0;
+    for (i = 0; i < SLOTS; i++) if (state.placed[i]) onBoard[state.placed[i]] = 1;
+    var html = '', n = 0;
+    for (i = 0; i < state.manifest.length; i++) {
+      c = state.manifest[i]; total += c.kg;
+      if (onBoard[c.id]) continue;
+      left++;
+      n++;
+      html += '<button class="crate" type="button" data-id="' + c.id + '" aria-pressed="' + (selected === c.id) + '">' +
+        '<span class="num">' + (n <= 9 ? n : '·') + '</span>' +
+        '<b>' + esc(c.name) + '</b>' +
+        '<span class="kg">' + fmt(c.kg) + ' kg</span></button>';
+    }
+    tray.innerHTML = html;
+    empty.hidden = left > 0;
+    meta.textContent = state.manifest.length + ' crates · ' + fmt(total) + ' kg';
+  }
+
+  function renderHold() {
+    var hold = el('hold'), html = '', d, col, i, c;
+    for (d = 0; d < ROWS; d++) {
+      for (col = 0; col < COLS; col++) {
+        i = (ROWS - 1 - d) * COLS + col;      // bow at the top
+        c = state.placed[i] ? crateById(state.placed[i]) : null;
+        html += '<button class="slot' + (c ? ' filled ' + weightClass(c.kg) : '') + (i === cursor ? ' cursor' : '') + '" type="button" data-i="' + i + '" ' +
+          'aria-label="' + slotName(i) + ': ' + (c ? esc(c.name) + ', ' + c.kg + ' kilograms' : 'empty') + '">' +
+          (c ? '<span class="nm">' + esc(c.name) + '</span><span class="kg">' + fmt(c.kg) + '</span>' : '<span class="code">' + slotCode(i) + '</span>') +
+          '</button>';
+      }
+    }
+    hold.innerHTML = html;
+  }
+
+  function setBar(barId, okId, needleId, val, lim, maxScale, over) {
+    var bar = el(barId), ok = el(okId), needle = el(needleId);
+    var half = clamp(lim / maxScale, 0.02, 0.5) * 100;
+    ok.style.left = (50 - half) + '%';
+    ok.style.width = (half * 2) + '%';
+    needle.style.left = clamp(50 + (val / maxScale) * 50, 0, 100) + '%';
+    bar.classList.toggle('over', !!over);
+  }
+
+  function renderReadouts() {
+    var m = moments(), lim = limits(state.wind);
+    var list = Math.abs(deg(m.list)), trim = Math.abs(deg(m.trim));
+    var free = 0.92 - 0.72 * (m.cargo / MAXLOAD);           // metres of hull above the water
+    el('listVal').textContent = list.toFixed(1) + '° ' + (m.mx > 0.5 ? 'S' : (m.mx < -0.5 ? 'P' : ''));
+    el('trimVal').textContent = trim.toFixed(1) + '° ' + (m.mz > 0.5 ? 'B' : (m.mz < -0.5 ? 'S' : ''));
+    el('freeVal').innerHTML = (free < 0 ? '−' : '') + Math.round(Math.abs(free) * 100) + '<small> cm</small>';
+    setBar('listBar', 'listOk', 'listNeedle', list, lim.list, 14, list > lim.list);
+    setBar('trimBar', 'trimOk', 'trimNeedle', trim, lim.trim, 12, trim > lim.trim);
+    setBar('freeBar', 'freeOk', 'freeNeedle', clamp(free, 0, 1), 0.92, 1, free < 0.12);
+    el('freeOk').style.left = '0%';
+    el('freeOk').style.width = '100%';
+    el('freeNeedle').style.left = clamp(free, 0, 1) * 100 + '%';
+    el('seaState').textContent = 'wind ' + state.wind + ' · ' + BEAUFORT[state.wind];
+    el('windOut').textContent = state.wind + ' / 10';
+  }
+
+  function renderVerdict() {
+    var v = verdict(), box = el('verdict'), head = el('verdictHead'), body = el('verdictBody'), sc = el('verdictScore');
+    box.className = 'verdict' + (v.state === 'ok' ? ' ok' : (v.state === 'bad' ? ' bad' : ''));
+    if (eggT > 0) { box.className = 'verdict egg'; }
+    head.textContent = v.head; body.textContent = v.body;
+    if (v.state === 'ok') {
+      sc.hidden = false; sc.textContent = v.score + (state.best ? ' · best ' + state.best : '');
+    } else if (state.best) { sc.hidden = false; sc.textContent = 'best ' + state.best; }
+    else sc.hidden = true;
+  }
+
+  function renderAll() {
+    cratesFaces = crateFaces();
+    renderTray(); renderHold(); renderReadouts(); renderVerdict();
+    el('wind').value = state.wind;
+  }
+
+  function commit() {
+    save();
+    cratesFaces = crateFaces();
+    renderTray(); renderHold(); renderReadouts(); renderVerdict();
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = el('toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+
+  /* ---------------------------------------------------------------- actions */
+  function pickCrate(id) {
+    selected = (selected === id) ? null : id;
+    renderTray();
+  }
+
+  function actOnSlot(i) {
+    var cur = state.placed[i];
+    if (selected) {
+      var sel = crateById(selected);
+      if (!sel) { selected = null; }
+      else {
+        state.placed[i] = sel.id;
+        selected = null;
+        kick = Math.min(1, kick + 0.22);
+      }
+    } else if (cur) {
+      state.placed[i] = null;
+      kick = Math.min(1, kick + 0.14);
+    } else {
+      toast('Pick a crate from the manifest first.');
+    }
+    cursor = i;
+    commit();
+  }
+
+  function newVoyage(keepSilent) {
+    state.manifest = makeManifest(state.wind);
+    state.placed = new Array(SLOTS).fill(null);
+    selected = null; cursor = 4; kick = 0;
+    commit();
+    if (!keepSilent) toast('A fresh manifest from the quay.');
+  }
+
+  function resetLoad() {
+    state.placed = new Array(SLOTS).fill(null);
+    selected = null; kick = 0;
+    commit();
+    toast('The hold is empty again.');
+  }
+
+  function testVoyage() {
+    var v = verdict();
+    if (v.state === 'ok') {
+      kick = 0.35;
+      if (v.score > state.best) { state.best = v.score; save(); renderVerdict(); toast('She sails true — ' + v.score + ' points, a new best.'); }
+      else toast('She sails true — ' + v.score + ' points.');
+    } else if (v.state === 'bad') {
+      kick = 1;
+      toast(v.head + '. ' + v.body);
+    } else {
+      toast(v.head + '.');
+    }
+  }
+
+  function sheetText() {
+    var m = moments(), lim = limits(state.wind), v = verdict();
+    var placed = placedCrates(), out = [];
+    out.push('BALLAST — load sheet');
+    out.push('Daily Drop · wind ' + state.wind + ' (' + BEAUFORT[state.wind] + ') · limits: list ' + lim.list.toFixed(1) + '°, trim ' + lim.trim.toFixed(1) + '°');
+    out.push('');
+    out.push('              PORT                  MIDDLE                STARBOARD');
+    for (var r = ROWS - 1; r >= 0; r--) {
+      var cells = [];
+      for (var c = 0; c < COLS; c++) {
+        var cr = placed[r * COLS + c];
+        cells.push((cr ? cr.name + ' ' + cr.kg + 'kg' : '—').padEnd(21, ' '));
+      }
+      out.push(ROW_NAMES[r].toUpperCase().padEnd(9, ' ') + cells.join(' '));
+    }
+    out.push('');
+    out.push('cargo ' + fmt(m.cargo) + ' / ' + fmt(MAXLOAD) + ' kg · list ' + Math.abs(deg(m.list)).toFixed(1) + '° · trim ' + Math.abs(deg(m.trim)).toFixed(1) + '° · freeboard ' + Math.round((0.92 - 0.72 * (m.cargo / MAXLOAD)) * 100) + ' cm');
+    out.push('verdict: ' + v.head + (v.score ? ' — ' + v.score + ' points' : '') + '. ' + v.body);
+    return out.join('\n');
+  }
+
+  function copySheet() {
+    var text = sheetText();
+    function done() { toast('Load sheet copied to the clipboard.'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy — select the text from the box.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  function savePng() {
+    var W = 1200, capH = 96, H = Math.round(W * VH / VW) + capH;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    x.fillStyle = '#f7f2e6'; x.fillRect(0, 0, W, H);
+    x.drawImage(canvas, 0, 0, W, H - capH);
+    x.fillStyle = '#0d2a4d';
+    x.font = '700 30px "Familjen Grotesk", system-ui, sans-serif';
+    x.fillText('Ballast', 28, H - 54);
+    x.font = '600 19px "Sometype Mono", monospace';
+    x.fillStyle = '#5a7594';
+    x.fillText('list ' + Math.abs(deg(moments().list)).toFixed(1) + '° · trim ' + Math.abs(deg(moments().trim)).toFixed(1) + '° · ' + fmt(moments().cargo) + ' kg aboard · wind ' + state.wind + ' · Daily Drop', 28, H - 24);
+    c.toBlob(function (b) {
+      if (!b) { toast('Could not make the picture.'); return; }
+      var u = URL.createObjectURL(b), a = document.createElement('a');
+      a.href = u; a.download = 'ballast.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+      toast('Saved ballast.png');
+    });
+  }
+
+  /* ---------------------------------------------------------------- events */
+  el('tray').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.crate') : null;
+    if (b) pickCrate(b.getAttribute('data-id'));
+  });
+
+  el('hold').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.slot') : null;
+    if (b) actOnSlot(Number(b.getAttribute('data-i')));
+  });
+
+  el('wind').addEventListener('input', function () {
+    state.wind = clamp(Number(this.value) || 0, 0, 10);
+    commit();
+  });
+
+  el('btnNew').addEventListener('click', function () { newVoyage(false); });
+  el('btnReset').addEventListener('click', resetLoad);
+  el('btnSail').addEventListener('click', testVoyage);
+  el('btnCopy').addEventListener('click', copySheet);
+  el('btnPng').addEventListener('click', savePng);
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    /* the sea god */
+    if (e.key.length === 1) {
+      secretBuf = (secretBuf + e.key.toLowerCase()).slice(-16);
+      if (secretBuf.indexOf('poseidon') !== -1) {
+        secretBuf = '';
+        eggT = 4.5;
+        kick = 0.8;
+        document.body.classList.add('egg');
+        toast('Poseidon stamps his trident. The sea is yours for a moment.');
+        renderVerdict();
+      }
+    }
+
+    if (e.key === 'Escape') { selected = null; renderTray(); return; }
+    if (e.key === 'n' || e.key === 'N') { newVoyage(false); return; }
+    if (e.key === 'r' || e.key === 'R') { resetLoad(); return; }
+
+    if (e.key >= '1' && e.key <= '9') {
+      var n = Number(e.key), btns = el('tray').querySelectorAll('.crate');
+      if (btns[n - 1]) { pickCrate(btns[n - 1].getAttribute('data-id')); btns[n - 1].focus(); }
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      var r = rowOf(cursor), c = colOf(cursor);
+      if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+      if (e.key === 'ArrowRight') c = Math.min(COLS - 1, c + 1);
+      if (e.key === 'ArrowUp') r = Math.min(ROWS - 1, r + 1);
+      if (e.key === 'ArrowDown') r = Math.max(0, r - 1);
+      cursor = r * COLS + c;
+      renderHold();
+      var b = el('hold').querySelector('.slot.cursor');
+      if (b && b.focus) b.focus({ preventScroll: true });
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && tag !== 'BUTTON') {
+      e.preventDefault();
+      actOnSlot(cursor);
+    }
+  });
+  var secretBuf = '';
+
+  /* orbit the camera by dragging */
+  var drag = null;
+  canvas.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.006;
+    cam.pitch = clamp(drag.pitch - (e.clientY - drag.y) * 0.004, 0.04, 0.72);
+  });
+  function endDrag() { drag = null; }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') cam.yaw -= 0.12;
+    if (e.key === 'ArrowRight') cam.yaw += 0.12;
+  });
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentNode);
+
+  /* ---------------------------------------------------------------- boot */
+  function boot() {
+    var saved = load();
+    if (saved) state = saved;
+    else {
+      state.wind = 4;
+      state.manifest = makeManifest(state.wind);
+      state.placed = new Array(SLOTS).fill(null);
+    }
+    resize();
+    renderAll();
+    requestAnimationFrame(tick);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

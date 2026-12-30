@@ -382,5 +382,19 @@
       "Josefin Sans",
       "Cutive Mono"
     ]
+  },
+  {
+    "slug": "ballast",
+    "title": "Ballast — keep the caique level",
+    "blurb": "Load a Greek caique's hold crate by crate and watch her list, trim and freeboard move with every weight — balance the manifest inside the wind's limits and she sails true.",
+    "category": "cargo",
+    "theme": "aegean-whitewash-noticeboard",
+    "date": "2026-12-31",
+    "file": "drops/ballast/index.html",
+    "fonts": [
+      "Bungee",
+      "Familjen Grotesk",
+      "Sometype Mono"
+    ]
   }
 ]
