@@ -725,5 +725,19 @@
       "Hanken Grotesk",
       "Nova Mono"
     ]
+  },
+  {
+    "slug": "levain",
+    "title": "Levain — a loaf from baker's percentages",
+    "blurb": "Set the flour, the water and the salt: the bench weighs out a whole bread recipe in grams, names the loaf, gives your water temperature and lays the day out on the clock.",
+    "category": "baking",
+    "theme": "cobalt-awning-bakery",
+    "date": "2027-01-01",
+    "file": "drops/levain/index.html",
+    "fonts": [
+      "Caprasimo",
+      "Public Sans",
+      "Intel One Mono"
+    ]
   }
 ]

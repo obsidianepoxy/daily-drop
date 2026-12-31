@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levain — a loaf from baker's percentages</title>
+<meta name="description" content="Set the flour, the hydration, the salt and the levain: Levain weighs out a bread recipe in grams, names the loaf, works out the water temperature and lays the day's timeline.">
+<meta name="theme-color" content="#1c3f94">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c3f94'/%3E%3Cpath d='M5 23c0-8 4-13 11-13s11 5 11 13z' fill='%23f7e2a0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Intel+One+Mono:wght@400;600&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --cobalt:#1c3f94;
+    --cobalt-d:#0f2159;
+    --butter:#f7e2a0;
+    --cream:#fdf8e8;
+    --crust:#a55b1c;
+    --jam:#c53a2b;
+    --ink:#191430;
+    --soft:#5d5675;
+    --rule:rgba(25,20,48,.16);
+    --disp:"Caprasimo",Georgia,"Times New Roman",serif;
+    --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"Intel One Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  body{
+    margin:0; min-height:100vh; color:var(--ink); font-family:var(--body);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 14px, rgba(255,255,255,0) 14px 28px),
+      var(--cobalt);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p{ margin:0; }
+  input,button,select{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--butter); outline-offset:2px; }
+  ::selection{ background:var(--butter); color:var(--ink); }
+  [hidden]{ display:none !important; }
+
+  /* ---------- awning ---------- */
+  .awning{
+    height:34px; position:relative;
+    background:repeating-linear-gradient(90deg, var(--cream) 0 24px, var(--jam) 24px 48px);
+    border-bottom:6px solid var(--cobalt-d);
+    box-shadow:0 10px 22px rgba(4,9,30,.45);
+  }
+  .awning::after{
+    content:""; position:absolute; left:0; right:0; top:100%; height:14px;
+    background:
+      radial-gradient(circle at 12px 0, var(--cream) 0 11px, transparent 12px) 0 0/48px 14px repeat-x;
+    filter:drop-shadow(0 2px 0 rgba(4,9,30,.2));
+  }
+
+  /* ---------- masthead ---------- */
+  .mast{ max-width:1180px; margin:0 auto; padding:34px clamp(14px,3vw,32px) 22px; }
+  .mast h1{
+    font-family:var(--disp); font-weight:400; color:var(--butter);
+    font-size:clamp(52px,11vw,112px); line-height:.86; letter-spacing:.005em;
+    display:flex; flex-wrap:wrap; align-items:flex-end; gap:.18em;
+  }
+  .badge{
+    font-family:var(--body); font-weight:700; font-size:clamp(10px,1.2vw,13px);
+    letter-spacing:.14em; text-transform:uppercase; color:var(--cream);
+    background:var(--jam); padding:.5em .8em .45em; border-radius:4px;
+    transform:rotate(-4deg) translateY(-.55em); display:inline-block;
+  }
+  .mast .tag{
+    margin-top:16px; max-width:56ch; color:#dbe4ff; font-size:clamp(14px,1.6vw,17px); line-height:1.55;
+  }
+  .mast .tag b{ color:var(--butter); font-weight:600; }
+
+  /* ---------- layout ---------- */
+  main{
+    max-width:1180px; margin:0 auto; padding:0 clamp(14px,3vw,32px) 10px;
+    display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); gap:20px; align-items:start;
+  }
+  .side{ display:grid; gap:20px; }
+  .card{
+    background:var(--cream); border-radius:8px; padding:22px clamp(16px,2.4vw,26px) 24px;
+    box-shadow:0 20px 44px rgba(4,9,30,.4), 0 2px 0 rgba(255,255,255,.5) inset;
+    border:1px solid rgba(25,20,48,.08);
+  }
+  .card h2{
+    font-family:var(--disp); font-weight:400; font-size:clamp(21px,2.6vw,28px); line-height:1.1;
+  }
+  .eyebrow{
+    font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--jam); margin-bottom:8px;
+  }
+  .note{ font-size:12.5px; line-height:1.55; color:var(--soft); }
+  .note b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- the loaf card ---------- */
+  .loaf-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
+  .loaf-sub{ font-family:var(--mono); font-size:12px; color:var(--soft); margin-top:6px; letter-spacing:-.01em; }
+  #crumb{ display:block; width:100%; height:210px; margin:6px 0 4px; }
+
+  .ing{ display:grid; gap:2px; margin-top:6px; }
+  .ing-row{
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:baseline;
+    padding:8px 0; border-bottom:1px dashed var(--rule);
+  }
+  .ing-row .nm{ font-size:14px; font-weight:600; }
+  .ing-row .sb{ display:block; font-size:11.5px; font-weight:400; color:var(--soft); margin-top:2px; }
+  .ing-row .gm{ font-family:var(--mono); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ing-row .pc{ font-family:var(--mono); font-size:11.5px; color:var(--soft); min-width:46px; text-align:right; font-variant-numeric:tabular-nums; }
+  .ing-row.lead .gm{ font-size:20px; }
+  .ing-row.lead{ border-bottom:2px solid var(--ink); }
+  .ing-row.off .nm, .ing-row.off .gm, .ing-row.off .pc{ opacity:.4; }
+
+  .totals{
+    margin-top:16px; background:var(--butter); border-radius:6px; padding:14px 16px;
+    display:flex; flex-wrap:wrap; gap:6px 22px; align-items:baseline;
+  }
+  .totals .big{ font-family:var(--mono); font-weight:600; font-size:clamp(22px,3.4vw,30px); letter-spacing:-.03em; }
+  .totals .lb{ font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#6a5310; }
+  .totals .rest{ font-family:var(--mono); font-size:12.5px; color:#4a3c14; }
+  .mixline{ margin-top:12px; font-size:12.5px; line-height:1.6; color:var(--soft); }
+  .mixline b{ color:var(--ink); }
+  .warn{ margin-top:10px; font-size:12.5px; color:var(--jam); font-weight:600; }
+
+  /* ---------- controls ---------- */
+  .seg{ display:inline-flex; background:rgba(25,20,48,.08); border-radius:7px; padding:3px; gap:2px; margin-bottom:14px; }
+  .seg button{
+    border:0; background:transparent; padding:8px 14px; border-radius:5px; cursor:pointer;
+    font-size:12.5px; font-weight:700; letter-spacing:.02em; color:var(--soft);
+  }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--cream); }
+
+  .drivers{ display:grid; grid-template-columns:1.4fr 1fr; gap:12px; margin-bottom:18px; }
+  .field label{ display:block; font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--soft); margin-bottom:5px; }
+  .field input[type="number"], .field input[type="time"], .field select{
+    width:100%; border:2px solid var(--ink); border-radius:5px; background:#fff;
+    padding:9px 10px; font-family:var(--mono); font-size:18px; font-weight:600; font-variant-numeric:tabular-nums;
+  }
+  .field select{ font-size:13px; font-weight:400; }
+  .field input[type="time"]{ font-size:16px; }
+
+  .sliders{ display:grid; gap:13px; }
+  .sl{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:baseline; }
+  .sl .nm{ font-size:13.5px; font-weight:600; }
+  .sl .nm small{ display:block; font-weight:400; font-size:11px; color:var(--soft); }
+  .sl output{ font-family:var(--mono); font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .sl input[type="range"]{ grid-column:1 / -1; }
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none; width:100%; height:22px; margin:0; background:transparent; cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{ height:8px; border-radius:8px; background:rgba(25,20,48,.14); }
+  input[type="range"]::-moz-range-track{ height:8px; border-radius:8px; background:rgba(25,20,48,.14); }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:24px; height:24px; margin-top:-8px; border-radius:50%;
+    background:var(--jam); border:3px solid var(--cream); box-shadow:0 2px 6px rgba(25,20,48,.4);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--jam); border:3px solid var(--cream);
+    box-shadow:0 2px 6px rgba(25,20,48,.4);
+  }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+  .chip{
+    border:2px solid var(--ink); background:transparent; border-radius:999px; padding:6px 12px;
+    font-size:12px; font-weight:600; cursor:pointer; transition:background .15s, color .15s;
+  }
+  .chip:hover{ background:var(--butter); }
+
+  /* ---------- water temp ---------- */
+  .wt{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:10px 0 4px; }
+  .wt .num{ font-family:var(--mono); font-weight:600; font-size:clamp(34px,6vw,48px); letter-spacing:-.04em; line-height:1; color:var(--cobalt); }
+  .wt .lbl{ font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); }
+  .triple{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px; }
+  .triple .field input[type="number"]{ font-size:16px; padding:7px 8px; }
+
+  /* ---------- timeline ---------- */
+  .tl{ margin-top:12px; border-top:2px solid var(--ink); }
+  .tl-row{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:baseline; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .tl-row .tm{ font-family:var(--mono); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tl-row .tm i{ font-style:normal; font-size:10px; color:var(--jam); margin-left:5px; letter-spacing:.04em; }
+  .tl-row .ev{ font-size:13px; }
+  .tl-row .ev small{ display:block; color:var(--soft); font-size:11.5px; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
+
+  /* ---------- actions ---------- */
+  .acts{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+  .btn{
+    border:2px solid var(--ink); background:var(--ink); color:var(--cream); border-radius:5px;
+    padding:10px 16px; font-size:13px; font-weight:700; cursor:pointer; letter-spacing:.01em;
+    transition:transform .1s, background .15s, color .15s;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .btn.ghost:hover{ background:var(--butter); }
+  .keys{ margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--soft); }
+
+  /* ---------- footer ---------- */
+  footer{
+    max-width:1180px; margin:14px auto 0; padding:20px clamp(14px,3vw,32px) 40px;
+    display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center;
+    color:#c3d0f5; font-size:12px;
+  }
+  footer .who{ font-family:var(--disp); font-size:16px; color:var(--butter); }
+  footer a{ color:#e6ecff; }
+  footer .egg{ margin-left:auto; font-size:15px; color:var(--butter); cursor:default; user-select:none; }
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px);
+    background:var(--ink); color:var(--cream); padding:10px 18px; border-radius:999px;
+    font-size:13px; font-weight:600; opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s; z-index:20; max-width:88vw; text-align:center;
+  }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:900px){
+    main{ grid-template-columns:1fr; }
+  }
+  @media (max-width:560px){
+    .drivers{ grid-template-columns:1fr 1fr; }
+    .triple{ grid-template-columns:1fr 1fr 1fr; gap:8px; }
+    .card{ padding:18px 14px 20px; }
+    #crumb{ height:170px; }
+    .ing-row .pc{ min-width:40px; }
+    footer .egg{ margin-left:0; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="awning" aria-hidden="true"></div>
+
+<header class="mast">
+  <h1>Levain <span class="badge">baker&rsquo;s %</span></h1>
+  <p class="tag">A loaf from <b>baker&rsquo;s percentages</b> &mdash; set the flour, the water and the salt, and the bench weighs out the rest in grams, names the loaf, works out your water temperature and lays the day out on the clock.</p>
+</header>
+
+<main>
+  <!-- ============ THE LOAF ============ -->
+  <section class="card" aria-labelledby="loafName">
+    <div class="loaf-top">
+      <div>
+        <p class="eyebrow">Your loaf</p>
+        <h2 id="loafName">Country sourdough</h2>
+        <p class="loaf-sub" id="loafSub">&nbsp;</p>
+      </div>
+    </div>
+
+    <canvas id="crumb" width="640" height="420" role="img" aria-label="A slice of the loaf, with a crumb that opens up as the hydration rises"></canvas>
+
+    <div class="ing" id="ing"></div>
+    <p class="mixline" id="mixLine"></p>
+    <p class="warn" id="warn" hidden></p>
+
+    <div class="totals" id="totals"></div>
+  </section>
+
+  <div class="side">
+    <!-- ============ THE BENCH ============ -->
+    <section class="card" aria-labelledby="benchHead">
+      <p class="eyebrow">The bench</p>
+      <h2 id="benchHead">Set the dough</h2>
+
+      <div class="seg" role="group" aria-label="How to size the batch" style="margin-top:14px">
+        <button type="button" id="modeFlour" aria-pressed="true">By flour</button>
+        <button type="button" id="modeLoaf" aria-pressed="false">By loaf weight</button>
+      </div>
+
+      <div class="drivers">
+        <div class="field">
+          <label for="driverIn" id="driverLabel">Flour, all of it (g)</label>
+          <input id="driverIn" type="number" inputmode="numeric" min="20" max="20000" step="10" value="500">
+        </div>
+        <div class="field">
+          <label for="loavesIn">Loaves</label>
+          <input id="loavesIn" type="number" inputmode="numeric" min="1" max="12" step="1" value="2">
+        </div>
+      </div>
+
+      <div class="sliders">
+        <div class="sl">
+          <span class="nm">Hydration <small>water as a share of the flour</small></span>
+          <output id="hOut" for="hIn">75%</output>
+          <input id="hIn" type="range" min="50" max="100" step="1" value="75">
+        </div>
+        <div class="sl">
+          <span class="nm">Salt</span>
+          <output id="sOut" for="sIn">2.0%</output>
+          <input id="sIn" type="range" min="0" max="4" step="0.1" value="2">
+        </div>
+        <div class="sl">
+          <span class="nm">Levain <small>at 100% hydration, flour and water alike</small></span>
+          <output id="lvOut" for="lvIn">20%</output>
+          <input id="lvIn" type="range" min="0" max="60" step="1" value="20">
+        </div>
+        <div class="sl">
+          <span class="nm">Instant yeast</span>
+          <output id="yOut" for="yIn">0.4%</output>
+          <input id="yIn" type="range" min="0" max="2" step="0.1" value="0.4">
+        </div>
+        <div class="sl">
+          <span class="nm">Extras <small>seeds, olives, cheese</small></span>
+          <output id="exOut" for="exIn">0%</output>
+          <input id="exIn" type="range" min="0" max="30" step="1" value="0">
+        </div>
+      </div>
+
+      <div class="chips" id="chips" role="group" aria-label="Load a known loaf"></div>
+      <p class="note" style="margin-top:16px">Every percentage is of the <b>total flour</b>. The levain&rsquo;s own flour and water are already counted inside the flour and water rows &mdash; the mix line underneath the table says what actually goes in the bowl.</p>
+    </section>
+
+    <!-- ============ WATER TEMPERATURE ============ -->
+    <section class="card" aria-labelledby="wtHead">
+      <p class="eyebrow">Dough temperature</p>
+      <h2 id="wtHead">What temperature should the water be?</h2>
+      <div class="wt">
+        <span class="num" id="waterOut">19&deg;C</span>
+        <span class="lbl">water, at the mix</span>
+      </div>
+      <p class="note" id="waterNote">&nbsp;</p>
+      <div class="triple">
+        <div class="field">
+          <label for="ddtIn">Dough target</label>
+          <input id="ddtIn" type="number" inputmode="numeric" min="18" max="30" step="1" value="24">
+        </div>
+        <div class="field">
+          <label for="roomIn">Room</label>
+          <input id="roomIn" type="number" inputmode="numeric" min="5" max="40" step="1" value="22">
+        </div>
+        <div class="field">
+          <label for="flourTIn">Flour</label>
+          <input id="flourTIn" type="number" inputmode="numeric" min="5" max="40" step="1" value="21">
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px; max-width:260px">
+        <label for="fricIn">How you mix</label>
+        <select id="fricIn">
+          <option value="3">By hand &mdash; friction 3&deg;C</option>
+          <option value="5">Stand mixer &mdash; friction 5&deg;C</option>
+          <option value="8">Heavy spiral &mdash; friction 8&deg;C</option>
+        </select>
+      </div>
+      <p class="note" style="margin-top:10px">Water = (target &times; 3) &minus; flour &minus; room &minus; friction. A rule of thumb from the bakery floor.</p>
+    </section>
+
+    <!-- ============ TIMELINE ============ -->
+    <section class="card" aria-labelledby="tlHead">
+      <p class="eyebrow">The day</p>
+      <h2 id="tlHead">When each step lands</h2>
+      <div class="two">
+        <div class="field">
+          <label for="startIn">Mix at</label>
+          <input id="startIn" type="time" value="07:00">
+        </div>
+        <div class="field">
+          <label for="bulkIn">Bulk <span id="bulkOut" style="font-family:var(--mono);color:var(--ink)">4 h</span></label>
+          <input id="bulkIn" type="range" min="2" max="8" step="0.5" value="4" aria-label="Bulk fermentation in hours">
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="coldIn">Cold proof <span id="coldOut" style="font-family:var(--mono);color:var(--ink)">12 h</span></label>
+        <input id="coldIn" type="range" min="0" max="24" step="1" value="12" aria-label="Cold proof in hours">
+      </div>
+      <div class="tl" id="timeline"></div>
+      <p class="note" style="margin-top:12px">Times are a guide: a warmer kitchen speeds the bulk up, a cooler one slows it down. Go by the dough, not the clock.</p>
+    </section>
+
+    <!-- ============ ACTIONS ============ -->
+    <section class="card" aria-labelledby="actHead">
+      <p class="eyebrow">Take it with you</p>
+      <h2 id="actHead">Copy, save or shuffle</h2>
+      <div class="acts" style="margin-top:14px">
+        <button class="btn" type="button" id="copyBtn">Copy the recipe</button>
+        <button class="btn ghost" type="button" id="jsonBtn">Save as JSON</button>
+        <button class="btn ghost" type="button" id="randBtn">Surprise me</button>
+        <button class="btn ghost" type="button" id="resetBtn">Reset</button>
+      </div>
+      <p class="keys">Keys: c copy &middot; s surprise &middot; r reset &middot; arrows nudge a slider</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span class="who">Levain</span>
+  <span>Daily Drop</span>
+  <span>everything is worked out in your browser and kept on this device</span>
+  <span class="egg" id="eggHint" title="five letters, and the loaf puffs up">&there4;</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- psst: the word is in the flour -->
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'levain.v1';
+  var DEFAULTS = {
+    mode: 'flour', flour: 500, loaves: 2, loafW: 800,
+    hydration: 75, salt: 2, levain: 20, yeast: 0.4, extras: 0,
+    ddt: 24, room: 22, flourT: 21, friction: 3,
+    start: '07:00', bulk: 4, cold: 12
+  };
+  var PRESETS = [
+    { n: 'Country', h: 75, s: 2, lv: 20, y: 0.4, ex: 0, lw: 800 },
+    { n: 'Ciabatta', h: 82, s: 2, lv: 10, y: 0.5, ex: 0, lw: 700 },
+    { n: 'Focaccia', h: 85, s: 2.2, lv: 5, y: 0.6, ex: 0, lw: 1000 },
+    { n: 'Baguette', h: 72, s: 2, lv: 15, y: 0.5, ex: 0, lw: 350 },
+    { n: 'Pizza', h: 65, s: 2.5, lv: 0, y: 1, ex: 0, lw: 250 },
+    { n: 'Sandwich loaf', h: 62, s: 2, lv: 15, y: 0.8, ex: 3, lw: 800 },
+    { n: 'Rye & seeds', h: 80, s: 2, lv: 20, y: 0.3, ex: 12, lw: 900 }
+  ];
+
+  var state = load();
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    driverIn: $('driverIn'), driverLabel: $('driverLabel'), loavesIn: $('loavesIn'),
+    modeFlour: $('modeFlour'), modeLoaf: $('modeLoaf'),
+    hIn: $('hIn'), sIn: $('sIn'), lvIn: $('lvIn'), yIn: $('yIn'), exIn: $('exIn'),
+    hOut: $('hOut'), sOut: $('sOut'), lvOut: $('lvOut'), yOut: $('yOut'), exOut: $('exOut'),
+    ddtIn: $('ddtIn'), roomIn: $('roomIn'), flourTIn: $('flourTIn'), fricIn: $('fricIn'),
+    startIn: $('startIn'), bulkIn: $('bulkIn'), coldIn: $('coldIn'),
+    bulkOut: $('bulkOut'), coldOut: $('coldOut'), timeline: $('timeline'),
+    waterOut: $('waterOut'), waterNote: $('waterNote'),
+    loafName: $('loafName'), loafSub: $('loafSub'), ing: $('ing'), mixLine: $('mixLine'),
+    warn: $('warn'), totals: $('totals'), crumb: $('crumb'), toast: $('toast'),
+    chips: $('chips')
+  };
+
+  /* ---------- persistence ---------- */
+  function load() {
+    var s = {};
+    for (var k in DEFAULTS) s[k] = DEFAULTS[k];
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var got = JSON.parse(raw);
+        for (var j in DEFAULTS) {
+          if (got && Object.prototype.hasOwnProperty.call(got, j) && typeof got[j] === typeof DEFAULTS[j]) s[j] = got[j];
+        }
+      }
+    } catch (e) { /* private mode, or nothing stored yet */ }
+    return s;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- helpers ---------- */
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function num(v, fb) { var n = parseFloat(v); return isFinite(n) ? n : fb; }
+  function fmt(n) {
+    if (!isFinite(n)) return '0';
+    if (Math.abs(n) >= 10) return String(Math.round(n));
+    return String(Math.round(n * 10) / 10);
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- the maths ---------- */
+  function compute() {
+    var h = state.hydration, s = state.salt, lv = state.levain, y = state.yeast, ex = state.extras;
+    var factor = 1 + (h + s + y + ex) / 100;
+    var F, note = '';
+
+    if (state.mode === 'flour') {
+      F = state.flour;
+    } else {
+      F = (state.loaves * state.loafW) / factor;
+    }
+    if (!isFinite(F) || F <= 0) F = 500;
+    if (F > 60000) { F = 60000; note = 'That is a very big batch — held to 60 kg of flour.'; }
+    if (F < 20) { F = 20; note = 'That is a tiny batch — held to 20 g of flour.'; }
+
+    var W = F * h / 100, S = F * s / 100, L = F * lv / 100, Y = F * y / 100, E = F * ex / 100;
+    var D = F * factor;
+    var freshFlour = F - L / 2, freshWater = W - L / 2;
+
+    var name, sub;
+    if (h < 58) { name = 'Stiff dough'; sub = 'Bagel and pretzel country'; }
+    else if (h < 66) { name = 'Sandwich loaf'; sub = 'A close, even crumb'; }
+    else if (h < 72) { name = 'Country sourdough'; sub = 'The everyday boule'; }
+    else if (h < 78) { name = 'Open-crumb country loaf'; sub = 'Big holes, a chewy crust'; }
+    else if (h < 84) { name = 'Ciabatta'; sub = 'Slack, wet, full of holes'; }
+    else { name = 'Focaccia'; sub = 'A wet dough, baked in oil'; }
+
+    return {
+      h: h, s: s, lv: lv, y: y, ex: ex, F: F, W: W, S: S, L: L, Y: Y, E: E, D: D,
+      freshFlour: freshFlour, freshWater: freshWater, name: name, sub: sub,
+      perLoaf: D / state.loaves, note: note,
+      waterTemp: state.ddt * 3 - state.flourT - state.room - state.friction
+    };
+  }
+
+  /* ---------- the crumb drawing ---------- */
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var burst = null;
+
+  function drawCrumb(c) {
+    var cv = el.crumb, ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth || 600, hgt = cv.clientHeight || 210;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(hgt * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(hgt * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, hgt);
+
+    var cx = w / 2, base = hgt * 0.9, top = hgt * 0.1;
+    var halfW = Math.min(w * 0.32, 150);
+    var shoulder = base - (base - top) * 0.5;
+
+    function slicePath() {
+      ctx.beginPath();
+      ctx.moveTo(cx - halfW, base);
+      ctx.lineTo(cx - halfW, shoulder);
+      ctx.bezierCurveTo(cx - halfW, top, cx + halfW, top, cx + halfW, shoulder);
+      ctx.lineTo(cx + halfW, base);
+      ctx.closePath();
+    }
+
+    // soft shadow under the slice
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = '#191430';
+    ctx.beginPath();
+    ctx.ellipse(cx, base + 4, halfW * 1.02, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // crumb
+    slicePath();
+    var g = ctx.createLinearGradient(0, top, 0, base);
+    g.addColorStop(0, '#fdf3d8');
+    g.addColorStop(1, '#f0dfb4');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // holes, clipped to the slice
+    ctx.save();
+    slicePath();
+    ctx.clip();
+    var r = rng(Math.round(c.h * 131 + c.ex * 17 + c.lv * 7 + 11));
+    var count = Math.round(14 + c.h * 0.9);
+    var maxR = 2.4 + (c.h - 50) * 0.13;
+    for (var i = 0; i < count; i++) {
+      var px = cx - halfW + r() * halfW * 2;
+      var py = top + r() * (base - top);
+      var rad = 1.2 + r() * r() * maxR;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(160, 116, 52, ' + (0.28 + r() * 0.22).toFixed(2) + ')';
+      ctx.fill();
+      if (rad > 3) {
+        ctx.beginPath();
+        ctx.arc(px - rad * 0.28, py - rad * 0.3, rad * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // crust
+    slicePath();
+    ctx.lineWidth = Math.max(5, halfW * 0.055);
+    ctx.strokeStyle = '#a55b1c';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // a score mark on the dome
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW * 0.5, shoulder - (shoulder - top) * 0.18);
+    ctx.quadraticCurveTo(cx, top + (shoulder - top) * 0.25, cx + halfW * 0.5, shoulder - (shoulder - top) * 0.18);
+    ctx.lineWidth = Math.max(2, halfW * 0.022);
+    ctx.strokeStyle = 'rgba(165,91,28,.55)';
+    ctx.stroke();
+
+    // flour dust on the bench
+    var rd = rng(4242);
+    for (var k = 0; k < 26; k++) {
+      ctx.beginPath();
+      ctx.arc(rd() * w, base + 2 + rd() * 12, 0.6 + rd() * 1.4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      ctx.fill();
+    }
+  }
+
+  /* ---------- the flour puff (a small secret) ---------- */
+  function puff() {
+    var cv = el.crumb;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, hgt = cv.clientHeight;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    if (burst) cancelAnimationFrame(burst.raf);
+    var r = rng(Date.now() & 0xffff);
+    var parts = [];
+    for (var i = 0; i < 70; i++) {
+      var a = -Math.PI / 2 + (r() - 0.5) * 2.2;
+      var sp = 2 + r() * 7;
+      parts.push({ x: w / 2 + (r() - 0.5) * 60, y: hgt * 0.45, vx: Math.cos(a) * sp * 2.2, vy: Math.sin(a) * sp, r: 1 + r() * 3.2, life: 1 });
+    }
+    var t0 = performance.now();
+    burst = { raf: 0 };
+    function step(now) {
+      var dt = Math.min((now - t0) / 1000, 2);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, hgt);
+      var alive = false;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.vy += 0.12; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.life -= 0.016;
+        if (p.life > 0) { alive = true; }
+        ctx.globalAlpha = Math.max(p.life, 0) * 0.85;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#fffdf2';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (alive && dt < 1.6) { burst.raf = requestAnimationFrame(step); }
+      else { burst = null; drawCrumb(compute()); }
+    }
+    burst.raf = requestAnimationFrame(step);
+    toast('boule — the loaf puffs up.');
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('on'); }, 2200);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var c = compute();
+
+    el.loafName.textContent = c.name;
+    el.loafSub.textContent = c.sub + ' · ' + fmt(c.h) + '% hydration · ' + state.loaves + (state.loaves === 1 ? ' loaf' : ' loaves');
+
+    el.hOut.textContent = fmt(c.h) + '%';
+    el.sOut.textContent = c.s.toFixed(1) + '%';
+    el.lvOut.textContent = fmt(c.lv) + '%';
+    el.yOut.textContent = c.y.toFixed(1) + '%';
+    el.exOut.textContent = fmt(c.ex) + '%';
+
+    // ingredient rows
+    var rows = [
+      { nm: 'Flour, all of it', v: c.F, pct: '', sb: c.lv > 0 ? 'of which ' + fmt(c.L / 2) + ' g sits in the levain' : 'strong white, or your house mix', lead: true },
+      { nm: 'Water', v: c.W, pct: fmt(c.h) + '%', sb: '' },
+      { nm: 'Fine salt', v: c.S, pct: c.s.toFixed(1) + '%', sb: '' },
+      { nm: 'Levain', v: c.L, pct: fmt(c.lv) + '%', sb: c.lv > 0 ? fmt(c.L / 2) + ' g flour + ' + fmt(c.L / 2) + ' g water' : 'none — this one leans on yeast', off: c.lv === 0 },
+      { nm: 'Instant yeast', v: c.Y, pct: c.y.toFixed(1) + '%', sb: '', off: c.y === 0 },
+      { nm: 'Extras', v: c.E, pct: fmt(c.ex) + '%', sb: c.ex > 0 ? 'seeds, olives, cheese — fold them in at the end' : '', off: c.ex === 0 }
+    ];
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      html += '<div class="ing-row' + (r.lead ? ' lead' : '') + (r.off ? ' off' : '') + '">' +
+        '<div class="nm">' + r.nm + (r.sb ? '<span class="sb">' + r.sb + '</span>' : '') + '</div>' +
+        '<div class="gm">' + fmt(r.v) + ' g</div>' +
+        '<div class="pc">' + r.pct + '</div>' +
+      '</div>';
+    }
+    el.ing.innerHTML = html;
+
+    // mix line
+    var mix = '<b>At the mix:</b> ' + fmt(c.freshFlour) + ' g flour · ' + fmt(Math.max(c.freshWater, 0)) + ' g water · ' +
+      fmt(c.S) + ' g salt · ' + fmt(c.L) + ' g levain' + (c.y > 0 ? ' · ' + fmt(c.Y) + ' g yeast' : '') +
+      (c.ex > 0 ? ' · ' + fmt(c.E) + ' g extras' : '');
+    el.mixLine.innerHTML = mix;
+
+    // warnings
+    var warn = [];
+    if (c.freshWater < 0) warn.push('The levain alone carries more water than the dough wants — lower the levain, or raise the hydration.');
+    if (c.note) warn.push(c.note);
+    if (warn.length) { el.warn.textContent = warn.join(' '); el.warn.hidden = false; }
+    else { el.warn.hidden = true; }
+
+    // totals
+    el.totals.innerHTML =
+      '<span class="lb">Total dough</span>' +
+      '<span class="big">' + fmt(c.D) + ' g</span>' +
+      '<span class="rest">&rarr; ' + state.loaves + (state.loaves === 1 ? ' loaf' : ' loaves') + ' of ' + fmt(c.perLoaf) + ' g</span>' +
+      '<span class="rest">' + fmt(c.h) + '% hydration · ' + c.s.toFixed(1) + '% salt</span>';
+
+    // water temperature
+    var wt = Math.round(c.waterTemp);
+    el.waterOut.textContent = wt + '°C';
+    var wn;
+    if (wt <= 4) wn = 'That is ice water — drop in a few cubes, or chill the flour in the fridge.';
+    else if (wt < 10) wn = 'Cold from the tap, straight out of the fridge door.';
+    else if (wt <= 24) wn = 'Ordinary tap-cold water. Nothing clever needed.';
+    else if (wt <= 32) wn = 'Lukewarm — run the tap for a moment, or warm a little water.';
+    else wn = 'Very warm. Cool the flour or the room down before you mix.';
+    el.waterNote.textContent = wn;
+
+    // timeline
+    renderTimeline();
+
+    // crumb
+    if (!burst) drawCrumb(c);
+  }
+
+  function renderTimeline() {
+    var parts = String(state.start || '07:00').split(':');
+    var hh = clamp(num(parts[0], 7), 0, 23), mm = clamp(num(parts[1], 0), 0, 59);
+    var t0 = new Date(2027, 0, 1, hh, mm, 0, 0);
+    function at(minutes) { return new Date(t0.getTime() + minutes * 60000); }
+    function clock(d) {
+      var day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2027, 0, 1)) / 86400000);
+      return { t: pad2(d.getHours()) + ':' + pad2(d.getMinutes()), d: day > 0 ? '+' + day + 'd' : '' };
+    }
+    var bulkMin = state.bulk * 60, coldMin = state.cold * 60;
+    var stages = [
+      { m: 0, ev: 'Mix', sb: 'flour, water, levain, salt, yeast' },
+      { m: bulkMin, ev: 'Bulk done', sb: 'stretch and fold now and then; shape it' },
+      { m: bulkMin + 15, ev: 'Shape', sb: 'rest, then tighten the boule' },
+      { m: bulkMin + 15 + coldMin, ev: coldMin > 0 ? 'Cold proof done' : 'Ready to bake', sb: coldMin > 0 ? 'straight from the fridge, cold dough scores cleanly' : 'rested, shaped and ready' },
+      { m: bulkMin + 15 + coldMin + 40, ev: 'Out of the oven', sb: '40 minutes at 240°C in a covered pot' },
+      { m: bulkMin + 15 + coldMin + 40 + 60, ev: 'Cool enough to cut', sb: 'an hour on a rack — if you can wait' }
+    ];
+    var html = '';
+    for (var i = 0; i < stages.length; i++) {
+      var ck = clock(at(stages[i].m));
+      html += '<div class="tl-row"><div class="tm">' + ck.t + (ck.d ? '<i>' + ck.d + '</i>' : '') + '</div>' +
+        '<div class="ev">' + stages[i].ev + '<small>' + stages[i].sb + '</small></div></div>';
+    }
+    el.timeline.innerHTML = html;
+    el.bulkOut.textContent = state.bulk + ' h';
+    el.coldOut.textContent = state.cold + ' h';
+  }
+
+  /* ---------- controls ---------- */
+  function syncInputs() {
+    el.modeFlour.setAttribute('aria-pressed', state.mode === 'flour' ? 'true' : 'false');
+    el.modeLoaf.setAttribute('aria-pressed', state.mode === 'loaf' ? 'true' : 'false');
+    if (state.mode === 'flour') {
+      el.driverLabel.textContent = 'Flour, all of it (g)';
+      el.driverIn.min = 20; el.driverIn.max = 20000; el.driverIn.step = 10;
+      el.driverIn.value = state.flour;
+    } else {
+      el.driverLabel.textContent = 'Each loaf weighs (g)';
+      el.driverIn.min = 100; el.driverIn.max = 3000; el.driverIn.step = 10;
+      el.driverIn.value = state.loafW;
+    }
+    el.loavesIn.value = state.loaves;
+    el.hIn.value = state.hydration;
+    el.sIn.value = state.salt;
+    el.lvIn.value = state.levain;
+    el.yIn.value = state.yeast;
+    el.exIn.value = state.extras;
+    el.ddtIn.value = state.ddt;
+    el.roomIn.value = state.room;
+    el.flourTIn.value = state.flourT;
+    el.fricIn.value = String(state.friction);
+    el.startIn.value = state.start;
+    el.bulkIn.value = state.bulk;
+    el.coldIn.value = state.cold;
+  }
+
+  function update() { save(); render(); }
+
+  el.modeFlour.addEventListener('click', function () {
+    state.mode = 'flour'; syncInputs(); update();
+  });
+  el.modeLoaf.addEventListener('click', function () {
+    state.mode = 'loaf'; syncInputs(); update();
+  });
+
+  el.driverIn.addEventListener('input', function () {
+    var v = num(el.driverIn.value, NaN);
+    if (!isFinite(v)) return; // let the person finish typing
+    if (state.mode === 'flour') state.flour = clamp(Math.round(v), 20, 20000);
+    else state.loafW = clamp(Math.round(v), 100, 3000);
+    update();
+  });
+  el.driverIn.addEventListener('blur', function () {
+    if (el.driverIn.value === '' || !isFinite(parseFloat(el.driverIn.value))) {
+      toast('Put a number in first — 500 g of flour is a good start.');
+      syncInputs();
+    } else { syncInputs(); }
+  });
+
+  el.loavesIn.addEventListener('input', function () {
+    var v = num(el.loavesIn.value, NaN);
+    if (!isFinite(v)) return;
+    state.loaves = clamp(Math.round(v), 1, 12);
+    update();
+  });
+  el.loavesIn.addEventListener('blur', function () { syncInputs(); });
+
+  var sliderMap = [
+    ['hIn', 'hydration', 50, 100], ['sIn', 'salt', 0, 4], ['lvIn', 'levain', 0, 60],
+    ['yIn', 'yeast', 0, 2], ['exIn', 'extras', 0, 30]
+  ];
+  sliderMap.forEach(function (row) {
+    el[row[0]].addEventListener('input', function () {
+      state[row[1]] = clamp(num(el[row[0]].value, DEFAULTS[row[1]]), row[2], row[3]);
+      update();
+    });
+  });
+
+  [['ddtIn', 'ddt', 18, 30], ['roomIn', 'room', 5, 40], ['flourTIn', 'flourT', 5, 40]].forEach(function (row) {
+    el[row[0]].addEventListener('input', function () {
+      var v = num(el[row[0]].value, NaN);
+      if (!isFinite(v)) return;
+      state[row[1]] = clamp(Math.round(v), row[2], row[3]);
+      update();
+    });
+    el[row[0]].addEventListener('blur', function () { syncInputs(); });
+  });
+
+  el.fricIn.addEventListener('change', function () {
+    state.friction = num(el.fricIn.value, 3);
+    update();
+  });
+
+  el.startIn.addEventListener('input', function () {
+    if (/^\d{2}:\d{2}/.test(el.startIn.value)) { state.start = el.startIn.value.slice(0, 5); update(); }
+  });
+  el.bulkIn.addEventListener('input', function () {
+    state.bulk = clamp(num(el.bulkIn.value, 4), 2, 8); update();
+  });
+  el.coldIn.addEventListener('input', function () {
+    state.cold = clamp(num(el.coldIn.value, 12), 0, 24); update();
+  });
+
+  /* ---------- presets ---------- */
+  PRESETS.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = p.n;
+    b.addEventListener('click', function () {
+      state.hydration = p.h; state.salt = p.s; state.levain = p.lv;
+      state.yeast = p.y; state.extras = p.ex; state.loafW = p.lw;
+      syncInputs(); update();
+      toast(p.n + ' loaded — ' + p.h + '% hydration.');
+    });
+    el.chips.appendChild(b);
+  });
+
+  /* ---------- actions ---------- */
+  function recipeText() {
+    var c = compute();
+    var lines = [];
+    lines.push('LEVAIN — ' + c.name);
+    lines.push(c.sub);
+    lines.push('');
+    lines.push('Flour (total)  ' + fmt(c.F) + ' g');
+    lines.push('Water          ' + fmt(c.W) + ' g   (' + fmt(c.h) + '%)');
+    lines.push('Fine salt      ' + fmt(c.S) + ' g   (' + c.s.toFixed(1) + '%)');
+    lines.push('Levain         ' + fmt(c.L) + ' g   (' + fmt(c.lv) + '%, 100% hydration)');
+    lines.push('Instant yeast  ' + fmt(c.Y) + ' g   (' + c.y.toFixed(1) + '%)');
+    if (c.ex > 0) lines.push('Extras         ' + fmt(c.E) + ' g   (' + fmt(c.ex) + '%)');
+    lines.push('');
+    lines.push('At the mix: ' + fmt(c.freshFlour) + ' g flour + ' + fmt(Math.max(c.freshWater, 0)) + ' g water + ' +
+      fmt(c.S) + ' g salt + ' + fmt(c.L) + ' g levain' + (c.y > 0 ? ' + ' + fmt(c.Y) + ' g yeast' : '') + (c.ex > 0 ? ' + ' + fmt(c.E) + ' g extras' : ''));
+    lines.push('Total dough ' + fmt(c.D) + ' g — ' + state.loaves + (state.loaves === 1 ? ' loaf' : ' loaves') + ' of ' + fmt(c.perLoaf) + ' g');
+    lines.push('Water at ' + Math.round(c.waterTemp) + '°C for a ' + state.ddt + '°C dough (room ' + state.room + '°C, flour ' + state.flourT + '°C)');
+    lines.push('');
+    lines.push('Mix ' + state.start + ' · bulk ' + state.bulk + ' h · shape · cold proof ' + state.cold + ' h · bake 40 min at 240°C');
+    lines.push('');
+    lines.push('— Levain, a Daily Drop');
+    return lines.join('\n');
+  }
+
+  function copyRecipe() {
+    var text = recipeText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? 'Recipe copied.' : 'Could not reach the clipboard — select and copy by hand.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Recipe copied.'); }, fallback);
+    } else fallback();
+  }
+
+  function saveJson() {
+    var c = compute();
+    var payload = {
+      tool: 'Levain', saved: new Date().toISOString(), settings: state,
+      recipe: {
+        name: c.name, flour_g: +c.F.toFixed(1), water_g: +c.W.toFixed(1), salt_g: +c.S.toFixed(1),
+        levain_g: +c.L.toFixed(1), yeast_g: +c.Y.toFixed(1), extras_g: +c.E.toFixed(1),
+        hydration_pct: c.h, salt_pct: c.s, levain_pct: c.lv, yeast_pct: c.y, extras_pct: c.ex,
+        total_dough_g: +c.D.toFixed(1), loaves: state.loaves, loaf_g: +c.perLoaf.toFixed(1),
+        water_temp_c: Math.round(c.waterTemp)
+      }
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'levain-' + c.h + 'pct-' + Math.round(c.F) + 'g.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('Saved as a JSON file.');
+  }
+
+  function surprise() {
+    state.hydration = 58 + Math.round(Math.random() * 30);
+    state.salt = Math.round((1.6 + Math.random() * 1.2) * 10) / 10;
+    state.levain = Math.round(Math.random() * 40);
+    state.yeast = Math.round(Math.random() * 1.2 * 10) / 10;
+    state.extras = Math.random() < 0.5 ? 0 : Math.round(Math.random() * 20);
+    state.loafW = 300 + Math.round(Math.random() * 700);
+    state.loaves = 1 + Math.round(Math.random() * 2);
+    if (state.mode === 'loaf') state.loaves = state.loaves;
+    syncInputs(); update();
+    toast('A random loaf: ' + compute().name + '.');
+  }
+
+  function reset() {
+    state = {};
+    for (var k in DEFAULTS) state[k] = DEFAULTS[k];
+    syncInputs(); update();
+    toast('Back to a 500 g country sourdough.');
+  }
+
+  $('copyBtn').addEventListener('click', copyRecipe);
+  $('jsonBtn').addEventListener('click', saveJson);
+  $('randBtn').addEventListener('click', surprise);
+  $('resetBtn').addEventListener('click', reset);
+
+  /* ---------- keyboard ---------- */
+  var eggBuf = '';
+  document.addEventListener('keydown', function (e) {
+    var t = e.target || {};
+    var typing = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+    if (e.key === 'Escape' && typing) { t.blur(); return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === 'c' || e.key === 'C') { copyRecipe(); return; }
+    if (e.key === 's' || e.key === 'S') { surprise(); return; }
+    if (e.key === 'r' || e.key === 'R') { reset(); return; }
+
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      eggBuf = (eggBuf + e.key.toLowerCase()).slice(-5);
+      if (eggBuf === 'boule') { eggBuf = ''; puff(); }
+    }
+  });
+
+  /* ---------- go ---------- */
+  syncInputs();
+  render();
+
+  window.addEventListener('resize', function () { if (!burst) drawCrumb(compute()); });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (!burst) drawCrumb(compute()); });
+  }
+})();
+</script>
+</body>
+</html>
