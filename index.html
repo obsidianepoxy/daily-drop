@@ -3,200 +3,183 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — a shelf of small browser tools</title>
-<meta name="description" content="Daily Drop: a shelf of small tools, each one a single page you open in the browser and use. Search the shelf, pick a card, get to work.">
-<meta name="theme-color" content="#10130f">
-<meta name="color-scheme" content="dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310130f'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23d8ff3e'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%2310130f'/%3E%3C/svg%3E">
+<title>Daily Drop — small tools, one page each</title>
+<meta name="description" content="Daily Drop is a shelf of single-page browser tools: each one opens and works, no sign-up, no install. Search the shelf and pick one.">
+<meta name="theme-color" content="#f3f1e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f3f1e8'/%3E%3Cpath d='M8 22 L16 8 L24 22 Z' fill='%232b3a8f'/%3E%3Ccircle cx='16' cy='22' r='4' fill='%23e8552d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,600..900&family=Wix+Madefor+Text:wght@400;500;700&family=Ubuntu+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --bg:#10130f;
-    --bg2:#171c16;
-    --card:#e9e5d3;
-    --ink:#12150f;
-    --text:#e8e4d4;
-    --mute:#9aa08c;
-    --lime:#d8ff3e;
-    --line:#2c342a;
-    --disp:"Anybody","Arial Black",system-ui,sans-serif;
-    --body:"Wix Madefor Text",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --mono:"Ubuntu Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+    --bg:#f3f1e8;
+    --sheet:#fbfaf4;
+    --ink:#1b1c2a;
+    --ink-2:#4b4d63;
+    --mute:#8a8b9c;
+    --indigo:#2b3a8f;
+    --indigo-2:#1f2a68;
+    --flame:#e8552d;
+    --line:#d6d3c4;
+    --disp:"Spectral",Georgia,"Times New Roman",serif;
+    --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   body{
-    min-height:100vh;
     background-color:var(--bg);
     background-image:
-      linear-gradient(180deg, rgba(216,255,62,.06), transparent 38%),
-      radial-gradient(circle at 100% 0%, rgba(216,255,62,.09), transparent 46%);
-    color:var(--text);
+      radial-gradient(900px 400px at 85% -10%, rgba(43,58,143,.09), transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,.6), transparent 320px);
+    color:var(--ink);
     font-family:var(--body);
     font-size:15px;
     line-height:1.5;
+    min-height:100vh;
     -webkit-font-smoothing:antialiased;
   }
-  ::selection{ background:var(--lime); color:var(--ink); }
-  :focus-visible{ outline:2px solid var(--lime); outline-offset:3px; }
-  h1,p,ul{ margin:0; }
-  ul{ padding:0; list-style:none; }
+  ::selection{ background:var(--flame); color:#fff; }
+  :focus-visible{ outline:2px solid var(--indigo); outline-offset:3px; }
+  h1,p,ul,ol{ margin:0; }
+  ul,ol{ padding:0; list-style:none; }
   button,input{ font:inherit; color:inherit; }
 
-  .frame{ max-width:1120px; margin:0 auto; padding:clamp(18px,3vw,34px) clamp(14px,3vw,30px) 20px; }
+  .wrap{ max-width:1060px; margin:0 auto; padding:clamp(20px,3.4vw,40px) clamp(14px,3.4vw,32px) 26px; }
 
-  /* ---------- head ---------- */
-  .head{ display:grid; grid-template-columns:auto 1fr; gap:10px 26px; align-items:end; }
-  .mark{
-    width:clamp(30px,4vw,46px); height:clamp(30px,4vw,46px); background:var(--lime); position:relative; flex:0 0 auto;
-    align-self:start; margin-top:6px;
-  }
-  .mark::after{ content:""; position:absolute; inset:32%; background:var(--bg); }
+  /* ---------- header ---------- */
+  .top{ display:grid; grid-template-columns:1fr auto; gap:6px 20px; align-items:start; }
+  .eyebrow{ font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--flame); font-weight:600; }
   h1{
-    font-family:var(--disp); font-weight:800; font-variation-settings:"wdth" 88;
-    font-size:clamp(38px,7.4vw,78px); line-height:.86; letter-spacing:-.02em; text-transform:uppercase;
+    font-family:var(--disp); font-weight:700; font-size:clamp(40px,8.4vw,86px); line-height:.92;
+    letter-spacing:-.015em; color:var(--indigo);
   }
-  h1 em{ font-style:normal; color:var(--lime); }
-  .tagline{ grid-column:2; font-size:14px; color:var(--mute); max-width:46ch; margin-top:-4px; }
+  h1 span{ font-style:italic; font-weight:400; }
+  .lede{ font-family:var(--disp); font-style:italic; font-size:clamp(15px,1.9vw,19px); color:var(--ink-2);
+         max-width:48ch; margin-top:8px; }
+  .tally{ font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); text-align:right;
+          padding-top:6px; white-space:nowrap; }
+  .rule{ height:0; border-top:1px solid var(--ink); margin-top:16px; }
 
   /* ---------- search ---------- */
-  .bar{ margin-top:clamp(18px,2.6vw,28px); }
-  .field{ display:flex; align-items:center; gap:12px; border-bottom:2px solid var(--line); padding-bottom:8px; }
-  .field:focus-within{ border-bottom-color:var(--lime); }
-  .field .prompt{ font-family:var(--mono); font-size:13px; color:var(--lime); }
-  #q{
-    flex:1 1 auto; min-width:0; border:0; background:transparent; outline:none;
-    font-family:var(--mono); font-size:16px; padding:4px 0; color:var(--text);
-  }
-  #q::placeholder{ color:#6c7461; }
-  .clear{
-    border:1px solid var(--line); background:transparent; color:var(--mute); padding:6px 11px;
-    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
-  }
-  .clear:hover{ border-color:var(--lime); color:var(--lime); }
-  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
-  .chip{
-    border:1px solid var(--line); background:transparent; color:var(--mute); cursor:pointer;
-    padding:4px 10px; font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
-  }
-  .chip:hover{ color:var(--lime); border-color:var(--lime); }
-  .chip[aria-pressed="true"]{ background:var(--lime); border-color:var(--lime); color:var(--ink); }
-  .tally{ margin-top:10px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#6c7461; }
+  .find{ display:flex; align-items:center; gap:10px; margin-top:16px; background:var(--sheet);
+         border:1px solid var(--line); border-bottom:2px solid var(--ink); padding:8px 12px; }
+  .find:focus-within{ border-bottom-color:var(--flame); }
+  .find .mag{ color:var(--indigo); font-size:15px; }
+  #q{ flex:1 1 auto; min-width:0; border:0; background:transparent; outline:none; font-size:16px;
+      font-family:var(--body); padding:3px 0; }
+  #q::placeholder{ color:var(--mute); }
+  .clear{ border:1px solid var(--line); background:transparent; color:var(--ink-2); padding:4px 9px;
+          font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+  .clear:hover{ border-color:var(--flame); color:var(--flame); }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip{ border:1px solid var(--line); background:transparent; color:var(--ink-2); border-radius:999px;
+         padding:3px 11px; font-size:11.5px; cursor:pointer; letter-spacing:.03em; }
+  .chip:hover{ border-color:var(--indigo); color:var(--indigo); }
+  .chip[aria-pressed="true"]{ background:var(--indigo); border-color:var(--indigo); color:#fff; }
 
-  /* ---------- the scrolling shelf ---------- */
+  /* ---------- scroll box ---------- */
   .box{
-    margin-top:12px; max-height:70vh; overflow-y:auto; overflow-x:hidden;
-    padding:12px 14px 18px 4px;
-    scrollbar-width:thin; scrollbar-color:#3d4a36 transparent;
-    outline-offset:-2px;
+    margin-top:14px;
+    max-height:70vh;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:6px 10px 14px 6px;
+    background:var(--sheet);
+    border:1px solid var(--line);
+    border-top:2px solid var(--ink);
+    scrollbar-width:thin;
+    scrollbar-color:var(--indigo) var(--sheet);
   }
-  .box::-webkit-scrollbar{ width:9px; }
-  .box::-webkit-scrollbar-track{ background:transparent; }
-  .box::-webkit-scrollbar-thumb{ background:#3d4a36; border-radius:99px; }
-  .box::-webkit-scrollbar-thumb:hover{ background:var(--lime); }
+  .box::-webkit-scrollbar{ width:8px; }
+  .box::-webkit-scrollbar-track{ background:var(--sheet); }
+  .box::-webkit-scrollbar-thumb{ background:var(--indigo); border-radius:4px; }
 
-  .shelf{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .card{ margin:0; }
-  .card a{
-    display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 14px; height:100%;
-    text-decoration:none; color:var(--ink); background:var(--card);
-    padding:13px 15px 14px 14px; border-left:5px solid #a9a48e;
-    transition:border-color .12s, transform .12s, background .12s;
+  .rows{ display:grid; gap:2px; }
+  .row a{
+    display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:4px 14px; align-items:baseline;
+    text-decoration:none; color:inherit; padding:12px 12px 12px 10px;
+    border-left:3px solid transparent; border-bottom:1px solid var(--line);
+    transition:background .12s, border-color .12s;
   }
-  .card a:hover{ border-left-color:var(--lime); background:#f4f1e2; transform:translateY(-2px); }
-  .card .no{ font-family:var(--mono); font-size:11px; color:#8a8570; padding-top:5px; letter-spacing:.04em; }
-  .card a:hover .no{ color:var(--ink); }
-  .card .name{
-    display:block; font-family:var(--disp); font-weight:800; font-variation-settings:"wdth" 92;
-    font-size:clamp(18px,2.1vw,24px); line-height:1.02; letter-spacing:-.015em; text-transform:uppercase;
+  .row a:hover, .row a:focus-visible{ background:#fff; border-left-color:var(--flame); }
+  .row .no{ font-family:var(--disp); font-style:italic; font-size:20px; color:var(--mute); line-height:1.2; }
+  .row a:hover .no{ color:var(--flame); }
+  .row .name{ font-family:var(--disp); font-weight:600; font-size:clamp(18px,2.2vw,22px); line-height:1.15;
+              letter-spacing:-.005em; color:var(--indigo); }
+  .row a:hover .name{ color:var(--indigo-2); }
+  .row .sub{ display:block; font-family:var(--disp); font-weight:400; font-size:15px; color:var(--ink-2); }
+  .row .blurb{ display:block; font-size:13.5px; color:var(--ink-2); margin-top:3px; max-width:76ch; }
+  .row .meta{ text-align:right; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute);
+              white-space:nowrap; }
+  .row .cat{ display:block; color:var(--flame); font-weight:600; }
+  @media (max-width:560px){
+    .row a{ grid-template-columns:30px minmax(0,1fr); }
+    .row .meta{ grid-column:2; text-align:left; display:flex; gap:10px; margin-top:2px; }
+    .row .cat{ display:inline; }
+    .row .no{ font-size:17px; }
   }
-  .card .sub{ display:block; font-size:13px; font-weight:700; color:#5c6047; margin-top:3px; }
-  .card .blurb{ display:block; font-size:13px; color:#3b3d30; line-height:1.45; margin-top:6px; }
-  .card .meta{
-    grid-column:2; display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px;
-    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#77745f;
-  }
-  .card .meta .cat{ color:#3b3d30; }
 
-  .none{
-    border:1px dashed var(--line); padding:28px 20px; color:var(--mute);
-    font-size:14px; line-height:1.6;
-  }
-  .none b{ color:var(--text); }
+  .none{ padding:24px 14px; font-family:var(--disp); font-style:italic; font-size:17px; color:var(--ink-2); }
+  .none b{ font-style:normal; color:var(--indigo); }
 
-  /* ---------- foot ---------- */
-  footer{
-    margin-top:14px; padding-top:14px; border-top:1px solid var(--line);
-    display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px;
-    font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#6c7461;
-  }
-  footer .name{ color:var(--text); }
-  footer nav{ display:flex; flex-wrap:wrap; gap:6px 20px; margin-left:auto; }
-  footer a{ color:var(--mute); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:2px; }
-  footer a:hover{ color:var(--lime); border-bottom-color:var(--lime); }
-
-  @media (max-width:760px){
-    .shelf{ grid-template-columns:1fr; }
-    .chips{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
-    .chip{ flex:0 0 auto; }
-    .box{ max-height:66vh; }
-    .head{ grid-template-columns:auto 1fr; }
-    .tagline{ grid-column:1 / -1; max-width:none; }
-    .box{ padding-right:8px; }
-  }
+  /* ---------- footer ---------- */
+  footer{ margin-top:18px; display:flex; gap:8px 20px; flex-wrap:wrap; align-items:baseline;
+          justify-content:space-between; font-size:12px; color:var(--mute); }
+  footer a{ color:var(--indigo); text-decoration:none; border-bottom:1px solid rgba(43,58,143,.35); }
+  footer a:hover{ color:var(--flame); border-bottom-color:var(--flame); }
+  .fl{ display:flex; gap:16px; flex-wrap:wrap; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 </style>
 </head>
 <body>
-<div class="frame">
+<div class="wrap">
 
-  <header class="head">
-    <span class="mark" aria-hidden="true"></span>
-    <h1>Daily <em>Drop</em></h1>
-    <p class="tagline">A shelf of small browser tools. Pull one down, use it, close the tab.</p>
-  </header>
-
-  <div class="bar">
-    <div class="field">
-      <span class="prompt" aria-hidden="true">&gt;</span>
-      <input id="q" type="search" placeholder="search the shelf — a word, a theme, a font" aria-label="Search the shelf" autocomplete="off" spellcheck="false">
-      <button class="clear" id="clear" type="button" hidden>clear</button>
+  <header class="top">
+    <div>
+      <p class="eyebrow">The shelf</p>
+      <h1>Daily <span>Drop</span></h1>
+      <p class="lede">A growing shelf of small browser tools — open one and it works, right there in the tab.</p>
     </div>
-    <div class="chips" id="chips" aria-label="Filter by category"></div>
-    <p class="tally" id="tally" aria-live="polite"></p>
+    <p class="tally" id="tally">loading…</p>
+  </header>
+  <div class="rule"></div>
+
+  <div class="find">
+    <span class="mag" aria-hidden="true">&#9906;</span>
+    <label class="sr" for="q">Search the drops</label>
+    <input type="search" id="q" placeholder="search by name, subject, look or font…" autocomplete="off">
+    <button class="clear" id="clear" type="button" hidden>clear</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+
+  <div class="box" id="box" tabindex="0" aria-label="List of drops, scrollable">
+    <ol class="rows" id="rows"></ol>
+    <p class="none" id="none" hidden></p>
   </div>
 
-  <main class="box" id="box" tabindex="0" role="region" aria-label="The shelf — a scrollable list of drops">
-    <ul class="shelf" id="shelf"></ul>
-    <p class="none" id="none" hidden></p>
-  </main>
-
   <footer>
-    <span class="name">Daily Drop</span>
-    <nav>
+    <nav class="fl" aria-label="Footer links">
       <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
-      <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">main site</a>
-      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+      <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source on GitHub</a>
     </nav>
+    <span>Daily Drop</span>
   </footer>
-
 </div>
 
 <script>
 (function () {
   'use strict';
-
+  var rowsEl = document.getElementById('rows');
+  var noneEl = document.getElementById('none');
+  var box = document.getElementById('box');
+  var q = document.getElementById('q');
+  var clearBtn = document.getElementById('clear');
+  var chipsEl = document.getElementById('chips');
+  var tallyEl = document.getElementById('tally');
   var all = [];
   var cat = 'all';
-  var q = document.getElementById('q');
-  var clear = document.getElementById('clear');
-  var chips = document.getElementById('chips');
-  var box = document.getElementById('box');
-  var shelf = document.getElementById('shelf');
-  var none = document.getElementById('none');
-  var tally = document.getElementById('tally');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -214,9 +197,8 @@
   function when(s) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
     if (!m) return '';
-    return parseInt(m[3], 10) + ' ' + (MON[parseInt(m[2], 10) - 1] || '') + ' ' + m[1].slice(2);
+    return parseInt(m[3], 10) + ' ' + (MON[parseInt(m[2], 10) - 1] || '') + ' ' + m[1];
   }
-
   function categories() {
     var seen = {}, out = [];
     all.forEach(function (d) {
@@ -225,7 +207,6 @@
     });
     return out.sort();
   }
-
   function drawChips() {
     var cs = categories();
     if (cat !== 'all' && cs.indexOf(cat) === -1) cat = 'all';
@@ -233,9 +214,8 @@
     cs.forEach(function (c) {
       h += '<button class="chip" type="button" data-cat="' + esc(c) + '" aria-pressed="' + (cat === c) + '">' + esc(c) + '</button>';
     });
-    chips.innerHTML = h;
+    chipsEl.innerHTML = h;
   }
-
   function draw() {
     var needle = (q.value || '').trim().toLowerCase();
     var rows = all.filter(function (d) {
@@ -245,30 +225,27 @@
       return [d.title, d.blurb, d.category, d.theme, d.slug, d.date, (d.fonts || []).join(' ')]
         .join(' ').toLowerCase().indexOf(needle) !== -1;
     });
-
-    clear.hidden = !(needle || cat !== 'all');
+    clearBtn.hidden = !(needle || cat !== 'all');
 
     if (!rows.length) {
-      shelf.innerHTML = '';
-      none.hidden = false;
-      none.innerHTML = all.length
+      rowsEl.innerHTML = '';
+      noneEl.hidden = false;
+      noneEl.innerHTML = all.length
         ? 'Nothing on the shelf matches <b>' + esc(q.value.trim() || cat) + '</b>. Try a shorter word, or clear the filter.'
         : 'The shelf could not be loaded. Check <b>drops.json</b> and reload.';
-      tally.textContent = all.length ? ('0 of ' + all.length + ' shown') : 'nothing loaded';
+      tallyEl.textContent = all.length ? '0 of ' + all.length + ' shown' : 'nothing loaded';
       return;
     }
+    noneEl.hidden = true;
+    tallyEl.textContent = rows.length + ' of ' + all.length + ' shown';
 
-    none.hidden = true;
-    tally.textContent = rows.length + ' of ' + all.length + ' shown';
-
-    shelf.innerHTML = rows.map(function (d) {
+    rowsEl.innerHTML = rows.map(function (d) {
       var p = split(d.title || d.slug);
       var no = String(all.indexOf(d) + 1).padStart(2, '0');
-      return '<li class="card"><a href="' + esc(fileOf(d)) + '">' +
+      return '<li class="row"><a href="' + esc(fileOf(d)) + '">' +
         '<span class="no" aria-hidden="true">' + no + '</span>' +
         '<span>' +
-          '<span class="name">' + esc(p.name) + '</span>' +
-          (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') +
+          '<span class="name">' + esc(p.name) + (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') + '</span>' +
           (d.blurb ? '<span class="blurb">' + esc(d.blurb) + '</span>' : '') +
         '</span>' +
         '<span class="meta"><span class="cat">' + esc(d.category || 'tool') + '</span><span>' + esc(when(d.date)) + '</span></span>' +
@@ -277,23 +254,20 @@
   }
 
   q.addEventListener('input', draw);
-
-  chips.addEventListener('click', function (e) {
+  chipsEl.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.chip') : null;
     if (!b) return;
     cat = b.getAttribute('data-cat') || 'all';
     drawChips(); draw(); box.scrollTop = 0;
   });
-
-  clear.addEventListener('click', function () {
+  clearBtn.addEventListener('click', function () {
     q.value = ''; cat = 'all';
     drawChips(); draw(); q.focus();
   });
-
   box.addEventListener('keydown', function (e) {
     var step = 0;
-    if (e.key === 'ArrowDown') step = 160;
-    else if (e.key === 'ArrowUp') step = -160;
+    if (e.key === 'ArrowDown') step = 150;
+    else if (e.key === 'ArrowUp') step = -150;
     else if (e.key === 'PageDown') step = box.clientHeight * 0.85;
     else if (e.key === 'PageUp') step = -box.clientHeight * 0.85;
     else if (e.key === 'Home') step = -box.scrollHeight;
@@ -302,7 +276,6 @@
     e.preventDefault();
     box.scrollTop += step;
   });
-
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); }
     else if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; draw(); }
@@ -311,7 +284,7 @@
   fetch('drops.json', { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
     .then(function (data) {
-      all = (Array.isArray(data) ? data.slice() : []).reverse();
+      all = (Array.isArray(data) ? data.slice().reverse() : []);
       all.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
       drawChips(); draw();
     })

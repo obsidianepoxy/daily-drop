@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bakelite — an Enigma cipher machine on your desk</title>
+<meta name="description" content="Bakelite is a working Enigma I: pick three rotors, set rings and plugboard, type a message and the rotors scramble it letter by letter. Encode and decode are the same operation.">
+<meta name="theme-color" content="#efe4cc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23efe4cc'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%231d1a15'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb64a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --paper:#efe4cc;
+    --paper-2:#e6d8ba;
+    --card:#f6eedb;
+    --ink:#1d1a15;
+    --ink-2:#4a4132;
+    --mute:#7a6d56;
+    --ox:#8c2a1c;
+    --ox-2:#6f2015;
+    --brass:#a9833a;
+    --lamp:#ffb64a;
+    --teal:#235a5d;
+    --line:#c3b48f;
+    --disp:"Special Elite","Courier New",Courier,monospace;
+    --mono:"Anonymous Pro","Courier New",Courier,monospace;
+  }
+  body{
+    min-height:100vh;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:15px;
+    line-height:1.5;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(900px 480px at 50% -6%, rgba(255,255,255,.62), transparent 62%),
+      radial-gradient(700px 520px at 100% 100%, rgba(169,131,58,.16), transparent 65%),
+      repeating-linear-gradient(45deg, rgba(29,26,21,.028) 0 2px, transparent 2px 6px);
+  }
+  ::selection{ background:var(--lamp); color:var(--ink); }
+  :focus-visible{ outline:2px dashed var(--ox); outline-offset:2px; }
+  h1,h2,p,ul{ margin:0; }
+  button,input,select,textarea{ font:inherit; color:inherit; }
+
+  .sheet{ max-width:1080px; margin:0 auto; padding:clamp(16px,3vw,32px) clamp(12px,3vw,28px) 26px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap;
+         border-bottom:3px double var(--ink); padding-bottom:10px; }
+  h1{ font-family:var(--disp); font-weight:400; font-size:clamp(40px,8vw,82px); line-height:.9;
+      letter-spacing:.01em; color:var(--ox); text-shadow:1px 1px 0 rgba(29,26,21,.18); }
+  .mast .sub{ font-size:13.5px; color:var(--ink-2); max-width:44ch; }
+  .stamp{ border:2px solid var(--ox); color:var(--ox); padding:5px 9px; font-size:10.5px; letter-spacing:.16em;
+          text-transform:uppercase; transform:rotate(-2.4deg); line-height:1.35; text-align:center; flex:0 0 auto; }
+  .stamp b{ display:block; font-size:13px; letter-spacing:.2em; }
+
+  /* ---------- layout ---------- */
+  .bench{ display:grid; grid-template-columns:300px minmax(0,1fr); gap:clamp(14px,2.4vw,26px); margin-top:18px; align-items:start; }
+  @media (max-width:820px){ .bench{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:4px;
+          box-shadow:3px 3px 0 rgba(29,26,21,.14); padding:14px; }
+  .panel + .panel{ margin-top:14px; }
+  .cap{ font-family:var(--disp); font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute);
+        display:flex; justify-content:space-between; align-items:baseline; gap:8px; border-bottom:1px solid var(--line);
+        padding-bottom:6px; margin-bottom:12px; }
+  .cap small{ font-family:var(--mono); letter-spacing:.04em; text-transform:none; font-size:11.5px; color:var(--mute); }
+
+  /* ---------- rotors ---------- */
+  .drums{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .drum{ text-align:center; }
+  .drum .role{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .dial{ position:relative; width:100%; max-width:78px; aspect-ratio:1; margin:4px auto 6px; border-radius:50%;
+         background:radial-gradient(circle at 34% 28%, #40382b, #191612 62%, #0d0b09 100%);
+         box-shadow:0 2px 0 rgba(255,255,255,.12) inset, 0 4px 8px rgba(29,26,21,.32);
+         display:grid; place-items:center; --a:0deg; }
+  .dial .win{ font-family:var(--disp); font-size:clamp(24px,5.6vw,32px); color:#f6eedb; line-height:1;
+              text-shadow:0 0 10px rgba(255,182,74,.45); }
+  .dial .tick{ position:absolute; inset:0; transform:rotate(var(--a)); pointer-events:none; }
+  .dial .tick::before{ content:""; position:absolute; left:50%; top:-1px; width:0; height:0; margin-left:-5px;
+                       border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--brass); }
+  .stepper{ display:flex; gap:5px; justify-content:center; margin-bottom:6px; }
+  .stepper button{ width:30px; height:26px; border:1px solid var(--ink); background:var(--paper-2); border-radius:3px;
+                   cursor:pointer; line-height:1; font-size:13px; }
+  .stepper button:hover{ background:var(--ink); color:var(--card); }
+  .stepper button:active{ transform:translateY(1px); }
+  .drum select, .drum input{ width:100%; border:1px solid var(--line); background:var(--paper); border-radius:3px;
+                             padding:3px 4px; font-size:12.5px; text-align:center; }
+  .drum .fld{ display:flex; gap:4px; align-items:center; font-size:10.5px; color:var(--mute); margin-top:4px; }
+  .drum .fld span{ flex:0 0 30px; text-align:left; letter-spacing:.08em; text-transform:uppercase; }
+
+  .field-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .field-row label{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); }
+  select.big, input.plug{ border:1px solid var(--line); background:var(--paper); border-radius:3px; padding:5px 7px; }
+  input.plug{ flex:1 1 150px; min-width:0; font-family:var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+  input.plug::placeholder{ color:#a39374; text-transform:none; letter-spacing:0; }
+  .plugnote{ font-size:11.5px; color:var(--mute); margin-top:5px; }
+  .plugnote.bad{ color:var(--ox); }
+
+  /* ---------- desk ---------- */
+  .io{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px){ .io{ grid-template-columns:1fr; } }
+  textarea#msg{ width:100%; min-height:168px; resize:vertical; border:1px solid var(--line); border-radius:3px;
+                background:var(--paper); padding:10px 11px; font-family:var(--mono); font-size:16px; line-height:1.55;
+                color:var(--ink); }
+  textarea#msg::placeholder{ color:#a39374; }
+  .outbox{ position:relative; min-height:168px; max-height:260px; overflow-y:auto; border:1px solid var(--line);
+           border-radius:3px; background:#fbf6e8; padding:10px 11px; }
+  .outbox .out{ font-size:16px; line-height:1.55; letter-spacing:.07em; word-break:break-word; white-space:pre-wrap;
+                color:var(--ox-2); font-weight:700; }
+  .outbox .ph{ position:absolute; left:11px; top:10px; right:11px; color:#a39374; font-size:14px; }
+  .outbox[data-has="1"] .ph{ display:none; }
+  .io-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .btn{ border:1px solid var(--ink); background:var(--card); border-radius:3px; padding:6px 11px; cursor:pointer;
+        font-size:13px; letter-spacing:.04em; box-shadow:2px 2px 0 rgba(29,26,21,.18); }
+  .btn:hover{ background:var(--ink); color:var(--card); }
+  .btn:active{ transform:translate(2px,2px); box-shadow:none; }
+  .btn.ox{ background:var(--ox); color:#f6eedb; border-color:var(--ox-2); }
+  .btn.ox:hover{ background:var(--ox-2); }
+
+  .readout{ display:flex; gap:12px; flex-wrap:wrap; align-items:baseline; margin-top:10px; font-size:12px; color:var(--mute); }
+  .readout b{ font-family:var(--disp); font-weight:400; color:var(--ink); letter-spacing:.14em; font-size:14px; }
+  .count{ margin-left:auto; }
+
+  /* ---------- lampboard ---------- */
+  .lamps{ display:flex; flex-direction:column; gap:6px; align-items:center; margin-top:4px; }
+  .lrow{ display:flex; gap:5px; justify-content:center; }
+  .lrow.off{ padding-left:18px; }
+  .lamp{ width:clamp(24px,4.6vw,34px); height:clamp(24px,4.6vw,34px); border-radius:50%; border:1px solid #0d0b09;
+         background:radial-gradient(circle at 36% 30%, #4a4132, #1d1a15 70%);
+         color:#d8caa8; font-family:var(--disp); font-size:clamp(12px,2.3vw,15px); cursor:pointer; padding:0;
+         display:grid; place-items:center; transition:background .08s, color .08s, box-shadow .08s; }
+  .lamp:hover{ background:radial-gradient(circle at 36% 30%, #6a5c44, #2a2419 70%); }
+  .lamp.on{ background:radial-gradient(circle at 40% 32%, #ffe3a3, var(--lamp) 55%, #c8801a);
+            color:#3a2400; box-shadow:0 0 14px 2px rgba(255,182,74,.65); }
+  .lamp.egg{ background:radial-gradient(circle at 40% 32%, #fff1d0, #ff9a3c 60%, #c05a12); color:#2a1500; }
+
+  /* ---------- trace ---------- */
+  .trace{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; min-height:42px; margin-top:8px; }
+  .tstep{ border:1px solid var(--line); background:var(--paper); border-radius:3px; padding:2px 6px; text-align:center;
+          min-width:44px; }
+  .tstep .tl{ display:block; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); }
+  .tstep .tv{ display:block; font-family:var(--disp); font-size:16px; line-height:1.15; color:var(--ink); }
+  .tstep.refl{ border-color:var(--ox); }
+  .tstep.refl .tv{ color:var(--ox); }
+  .tarrow{ color:var(--brass); font-size:12px; }
+  .tempty{ font-size:12.5px; color:var(--mute); }
+
+  /* ---------- footer ---------- */
+  footer{ margin-top:22px; border-top:3px double var(--ink); padding-top:10px; display:flex; gap:10px 22px;
+          flex-wrap:wrap; align-items:baseline; justify-content:space-between; }
+  .about{ max-width:62ch; font-size:13px; color:var(--ink-2); }
+  .about b{ font-family:var(--disp); font-weight:400; }
+  .footlinks{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12.5px; }
+  .footlinks a{ color:var(--ox); text-decoration:none; border-bottom:1px solid var(--ox); }
+  .footlinks a:hover{ background:var(--ox); color:var(--card); }
+  .glyph{ cursor:default; color:var(--brass); font-size:15px; user-select:none; }
+  .secret{ font-family:var(--disp); color:var(--teal); font-size:13px; margin-top:6px; display:none; }
+  .secret.show{ display:block; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="mast">
+    <div>
+      <h1>Bakelite</h1>
+      <p class="sub">A three-rotor Enigma I. Set it, type, and every letter comes back scrambled through the drums.</p>
+    </div>
+    <div class="stamp" aria-hidden="true"><b>ENIGMA I</b>3 rotors · reflector · 26 lamps</div>
+  </header>
+
+  <main class="bench">
+
+    <section aria-label="Machine settings">
+      <div class="panel">
+        <p class="cap">The drums <small>left → right</small></p>
+        <div class="drums" id="drums"></div>
+        <div class="field-row">
+          <label for="refl">Reflector</label>
+          <select class="big" id="refl">
+            <option value="B">B</option>
+            <option value="C">C</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="cap">Plugboard <small>letter pairs, up to 13</small></p>
+        <input class="plug" id="plug" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+               placeholder="AB CD EF …  (leave empty for none)" aria-label="Plugboard letter pairs">
+        <p class="plugnote" id="plugnote">No cables patched.</p>
+      </div>
+
+      <div class="panel">
+        <p class="cap">Controls</p>
+        <div class="io-actions" style="margin-top:0">
+          <button class="btn ox" id="rand" type="button">Surprise me</button>
+          <button class="btn" id="reset" type="button">Reset</button>
+        </div>
+        <p class="plugnote" id="keyhint"><b>Surprise me</b> picks rotors, rings, positions, reflector and cables at random.</p>
+      </div>
+    </section>
+
+    <section aria-label="Message and output">
+      <div class="panel">
+        <p class="cap">Signal sheet <small>letters only are enciphered; spaces and marks pass through</small></p>
+        <div class="io">
+          <div>
+            <label class="sr" for="msg">Your message</label>
+            <textarea id="msg" placeholder="Type here, or tap the lamps below…" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+          <div class="outbox" id="outbox" data-has="0">
+            <p class="ph">The ciphertext appears here.</p>
+            <div class="out" id="out" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="io-actions">
+          <button class="btn" id="copy" type="button">Copy ciphertext</button>
+          <button class="btn" id="save" type="button">Download .txt</button>
+          <button class="btn" id="clear" type="button">Clear message</button>
+        </div>
+        <div class="readout">
+          <span>Drums after this message: <b id="after">A · A · A</b></span>
+          <span class="count" id="count">0 letters</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="cap">Lampboard <small>tap a lamp to add that letter</small></p>
+        <div class="lamps" id="lamps" role="group" aria-label="Lampboard keyboard"></div>
+      </div>
+
+      <div class="panel">
+        <p class="cap">Last letter, step by step <small>the path through the machine</small></p>
+        <div class="trace" id="trace"><span class="tempty">Type a letter and its route through the drums shows here.</span></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p class="about"><b>Bakelite</b> is a working Enigma I — rotors I to V with their real wirings, notches, ring settings, reflector B or C and a plugboard. Encoding and decoding are the same action: set the drums back to the same starting letters, paste the ciphertext, and the plaintext returns. Everything stays in this browser. <span class="glyph" id="glyph" title="the house remembers its name" aria-hidden="true">&#10022;</span></p>
+    <p class="secret" id="secret">Hut 6 sends its regards. The lamps remember the word.</p>
+    <nav class="footlinks" aria-label="Footer">
+      <a href="../../index.html">Daily Drop</a>
+      <a href="../../drops.json">drops.json</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* secret: type BLETCHLEY in the message and the lamps will answer (see #glyph title too) */
+
+  var ROTORS = {
+    I:   { w:'EKMFLGDQVZNTOWYHXUSPAIBRCJ', notch:'Q' },
+    II:  { w:'AJDKSIRUXBLHWTMCQGZNPYFVOE', notch:'E' },
+    III: { w:'BDFHJLCPRTXVZNYEIWGAKMUSQO', notch:'V' },
+    IV:  { w:'ESOVPZJAYQUIRHXLNFTGKDCMWB', notch:'J' },
+    V:   { w:'VZBRGITYUPSDNHLXAWMJQOFECK', notch:'Z' }
+  };
+  var ORDER = ['I','II','III','IV','V'];
+  var REFL = { B:'YRUHQSLDPXNGOKMIEBFZCWVJAT', C:'FVPJIAOYEDRZXWGCTKUQSBNMHL' };
+  var MAXLEN = 8000;
+  var STORE = 'dd-bakelite-v1';
+  var DEFAULTS = { rotors:['I','II','III'], rings:[0,0,0], pos:[0,0,0], refl:'B', plug:'', text:'' };
+
+  var state = null;
+
+  /* ---------- helpers ---------- */
+  function letter(n){ return String.fromCharCode(65 + ((n % 26) + 26) % 26); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function clampRing(v){ v = parseInt(v, 10); if (isNaN(v)) v = 1; return Math.min(26, Math.max(1, v)) - 1; }
+
+  /* ---------- the machine ---------- */
+  function parsePlug(s){
+    var map = [], i;
+    for (i = 0; i < 26; i++) map[i] = i;
+    var letters = String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+    var pairs = [], used = {}, bad = 0;
+    for (i = 0; i + 1 < letters.length; i += 2){
+      var a = letters[i], b = letters[i + 1];
+      if (a === b || used[a] || used[b] || pairs.length >= 13){ bad++; continue; }
+      used[a] = used[b] = 1;
+      pairs.push(a + b);
+      var x = a.charCodeAt(0) - 65, y = b.charCodeAt(0) - 65;
+      map[x] = y; map[y] = x;
+    }
+    if (letters.length % 2) bad++;
+    return { map: map, pairs: pairs, bad: bad, count: letters.length };
+  }
+
+  function rotorFwd(ri, c, cfg, pos){
+    var w = ROTORS[cfg.rotors[ri]].w;
+    var sh = (pos[ri] - cfg.rings[ri] + 26) % 26;
+    var j = (c + sh) % 26;
+    var out = w.charCodeAt(j) - 65;
+    return (out - sh + 26) % 26;
+  }
+  function rotorInv(ri, c, cfg, pos){
+    var w = ROTORS[cfg.rotors[ri]].w;
+    var sh = (pos[ri] - cfg.rings[ri] + 26) % 26;
+    var t = (c + sh) % 26;
+    var k = w.indexOf(String.fromCharCode(65 + t));
+    return (k - sh + 26) % 26;
+  }
+  function notchOf(name){ return ROTORS[name].notch.charCodeAt(0) - 65; }
+
+  function stepPositions(pos, cfg){
+    if (pos[1] === notchOf(cfg.rotors[1])) pos[0] = (pos[0] + 1) % 26;
+    if (pos[2] === notchOf(cfg.rotors[2])) pos[1] = (pos[1] + 1) % 26;
+    pos[2] = (pos[2] + 1) % 26;
+  }
+
+  function encLetter(ch, cfg, pos, plug){
+    var c = ch.charCodeAt(0) - 65;
+    var tr = [];
+    c = plug.map[c]; tr.push(c);
+    c = rotorFwd(2, c, cfg, pos); tr.push(c);
+    c = rotorFwd(1, c, cfg, pos); tr.push(c);
+    c = rotorFwd(0, c, cfg, pos); tr.push(c);
+    var refl = REFL[cfg.refl];
+    c = refl.charCodeAt(c) - 65; tr.push(c);
+    c = rotorInv(0, c, cfg, pos); tr.push(c);
+    c = rotorInv(1, c, cfg, pos); tr.push(c);
+    c = rotorInv(2, c, cfg, pos); tr.push(c);
+    c = plug.map[c]; tr.push(c);
+    return { out: c, tr: tr };
+  }
+
+  function encrypt(text, cfg){
+    var plug = parsePlug(cfg.plug);
+    var pos = cfg.pos.slice();
+    var out = '', lastTrace = null, lastLamp = -1, n = 0, cut = false;
+    var len = text.length;
+    for (var i = 0; i < len; i++){
+      if (n >= MAXLEN){ cut = true; break; }
+      var ch = text.charAt(i);
+      var up = ch.toUpperCase();
+      if (up >= 'A' && up <= 'Z'){
+        stepPositions(pos, cfg);
+        var r = encLetter(up, cfg, pos, plug);
+        out += letter(r.out);
+        lastTrace = { ch: up, tr: r.tr, out: r.out };
+        lastLamp = r.out;
+        n++;
+      } else {
+        out += ch;
+      }
+    }
+    return { out: out, endPos: pos, lastTrace: lastTrace, lastLamp: lastLamp, cut: cut, letters: n, plug: plug };
+  }
+
+  /* ---------- DOM ---------- */
+  var drumsEl = document.getElementById('drums');
+  var reflEl = document.getElementById('refl');
+  var plugEl = document.getElementById('plug');
+  var plugNote = document.getElementById('plugnote');
+  var msgEl = document.getElementById('msg');
+  var outEl = document.getElementById('out');
+  var outbox = document.getElementById('outbox');
+  var afterEl = document.getElementById('after');
+  var countEl = document.getElementById('count');
+  var lampsEl = document.getElementById('lamps');
+  var traceEl = document.getElementById('trace');
+  var secretEl = document.getElementById('secret');
+  var glyphEl = document.getElementById('glyph');
+
+  var ROLE = ['Left','Middle','Right'];
+  var drumRefs = [];
+
+  function buildDrums(){
+    var h = '';
+    for (var i = 0; i < 3; i++){
+      h += '<div class="drum">' +
+        '<div class="role">' + ROLE[i] + '</div>' +
+        '<div class="dial"><span class="tick"></span><span class="win" id="win' + i + '">A</span></div>' +
+        '<div class="stepper">' +
+          '<button type="button" data-step="-1" data-i="' + i + '" aria-label="Turn ' + ROLE[i].toLowerCase() + ' drum back">&darr;</button>' +
+          '<button type="button" data-step="1" data-i="' + i + '" aria-label="Turn ' + ROLE[i].toLowerCase() + ' drum forward">&uarr;</button>' +
+        '</div>' +
+        '<label class="fld"><span>Rotor</span><select data-rotor="' + i + '" aria-label="' + ROLE[i] + ' rotor type">' +
+          ORDER.map(function(r){ return '<option value="' + r + '">' + r + '</option>'; }).join('') +
+        '</select></label>' +
+        '<label class="fld"><span>Ring</span><input type="number" min="1" max="26" step="1" data-ring="' + i + '" value="1" aria-label="' + ROLE[i] + ' ring setting"></label>' +
+      '</div>';
+    }
+    drumsEl.innerHTML = h;
+    drumRefs = [];
+    for (var j = 0; j < 3; j++){
+      drumRefs.push({
+        dial: drumsEl.querySelectorAll('.dial')[j],
+        win: document.getElementById('win' + j),
+        sel: drumsEl.querySelector('[data-rotor="' + j + '"]'),
+        ring: drumsEl.querySelector('[data-ring="' + j + '"]')
+      });
+    }
+  }
+
+  var LAMP_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  function buildLamps(){
+    var h = '';
+    LAMP_ROWS.forEach(function(row, ri){
+      h += '<div class="lrow' + (ri === 1 ? ' off' : '') + '">';
+      for (var i = 0; i < row.length; i++){
+        h += '<button type="button" class="lamp" data-l="' + row[i] + '" aria-label="Add letter ' + row[i] + '">' + row[i] + '</button>';
+      }
+      h += '</div>';
+    });
+    lampsEl.innerHTML = h;
+  }
+
+  /* ---------- render ---------- */
+  var eggTimer = null, eggOn = false;
+
+  function render(){
+    var res = encrypt(state.text, state);
+    var i;
+
+    for (i = 0; i < 3; i++){
+      var d = drumRefs[i];
+      d.win.textContent = letter(state.pos[i]);
+      d.dial.style.setProperty('--a', (state.pos[i] * 360 / 26) + 'deg');
+      if (d.sel.value !== state.rotors[i]) d.sel.value = state.rotors[i];
+      var rv = String(state.rings[i] + 1);
+      if (d.ring.value !== rv) d.ring.value = rv;
+    }
+    if (reflEl.value !== state.refl) reflEl.value = state.refl;
+
+    outEl.textContent = res.out;
+    outbox.setAttribute('data-has', res.out ? '1' : '0');
+
+    afterEl.textContent = res.endPos.map(letter).join(' · ');
+
+    var lbl = res.letters === 1 ? '1 letter' : res.letters + ' letters';
+    countEl.textContent = lbl + (res.cut ? ' · first ' + MAXLEN + ' enciphered' : '');
+
+    // plugboard note
+    if (!res.plug.count){
+      plugNote.textContent = 'No cables patched.';
+      plugNote.className = 'plugnote';
+    } else if (res.plug.bad){
+      plugNote.textContent = res.plug.pairs.length + ' pair' + (res.plug.pairs.length === 1 ? '' : 's') + ' patched; ' + res.plug.bad + ' unused or repeated letter' + (res.plug.bad === 1 ? '' : 's') + ' ignored.';
+      plugNote.className = 'plugnote bad';
+    } else {
+      plugNote.textContent = res.plug.pairs.length + ' pair' + (res.plug.pairs.length === 1 ? '' : 's') + ' patched: ' + res.plug.pairs.join(' ');
+      plugNote.className = 'plugnote';
+    }
+
+    // lamps
+    var lamps = lampsEl.querySelectorAll('.lamp');
+    for (i = 0; i < lamps.length; i++){
+      var L = lamps[i].getAttribute('data-l').charCodeAt(0) - 65;
+      lamps[i].classList.toggle('on', !eggOn && res.lastLamp === L);
+    }
+
+    renderTrace(res.lastTrace);
+  }
+
+  function renderTrace(t){
+    if (!t){
+      traceEl.innerHTML = '<span class="tempty">Type a letter and its route through the drums shows here.</span>';
+      return;
+    }
+    var R = state.rotors;
+    var labels = ['in', 'plug', R[2], R[1], R[0], 'refl ' + state.refl, R[0], R[1], R[2], 'plug', 'out'];
+    var vals = [t.ch].concat(t.tr.map(letter)).concat([letter(t.out)]);
+    var h = '';
+    for (var i = 0; i < vals.length; i++){
+      if (i) h += '<span class="tarrow" aria-hidden="true">&rarr;</span>';
+      h += '<span class="tstep' + (labels[i].indexOf('refl') === 0 ? ' refl' : '') + '"><span class="tl">' + labels[i] + '</span><span class="tv">' + vals[i] + '</span></span>';
+    }
+    traceEl.innerHTML = h;
+  }
+
+  /* ---------- persistence ---------- */
+  function save(){
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        rotors: state.rotors, rings: state.rings, pos: state.pos,
+        refl: state.refl, plug: state.plug, text: state.text.slice(0, 20000)
+      }));
+    } catch (e) { /* private mode, ignore */ }
+  }
+
+  function load(){
+    var s = clone(DEFAULTS);
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (raw){
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object'){
+          if (Array.isArray(o.rotors) && o.rotors.length === 3 && o.rotors.every(function(r){ return ROTORS[r]; })) s.rotors = o.rotors;
+          if (Array.isArray(o.rings) && o.rings.length === 3) s.rings = o.rings.map(function(v){ return Math.min(25, Math.max(0, parseInt(v, 10) || 0)); });
+          if (Array.isArray(o.pos) && o.pos.length === 3) s.pos = o.pos.map(function(v){ return Math.min(25, Math.max(0, parseInt(v, 10) || 0)); });
+          if (o.refl === 'B' || o.refl === 'C') s.refl = o.refl;
+          if (typeof o.plug === 'string') s.plug = o.plug.slice(0, 200);
+          if (typeof o.text === 'string') s.text = o.text.slice(0, 20000);
+        }
+      }
+    } catch (e) { /* corrupt store: use defaults */ }
+    return s;
+  }
+
+  /* ---------- actions ---------- */
+  function setState(patch){
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) state[k] = patch[k];
+    render(); save();
+  }
+
+  function randomise(){
+    var pool = ORDER.slice(), pick = [];
+    for (var i = 0; i < 3; i++) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    var rings = [0,0,0].map(function(){ return Math.floor(Math.random() * 26); });
+    var pos = [0,0,0].map(function(){ return Math.floor(Math.random() * 26); });
+    var refl = Math.random() < 0.5 ? 'B' : 'C';
+    var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), pairs = [];
+    for (i = 0; i < 10 && letters.length >= 2; i++){
+      var a = letters.splice(Math.floor(Math.random() * letters.length), 1)[0];
+      var b = letters.splice(Math.floor(Math.random() * letters.length), 1)[0];
+      pairs.push(a + b);
+    }
+    state.rotors = pick; state.rings = rings; state.pos = pos; state.refl = refl;
+    state.plug = pairs.join(' ');
+    plugEl.value = state.plug;
+    render(); save();
+  }
+
+  function resetAll(){
+    state.rotors = DEFAULTS.rotors.slice();
+    state.rings = DEFAULTS.rings.slice();
+    state.pos = DEFAULTS.pos.slice();
+    state.refl = DEFAULTS.refl;
+    state.plug = '';
+    state.text = '';
+    plugEl.value = '';
+    msgEl.value = '';
+    eggOn = false;
+    if (eggTimer){ clearInterval(eggTimer); eggTimer = null; }
+    secretEl.classList.remove('show');
+    render(); save();
+  }
+
+  function copyOut(){
+    var txt = outEl.textContent || '';
+    if (!txt){ flash('copy', 'Nothing to copy'); return; }
+    function done(){ flash('copy', 'Copied'); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+    } else { fallbackCopy(txt); done(); }
+  }
+  function fallbackCopy(txt){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function flash(id, text){
+    var b = document.getElementById(id), old = b.getAttribute('data-old') || b.textContent;
+    b.setAttribute('data-old', old);
+    b.textContent = text;
+    clearTimeout(b._t);
+    b._t = setTimeout(function(){ b.textContent = old; }, 1300);
+  }
+
+  function download(){
+    var txt = outEl.textContent || '';
+    if (!txt){ flash('save', 'Nothing to save'); return; }
+    var header = 'Enigma I  rotors ' + state.rotors.join(' ') +
+      '  rings ' + state.rings.map(function(r){ return String(r + 1).padStart(2, '0'); }).join(' ') +
+      '  start ' + state.pos.map(letter).join('') +
+      '  reflector ' + state.refl +
+      '  plugboard ' + (parsePlug(state.plug).pairs.join(' ') || 'none') + '\n\n';
+    var blob = new Blob([header + txt + '\n'], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'bakelite-ciphertext.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* ---------- the hidden one ---------- */
+  function startEgg(){
+    if (eggOn) return;
+    eggOn = true;
+    secretEl.classList.add('show');
+    var lamps = Array.prototype.slice.call(lampsEl.querySelectorAll('.lamp'));
+    var i = 0;
+    eggTimer = setInterval(function(){
+      lamps.forEach(function(l){ l.classList.remove('egg'); });
+      if (i >= 26){
+        clearInterval(eggTimer); eggTimer = null; eggOn = false;
+        render();
+        return;
+      }
+      lamps[i].classList.add('egg');
+      i++;
+    }, 70);
+  }
+
+  /* ---------- wiring ---------- */
+  drumsEl.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-step]');
+    if (!b) return;
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    var s = parseInt(b.getAttribute('data-step'), 10);
+    var pos = state.pos.slice();
+    pos[i] = (pos[i] + s + 26) % 26;
+    setState({ pos: pos });
+  });
+  drumsEl.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.hasAttribute('data-rotor')){
+      var i = parseInt(t.getAttribute('data-rotor'), 10);
+      var r = state.rotors.slice(); r[i] = t.value;
+      setState({ rotors: r });
+    } else if (t.hasAttribute('data-ring')){
+      var j = parseInt(t.getAttribute('data-ring'), 10);
+      var rg = state.rings.slice(); rg[j] = clampRing(t.value);
+      t.value = String(rg[j] + 1);
+      setState({ rings: rg });
+    }
+  });
+  reflEl.addEventListener('change', function(){ setState({ refl: reflEl.value }); });
+  plugEl.addEventListener('input', function(){ state.plug = plugEl.value; render(); save(); });
+
+  msgEl.addEventListener('input', function(){
+    state.text = msgEl.value;
+    if (!eggOn && /BLETCHLEY/i.test(state.text)) startEgg();
+    render(); save();
+  });
+
+  lampsEl.addEventListener('click', function(e){
+    var b = e.target.closest('.lamp');
+    if (!b) return;
+    var L = b.getAttribute('data-l');
+    msgEl.value = msgEl.value + L;
+    state.text = msgEl.value;
+    render(); save();
+  });
+
+  document.getElementById('rand').addEventListener('click', randomise);
+  document.getElementById('reset').addEventListener('click', resetAll);
+  document.getElementById('copy').addEventListener('click', copyOut);
+  document.getElementById('save').addEventListener('click', download);
+  document.getElementById('clear').addEventListener('click', function(){
+    msgEl.value = ''; state.text = ''; render(); save(); msgEl.focus();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === '/' && document.activeElement !== msgEl &&
+        !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){
+      e.preventDefault(); msgEl.focus();
+    }
+  });
+
+  /* ---------- boot ---------- */
+  buildDrums();
+  buildLamps();
+  state = load();
+  msgEl.value = state.text;
+  plugEl.value = state.plug;
+  render();
+})();
+</script>
+</body>
+</html>

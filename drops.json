@@ -506,5 +506,18 @@
       "PT Sans",
       "PT Mono"
     ]
+  },
+  {
+    "slug": "bakelite",
+    "title": "Bakelite — an Enigma cipher machine on your desk",
+    "blurb": "Pick three rotors, set rings and a plugboard, then type: every letter is scrambled through the drums, with the ciphertext, the lit lamp and the letter's whole route shown step by step.",
+    "category": "cipher",
+    "theme": "hut-desk-manila-and-oxblood",
+    "date": "2026-12-31",
+    "file": "drops/bakelite/index.html",
+    "fonts": [
+      "Special Elite",
+      "Anonymous Pro"
+    ]
   }
 ]
