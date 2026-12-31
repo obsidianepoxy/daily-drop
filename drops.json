@@ -601,5 +601,19 @@
       "Geist",
       "Noto Sans Mono"
     ]
+  },
+  {
+    "slug": "hoist",
+    "title": "Hoist — spell it in maritime signal flags",
+    "blurb": "Type a message and it runs up the halyard in International Code of Signals flags, each with its code word, its meaning flown alone and a PNG to save.",
+    "category": "flags",
+    "theme": "admiralty-chart-plate",
+    "date": "2026-12-31",
+    "file": "drops/hoist/index.html",
+    "fonts": [
+      "Marcellus",
+      "Libre Franklin",
+      "Victor Mono"
+    ]
   }
 ]

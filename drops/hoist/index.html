@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoist — spell anything in maritime signal flags</title>
+<meta name="description" content="Hoist turns a message into International Code of Signals flags, letter by letter, with each flag's code word and the meaning it carries when flown alone.">
+<meta name="theme-color" content="#f3ecd9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f3ecd9'/%3E%3Crect x='4' y='4' width='12' height='24' fill='%23ffffff' stroke='%2312233f'/%3E%3Crect x='16' y='4' width='12' height='24' fill='%231c4f9c' stroke='%2312233f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600&family=Marcellus&family=Victor+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --ivory:#f3ecd9;
+    --plate:#fbf7ea;
+    --ink:#12233f;
+    --soft:#46587a;
+    --hair:rgba(18,35,63,.26);
+    --red:#c8102e;
+    --yellow:#f2c230;
+    --blue:#1c4f9c;
+    --disp:"Marcellus",Georgia,"Times New Roman",serif;
+    --body:"Libre Franklin",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Victor Mono",ui-monospace,"Courier New",monospace;
+  }
+  body{
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background:
+      repeating-linear-gradient(0deg, rgba(18,35,63,.05) 0 1px, transparent 1px 30px),
+      repeating-linear-gradient(90deg, rgba(18,35,63,.05) 0 1px, transparent 1px 30px),
+      var(--ivory);
+    min-height:100vh;
+  }
+  ::selection{ background:var(--yellow); color:var(--ink); }
+  :focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+  [hidden]{ display:none !important; }
+  h1,h2,p,ul,dl,dt,dd{ margin:0; }
+  ul{ list-style:none; padding:0; }
+  button,input{ font:inherit; color:inherit; }
+
+  .plate{
+    max-width:1120px; margin:clamp(10px,1.8vw,26px) auto; position:relative;
+    padding:clamp(18px,3vw,34px);
+    border:2px solid var(--ink);
+    background:rgba(251,247,234,.74);
+  }
+  .plate::after{ content:""; position:absolute; inset:8px; border:1px solid var(--hair); pointer-events:none; }
+
+  /* ---------- head ---------- */
+  .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px 34px; flex-wrap:wrap; padding-bottom:18px; border-bottom:2px solid var(--ink); }
+  .head-l{ min-width:0; }
+  .eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--soft); margin-bottom:8px; }
+  h1{ font-family:var(--disp); font-weight:400; font-size:clamp(52px,10.5vw,116px); line-height:.86; letter-spacing:.03em; text-transform:uppercase; }
+  .about{ max-width:54ch; margin-top:12px; font-size:14.5px; line-height:1.55; color:var(--soft); }
+  .plate-meta{ min-width:min(100%,250px); border:1px solid var(--hair); }
+  .plate-meta div{ display:flex; justify-content:space-between; gap:16px; padding:7px 11px; border-bottom:1px solid var(--hair); font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; }
+  .plate-meta div:last-child{ border-bottom:0; }
+  .plate-meta dt{ color:var(--soft); }
+  .plate-meta dd{ text-align:right; }
+
+  /* ---------- compose ---------- */
+  .stage{ margin-top:22px; }
+  .compose{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .lbl{ font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); }
+  #msg{
+    flex:1 1 240px; min-width:0; border:0; border-bottom:2px solid var(--ink); background:transparent;
+    font-family:var(--disp); font-size:clamp(21px,3.3vw,33px); letter-spacing:.05em; padding:2px 2px 6px; outline:none;
+  }
+  #msg::placeholder{ color:rgba(18,35,63,.3); }
+  #msg:focus{ border-bottom-color:var(--red); }
+  .tally{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--soft); white-space:nowrap; }
+
+  .tools{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .btn{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 12px; border:1.5px solid var(--ink); background:transparent; cursor:pointer;
+    transition:background .12s ease, color .12s ease;
+  }
+  .btn:hover{ background:var(--ink); color:var(--plate); }
+  .btn[aria-pressed="true"]{ background:var(--yellow); color:var(--ink); }
+
+  /* ---------- the rig ---------- */
+  .rig{ position:relative; margin-top:22px; min-height:150px; }
+  .hoist{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:18px 10px; padding-top:20px; position:relative; }
+  .hoist::before{ content:""; position:absolute; left:0; right:0; top:0; height:2px; background:repeating-linear-gradient(90deg,var(--ink) 0 8px, transparent 8px 13px); }
+  .flag{ position:relative; width:clamp(50px,7.4vw,82px); display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .flag::before{ content:""; position:absolute; top:-20px; left:50%; width:2px; height:20px; background:var(--ink); }
+  .flag svg{ width:100%; height:auto; display:block; transform-origin:50% 0; animation:sway 5.6s ease-in-out infinite; animation-delay:var(--d,0s); }
+  @keyframes sway{ 0%,100%{ transform:rotate(-.9deg); } 50%{ transform:rotate(.9deg); } }
+  .flag .cap{ display:flex; flex-direction:column; align-items:center; line-height:1.15; text-align:center; }
+  .flag .cap b{ font-family:var(--disp); font-weight:400; font-size:16px; }
+  .flag .cap span{ font-family:var(--mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+  .gap{ width:clamp(12px,2.4vw,26px); height:40px; }
+  .bare{ border:1px dashed var(--hair); padding:28px 18px; font-family:var(--disp); font-size:clamp(16px,2.1vw,20px); color:var(--soft); text-align:center; }
+  .flare{ position:absolute; left:50%; bottom:45%; width:14px; height:14px; border-radius:50%; pointer-events:none; opacity:0;
+    background:radial-gradient(circle,#fff 0,#ffb347 30%,#e01b1b 70%,rgba(224,27,27,0) 100%); }
+  .rig.egg .flare{ animation:flare 1.5s linear infinite; }
+  .rig.egg .flag svg{ animation-duration:2.1s; }
+  @keyframes flare{ 0%{ transform:translate(-50%,70px) scale(.6); opacity:0; } 18%{ opacity:1; } 100%{ transform:translate(-50%,-280px) scale(1.6); opacity:0; } }
+  .eggline{ font-family:var(--mono); font-size:12px; letter-spacing:.05em; color:var(--red); margin-top:12px; }
+
+  /* ---------- columns ---------- */
+  .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.8fr); gap:28px; margin-top:26px; padding-top:22px; border-top:1px solid var(--hair); }
+  @media (max-width:840px){ .cols{ grid-template-columns:minmax(0,1fr); } }
+  h2{ font-family:var(--disp); font-weight:400; font-size:22px; letter-spacing:.04em; margin-bottom:10px; }
+  .hint{ font-size:13px; color:var(--soft); margin:-4px 0 12px; }
+  .read ul{ display:grid; gap:12px; }
+  .read li{ display:flex; gap:12px; align-items:flex-start; }
+  .read .mini{ flex:none; width:38px; }
+  .read .mini svg{ width:100%; display:block; }
+  .read b{ font-family:var(--disp); font-weight:400; font-size:16px; letter-spacing:.03em; }
+  .read p{ font-size:14px; line-height:1.45; color:var(--soft); margin-top:2px; }
+  .noread{ font-size:14px; color:var(--soft); max-width:46ch; }
+
+  .idx{ display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:6px; }
+  .fb{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:5px 3px 4px; border:1px solid transparent; background:transparent; cursor:pointer; }
+  .fb:hover, .fb:focus-visible{ border-color:var(--ink); background:rgba(242,194,48,.28); }
+  .fb svg{ width:100%; max-width:42px; display:block; }
+  .fb span{ font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--soft); }
+  .fb.digit span{ color:var(--red); }
+
+  .foot{ display:flex; justify-content:space-between; align-items:center; gap:10px 18px; flex-wrap:wrap; margin-top:26px; padding-top:14px; border-top:1px solid var(--hair); font-family:var(--mono); font-size:11.5px; letter-spacing:.05em; color:var(--soft); }
+  .foot a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+  .foot a:hover{ color:var(--red); }
+  .egg{ letter-spacing:.34em; cursor:default; }
+
+  #toast{ position:fixed; left:50%; bottom:20px; transform:translate(-50%,18px); background:var(--ink); color:var(--plate); font-family:var(--mono); font-size:12px; letter-spacing:.06em; padding:10px 16px; opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:9; max-width:90vw; }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion:reduce){
+    .flag svg{ animation:none; }
+    .rig.egg .flare{ animation:none; opacity:0; }
+  }
+</style>
+</head>
+<body>
+<div class="plate">
+
+  <header class="head">
+    <div class="head-l">
+      <p class="eyebrow">International Code of Signals · visual</p>
+      <h1>Hoist</h1>
+      <p class="about">Type a message and Hoist runs it up the halyard — one flag per letter and figure, each carrying its code word and the meaning it has when flown alone.</p>
+    </div>
+    <dl class="plate-meta">
+      <div><dt>Plate</dt><dd>XLI</dd></div>
+      <div><dt>Flags</dt><dd>26 letters · 10 pennants</dd></div>
+      <div><dt>Hoist limit</dt><dd>48 characters</dd></div>
+    </dl>
+  </header>
+
+  <section class="stage" aria-label="The hoist">
+    <div class="compose">
+      <label class="lbl" for="msg">Message</label>
+      <input id="msg" type="text" maxlength="48" placeholder="type a message…" autocomplete="off" spellcheck="false" autocapitalize="characters">
+      <span class="tally" id="tally">0 / 48</span>
+    </div>
+
+    <div class="tools">
+      <button class="btn" type="button" id="rand">Random signal</button>
+      <button class="btn" type="button" id="clear">Clear</button>
+      <button class="btn" type="button" id="codes" aria-pressed="true">Code words</button>
+      <button class="btn" type="button" id="copy">Copy spelling</button>
+      <button class="btn" type="button" id="png">Save PNG</button>
+    </div>
+
+    <div class="rig" id="rig">
+      <div class="hoist" id="hoist"></div>
+      <p class="bare" id="bare">The halyard is bare. Type a message above, or tap a flag in the index to run one up.</p>
+      <div class="flare" aria-hidden="true"></div>
+    </div>
+    <p class="eggline" id="eggline" role="status" hidden>Flare away — a red rocket climbs over the hoist.</p>
+  </section>
+
+  <div class="cols">
+    <section class="read" aria-label="Reading the hoist">
+      <h2>Reading the hoist</h2>
+      <ul id="meanings"></ul>
+      <p class="noread" id="noread">Flown alone, each flag has a meaning of its own. Add letters and they will be read out here.</p>
+    </section>
+
+    <section class="index" aria-label="Flag index">
+      <h2>Flag index</h2>
+      <p class="hint">Tap a flag to add its letter or figure to the message.</p>
+      <div class="idx" id="idx"></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>Daily Drop · <a href="../../index.html">all the drops</a></span>
+    <span class="egg" title="some signals go up only when everything else has failed">··· ——— ···</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX = 48;
+  var KEY = 'hoist.v1';
+
+  var input = $('msg'), hoistEl = $('hoist'), bareEl = $('bare'), rigEl = $('rig'),
+      tallyEl = $('tally'), meanEl = $('meanings'), noreadEl = $('noread'),
+      idxEl = $('idx'), toastEl = $('toast'), eggEl = $('eggline'), codesBtn = $('codes');
+
+  var C = { b: '#1c4f9c', w: '#ffffff', r: '#c8102e', y: '#f2c230', k: '#15181c' };
+  var SHAPES = { sq: 'M0 0H100V100H0Z', sw: 'M0 0H100L74 50L100 100H0Z', pn: 'M0 0L100 24L100 76L0 100Z' };
+
+  var CODE = { A:'Alfa', B:'Bravo', C:'Charlie', D:'Delta', E:'Echo', F:'Foxtrot', G:'Golf', H:'Hotel',
+    I:'India', J:'Juliett', K:'Kilo', L:'Lima', M:'Mike', N:'November', O:'Oscar', P:'Papa', Q:'Quebec',
+    R:'Romeo', S:'Sierra', T:'Tango', U:'Uniform', V:'Victor', W:'Whiskey', X:'X-ray', Y:'Yankee', Z:'Zulu' };
+  var NUM = { 0:'Nadazero', 1:'Unaone', 2:'Bissotwo', 3:'Terrathree', 4:'Kartefour',
+    5:'Pantafive', 6:'Soxisix', 7:'Setteseven', 8:'Oktoeight', 9:'Novenine' };
+  var MEAN = {
+    A:'I have a diver down; keep well clear at slow speed.',
+    B:'I am taking in, discharging or carrying dangerous goods.',
+    C:'Yes (affirmative).',
+    D:'Keep clear of me; I am manoeuvring with difficulty.',
+    E:'I am altering my course to starboard.',
+    F:'I am disabled; communicate with me.',
+    G:'I require a pilot.',
+    H:'I have a pilot on board.',
+    I:'I am altering my course to port.',
+    J:'I am on fire and have dangerous cargo on board; keep well clear.',
+    K:'I wish to communicate with you.',
+    L:'You should stop your vessel instantly.',
+    M:'My vessel is stopped and making no way through the water.',
+    N:'No (negative).',
+    O:'Man overboard.',
+    P:'In harbour: all persons report on board, the vessel is about to sail.',
+    Q:'My vessel is healthy and I request free pratique.',
+    R:'No meaning flown alone; by light or sound, R means "Received".',
+    S:'I am operating astern propulsion.',
+    T:'Keep clear of me; I am engaged in pair trawling.',
+    U:'You are running into danger.',
+    V:'I require assistance.',
+    W:'I require medical assistance.',
+    X:'Stop carrying out your intentions and watch for my signals.',
+    Y:'I am dragging my anchor.',
+    Z:'I require a tug.'
+  };
+
+  var PHRASES = ['ALL WELL', 'KEEP CLEAR', 'HOLD FAST', 'PILOT ON BOARD', 'FULL SPEED', 'GOOD DAY',
+    'I AM SAFE', 'WHAT NEWS', 'SEE YOU SOON', 'STAND BY', 'WELL MET', 'COURSE 180', 'BERTH 12', 'STOP'];
+
+  /* ---------- drawing ---------- */
+  function r(x, y, w, h, f) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"/>';
+  }
+  function diag(x1, y1, x2, y2, c, w) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="' + (w || 16) + '"/>';
+  }
+  function shapeOf(ch) {
+    if (ch >= '0' && ch <= '9') return 'pn';
+    if (ch === 'A' || ch === 'B') return 'sw';
+    return 'sq';
+  }
+  function bodyOf(ch) {
+    var s = '', i, j;
+    switch (ch) {
+      case 'A': return r(0,0,100,100,C.w) + r(50,0,50,100,C.b);
+      case 'B': return r(0,0,100,100,C.r);
+      case 'C': return r(0,0,100,20,C.b) + r(0,20,100,20,C.w) + r(0,40,100,20,C.r) + r(0,60,100,20,C.w) + r(0,80,100,20,C.b);
+      case 'D': return r(0,0,100,25,C.y) + r(0,25,100,50,C.b) + r(0,75,100,25,C.y);
+      case 'E': return r(0,0,100,50,C.b) + r(0,50,100,50,C.r);
+      case 'F': return r(0,0,100,100,C.w) + '<polygon points="50,0 100,50 50,100 0,50" fill="' + C.r + '"/>';
+      case 'G': for (i = 0; i < 6; i++) s += r(i * 100 / 6, 0, 100 / 6 + 0.4, 100, i % 2 ? C.b : C.y); return s;
+      case 'H': return r(0,0,50,100,C.w) + r(50,0,50,100,C.r);
+      case 'I': return r(0,0,100,100,C.y) + '<circle cx="50" cy="50" r="23" fill="' + C.k + '"/>';
+      case 'J': return r(0,0,100,33.4,C.b) + r(0,33.4,100,33.2,C.w) + r(0,66.6,100,33.4,C.b);
+      case 'K': return r(0,0,50,100,C.y) + r(50,0,50,100,C.b);
+      case 'L': return r(0,0,50,50,C.y) + r(50,0,50,50,C.k) + r(0,50,50,50,C.k) + r(50,50,50,50,C.y);
+      case 'M': return r(0,0,100,100,C.b) + diag(0,0,100,100,C.w) + diag(100,0,0,100,C.w);
+      case 'N': for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) s += r(j * 25, i * 25, 25, 25, (i + j) % 2 === 0 ? C.b : C.w); return s;
+      case 'O': return r(0,0,100,100,C.y) + '<polygon points="0,0 100,0 100,100" fill="' + C.r + '"/>';
+      case 'P': return r(0,0,100,100,C.b) + r(28,28,44,44,C.w);
+      case 'Q': return r(0,0,100,100,C.y);
+      case 'R': return r(0,0,100,100,C.r) + r(40,0,20,100,C.y) + r(0,40,100,20,C.y);
+      case 'S': return r(0,0,100,100,C.w) + r(28,28,44,44,C.b);
+      case 'T': return r(0,0,33.4,100,C.r) + r(33.4,0,33.2,100,C.w) + r(66.6,0,33.4,100,C.b);
+      case 'U': return r(0,0,50,50,C.r) + r(50,0,50,50,C.w) + r(0,50,50,50,C.w) + r(50,50,50,50,C.r);
+      case 'V': return r(0,0,100,100,C.w) + diag(0,0,100,100,C.r) + diag(100,0,0,100,C.r);
+      case 'W': return r(0,0,100,100,C.b) + r(20,20,60,60,C.w) + r(35,35,30,30,C.r);
+      case 'X': return r(0,0,100,100,C.w) + r(40,0,20,100,C.b) + r(0,40,100,20,C.b);
+      case 'Y':
+        s = r(0,0,100,100,C.y) + '<g transform="rotate(45 50 50)">';
+        for (i = -10; i < 16; i++) s += r(i * 20, -120, 20, 340, i % 2 === 0 ? C.r : C.y);
+        return s + '</g>';
+      case 'Z': return r(0,0,100,100,C.w)
+        + '<polygon points="0,0 100,0 50,50" fill="' + C.y + '"/>'
+        + '<polygon points="100,0 100,100 50,50" fill="' + C.b + '"/>'
+        + '<polygon points="100,100 0,100 50,50" fill="' + C.r + '"/>'
+        + '<polygon points="0,100 0,0 50,50" fill="' + C.k + '"/>';
+      case '0': return r(0,0,34,100,C.y) + r(34,0,32,100,C.r) + r(66,0,34,100,C.y);
+      case '1': return r(0,0,100,100,C.w) + '<circle cx="50" cy="50" r="20" fill="' + C.r + '"/>';
+      case '2': return r(0,0,100,100,C.b) + '<circle cx="50" cy="50" r="20" fill="' + C.w + '"/>';
+      case '3': return r(0,0,33.4,100,C.r) + r(33.4,0,33.2,100,C.w) + r(66.6,0,33.4,100,C.b);
+      case '4': return r(0,0,100,100,C.r) + r(38,0,24,100,C.w) + r(0,38,100,24,C.w);
+      case '5': return r(0,0,50,100,C.y) + r(50,0,50,100,C.b);
+      case '6': return r(0,0,100,50,C.k) + r(0,50,100,50,C.w);
+      case '7': return r(0,0,100,50,C.y) + r(0,50,100,50,C.r);
+      case '8': return r(0,0,100,100,C.w) + r(38,0,24,100,C.r) + r(0,38,100,24,C.r);
+      case '9': return r(0,0,50,50,C.w) + r(50,0,50,50,C.k) + r(0,50,50,50,C.r) + r(50,50,50,50,C.y);
+    }
+    return '';
+  }
+
+  var uid = 0;
+  function flagSVG(ch) {
+    var shape = SHAPES[shapeOf(ch)], id = 'fc' + (++uid);
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+      '<defs><clipPath id="' + id + '"><path d="' + shape + '"/></clipPath></defs>' +
+      '<g clip-path="url(#' + id + ')">' + bodyOf(ch) + '</g>' +
+      '<path d="' + shape + '" fill="none" stroke="rgba(18,35,63,.55)" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '</svg>';
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clean(s) {
+    var v = String(s).toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+    return v.replace(/ {2,}/g, ' ').slice(0, MAX);
+  }
+  function nameOf(ch) { return CODE[ch] || NUM[ch] || ''; }
+
+  var state = { message: '', codes: true };
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
+  }
+
+  /* ---------- index of flags ---------- */
+  var ALL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+  idxEl.innerHTML = ALL.map(function (ch) {
+    var nm = nameOf(ch);
+    var tip = CODE[ch] ? (nm + ' — ' + MEAN[ch]) : ('Numeral pennant ' + ch + ' — ' + nm);
+    return '<button class="fb' + (CODE[ch] ? '' : ' digit') + '" type="button" data-ch="' + ch + '"' +
+      ' title="' + esc(tip) + '" aria-label="Add ' + esc(nm) + '">' + flagSVG(ch) + '<span>' + ch + '</span></button>';
+  }).join('');
+
+  idxEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-ch]') : null;
+    if (!b) return;
+    addChar(b.getAttribute('data-ch'));
+  });
+
+  function addChar(ch) {
+    if (state.message.length >= MAX) { toast('The hoist is full — ' + MAX + ' characters'); return; }
+    state.message = (state.message + ch).slice(0, MAX);
+    input.value = state.message;
+    render(true);
+  }
+
+  /* ---------- render ---------- */
+  function render(save) {
+    var m = state.message, out = '', n = 0, k, ch, nm;
+
+    for (k = 0; k < m.length; k++) {
+      ch = m.charAt(k);
+      if (ch === ' ') { out += '<span class="gap" aria-hidden="true"></span>'; continue; }
+      nm = nameOf(ch);
+      out += '<div class="flag" style="--d:' + (n * 0.13).toFixed(2) + 's" role="img" aria-label="Flag ' + esc(nm) + '">' +
+        flagSVG(ch) +
+        '<span class="cap"><b>' + ch + '</b>' + (state.codes ? '<span>' + esc(nm) + '</span>' : '') + '</span>' +
+        '</div>';
+      n++;
+    }
+    hoistEl.innerHTML = out;
+    hoistEl.hidden = n === 0;
+    bareEl.hidden = n !== 0;
+    tallyEl.textContent = n + ' / ' + MAX;
+
+    /* meanings, in the order they first appear */
+    var seen = {}, list = '';
+    for (k = 0; k < m.length; k++) {
+      ch = m.charAt(k);
+      if (ch === ' ' || seen[ch]) continue;
+      seen[ch] = 1;
+      if (CODE[ch]) {
+        list += '<li><span class="mini">' + flagSVG(ch) + '</span><div><b>' + ch + ' · ' + esc(CODE[ch]) + '</b>' +
+          '<p>' + esc(MEAN[ch]) + '</p></div></li>';
+      } else {
+        list += '<li><span class="mini">' + flagSVG(ch) + '</span><div><b>' + ch + ' · ' + esc(NUM[ch]) + '</b>' +
+          '<p>Numeral pennant for the figure ' + ch + ', spoken as "' + esc(NUM[ch]) + '" over a radio.</p></div></li>';
+      }
+    }
+    meanEl.innerHTML = list;
+    meanEl.hidden = !list;
+    noreadEl.hidden = !!list;
+
+    /* a quiet secret: two signals nobody wants to send */
+    var flat = m.replace(/ /g, '');
+    var egg = /MAYDAY|SOS/.test(flat);
+    rigEl.classList.toggle('egg', egg);
+    eggEl.hidden = !egg;
+
+    if (save) {
+      try { localStorage.setItem(KEY, JSON.stringify({ message: state.message, codes: state.codes })); } catch (e) {}
+    }
+  }
+
+  /* ---------- spelling text ---------- */
+  function spelling() {
+    var m = state.message, lines = [];
+    lines.push('HOIST — International Code of Signals');
+    lines.push('Message: ' + (m.trim() || '(empty)'));
+    lines.push('');
+    for (var k = 0; k < m.length; k++) {
+      var ch = m.charAt(k);
+      if (ch === ' ') continue;
+      if (CODE[ch]) lines.push(ch + '  ' + CODE[ch] + ' — ' + MEAN[ch]);
+      else lines.push(ch + '  ' + NUM[ch] + ' — numeral pennant');
+    }
+    lines.push('');
+    lines.push('Daily Drop');
+    return lines.join('\n');
+  }
+
+  function copySpelling() {
+    if (!state.message.replace(/ /g, '').length) { toast('Nothing on the hoist to copy'); return; }
+    var text = spelling();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Spelling copied'); }
+      catch (e) { toast('Copy is blocked in this browser'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Spelling copied'); }, fallback);
+    } else fallback();
+  }
+
+  /* ---------- PNG ---------- */
+  function exportSVG() {
+    var chars = state.message.replace(/ /g, '').split('');
+    if (!chars.length) return null;
+    var per = 8, pad = 60, size = 120, gap = 18, capH = 62;
+    var cols = Math.min(chars.length, per);
+    var rows = Math.ceil(chars.length / per);
+    var W = pad * 2 + cols * size + (cols - 1) * gap;
+    var H = 170 + rows * (size + capH) + 64;
+    var defs = '', body = '';
+    chars.forEach(function (ch, i) {
+      var id = 'x' + i, shape = SHAPES[shapeOf(ch)];
+      var x = pad + (i % per) * (size + gap);
+      var y = 152 + Math.floor(i / per) * (size + capH);
+      defs += '<clipPath id="' + id + '"><path d="' + shape + '"/></clipPath>';
+      body += '<g transform="translate(' + x + ' ' + y + ') scale(' + (size / 100) + ')">' +
+        '<g clip-path="url(#' + id + ')">' + bodyOf(ch) + '</g>' +
+        '<path d="' + shape + '" fill="none" stroke="#12233f" stroke-width="2"/></g>' +
+        '<text x="' + (x + size / 2) + '" y="' + (y + size + 30) + '" text-anchor="middle" font-family="Georgia, serif" font-size="26" fill="#12233f">' + ch + '</text>' +
+        '<text x="' + (x + size / 2) + '" y="' + (y + size + 49) + '" text-anchor="middle" font-family="monospace" font-size="13" letter-spacing="1.5" fill="#5a6a84">' + esc(nameOf(ch).toUpperCase()) + '</text>';
+    });
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+      '<defs>' + defs + '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="#f3ecd9"/>' +
+      '<rect x="18" y="18" width="' + (W - 36) + '" height="' + (H - 36) + '" fill="none" stroke="#12233f" stroke-width="2"/>' +
+      '<text x="' + pad + '" y="82" font-family="Georgia, serif" font-size="44" fill="#12233f">' + esc(state.message.trim()) + '</text>' +
+      '<text x="' + pad + '" y="112" font-family="monospace" font-size="13" letter-spacing="4" fill="#5a6a84">INTERNATIONAL CODE OF SIGNALS · HOIST</text>' +
+      '<line x1="' + pad + '" y1="132" x2="' + (W - pad) + '" y2="132" stroke="#12233f" stroke-width="1.5"/>' +
+      body +
+      '<text x="' + pad + '" y="' + (H - 30) + '" font-family="monospace" font-size="13" letter-spacing="3" fill="#5a6a84">DAILY DROP</text>' +
+      '</svg>';
+    return { svg: svg, w: W, h: H };
+  }
+
+  function savePNG() {
+    var out = exportSVG();
+    if (!out) { toast('Nothing on the hoist to save'); return; }
+    var img = new Image();
+    img.onload = function () {
+      var scale = 2, cv = document.createElement('canvas');
+      cv.width = out.w * scale; cv.height = out.h * scale;
+      var cx = cv.getContext('2d');
+      cx.scale(scale, scale);
+      cx.drawImage(img, 0, 0, out.w, out.h);
+      cv.toBlob(function (blob) {
+        if (!blob) { toast('Could not draw the PNG'); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'hoist-' + (state.message.trim().replace(/[^A-Z0-9]+/g, '-').toLowerCase() || 'signal') + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        toast('PNG saved');
+      }, 'image/png');
+    };
+    img.onerror = function () { toast('Could not draw the PNG'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out.svg);
+  }
+
+  /* ---------- controls ---------- */
+  input.addEventListener('input', function () {
+    var v = clean(input.value);
+    if (v !== input.value) input.value = v;
+    state.message = v;
+    render(true);
+  });
+
+  $('rand').addEventListener('click', function () {
+    var pick = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+    var guard = 0;
+    while (pick === state.message && guard++ < 12) pick = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+    state.message = pick;
+    input.value = pick;
+    render(true);
+    toast('Signal: ' + pick);
+  });
+
+  $('clear').addEventListener('click', function () {
+    state.message = '';
+    input.value = '';
+    render(true);
+    input.focus();
+  });
+
+  codesBtn.addEventListener('click', function () {
+    state.codes = !state.codes;
+    codesBtn.setAttribute('aria-pressed', state.codes ? 'true' : 'false');
+    render(true);
+  });
+
+  $('copy').addEventListener('click', copySpelling);
+  $('png').addEventListener('click', savePNG);
+
+  document.addEventListener('keydown', function (e) {
+    var inField = document.activeElement === input;
+    if (e.key === '/' && !inField) { e.preventDefault(); input.focus(); input.select(); return; }
+    if (e.key === 'Escape' && state.message) {
+      state.message = ''; input.value = ''; render(true); toast('Cleared');
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); copySpelling(); return; }
+    if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(e.key)) {
+      var a = document.activeElement;
+      if (a === document.body || a === document.documentElement) input.focus();
+    }
+  });
+
+  /* ---------- boot ---------- */
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && typeof saved.message === 'string') {
+    state.message = clean(saved.message);
+    state.codes = saved.codes !== false;
+  } else {
+    state.message = 'ALL WELL';
+  }
+  input.value = state.message;
+  codesBtn.setAttribute('aria-pressed', state.codes ? 'true' : 'false');
+  render(false);
+})();
+</script>
+</body>
+</html>
