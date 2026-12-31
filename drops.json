@@ -560,5 +560,18 @@
       "Archivo",
       "Cousine"
     ]
+  },
+  {
+    "slug": "cube-clock",
+    "title": "Cube Clock — a speedcubing timer with inspection",
+    "blurb": "Hold space, let go, solve, then hit any key: it times your cube, runs the 15-second inspection with +2 and DNF, and keeps your best, Ao5 and Ao12.",
+    "category": "puzzle",
+    "theme": "pool-tile-mosaic",
+    "date": "2026-12-31",
+    "file": "drops/cube-clock/index.html",
+    "fonts": [
+      "Bowlby One",
+      "Fira Mono"
+    ]
   }
 ]

@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube Clock — a speedcubing timer with inspection · Daily Drop</title>
+<meta name="description" content="Hold space, let go, solve, hit any key: Cube Clock times your Rubik's cube solves, runs a 15-second inspection, hands out +2 and DNF, and keeps your best, Ao5 and Ao12.">
+<meta name="theme-color" content="#3fb8cd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304303d'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2' fill='%23ffd23c'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2' fill='%23e8402a'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2' fill='%232fb35a'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2' fill='%231f6fe0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fira+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --water1:#48c0d4; --water2:#1b8ea6;
+    --tile:#d3f2f6; --grout:#ffffff;
+    --paper:#f7fdfd; --ink:#04303d; --dim:#4d7f8c; --line:#bfe3e8;
+    --coral:#ff5b3d; --sun:#ffd23c; --go:#1fae5a; --goink:#0a5f33;
+    --disp:"Bowlby One","Arial Black",Impact,sans-serif;
+    --mono:"Fira Mono",ui-monospace,"Courier New",monospace;
+  }
+  body{
+    min-height:100vh;
+    background:linear-gradient(180deg,var(--water1) 0%,#2ba3bb 58%,var(--water2) 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:-10% -20%; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,0) 70%) 12% 16%/46vw 30vw no-repeat,
+      radial-gradient(closest-side, rgba(255,255,255,.42), rgba(255,255,255,0) 70%) 74% 50%/42vw 30vw no-repeat,
+      radial-gradient(closest-side, rgba(255,255,255,.34), rgba(255,255,255,0) 70%) 36% 88%/52vw 32vw no-repeat;
+    filter:blur(18px); opacity:.75;
+    animation:caustic 24s ease-in-out infinite alternate;
+  }
+  @keyframes caustic{
+    from{ transform:translate3d(-2%,-1%,0) scale(1); }
+    to{ transform:translate3d(2%,2%,0) scale(1.07); }
+  }
+  ::selection{ background:var(--ink); color:#fff; }
+  :focus-visible{ outline:3px solid var(--sun); outline-offset:3px; border-radius:6px; }
+  h1,h2,p,ol{ margin:0; }
+  ol{ list-style:none; padding:0; }
+  button{ font:inherit; color:inherit; }
+
+  .page{ position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:16px clamp(12px,2.6vw,28px) 34px; }
+
+  /* ---------- header ---------- */
+  .top{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .brand{ display:flex; align-items:center; gap:14px; min-width:0; }
+  .cube{ width:46px; height:46px; perspective:220px; flex:0 0 auto; }
+  .cube .in{ position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:spin 16s linear infinite; }
+  .cube .f{ position:absolute; inset:0; border-radius:7px; border:2px solid rgba(4,48,61,.5);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.3); }
+  .cube .f1{ background:#ffd23c; transform:rotateY(0deg) translateZ(23px); }
+  .cube .f2{ background:#e8402a; transform:rotateY(90deg) translateZ(23px); }
+  .cube .f3{ background:#1f6fe0; transform:rotateY(180deg) translateZ(23px); }
+  .cube .f4{ background:#ff8a1f; transform:rotateY(-90deg) translateZ(23px); }
+  .cube .f5{ background:#2fb35a; transform:rotateX(90deg) translateZ(23px); }
+  .cube .f6{ background:#f1f1ea; transform:rotateX(-90deg) translateZ(23px); }
+  @keyframes spin{
+    from{ transform:rotateX(-22deg) rotateY(0deg); }
+    to{ transform:rotateX(-22deg) rotateY(360deg); }
+  }
+  body.egg .cube .in{ animation-duration:1.05s; }
+  .top h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(28px,5.2vw,52px); line-height:.95;
+    letter-spacing:.01em; color:#fff;
+    text-shadow:3px 3px 0 var(--coral), 6px 6px 0 rgba(4,48,61,.35);
+  }
+  .tag{ margin-left:auto; font-size:12.5px; color:#eafcff; background:rgba(4,48,61,.38);
+    padding:7px 14px; border-radius:999px; max-width:40ch; }
+  .lane{ height:10px; border-radius:6px; margin:14px 0 18px;
+    background:repeating-linear-gradient(90deg,var(--coral) 0 22px,#fff 22px 44px,#1f6fe0 44px 66px,#fff 66px 88px);
+    box-shadow:0 3px 0 rgba(4,48,61,.25); }
+
+  /* ---------- layout ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); gap:18px; align-items:start; }
+  .col{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+  /* ---------- timer stage ---------- */
+  .stage{
+    --tilec:var(--tile); --groutc:var(--grout);
+    position:relative; border-radius:26px; padding:22px 16px 20px; min-height:292px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    background:
+      linear-gradient(var(--groutc) 3px, transparent 3px) 0 0/72px 72px,
+      linear-gradient(90deg,var(--groutc) 3px, transparent 3px) 0 0/72px 72px,
+      var(--tilec);
+    border:5px solid #fff;
+    box-shadow:0 10px 0 rgba(4,48,61,.22), inset 0 0 0 2px rgba(4,48,61,.05);
+    cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none; -webkit-touch-callout:none;
+    transition:background-color .16s ease, box-shadow .16s ease;
+    overflow:hidden;
+  }
+  .stage[data-state="ready"]{ --tilec:#b9f2d1; box-shadow:0 10px 0 rgba(10,95,51,.35), inset 0 0 0 3px var(--go); }
+  .stage[data-state="running"]{ --tilec:#04303d; --groutc:rgba(255,255,255,.09); box-shadow:0 10px 0 rgba(4,48,61,.45); }
+  .flag{
+    font-family:var(--disp); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--dim); background:rgba(255,255,255,.72); padding:5px 12px; border-radius:999px;
+  }
+  .stage[data-state="ready"] .flag{ background:var(--go); color:#fff; }
+  .stage[data-state="holding"] .flag,
+  .stage[data-state="inspecting"] .flag{ background:var(--coral); color:#fff; }
+  .stage[data-state="running"] .flag{ background:rgba(255,255,255,.16); color:#d8fff4; }
+  .timer{
+    font-family:var(--mono); font-weight:700; font-size:clamp(52px,12.5vw,132px); line-height:1;
+    letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--ink);
+    text-align:center; max-width:100%; word-break:keep-all;
+  }
+  .stage[data-state="holding"] .timer,
+  .stage[data-state="inspecting"] .timer{ color:var(--coral); }
+  .stage[data-state="ready"] .timer{ color:var(--goink); }
+  .stage[data-state="running"] .timer{ color:#eafff7; }
+  .hint{ font-size:12.5px; letter-spacing:.01em; color:var(--dim); text-align:center; max-width:34ch; padding:0 4px; }
+  .stage[data-state="running"] .hint{ color:#9fd6d2; }
+  .stage[data-state="ready"] .hint{ color:var(--goink); }
+  .stage[data-state="holding"] .hint{ color:#a8341f; }
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:var(--paper); border-radius:22px; padding:13px 15px 15px;
+    border:3px solid #fff; box-shadow:0 8px 0 rgba(4,48,61,.18); min-width:0;
+  }
+  .ph{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:11px; }
+  .ph h2{ font-family:var(--disp); font-weight:400; font-size:15px; letter-spacing:.03em; text-transform:uppercase; }
+  .ph .meta{ font-size:11.5px; color:var(--dim); }
+  .ph .push{ margin-left:auto; }
+
+  .btn{
+    font-family:var(--mono); font-weight:700; font-size:12px; padding:8px 13px; border-radius:999px;
+    border:2.5px solid var(--ink); background:#fff; color:var(--ink);
+    box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:transform .07s ease, box-shadow .07s ease;
+  }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+  .btn.primary{ background:var(--coral); color:#fff; }
+  .btn.danger{ border-color:#b8332a; color:#b8332a; box-shadow:0 4px 0 #b8332a; }
+
+  /* ---------- scramble chips ---------- */
+  .moves{ display:flex; flex-wrap:wrap; gap:8px; }
+  .moves li{
+    font-family:var(--mono); font-weight:700; font-size:clamp(15px,2.3vw,19px);
+    min-width:46px; text-align:center; padding:7px 8px 8px; border-radius:11px;
+    border:2px solid var(--ink); box-shadow:0 3px 0 var(--ink); background:#fff; color:var(--ink);
+  }
+  .moves li.U{ background:var(--sun); }
+  .moves li.D{ background:#f1f1ea; }
+  .moves li.R{ background:#e8402a; color:#fff; }
+  .moves li.L{ background:#ff8a1f; }
+  .moves li.F{ background:#2fb35a; color:#fff; }
+  .moves li.B{ background:#1f6fe0; color:#fff; }
+  .orient{ font-size:11.5px; color:var(--dim); margin-top:11px; }
+
+  /* ---------- stats ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .stat{
+    background:var(--paper); border-radius:16px; padding:10px 10px 12px; border:3px solid #fff;
+    box-shadow:0 6px 0 rgba(4,48,61,.18); min-width:0;
+  }
+  .stat b{ display:block; font-family:var(--disp); font-weight:400; font-size:10.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--dim); }
+  .stat span{ display:block; font-family:var(--mono); font-weight:700; font-size:clamp(17px,2.3vw,24px);
+    color:var(--ink); margin-top:4px; white-space:nowrap; }
+
+  /* ---------- solve list ---------- */
+  .solves ol{ max-height:44vh; overflow-y:auto; padding-right:6px; scrollbar-width:thin;
+    scrollbar-color:#8fc9d4 transparent; }
+  .solves ol::-webkit-scrollbar{ width:7px; }
+  .solves ol::-webkit-scrollbar-thumb{ background:#8fc9d4; border-radius:6px; }
+  .solve{
+    display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:2px 8px; align-items:center;
+    padding:8px 2px 9px; border-bottom:1px dashed var(--line);
+  }
+  .solve:last-child{ border-bottom:0; }
+  .solve .n{ font-size:11px; color:var(--dim); }
+  .solve .t{ font-weight:700; font-size:19px; line-height:1.15; }
+  .solve .t em{ font-style:normal; font-weight:400; font-size:11px; color:var(--dim); margin-left:6px; }
+  .solve .sc{ grid-column:2/4; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; }
+  .ops{ display:flex; gap:5px; }
+  .op{
+    font-family:var(--mono); font-weight:700; font-size:11px; padding:4px 7px; border-radius:8px;
+    border:2px solid var(--ink); background:#fff; cursor:pointer; line-height:1.1;
+  }
+  .op[aria-pressed="true"]{ background:var(--sun); }
+  .op.del{ border-color:var(--line); color:var(--dim); }
+  .empty{ padding:18px 6px; font-size:13px; color:var(--dim); line-height:1.55; }
+  .empty b{ color:var(--ink); }
+
+  /* ---------- actions & settings ---------- */
+  .actions{ display:flex; flex-wrap:wrap; gap:9px; }
+  .setrow{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:4px 0; }
+  .setrow + .setrow{ border-top:1px dashed var(--line); margin-top:6px; padding-top:10px; }
+  .lab{ font-family:var(--disp); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .seg{ display:inline-flex; border:2.5px solid var(--ink); border-radius:999px; overflow:hidden; margin-left:auto; }
+  .seg button{
+    font-family:var(--mono); font-weight:700; font-size:11.5px; padding:6px 11px; border:0; background:#fff;
+    cursor:pointer; border-right:2px solid var(--ink);
+  }
+  .seg button:last-child{ border-right:0; }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--sun); }
+
+  /* ---------- footer ---------- */
+  .foot{ display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; margin-top:20px; padding-top:12px;
+    border-top:2px solid rgba(255,255,255,.45); font-size:11.5px; color:#eafcff; }
+  .keys b{ color:#fff; }
+  .glyph{ margin-left:auto; font-size:16px; color:#eafcff; opacity:.75; cursor:help; }
+  .mark{ font-family:var(--disp); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#fff; }
+
+  /* ---------- toast + confetti ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); z-index:60;
+    background:var(--ink); color:#eafff7; padding:10px 16px; border-radius:999px; font-size:12.5px;
+    border:2px solid #fff; box-shadow:0 6px 0 rgba(4,48,61,.3); opacity:0; pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease; max-width:calc(100vw - 28px); text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  .confetti{ position:fixed; inset:0; z-index:55; pointer-events:none; overflow:hidden; }
+  .confetti i{ position:absolute; top:-24px; width:12px; height:12px; border-radius:3px; animation:fall 2s linear forwards; }
+  @keyframes fall{ to{ transform:translateY(108vh) rotate(560deg); } }
+
+  @media (max-width:860px){
+    .grid{ grid-template-columns:minmax(0,1fr); }
+    .tag{ margin-left:0; }
+  }
+  @media (max-width:480px){
+    .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stage{ min-height:230px; border-radius:22px; padding:18px 12px; }
+    .lane{ height:8px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .cube .in, body::before{ animation:none; }
+    .btn, .toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<!-- six colours, one word, typed anywhere -->
+<div class="page">
+
+  <header class="top">
+    <div class="brand">
+      <div class="cube" aria-hidden="true"><div class="in">
+        <div class="f f1"></div><div class="f f2"></div><div class="f f3"></div>
+        <div class="f f4"></div><div class="f f5"></div><div class="f f6"></div>
+      </div></div>
+      <h1>Cube Clock</h1>
+    </div>
+    <p class="tag">A speedcubing timer: hold, release, solve, stop. 15-second inspection, +2 and DNF included.</p>
+  </header>
+
+  <div class="lane" aria-hidden="true"></div>
+
+  <main class="grid">
+    <section class="col" aria-label="Timer and scramble">
+      <div class="stage" id="stage" data-state="idle" role="application"
+           aria-label="Timer pad. Press and hold, then release to start; press again to stop.">
+        <div class="flag" id="flag">READY</div>
+        <div class="timer" id="timer" aria-live="off">0.00</div>
+        <p class="hint" id="hint">Hold Space or the pad, then release to start</p>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Scramble</h2>
+          <span class="meta" id="scrMeta">3&times;3 &middot; 20 moves</span>
+          <button class="btn primary push" id="newScr" title="Shortcut: N">New scramble (N)</button>
+        </div>
+        <ol class="moves" id="moves" aria-label="Scramble moves"></ol>
+        <p class="orient">White on top, green facing you. Random-move scrambles, not official state scrambles.</p>
+      </div>
+    </section>
+
+    <aside class="col" aria-label="Statistics, solves and settings">
+      <div class="stats">
+        <div class="stat"><b>Best</b><span id="stBest">&mdash;</span></div>
+        <div class="stat"><b>Ao5</b><span id="stAo5">&mdash;</span></div>
+        <div class="stat"><b>Ao12</b><span id="stAo12">&mdash;</span></div>
+        <div class="stat"><b>Mean</b><span id="stMean">&mdash;</span></div>
+      </div>
+
+      <div class="panel solves">
+        <div class="ph"><h2>Solves</h2><span class="meta push" id="solveCount">empty</span></div>
+        <ol id="solveList" aria-label="Your solves, newest first"></ol>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="exportCsv" title="Shortcut: E">Export CSV (E)</button>
+        <button class="btn" id="copyJson" title="Shortcut: C">Copy JSON (C)</button>
+        <button class="btn danger" id="resetBtn">Reset session</button>
+      </div>
+
+      <div class="panel">
+        <div class="setrow">
+          <span class="lab">Inspection</span>
+          <div class="seg" id="inspSeg" role="group" aria-label="Inspection timer">
+            <button data-insp="1" aria-pressed="true">15 s on</button>
+            <button data-insp="0" aria-pressed="false">off</button>
+          </div>
+        </div>
+        <div class="setrow">
+          <span class="lab">Cube</span>
+          <div class="seg" id="sizeSeg" role="group" aria-label="Cube size">
+            <button data-size="3" aria-pressed="true">3&times;3</button>
+            <button data-size="2" aria-pressed="false">2&times;2</button>
+            <button data-size="4" aria-pressed="false">4&times;4</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span class="keys"><b>Space</b> hold then release to start &middot; <b>any key</b> stops &middot; <b>N</b> new scramble &middot; <b>T</b> inspection &middot; <b>C</b> copy &middot; <b>E</b> export</span>
+    <span class="glyph" title="Six colours know one name. Type it." aria-hidden="true">&#9638;</span>
+    <span class="mark">Daily Drop</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'daily-drop:cube-clock:v1';
+  var FACES = ['U', 'D', 'R', 'L', 'F', 'B'];
+  var AX = { U: 0, D: 0, R: 1, L: 1, F: 2, B: 2 };
+  var MODS = ['', "'", '2'];
+  var LEN = { 2: 11, 3: 20, 4: 40 };
+  var EGG_COLS = ['#ffd23c', '#e8402a', '#1f6fe0', '#ff8a1f', '#2fb35a', '#f1f1ea'];
+
+  var solves = [];
+  var settings = { inspection: true, size: 3 };
+  var curScr = [];
+  var S = { state: 'idle', holdFrom: 'idle', holdTimer: 0, t0: 0, inspStart: 0, raf: 0, pen: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  var stage = $('stage'), timerEl = $('timer'), hintEl = $('hint'), flagEl = $('flag'),
+      movesEl = $('moves'), scrMeta = $('scrMeta'), listEl = $('solveList'), countEl = $('solveCount'),
+      toastEl = $('toast'), inspSeg = $('inspSeg'), sizeSeg = $('sizeSeg'), resetBtn = $('resetBtn');
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmt(ms) {
+    if (ms == null || !isFinite(ms)) return 'DNF';
+    if (ms < 0) ms = 0;
+    var cs = Math.floor(ms / 10);
+    var m = Math.floor(cs / 6000);
+    var s = Math.floor((cs % 6000) / 100);
+    var c = cs % 100;
+    return m > 0 ? m + ':' + pad2(s) + '.' + pad2(c) : s + '.' + pad2(c);
+  }
+  function isoDate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+  var toastT = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+  }
+
+  /* ---------- storage ---------- */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, solves: solves, settings: settings, scr: curScr }));
+    } catch (e) { /* private mode or file:// without storage: keep going in memory */ }
+  }
+  function validSolve(s) {
+    return !!s && typeof s === 'object' && typeof s.id === 'string' &&
+      (s.ms === null || (typeof s.ms === 'number' && isFinite(s.ms) && s.ms >= 0)) &&
+      (s.pen === 0 || s.pen === 2 || s.pen === 'dnf') &&
+      typeof s.scr === 'string' && typeof s.ts === 'number';
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.solves)) solves = o.solves.filter(validSolve).slice(-500);
+      if (o.settings && typeof o.settings === 'object') {
+        settings.inspection = o.settings.inspection !== false;
+        settings.size = (o.settings.size === 2 || o.settings.size === 4) ? o.settings.size : 3;
+      }
+      if (Array.isArray(o.scr) && o.scr.length && o.scr.length <= 60 &&
+          o.scr.every(function (x) { return typeof x === 'string' && x.length <= 4; })) {
+        curScr = o.scr.slice();
+      }
+    } catch (e) { solves = []; }
+  }
+
+  /* ---------- scramble ---------- */
+  function genScramble(size) {
+    var len = LEN[size] || 20;
+    var wide = size === 4;
+    var out = [], prevFace = '', prevAxis = -1, run = 0, guard = 0;
+    while (out.length < len && guard++ < 8000) {
+      var f = FACES[Math.floor(Math.random() * 6)];
+      if (f === prevFace) continue;
+      var ax = AX[f];
+      if (ax === prevAxis && run >= 2) continue;
+      var w = (wide && Math.random() < 0.4) ? 'w' : '';
+      out.push(f + w + MODS[Math.floor(Math.random() * 3)]);
+      run = (ax === prevAxis) ? run + 1 : 1;
+      prevAxis = ax;
+      prevFace = f;
+    }
+    return out;
+  }
+  function renderScramble() {
+    var html = '';
+    for (var i = 0; i < curScr.length; i++) {
+      var m = curScr[i];
+      html += '<li class="' + m.charAt(0) + '">' + esc(m) + '</li>';
+    }
+    movesEl.innerHTML = html;
+    scrMeta.textContent = settings.size + '\u00d7' + settings.size + ' \u00b7 ' + curScr.length + ' moves';
+  }
+  function newScramble() {
+    curScr = genScramble(settings.size);
+    renderScramble();
+    save();
+  }
+
+  /* ---------- stats ---------- */
+  function effOf(s) {
+    if (s.pen === 'dnf') return Infinity;
+    return (s.ms || 0) + (s.pen === 2 ? 2000 : 0);
+  }
+  function ao(n) {
+    if (solves.length < n) return null;
+    var w = solves.slice(-n).map(effOf);
+    var dnfs = 0;
+    for (var i = 0; i < w.length; i++) if (w[i] === Infinity) dnfs++;
+    if (dnfs > 1) return 'DNF';
+    var fin = w.filter(function (x) { return x !== Infinity; }).sort(function (a, b) { return a - b; });
+    var t = dnfs === 1 ? fin.slice(1) : fin.slice(1, fin.length - 1);
+    if (!t.length) return null;
+    var sum = 0;
+    for (var j = 0; j < t.length; j++) sum += t[j];
+    return Math.round(sum / t.length / 10) * 10;
+  }
+  function meanAll() {
+    var fin = solves.map(effOf).filter(function (x) { return x !== Infinity; });
+    if (!fin.length) return null;
+    var sum = 0;
+    for (var i = 0; i < fin.length; i++) sum += fin[i];
+    return Math.round(sum / fin.length / 10) * 10;
+  }
+  function show(v) {
+    if (v === null) return '\u2014';
+    if (v === 'DNF') return 'DNF';
+    return fmt(v);
+  }
+  function renderStats() {
+    var best = null;
+    for (var i = 0; i < solves.length; i++) {
+      var e = effOf(solves[i]);
+      if (e !== Infinity && (best === null || e < best)) best = e;
+    }
+    $('stBest').textContent = best === null ? '\u2014' : fmt(best);
+    $('stAo5').textContent = show(ao(5));
+    $('stAo12').textContent = show(ao(12));
+    $('stMean').textContent = show(meanAll());
+    countEl.textContent = solves.length
+      ? solves.length + (solves.length === 1 ? ' solve' : ' solves')
+      : 'empty';
+  }
+
+  /* ---------- solve list ---------- */
+  function renderList() {
+    if (!solves.length) {
+      listEl.innerHTML = '<li class="empty">No solves yet. Hold <b>Space</b> (or press and hold the pad), ' +
+        'let go, then hit any key to stop. Every time you record stays in this browser.</li>';
+      return;
+    }
+    var out = [];
+    for (var i = solves.length - 1; i >= 0; i--) {
+      var s = solves[i];
+      var main, sub;
+      if (s.pen === 'dnf') {
+        main = 'DNF';
+        sub = s.ms == null ? '' : fmt(s.ms);
+      } else {
+        main = fmt((s.ms || 0) + (s.pen === 2 ? 2000 : 0));
+        sub = s.pen === 2 ? fmt(s.ms) + ' +2' : '';
+      }
+      out.push('<li class="solve" data-id="' + esc(s.id) + '">' +
+        '<span class="n">' + (i + 1) + '</span>' +
+        '<span class="t">' + main + (sub ? '<em>' + sub + '</em>' : '') + '</span>' +
+        '<span class="ops">' +
+          '<button class="op" data-act="p2" aria-pressed="' + (s.pen === 2) + '" title="Add a 2 second penalty">+2</button>' +
+          '<button class="op" data-act="dnf" aria-pressed="' + (s.pen === 'dnf') + '" title="Mark this solve DNF">DNF</button>' +
+          '<button class="op del" data-act="del" title="Delete this solve">&times;</button>' +
+        '</span>' +
+        '<span class="sc" title="' + esc(s.scr) + '">' + esc(s.scr) + '</span>' +
+      '</li>');
+    }
+    listEl.innerHTML = out.join('');
+  }
+  function addSolve(ms, pen, scr, size) {
+    solves.push({
+      id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      ms: ms, pen: pen, scr: scr, size: size, ts: Date.now()
+    });
+    if (solves.length > 500) solves = solves.slice(-500);
+    save();
+    renderList();
+    renderStats();
+  }
+  listEl.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b) return;
+    var li = b.closest('li.solve');
+    if (!li) return;
+    var id = li.getAttribute('data-id');
+    var i = -1;
+    for (var j = 0; j < solves.length; j++) if (solves[j].id === id) { i = j; break; }
+    if (i < 0) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'del') {
+      solves.splice(i, 1);
+      toast('Solve deleted');
+    } else if (act === 'p2') {
+      solves[i].pen = solves[i].pen === 2 ? 0 : 2;
+    } else if (act === 'dnf') {
+      solves[i].pen = solves[i].pen === 'dnf' ? 0 : 'dnf';
+    }
+    save();
+    renderList();
+    renderStats();
+    if (act !== 'del') {
+      var nb = listEl.querySelector('li[data-id="' + id + '"] button[data-act="' + act + '"]');
+      if (nb) nb.focus();
+    }
+  });
+
+  /* ---------- timer state machine ---------- */
+  var HINT = {
+    idle: function () {
+      return settings.inspection
+        ? 'Press Space or tap the pad to start the 15-second inspection'
+        : 'Hold Space or the pad, then release to start';
+    },
+    inspecting: function () { return 'Inspection running \u2014 hold, wait for green, release'; },
+    holding: function () { return 'Keep holding\u2026'; },
+    ready: function () { return 'Release to start'; },
+    running: function () { return 'Any key or tap stops the clock'; }
+  };
+  var FLAG = { idle: 'READY', inspecting: 'INSPECTION', holding: 'HOLD', ready: 'GO', running: 'SOLVING' };
+
+  function setState(s) {
+    S.state = s;
+    stage.setAttribute('data-state', s);
+    flagEl.textContent = FLAG[s];
+    hintEl.textContent = HINT[s]();
+  }
+
+  function tick() {
+    if (S.state === 'running') {
+      timerEl.textContent = fmt(performance.now() - S.t0);
+      S.raf = requestAnimationFrame(tick);
+    } else if (S.state === 'inspecting') {
+      var el = performance.now() - S.inspStart;
+      if (el >= 17000) { autoDNF(); return; }
+      timerEl.textContent = el < 15000 ? String(Math.ceil((15000 - el) / 1000)) : '+2';
+      S.raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function startInspection() {
+    S.inspStart = performance.now();
+    setState('inspecting');
+    cancelAnimationFrame(S.raf);
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  function onDown() {
+    if (S.state === 'running') { stopSolve(); return; }
+    if (S.state === 'idle') {
+      if (settings.inspection) { startInspection(); return; }
+    } else if (S.state !== 'inspecting') {
+      return;
+    }
+    S.holdFrom = S.state;
+    cancelAnimationFrame(S.raf);
+    setState('holding');
+    clearTimeout(S.holdTimer);
+    S.holdTimer = setTimeout(function () {
+      if (S.state === 'holding') setState('ready');
+    }, 300);
+  }
+
+  function onUp() {
+    if (S.state === 'holding') {
+      clearTimeout(S.holdTimer);
+      setState(S.holdFrom);
+      if (S.holdFrom === 'inspecting') {
+        cancelAnimationFrame(S.raf);
+        S.raf = requestAnimationFrame(tick);
+      }
+      return;
+    }
+    if (S.state === 'ready') {
+      var pen = 0;
+      if (S.holdFrom === 'inspecting') {
+        var el = performance.now() - S.inspStart;
+        if (el >= 17000) { autoDNF(); return; }
+        pen = el > 15000 ? 2 : 0;
+      }
+      S.pen = pen;
+      S.t0 = performance.now();
+      timerEl.textContent = fmt(0);
+      setState('running');
+      cancelAnimationFrame(S.raf);
+      S.raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function stopSolve() {
+    cancelAnimationFrame(S.raf);
+    var ms = Math.floor((performance.now() - S.t0) / 10) * 10;
+    timerEl.textContent = fmt(ms);
+    var pen = S.pen;
+    S.pen = 0;
+    addSolve(ms, pen, curScr.join(' '), settings.size);
+    newScramble();
+    setState('idle');
+    toast(fmt(ms + (pen === 2 ? 2000 : 0)) + (pen === 2 ? ' (+2)' : '') + ' \u2014 next scramble ready');
+  }
+
+  function autoDNF() {
+    cancelAnimationFrame(S.raf);
+    timerEl.textContent = 'DNF';
+    addSolve(null, 'dnf', curScr.join(' '), settings.size);
+    S.pen = 0;
+    newScramble();
+    setState('idle');
+    toast('17 seconds gone \u2014 that attempt is a DNF.');
+  }
+
+  /* ---------- input ---------- */
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      onDown();
+      return;
+    }
+    if (e.repeat) return;
+    if (S.state === 'running') { e.preventDefault(); stopSolve(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = (e.key || '').toLowerCase();
+    if (k === 'n') { e.preventDefault(); newScramble(); toast('New scramble'); }
+    else if (k === 't') { e.preventDefault(); toggleInspection(); }
+    else if (k === 'c') { e.preventDefault(); copyJSON(); }
+    else if (k === 'e') { e.preventDefault(); exportCSV(); }
+    eggBuf = (eggBuf + k).slice(-8);
+    if (eggBuf.indexOf('rubik') !== -1) { eggBuf = ''; runEgg(); }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      onUp();
+    }
+  });
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+    onDown();
+  });
+  stage.addEventListener('pointerup', function (e) { e.preventDefault(); onUp(); });
+  stage.addEventListener('pointercancel', function () {
+    if (S.state === 'holding') {
+      clearTimeout(S.holdTimer);
+      setState(S.holdFrom);
+    }
+  });
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------- settings ---------- */
+  function syncSettings() {
+    Array.prototype.forEach.call(inspSeg.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String((b.getAttribute('data-insp') === '1') === settings.inspection));
+    });
+    Array.prototype.forEach.call(sizeSeg.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String(+b.getAttribute('data-size') === settings.size));
+    });
+  }
+  function toggleInspection() {
+    if (S.state === 'inspecting') {
+      cancelAnimationFrame(S.raf);
+      setState('idle');
+      timerEl.textContent = fmt(0);
+    }
+    settings.inspection = !settings.inspection;
+    syncSettings();
+    save();
+    if (S.state === 'idle' || S.state === 'holding' || S.state === 'ready') setState(S.state);
+    toast('Inspection ' + (settings.inspection ? 'on \u2014 15 seconds' : 'off'));
+  }
+  inspSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-insp]');
+    if (!b) return;
+    var want = b.getAttribute('data-insp') === '1';
+    if (want === settings.inspection) return;
+    toggleInspection();
+  });
+  sizeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-size]');
+    if (!b) return;
+    var sz = +b.getAttribute('data-size');
+    if (sz === settings.size) return;
+    settings.size = sz;
+    newScramble();
+    syncSettings();
+    save();
+    toast(sz + '\u00d7' + sz + ' scramble ready');
+  });
+
+  /* ---------- export / copy / reset ---------- */
+  function exportCSV() {
+    if (!solves.length) { toast('No solves to export yet'); return; }
+    var rows = ['#,time_s,penalty,effective_s,scramble,cube,recorded_at'];
+    solves.forEach(function (s, i) {
+      var eff = effOf(s);
+      rows.push([
+        i + 1,
+        s.ms == null ? '' : (s.ms / 1000).toFixed(2),
+        s.pen === 'dnf' ? 'DNF' : (s.pen === 2 ? '+2' : ''),
+        eff === Infinity ? 'DNF' : (eff / 1000).toFixed(2),
+        '"' + String(s.scr).replace(/"/g, '""') + '"',
+        s.size + 'x' + s.size,
+        new Date(s.ts).toISOString()
+      ].join(','));
+    });
+    var blob = new Blob([rows.join('\n') + '\n'], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'cube-clock-' + isoDate(new Date()) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('CSV with ' + solves.length + (solves.length === 1 ? ' solve' : ' solves'));
+  }
+  function copyText(text, okMsg) {
+    function fb() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      ta.remove();
+      toast(ok ? okMsg : 'Copy blocked \u2014 the data is in the console instead');
+      if (!ok) { try { console.log(text); } catch (err2) {} }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fb);
+    } else fb();
+  }
+  function copyJSON() {
+    if (!solves.length) { toast('No solves to copy yet'); return; }
+    copyText(JSON.stringify({
+      tool: 'Cube Clock',
+      exported: new Date().toISOString(),
+      settings: settings,
+      solves: solves
+    }, null, 1), 'Session JSON copied');
+  }
+
+  var resetArmed = false, resetT = 0;
+  resetBtn.addEventListener('click', function () {
+    if (!solves.length) { toast('Nothing to reset'); return; }
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = 'Tap again to erase ' + solves.length + (solves.length === 1 ? ' solve' : ' solves');
+      clearTimeout(resetT);
+      resetT = setTimeout(function () { resetArmed = false; resetBtn.textContent = 'Reset session'; }, 4000);
+      return;
+    }
+    resetArmed = false;
+    clearTimeout(resetT);
+    resetBtn.textContent = 'Reset session';
+    solves = [];
+    save();
+    renderList();
+    renderStats();
+    toast('Session cleared');
+  });
+
+  $('newScr').addEventListener('click', function () { newScramble(); toast('New scramble'); });
+  $('exportCsv').addEventListener('click', exportCSV);
+  $('copyJson').addEventListener('click', copyJSON);
+
+  /* ---------- easter egg ---------- */
+  var eggBuf = '';
+  function confetti() {
+    var box = document.createElement('div');
+    box.className = 'confetti';
+    for (var i = 0; i < 40; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 100) + 'vw';
+      s.style.background = EGG_COLS[i % 6];
+      s.style.animationDelay = (Math.random() * 0.7) + 's';
+      s.style.animationDuration = (1.5 + Math.random() * 1.3) + 's';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 3400);
+  }
+  function runEgg() {
+    document.body.classList.add('egg');
+    confetti();
+    toast('4.3 \u00d7 10\u00b9\u2079 positions in a 3\u00d73. Good luck.');
+    setTimeout(function () { document.body.classList.remove('egg'); }, 3400);
+  }
+
+  /* ---------- boot ---------- */
+  load();
+  if (!curScr.length) curScr = genScramble(settings.size);
+  renderScramble();
+  syncSettings();
+  renderList();
+  renderStats();
+  timerEl.textContent = fmt(0);
+  setState('idle');
+  save();
+})();
+</script>
+</body>
+</html>
