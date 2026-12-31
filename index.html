@@ -3,152 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — a cabinet of small browser tools</title>
-<meta name="description" content="Daily Drop keeps a growing cabinet of small tools, each on its own page. Search the cabinet and open one.">
-<meta name="theme-color" content="#150c24">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23150c24'/%3E%3Cpath d='M16 5l3 8h8l-6.5 5 2.5 9-7-5.5-7 5.5 2.5-9L5 13h8z' fill='%23e6b84a'/%3E%3C/svg%3E">
+<title>Daily Drop — small browser tools</title>
+<meta name="description" content="Daily Drop is a shelf of small browser tools, one page each. Search the shelf and open one.">
+<meta name="theme-color" content="#eef0f3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eef0f3'/%3E%3Crect x='5' y='5' width='22' height='22' fill='%2316191f'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23ff4d3d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Oxygen+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Wix+Madefor+Text:ital,wght@0,400;0,600;1,400&family=Trispace:wght@400;600&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --night:#150c24;
-    --night2:#1d1133;
-    --pane:#231541;
-    --gold:#e6b84a;
-    --gold-d:#a67c22;
-    --mint:#7fe3c4;
-    --cream:#f3ecdf;
-    --dim:#a294bd;
-    --line:rgba(230,184,74,.26);
-    --disp:"Dela Gothic One","Arial Black",Impact,sans-serif;
-    --body:"Alegreya Sans",Georgia,serif;
-    --mono:"Oxygen Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ink:#16191f;
+    --ink-2:#454c5a;
+    --paper:#eef0f3;
+    --card:#ffffff;
+    --coral:#ff4d3d;
+    --lime:#d8f24a;
+    --line:#c3c9d4;
+    --disp:"Gasoek One","Arial Black",Impact,sans-serif;
+    --body:"Wix Madefor Text",-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Trispace",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   body{
-    min-height:100vh; color:var(--cream); font-family:var(--body); font-size:16px; line-height:1.5;
-    background:var(--night);
-    background-image:
-      radial-gradient(900px 520px at 82% -12%, rgba(127,227,196,.10), transparent 62%),
-      radial-gradient(700px 480px at 4% 108%, rgba(230,184,74,.12), transparent 60%);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(22,25,31,.12) 1px, transparent 1px);
+    background-size:22px 22px;
+    min-height:100vh;
+    padding:clamp(14px,3vw,34px) clamp(12px,3vw,30px) 26px;
     -webkit-font-smoothing:antialiased;
   }
   h1,p,ol{ margin:0; }
   input,button{ font:inherit; color:inherit; }
-  :focus-visible{ outline:3px solid var(--mint); outline-offset:3px; }
-  ::selection{ background:var(--gold); color:var(--night); }
-  [hidden]{ display:none !important; }
+  a{ color:inherit; }
+  :focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
 
-  .hall{ max-width:1080px; margin:0 auto; padding:clamp(22px,3.6vw,48px) clamp(14px,3vw,32px) 36px; }
+  .wrap{ max-width:1080px; margin:0 auto; }
 
-  /* ---------- head ---------- */
-  .crown{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  /* masthead */
+  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:clamp(12px,2.4vw,30px); }
   h1{
-    font-family:var(--disp); font-weight:400; letter-spacing:-.01em; line-height:.94;
-    font-size:clamp(40px,8.4vw,88px); color:var(--cream);
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(2.6rem,9vw,5.2rem);
+    line-height:.88;
+    letter-spacing:-.01em;
+    text-transform:uppercase;
+    margin:0;
   }
-  h1 .g{ color:var(--gold); }
-  .tick{ height:2px; margin:14px 0 0; background:linear-gradient(90deg,var(--gold),rgba(230,184,74,.15) 60%,transparent); }
-  .say{ font-style:italic; font-size:clamp(15px,1.7vw,19px); color:var(--dim); margin-top:12px; max-width:56ch; }
-
-  /* ---------- search ---------- */
-  .look{ display:flex; align-items:center; gap:12px; margin:22px 0 10px; }
-  .look .mark{ font-family:var(--mono); color:var(--gold); font-size:13px; letter-spacing:.14em; text-transform:uppercase; flex:none; }
-  .look input{
-    flex:1; min-width:0; background:transparent; border:0; border-bottom:1px solid var(--line);
-    padding:7px 2px; font-family:var(--body); font-size:clamp(16px,2vw,20px); color:var(--cream); outline:none;
+  h1 .d{ color:var(--coral); }
+  .strap{
+    flex:1 1 220px;
+    min-width:180px;
+    font-size:.95rem;
+    color:var(--ink-2);
+    padding-bottom:.5rem;
   }
-  .look input::placeholder{ color:rgba(162,148,189,.65); font-style:italic; }
-  .look input:focus{ border-bottom-color:var(--mint); }
-  .look .tally{ font-family:var(--mono); font-size:11.5px; color:var(--dim); white-space:nowrap; flex:none; }
-  .look .tally b{ color:var(--gold); font-weight:400; }
+  .strap b{ color:var(--ink); }
+  .bar{ height:6px; background:var(--ink); margin:clamp(12px,2vw,18px) 0 0; }
 
-  /* ---------- the scroll box ---------- */
-  .drawer{
-    max-height:70vh; overflow-y:auto; padding:14px 16px 18px;
-    border:1px solid var(--line); border-radius:14px;
-    background:rgba(29,17,51,.62);
-    scrollbar-width:thin; scrollbar-color:var(--gold) transparent;
+  /* search */
+  .find{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:clamp(14px,2vw,20px) 0 12px; }
+  .find label{
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-2);
   }
-  .drawer::-webkit-scrollbar{ width:8px; }
-  .drawer::-webkit-scrollbar-track{ background:transparent; }
-  .drawer::-webkit-scrollbar-thumb{ background:var(--gold-d); border-radius:8px; }
-  .drawer::-webkit-scrollbar-thumb:hover{ background:var(--gold); }
-
-  ol{ list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:720px){ ol{ grid-template-columns:1fr; } }
-
-  a.pane{
-    display:block; height:100%; text-decoration:none; color:var(--cream);
-    background:var(--pane); border:1px solid rgba(230,184,74,.18); border-radius:10px;
-    padding:14px 16px 15px; position:relative;
-    clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);
-    transition:background .14s ease, border-color .14s ease, transform .14s ease;
+  #q{
+    flex:1 1 240px; min-width:0;
+    font-size:1.05rem; padding:11px 16px;
+    border:2px solid var(--ink); border-radius:0;
+    background:var(--card); color:var(--ink);
+    box-shadow:4px 4px 0 var(--coral);
   }
-  a.pane::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-    background:linear-gradient(180deg,var(--gold),var(--gold-d)); opacity:.75;
+  #q::placeholder{ color:#8b93a3; }
+  #q:focus{ outline:none; border-color:var(--coral); box-shadow:4px 4px 0 var(--ink); }
+  #count{
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; color:var(--ink-2);
+    white-space:nowrap;
   }
-  a.pane:hover, a.pane:focus-visible{
-    background:#2c1a52; border-color:var(--mint); transform:translateY(-2px);
+  #count b{ color:var(--ink); }
+
+  /* the scroll box */
+  .box{
+    max-height:70vh;
+    overflow-y:auto;
+    padding:18px 18px 22px;
+    background:#e3e7ee;
+    border:2px solid var(--ink);
+    scrollbar-width:thin;
+    scrollbar-color:var(--ink) #cfd5df;
   }
-  a.pane:hover::before{ opacity:1; background:var(--mint); }
-  a.pane:focus-visible{ outline:3px solid var(--mint); outline-offset:2px; }
+  .box::-webkit-scrollbar{ width:10px; }
+  .box::-webkit-scrollbar-track{ background:#cfd5df; }
+  .box::-webkit-scrollbar-thumb{ background:var(--ink); border:2px solid #cfd5df; border-radius:99px; }
 
-  .no{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--gold); }
-  .name{ display:block; margin-top:6px; font-family:var(--disp); font-weight:400; font-size:clamp(17px,1.7vw,21px); line-height:1.22; color:var(--cream); }
-  .name em{ display:block; font-family:var(--body); font-style:italic; font-weight:400; font-size:14.5px; color:var(--dim); margin-top:3px; }
-  .what{ display:block; margin-top:8px; font-size:14.5px; line-height:1.5; color:#c9bede; }
-  .fine{ display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; color:var(--dim); }
-  .fine .chip{ border:1px solid var(--line); border-radius:999px; padding:1px 8px; color:var(--gold); }
-  .fine .day{ margin-left:auto; }
+  ol{ list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  ol li{ display:block; min-width:0; }
 
-  .empty{ padding:26px 8px; font-style:italic; font-size:15px; color:var(--dim); }
-  .empty b{ font-style:normal; font-family:var(--mono); color:var(--gold); }
+  a.card{
+    display:flex; flex-direction:column; gap:8px;
+    height:100%;
+    padding:14px 16px 14px;
+    background:var(--card);
+    border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink);
+    text-decoration:none;
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  a.card:hover, a.card:focus-visible{
+    transform:translate(-3px,-3px);
+    box-shadow:8px 8px 0 var(--coral);
+    background:#fffdf7;
+  }
+  a.card:active{ transform:translate(0,0); box-shadow:3px 3px 0 var(--coral); }
+  .head{ display:flex; align-items:baseline; gap:10px; }
+  .num{
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.06em;
+    color:var(--paper); background:var(--ink); padding:2px 7px; flex:0 0 auto;
+  }
+  .name{
+    font-family:var(--disp); font-weight:400; text-transform:uppercase;
+    font-size:clamp(1.15rem,2.1vw,1.55rem); line-height:1.05; letter-spacing:.005em;
+  }
+  .sub{ font-size:.85rem; font-style:italic; color:var(--ink-2); margin-top:-2px; }
+  .blurb{ font-size:.9rem; color:var(--ink-2); flex:1 1 auto; }
+  .foot{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:8px; border-top:1px solid var(--line); }
+  .tag{
+    font-family:var(--mono); font-size:.62rem; letter-spacing:.1em; text-transform:uppercase;
+    background:var(--lime); color:var(--ink); padding:2px 7px;
+  }
+  .look{ font-size:.72rem; color:var(--ink-2); flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .day{ font-family:var(--mono); font-size:.64rem; color:var(--ink-2); white-space:nowrap; }
 
-  /* ---------- foot ---------- */
-  footer{ margin-top:20px; display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 24px; }
-  footer .mark{ font-family:var(--disp); font-size:15px; color:var(--gold); }
-  footer nav{ margin-left:auto; display:flex; flex-wrap:wrap; gap:8px 22px; font-family:var(--mono); font-size:12px; }
-  footer a{ color:var(--cream); text-decoration:none; border-bottom:1px solid var(--gold-d); padding-bottom:2px; }
-  footer a:hover, footer a:focus-visible{ color:var(--night); background:var(--gold); border-bottom-color:var(--gold); }
+  .none{
+    padding:26px 18px; background:var(--card); border:2px dashed var(--ink);
+    font-size:.95rem; color:var(--ink-2);
+  }
+  .none b{ color:var(--ink); }
+  .none[hidden]{ display:none; }
 
-  @media (max-width:600px){
-    .look .mark{ display:none; }
-    footer nav{ margin-left:0; }
+  /* footer */
+  footer{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+    margin-top:16px; padding-top:12px; border-top:2px solid var(--ink);
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; color:var(--ink-2);
+  }
+  footer nav{ display:flex; flex-wrap:wrap; gap:6px 18px; }
+  footer a{ color:var(--ink); text-decoration:none; border-bottom:2px solid var(--coral); padding-bottom:1px; }
+  footer a:hover{ color:var(--coral); }
+  .keys{ font-size:.68rem; }
+  .keys kbd{ font-family:var(--mono); border:1px solid var(--line); padding:0 4px; background:#fff; }
+
+  @media (max-width:720px){
+    ol{ grid-template-columns:1fr; }
+    .box{ padding:14px 12px 18px; }
+    a.card{ box-shadow:4px 4px 0 var(--ink); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
   }
 </style>
 </head>
 <body>
-<div class="hall">
+<div class="wrap">
 
-  <header class="crown">
-    <h1>Daily <span class="g">Drop</span></h1>
+  <header class="top">
+    <h1>Daily <span class="d">Drop</span></h1>
+    <p class="strap">A shelf of <b>small browser tools</b>, one page each — search it, then open one.</p>
   </header>
-  <div class="tick"></div>
-  <p class="say">A cabinet of small things to play with, each with its own page &mdash; rummage through the drawer below.</p>
+  <div class="bar"></div>
 
-  <div class="look">
-    <label class="mark" for="q">Find</label>
-    <input id="q" type="search" placeholder="a tool, a subject, a look, a date&hellip;" autocomplete="off" spellcheck="false" aria-label="Search the list of drops">
-    <span class="tally" id="count">&nbsp;</span>
+  <div class="find">
+    <label for="q">Search</label>
+    <input id="q" type="search" placeholder="a subject, a look, a word, a date…" autocomplete="off" spellcheck="false" aria-label="Search the list of drops">
+    <span id="count">&nbsp;</span>
   </div>
 
-  <main class="drawer" id="box" tabindex="0" role="region" aria-label="All drops, scrollable list">
+  <main class="box" id="box" tabindex="0" role="region" aria-label="All drops, scrollable list">
     <ol id="rows"></ol>
-    <p class="empty" id="none" hidden></p>
+    <p class="none" id="none" hidden></p>
   </main>
 
   <footer>
-    <span class="mark">Daily Drop</span>
+    <span>Daily Drop</span>
     <nav aria-label="Footer links">
       <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
       <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
       <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
     </nav>
+    <span class="keys"><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> scroll the shelf</span>
   </footer>
 
 </div>
@@ -167,7 +215,7 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   if (document.fonts && document.fonts.load) {
-    ['400 16px "Dela Gothic One"', '400 16px "Alegreya Sans"', 'italic 400 16px "Alegreya Sans"', '400 16px "Oxygen Mono"'].forEach(function (f) {
+    ['400 16px "Gasoek One"', '400 16px "Wix Madefor Text"', '400 16px "Trispace"'].forEach(function (f) {
       document.fonts.load(f).catch(function () {});
     });
   }
@@ -202,24 +250,25 @@
       rowsEl.innerHTML = '';
       noneEl.hidden = false;
       noneEl.innerHTML = drops.length
-        ? 'Nothing in the drawer matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
+        ? 'Nothing on the shelf matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
         : 'The list could not be read. Check <b>drops.json</b> and reload.';
       countEl.innerHTML = drops.length ? '<b>0</b> shown' : '&mdash;';
       return;
     }
     noneEl.hidden = true;
-    countEl.innerHTML = '<b>' + shown.length + '</b> / ' + drops.length;
+    countEl.innerHTML = '<b>' + shown.length + '</b> of ' + drops.length;
 
     rowsEl.innerHTML = shown.map(function (d, i) {
       var p = splitTitle(d.title || d.slug);
-      var meta = [d.theme || '', (d.fonts || []).join(' \u00b7 ')].filter(Boolean).join('  \u00b7  ');
-      return '<li><a class="pane" href="' + esc(fileOf(d)) + '">' +
-        '<span class="no">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-        '<span class="name">' + esc(p.name) + (p.sub ? '<em>' + esc(p.sub) + '</em>' : '') + '</span>' +
-        (d.blurb ? '<span class="what">' + esc(d.blurb) + '</span>' : '') +
-        '<span class="fine">' +
-          (d.category ? '<span class="chip">' + esc(d.category) + '</span>' : '') +
-          (meta ? '<span>' + esc(meta) + '</span>' : '') +
+      var meta = [d.theme || '', (d.fonts || []).join(' \u00b7 ')].filter(Boolean).join(' \u00b7 ');
+      return '<li><a class="card" href="' + esc(fileOf(d)) + '">' +
+        '<span class="head"><span class="num">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+        '<span class="name">' + esc(p.name) + '</span></span>' +
+        (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') +
+        (d.blurb ? '<span class="blurb">' + esc(d.blurb) + '</span>' : '') +
+        '<span class="foot">' +
+          (d.category ? '<span class="tag">' + esc(d.category) + '</span>' : '') +
+          (meta ? '<span class="look">' + esc(meta) + '</span>' : '') +
           '<span class="day">' + esc(dateBits(d.date)) + '</span>' +
         '</span>' +
       '</a></li>';
@@ -249,8 +298,12 @@
   fetch('drops.json', { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
     .then(function (data) {
-      drops = Array.isArray(data) ? data.slice() : [];
-      drops.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      drops = (Array.isArray(data) ? data : []).map(function (d, i) { return { d: d, i: i }; });
+      drops.sort(function (a, b) {
+        var byDate = String(b.d.date || '').localeCompare(String(a.d.date || ''));
+        return byDate !== 0 ? byDate : b.i - a.i;
+      });
+      drops = drops.map(function (x) { return x.d; });
       render();
     })
     .catch(function () { drops = []; countEl.innerHTML = '&mdash;'; render(); });

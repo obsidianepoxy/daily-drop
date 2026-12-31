@@ -753,5 +753,19 @@
       "Syne Mono",
       "Barlow"
     ]
+  },
+  {
+    "slug": "golden-number",
+    "title": "Golden Number — when Easter falls",
+    "blurb": "Pick any year and it works out Easter by the computus, step by step, lists the feasts that move with it, lays them across the year, and exports them as a calendar file.",
+    "category": "calendar",
+    "theme": "rubricated-parchment",
+    "date": "2027-01-01",
+    "file": "drops/golden-number/index.html",
+    "fonts": [
+      "UnifrakturMaguntia",
+      "EB Garamond",
+      "Ubuntu Mono"
+    ]
   }
 ]
