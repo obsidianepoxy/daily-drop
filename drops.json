@@ -683,5 +683,19 @@
       "Rajdhani",
       "Sono"
     ]
+  },
+  {
+    "slug": "tegel",
+    "title": "Tegel — a Delft tile sliding puzzle",
+    "blurb": "Slide a wall of blue-and-white Delft tiles back into order — three sizes, a painted windmill picture mode, a 3×3 solver, timer, shareable links and a PNG of your wall.",
+    "category": "puzzle",
+    "theme": "delft-tin-glaze-tile-wall",
+    "date": "2026-12-31",
+    "file": "drops/tegel/index.html",
+    "fonts": [
+      "Prata",
+      "Work Sans",
+      "Reddit Mono"
+    ]
   }
 ]

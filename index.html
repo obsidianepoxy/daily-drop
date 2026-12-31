@@ -3,146 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — small browser tools</title>
-<meta name="description" content="Daily Drop: a shelf of little browser tools. Search the list and open any entry.">
-<meta name="theme-color" content="#0b0b0f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0f'/%3E%3Crect x='7' y='8' width='18' height='4' rx='2' fill='%23c8ff2e'/%3E%3Crect x='7' y='15' width='12' height='4' rx='2' fill='%23f2f2ee'/%3E%3Crect x='7' y='22' width='16' height='4' rx='2' fill='%23c8ff2e'/%3E%3C/svg%3E">
+<title>Daily Drop — card catalogue of small browser tools</title>
+<meta name="description" content="Daily Drop is a card catalogue of small browser tools. Search the drawer and open a card.">
+<meta name="theme-color" content="#3a2616">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%233a2616'/%3E%3Crect x='6' y='5' width='20' height='22' rx='2' fill='%23fbf6e9'/%3E%3Crect x='6' y='5' width='3' height='22' fill='%23b3402c'/%3E%3Crect x='12' y='11' width='11' height='2' fill='%232a2218'/%3E%3Crect x='12' y='16' width='8' height='2' fill='%238a7a60'/%3E%3Ccircle cx='16' cy='23' r='2' fill='%233a2616'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lustria&family=Petrona:wght@400;600&family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --bg:#0b0b0f;
-    --card:#101018;
-    --edge:#22222e;
-    --ink:#f2f2ee;
-    --soft:#9a9aa6;
-    --dim:#6f6f7c;
-    --lime:#c8ff2e;
-    --head:"Oswald","Arial Narrow",Arial,sans-serif;
-    --text:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --stock:#e9dfca;
+    --card:#fbf6e9;
+    --ink:#2a2218;
+    --muted:#6a5a44;
+    --red:#b3402c;
+    --brass:#c9a95a;
+    --wood:#3a2616;
+    --disp:"Lustria",Georgia,"Times New Roman",serif;
+    --body:"Petrona",Georgia,serif;
+    --mono:"Ubuntu Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   body{
-    background:
-      radial-gradient(900px 520px at 88% -14%, rgba(200,255,46,.10), transparent 62%),
-      linear-gradient(180deg,#0d0d12,#0b0b0f 46%,#08080c);
-    color:var(--ink);
-    font-family:var(--text); font-weight:400; font-size:14px; line-height:1.45;
-    -webkit-font-smoothing:antialiased;
     min-height:100vh;
+    background-color:var(--stock);
+    background-image:
+      radial-gradient(circle at 18% 6%, rgba(255,255,255,.55), rgba(255,255,255,0) 46%),
+      repeating-linear-gradient(0deg, rgba(120,90,50,.05) 0 1px, transparent 1px 4px);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:14px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
   }
-  h1,h2,p,ul{ margin:0; }
-  ul{ list-style:none; padding:0; }
+  h1,p{ margin:0; }
   input,button{ font:inherit; color:inherit; }
-  :focus-visible{ outline:2px solid var(--lime); outline-offset:3px; }
-  ::selection{ background:var(--lime); color:#0b0b0f; }
+  :focus-visible{ outline:3px solid #a67c2e; outline-offset:2px; }
+  ::selection{ background:var(--red); color:#fff; }
   [hidden]{ display:none !important; }
 
-  .wrap{ max-width:1120px; margin:0 auto; padding:clamp(22px,4vw,46px) clamp(16px,3.2vw,30px) 24px; }
+  .desk{ height:10px; background:linear-gradient(180deg,#7a5230,#4e3420); box-shadow:0 2px 5px rgba(40,25,10,.35); }
+
+  .wrap{ max-width:1080px; margin:0 auto; padding:22px clamp(14px,3vw,28px) 20px; }
 
   /* ---------- header ---------- */
-  .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px 36px; flex-wrap:wrap; }
-  .kicker{ display:block; font-size:11px; font-weight:600; letter-spacing:.3em; text-transform:uppercase; color:var(--lime); margin-bottom:8px; }
-  h1{
-    font-family:var(--head); font-weight:700; text-transform:uppercase;
-    font-size:clamp(44px,9vw,86px); line-height:.86; letter-spacing:-.012em;
+  .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px 28px; flex-wrap:wrap; }
+  .plate{
+    display:inline-flex; flex-direction:column; gap:3px;
+    padding:9px 18px 11px; border-radius:3px;
+    background:linear-gradient(180deg,#ecd69a,#c9a95a);
+    border:1px solid #8a6c2c;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 3px 7px rgba(60,40,15,.3);
+    color:#3b2a0c;
   }
-  h1 span{ color:var(--lime); }
-  .line{ font-size:13.5px; color:var(--soft); margin-top:12px; max-width:46ch; }
+  .plate-k{ font-family:var(--mono); font-size:10px; letter-spacing:.34em; text-transform:uppercase; }
+  h1{ font-family:var(--disp); font-weight:400; font-size:clamp(28px,4.6vw,42px); line-height:1; letter-spacing:.005em; }
+  .line{ font-size:13.5px; color:var(--muted); max-width:44ch; padding-bottom:4px; }
 
-  .find{ display:flex; flex-direction:column; gap:10px; align-items:flex-start; flex:1 1 300px; max-width:380px; }
-  .find input{
-    width:100%; background:#0f0f16; border:1px solid var(--edge); border-radius:999px;
-    padding:12px 20px; font-size:15px; color:var(--ink); outline:none;
+  /* ---------- search slip ---------- */
+  .slip{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:16px 0 12px; }
+  .slip label{ font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .slip input{
+    flex:1 1 240px; max-width:460px;
+    font-family:var(--mono); font-size:14px; padding:9px 13px;
+    background:var(--card); color:var(--ink);
+    border:1px solid #c3b18e; border-bottom:2px solid var(--red); border-radius:2px;
     transition:border-color .12s, box-shadow .12s;
   }
-  .find input::placeholder{ color:var(--dim); }
-  .find input:focus{ border-color:var(--lime); box-shadow:0 0 0 3px rgba(200,255,46,.14); }
-  .find input::-webkit-search-cancel-button{ -webkit-appearance:none; }
-  .count{ font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
-  .count b{ color:var(--lime); font-weight:600; }
+  .slip input::placeholder{ color:#a3927a; }
+  .slip input:focus{ outline:none; border-bottom-color:#7a2a1c; box-shadow:0 0 0 3px rgba(179,64,44,.16); }
+  .count{ font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-left:auto; }
+  .count b{ color:var(--red); }
 
-  /* ---------- the scrolling card box ---------- */
-  .box{
-    margin-top:18px;
+  /* ---------- the drawer ---------- */
+  .drawer{
+    position:relative;
     max-height:70vh; overflow-y:auto; overscroll-behavior:auto;
-    padding:6px 14px 16px 4px;
-    scrollbar-width:thin; scrollbar-color:var(--lime) transparent;
+    padding:18px 16px 22px;
+    background:linear-gradient(180deg,#4e3420,#3a2616 55%,#2b1c10);
+    border:2px solid #26170c; border-radius:4px;
+    box-shadow:inset 0 9px 18px rgba(0,0,0,.55), inset 0 -4px 10px rgba(0,0,0,.4), 0 16px 26px -20px rgba(40,25,10,.85);
+    scrollbar-width:thin; scrollbar-color:#b98f4a rgba(0,0,0,.25);
   }
-  .box::-webkit-scrollbar{ width:10px; }
-  .box::-webkit-scrollbar-track{ background:transparent; }
-  .box::-webkit-scrollbar-thumb{ background:var(--lime); border-radius:99px; border:3px solid var(--bg); }
-  .box:focus-visible{ outline:2px solid var(--lime); outline-offset:4px; border-radius:18px; }
+  .drawer::-webkit-scrollbar{ width:10px; }
+  .drawer::-webkit-scrollbar-track{ background:rgba(0,0,0,.22); border-radius:99px; }
+  .drawer::-webkit-scrollbar-thumb{ background:#b98f4a; border-radius:99px; border:2px solid #3a2616; }
+  .drawer:focus-visible{ outline:3px solid #e2b84e; outline-offset:3px; }
 
-  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
 
   .card{
-    display:flex; flex-direction:column; height:100%;
-    background:var(--card); border:1px solid var(--edge); border-radius:16px;
-    padding:15px 17px 14px; text-decoration:none; color:inherit;
-    transition:border-color .14s, transform .14s, background .14s, box-shadow .14s;
+    position:relative;
+    display:flex; flex-direction:column; gap:5px;
+    padding:12px 14px 24px 18px;
+    background-color:var(--card);
+    background-image:repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,100,70,.13) 25px 26px);
+    border:1px solid #cdbb98; border-left:4px solid var(--red); border-radius:2px;
+    text-decoration:none; color:inherit;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 4px 8px rgba(20,12,4,.35);
+    transition:transform .14s ease, box-shadow .14s ease;
   }
+  .card:nth-child(3n+1){ transform:rotate(-.28deg); }
+  .card:nth-child(3n+2){ transform:rotate(.32deg); }
   .card:hover, .card:focus-visible{
-    border-color:var(--lime); background:#14141d; transform:translateY(-2px);
-    box-shadow:0 20px 34px -26px rgba(0,0,0,.95);
+    transform:translateY(-3px) rotate(0deg);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 11px 18px rgba(20,12,4,.45);
+    z-index:2;
   }
-  .card .no{ font-size:10.5px; font-weight:600; letter-spacing:.16em; color:var(--lime); }
-  .card .ttl{
-    font-family:var(--head); font-weight:500; text-transform:uppercase;
-    font-size:22px; line-height:1.08; letter-spacing:.005em; margin:7px 0 0;
+  .card-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .subj{ font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--red); }
+  .stamp{ font-family:var(--mono); font-size:10px; color:#8a7a60; white-space:nowrap; }
+  .card-title{ font-family:var(--disp); font-size:20px; line-height:1.16; color:var(--ink); }
+  .card-sub{ font-family:var(--body); font-size:.72em; color:#6a5a44; }
+  .card-blurb{ font-size:12.5px; line-height:1.5; color:#5a4c39; }
+  .card-foot{ margin-top:auto; padding-top:8px; font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; color:#8a7a60; }
+  .hole{
+    position:absolute; left:50%; bottom:5px; width:12px; height:12px; margin-left:-6px;
+    border-radius:50%; background:#2e1d10;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.55);
   }
-  .card .sub{ display:block; font-family:var(--text); font-weight:400; font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--soft); margin-top:4px; }
-  .card .bl{ font-size:12.5px; line-height:1.5; color:var(--soft); margin-top:8px; }
-  .card .meta{ margin-top:auto; padding-top:12px; display:flex; gap:7px; flex-wrap:wrap; }
-  .chip{
-    font-size:10px; font-weight:500; letter-spacing:.12em; text-transform:uppercase;
-    border:1px solid var(--edge); border-radius:999px; padding:3px 9px; color:var(--dim);
-  }
-  .chip.cat{ color:var(--lime); border-color:rgba(200,255,46,.32); }
 
-  .none{ padding:28px 6px; font-size:14px; color:var(--soft); }
-  .none b{ color:var(--lime); font-weight:600; }
+  .none{ padding:22px 6px; font-family:var(--mono); font-size:12.5px; color:#e8d9bd; }
+  .none b{ color:#f0c96a; }
 
   /* ---------- footer ---------- */
-  .foot{ display:flex; align-items:center; justify-content:space-between; gap:12px 26px; flex-wrap:wrap; margin-top:20px; padding-top:14px; border-top:1px solid var(--edge); }
-  .mark{ font-family:var(--head); font-weight:500; text-transform:uppercase; letter-spacing:.16em; font-size:13px; color:var(--soft); }
-  .foot nav{ display:flex; gap:8px 22px; flex-wrap:wrap; }
-  .foot a{ color:var(--ink); text-decoration:none; font-size:12.5px; border-bottom:1px solid var(--edge); padding-bottom:2px; transition:color .12s, border-color .12s; }
-  .foot a:hover, .foot a:focus-visible{ color:var(--lime); border-bottom-color:var(--lime); }
+  .foot{
+    display:flex; align-items:center; justify-content:space-between; gap:10px 24px; flex-wrap:wrap;
+    margin-top:16px; padding-top:12px; border-top:1px solid #c9b893;
+    font-family:var(--mono); font-size:11.5px; color:var(--muted);
+  }
+  .foot .tag{ letter-spacing:.26em; text-transform:uppercase; }
+  .foot nav{ display:flex; gap:6px 20px; flex-wrap:wrap; }
+  .foot a{ color:var(--ink); text-decoration:none; border-bottom:1px solid var(--red); padding-bottom:1px; }
+  .foot a:hover, .foot a:focus-visible{ color:var(--red); }
 
-  @media (max-width:560px){
-    .find{ max-width:none; }
-    .grid{ grid-template-columns:1fr; }
-    .box{ padding-right:10px; }
-    .card .ttl{ font-size:20px; }
+  @media (max-width:620px){
+    .cards{ grid-template-columns:1fr; }
+    .line{ max-width:none; }
+    .count{ margin-left:0; }
+    .drawer{ padding:14px 12px 18px; }
+    .card-title{ font-size:18px; }
   }
 </style>
 </head>
 <body>
+<div class="desk" aria-hidden="true"></div>
 <div class="wrap">
 
   <header class="head">
-    <div>
-      <span class="kicker">Daily Drop</span>
-      <h1>Small <span>tools</span></h1>
-      <p class="line">A shelf of little browser tools &mdash; search it, open one, use it on the spot.</p>
+    <div class="plate">
+      <span class="plate-k">Daily Drop</span>
+      <h1>Card catalogue</h1>
     </div>
-    <label class="find" for="q">
-      <input id="q" type="search" placeholder="Search: a subject, a tool, a look" autocomplete="off" spellcheck="false" aria-label="Search the list">
-      <span class="count" id="count">&nbsp;</span>
-    </label>
+    <p class="line">A drawer of small browser tools, each one on its own card &mdash; search it, open it, use it.</p>
   </header>
 
-  <main class="box" id="box" tabindex="0" role="region" aria-label="Drop entries, scrollable">
-    <div class="grid" id="grid"></div>
+  <div class="slip">
+    <label for="q">Find a card</label>
+    <input id="q" type="search" placeholder="title, subject, look, date&hellip;" autocomplete="off" spellcheck="false" aria-label="Search the catalogue">
+    <span class="count" id="count">&nbsp;</span>
+  </div>
+
+  <main class="drawer" id="drawer" tabindex="0" role="region" aria-label="Catalogue cards, scrollable">
+    <div class="cards" id="cards"></div>
     <p class="none" id="none" hidden></p>
   </main>
 
   <footer class="foot">
-    <span class="mark">Daily Drop</span>
+    <span class="tag">Daily Drop</span>
     <nav aria-label="Footer links">
       <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
       <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
@@ -156,9 +185,9 @@
 (function () {
   'use strict';
 
-  var gridEl = document.getElementById('grid');
+  var cardsEl = document.getElementById('cards');
   var noneEl = document.getElementById('none');
-  var box = document.getElementById('box');
+  var drawer = document.getElementById('drawer');
   var q = document.getElementById('q');
   var countEl = document.getElementById('count');
   var drops = [];
@@ -182,7 +211,6 @@
     if (!m) return '';
     return (+m[3]) + ' ' + (MONTHS[+m[2] - 1] || '') + ' ' + m[1];
   }
-  function pad3(n) { return n < 10 ? '00' + n : n < 100 ? '0' + n : '' + n; }
 
   function paint() {
     var needle = (q.value || '').trim().toLowerCase();
@@ -193,45 +221,47 @@
     });
 
     if (!rows.length) {
-      gridEl.innerHTML = '';
+      cardsEl.innerHTML = '';
       noneEl.hidden = false;
       noneEl.innerHTML = drops.length
-        ? 'Nothing on the shelf matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
-        : 'The list could not load. Check <b>drops.json</b> and reload.';
+        ? 'No card in the drawer matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
+        : 'The drawer could not be read. Check <b>drops.json</b> and reload.';
       countEl.innerHTML = drops.length ? '<b>0</b> of ' + drops.length : '&mdash;';
       return;
     }
     noneEl.hidden = true;
     countEl.innerHTML = '<b>' + rows.length + '</b> of ' + drops.length;
 
-    gridEl.innerHTML = rows.map(function (d, i) {
+    cardsEl.innerHTML = rows.map(function (d) {
       var p = split(d.title || d.slug);
+      var fonts = (d.fonts || []).slice(0, 2).join(' \u00b7 ');
       return '<a class="card" href="' + esc(href(d)) + '">' +
-        '<span class="no">' + pad3(i + 1) + '</span>' +
-        '<span class="ttl">' + esc(p.name) +
-          (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') + '</span>' +
-        (d.blurb ? '<span class="bl">' + esc(d.blurb) + '</span>' : '') +
-        '<span class="meta">' +
-          (d.category ? '<span class="chip cat">' + esc(d.category) + '</span>' : '') +
-          (d.date ? '<span class="chip">' + esc(day(d.date)) + '</span>' : '') +
+        '<span class="card-top">' +
+          '<span class="subj">' + esc(d.category || 'drop') + '</span>' +
+          '<span class="stamp">' + esc(day(d.date)) + '</span>' +
         '</span>' +
+        '<span class="card-title">' + esc(p.name) +
+          (p.sub ? ' <span class="card-sub">\u2014 ' + esc(p.sub) + '</span>' : '') + '</span>' +
+        (d.blurb ? '<span class="card-blurb">' + esc(d.blurb) + '</span>' : '') +
+        '<span class="card-foot">' + esc(d.theme || '') + (fonts ? ' \u00b7 ' + esc(fonts) : '') + '</span>' +
+        '<span class="hole" aria-hidden="true"></span>' +
       '</a>';
     }).join('');
   }
 
   q.addEventListener('input', paint);
 
-  box.addEventListener('keydown', function (e) {
+  drawer.addEventListener('keydown', function (e) {
     var step = 0;
-    if (e.key === 'ArrowDown') step = 160;
-    else if (e.key === 'ArrowUp') step = -160;
-    else if (e.key === 'PageDown') step = box.clientHeight * 0.85;
-    else if (e.key === 'PageUp') step = -box.clientHeight * 0.85;
-    else if (e.key === 'Home') step = -box.scrollHeight;
-    else if (e.key === 'End') step = box.scrollHeight;
+    if (e.key === 'ArrowDown') step = 170;
+    else if (e.key === 'ArrowUp') step = -170;
+    else if (e.key === 'PageDown') step = drawer.clientHeight * 0.85;
+    else if (e.key === 'PageUp') step = -drawer.clientHeight * 0.85;
+    else if (e.key === 'Home') step = -drawer.scrollHeight;
+    else if (e.key === 'End') step = drawer.scrollHeight;
     else return;
     e.preventDefault();
-    box.scrollTop += step;
+    drawer.scrollTop += step;
   });
 
   document.addEventListener('keydown', function (e) {
