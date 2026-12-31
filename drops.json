@@ -767,5 +767,19 @@
       "EB Garamond",
       "Ubuntu Mono"
     ]
+  },
+  {
+    "slug": "blotter",
+    "title": "Blotter — a perfumery bench for your own accord",
+    "blurb": "Pick notes from the perfumer's shelf, set their shares, and watch the blend dry down hour by hour — longevity, sillage, and a formula card you can copy, save as PNG or JSON.",
+    "category": "scent",
+    "theme": "sage-blotter-apothecary",
+    "date": "2027-01-01",
+    "file": "drops/blotter/index.html",
+    "fonts": [
+      "Kalnia",
+      "Be Vietnam Pro",
+      "Oxygen Mono"
+    ]
   }
 ]

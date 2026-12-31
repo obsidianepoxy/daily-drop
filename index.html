@@ -3,166 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — small browser tools</title>
-<meta name="description" content="Daily Drop is a shelf of small browser tools, one page each. Search the shelf and open one.">
-<meta name="theme-color" content="#eef0f3">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eef0f3'/%3E%3Crect x='5' y='5' width='22' height='22' fill='%2316191f'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23ff4d3d'/%3E%3C/svg%3E">
+<title>Daily Drop — a shelf of small browser tools</title>
+<meta name="description" content="Daily Drop is a shelf of small one-page browser tools. Search it, open one, it works in the tab.">
+<meta name="theme-color" content="#0b2b2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b2b2c'/%3E%3Cpath d='M16 4c6 6 9 9 9 14a9 9 0 0 1-18 0c0-5 3-8 9-14z' fill='%23f6efdd'/%3E%3Ccircle cx='16' cy='21' r='3' fill='%23e8642c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Wix+Madefor+Text:ital,wght@0,400;0,600;1,400&family=Trispace:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;700&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --ink:#16191f;
-    --ink-2:#454c5a;
-    --paper:#eef0f3;
-    --card:#ffffff;
-    --coral:#ff4d3d;
-    --lime:#d8f24a;
-    --line:#c3c9d4;
-    --disp:"Gasoek One","Arial Black",Impact,sans-serif;
-    --body:"Wix Madefor Text",-apple-system,"Segoe UI",Roboto,sans-serif;
-    --mono:"Trispace",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --night:#0b2b2c;
+    --night-2:#123b3c;
+    --cream:#f6efdd;
+    --cream-2:#fbf7ec;
+    --sun:#e8642c;
+    --mint:#9fd7c6;
+    --dim:#7fa6a1;
+    --edge:#1d4a4b;
+    --disp:"Funnel Display","Trebuchet MS",sans-serif;
+    --body:"Lexend",-apple-system,"Segoe UI",Roboto,sans-serif;
   }
   body{
     font-family:var(--body);
+    font-weight:300;
     font-size:16px;
     line-height:1.5;
-    color:var(--ink);
-    background-color:var(--paper);
-    background-image:radial-gradient(rgba(22,25,31,.12) 1px, transparent 1px);
-    background-size:22px 22px;
+    color:var(--cream);
+    background-color:var(--night);
+    background-image:
+      radial-gradient(900px 480px at 12% -10%, rgba(159,215,198,.16), transparent 68%),
+      radial-gradient(760px 420px at 96% 108%, rgba(232,100,44,.16), transparent 66%);
     min-height:100vh;
-    padding:clamp(14px,3vw,34px) clamp(12px,3vw,30px) 26px;
+    padding:clamp(20px,3vw,44px) clamp(14px,3vw,40px) 28px;
     -webkit-font-smoothing:antialiased;
   }
-  h1,p,ol{ margin:0; }
-  input,button{ font:inherit; color:inherit; }
+  h1,p{ margin:0; }
+  input{ font:inherit; color:inherit; }
   a{ color:inherit; }
-  :focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+  :focus-visible{ outline:2px solid var(--sun); outline-offset:3px; }
 
-  .wrap{ max-width:1080px; margin:0 auto; }
+  .shell{ max-width:1120px; margin:0 auto; }
 
-  /* masthead */
-  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:clamp(12px,2.4vw,30px); }
+  /* ---------- head ---------- */
+  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:clamp(10px,2vw,28px); }
   h1{
-    font-family:var(--disp);
-    font-weight:400;
-    font-size:clamp(2.6rem,9vw,5.2rem);
-    line-height:.88;
-    letter-spacing:-.01em;
-    text-transform:uppercase;
-    margin:0;
+    font-family:var(--disp); font-weight:700;
+    font-size:clamp(2.7rem,8.6vw,5.4rem); line-height:.9; letter-spacing:-.03em;
+    color:var(--cream);
   }
-  h1 .d{ color:var(--coral); }
-  .strap{
-    flex:1 1 220px;
-    min-width:180px;
-    font-size:.95rem;
-    color:var(--ink-2);
-    padding-bottom:.5rem;
+  h1 span{ color:var(--sun); }
+  .oneline{
+    flex:1 1 240px; min-width:200px; max-width:40ch;
+    font-size:.95rem; color:var(--mint); padding-bottom:.4rem;
   }
-  .strap b{ color:var(--ink); }
-  .bar{ height:6px; background:var(--ink); margin:clamp(12px,2vw,18px) 0 0; }
 
-  /* search */
-  .find{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:clamp(14px,2vw,20px) 0 12px; }
-  .find label{
-    font-family:var(--mono); font-size:.68rem; letter-spacing:.2em; text-transform:uppercase;
-    color:var(--ink-2);
+  /* ---------- search ---------- */
+  .search{
+    display:flex; align-items:center; gap:12px;
+    margin:clamp(16px,2.4vw,26px) 0 14px;
+    border-bottom:2px solid var(--edge); padding-bottom:6px;
+    transition:border-color .15s;
+  }
+  .search:focus-within{ border-color:var(--sun); }
+  .search .slash{
+    font-family:var(--disp); font-weight:700; font-size:1.05rem;
+    color:var(--night); background:var(--mint);
+    padding:1px 9px; border-radius:4px; flex:0 0 auto;
   }
   #q{
-    flex:1 1 240px; min-width:0;
-    font-size:1.05rem; padding:11px 16px;
-    border:2px solid var(--ink); border-radius:0;
-    background:var(--card); color:var(--ink);
-    box-shadow:4px 4px 0 var(--coral);
+    flex:1 1 auto; min-width:0; border:0; background:transparent;
+    font-size:1.08rem; padding:4px 0; color:var(--cream);
   }
-  #q::placeholder{ color:#8b93a3; }
-  #q:focus{ outline:none; border-color:var(--coral); box-shadow:4px 4px 0 var(--ink); }
-  #count{
-    font-family:var(--mono); font-size:.72rem; letter-spacing:.08em; color:var(--ink-2);
-    white-space:nowrap;
-  }
-  #count b{ color:var(--ink); }
+  #q::placeholder{ color:#5d8a86; }
+  #q:focus{ outline:none; }
+  #count{ font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); white-space:nowrap; }
 
-  /* the scroll box */
+  /* ---------- scroll box ---------- */
   .box{
     max-height:70vh;
     overflow-y:auto;
-    padding:18px 18px 22px;
-    background:#e3e7ee;
-    border:2px solid var(--ink);
+    padding:16px 16px 22px;
+    background:var(--night-2);
+    border:1px solid var(--edge);
+    border-radius:16px;
     scrollbar-width:thin;
-    scrollbar-color:var(--ink) #cfd5df;
+    scrollbar-color:var(--sun) var(--night-2);
   }
-  .box::-webkit-scrollbar{ width:10px; }
-  .box::-webkit-scrollbar-track{ background:#cfd5df; }
-  .box::-webkit-scrollbar-thumb{ background:var(--ink); border:2px solid #cfd5df; border-radius:99px; }
+  .box::-webkit-scrollbar{ width:9px; }
+  .box::-webkit-scrollbar-track{ background:var(--night-2); border-radius:99px; }
+  .box::-webkit-scrollbar-thumb{ background:var(--sun); border-radius:99px; border:2px solid var(--night-2); }
 
-  ol{ list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  ol li{ display:block; min-width:0; }
+  .rows{ display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr)); gap:14px; }
 
   a.card{
-    display:flex; flex-direction:column; gap:8px;
-    height:100%;
-    padding:14px 16px 14px;
-    background:var(--card);
-    border:2px solid var(--ink);
-    box-shadow:5px 5px 0 var(--ink);
+    display:flex; flex-direction:column; gap:6px;
+    padding:14px 15px 13px;
+    background:var(--cream);
+    color:var(--night);
+    border-radius:10px;
+    border-left:5px solid var(--cream);
     text-decoration:none;
-    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+    transition:background .13s, border-color .13s, transform .13s;
   }
   a.card:hover, a.card:focus-visible{
-    transform:translate(-3px,-3px);
-    box-shadow:8px 8px 0 var(--coral);
-    background:#fffdf7;
+    background:var(--cream-2);
+    border-left-color:var(--sun);
+    transform:translateY(-2px);
   }
-  a.card:active{ transform:translate(0,0); box-shadow:3px 3px 0 var(--coral); }
-  .head{ display:flex; align-items:baseline; gap:10px; }
-  .num{
-    font-family:var(--mono); font-size:.68rem; letter-spacing:.06em;
-    color:var(--paper); background:var(--ink); padding:2px 7px; flex:0 0 auto;
+  .no{
+    font-family:var(--disp); font-weight:700; font-size:.78rem;
+    letter-spacing:.06em; color:var(--sun);
   }
-  .name{
-    font-family:var(--disp); font-weight:400; text-transform:uppercase;
-    font-size:clamp(1.15rem,2.1vw,1.55rem); line-height:1.05; letter-spacing:.005em;
+  .t{
+    font-family:var(--disp); font-weight:700;
+    font-size:1.22rem; line-height:1.1; letter-spacing:-.01em;
   }
-  .sub{ font-size:.85rem; font-style:italic; color:var(--ink-2); margin-top:-2px; }
-  .blurb{ font-size:.9rem; color:var(--ink-2); flex:1 1 auto; }
-  .foot{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:8px; border-top:1px solid var(--line); }
-  .tag{
-    font-family:var(--mono); font-size:.62rem; letter-spacing:.1em; text-transform:uppercase;
-    background:var(--lime); color:var(--ink); padding:2px 7px;
+  .s{ font-size:.82rem; color:#5c6f66; font-style:italic; margin-top:-2px; }
+  .b{ font-size:.85rem; line-height:1.42; color:#2d4038; flex:1 1 auto; margin-top:2px; }
+  .m{
+    display:flex; flex-wrap:wrap; gap:6px 10px; align-items:baseline;
+    margin-top:8px; padding-top:7px; border-top:1px solid #d9d2bd;
+    font-size:.66rem; letter-spacing:.07em; text-transform:uppercase; color:#6b7d73;
   }
-  .look{ font-size:.72rem; color:var(--ink-2); flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .day{ font-family:var(--mono); font-size:.64rem; color:var(--ink-2); white-space:nowrap; }
+  .m .tag{
+    background:var(--night); color:var(--cream);
+    padding:1px 7px; border-radius:99px; font-size:.6rem;
+  }
+  .m .day{ margin-left:auto; white-space:nowrap; }
 
   .none{
-    padding:26px 18px; background:var(--card); border:2px dashed var(--ink);
-    font-size:.95rem; color:var(--ink-2);
+    padding:26px 18px; border-radius:10px;
+    background:var(--cream); color:var(--night);
+    font-size:.95rem; font-weight:400;
   }
-  .none b{ color:var(--ink); }
   .none[hidden]{ display:none; }
 
-  /* footer */
+  /* ---------- footer ---------- */
   footer{
-    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
-    margin-top:16px; padding-top:12px; border-top:2px solid var(--ink);
-    font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; color:var(--ink-2);
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px;
+    margin-top:18px; padding-top:12px; border-top:1px solid var(--edge);
+    font-size:.72rem; letter-spacing:.06em; color:var(--dim);
   }
   footer nav{ display:flex; flex-wrap:wrap; gap:6px 18px; }
-  footer a{ color:var(--ink); text-decoration:none; border-bottom:2px solid var(--coral); padding-bottom:1px; }
-  footer a:hover{ color:var(--coral); }
-  .keys{ font-size:.68rem; }
-  .keys kbd{ font-family:var(--mono); border:1px solid var(--line); padding:0 4px; background:#fff; }
+  footer a{
+    color:var(--mint); text-decoration:none;
+    border-bottom:1px solid transparent; padding-bottom:1px;
+  }
+  footer a:hover{ color:var(--sun); border-bottom-color:var(--sun); }
+  .keys{ margin-left:auto; }
+  .keys kbd{
+    font-family:var(--body); border:1px solid var(--edge); border-radius:4px;
+    padding:0 5px; background:var(--night-2); color:var(--cream);
+  }
 
-  @media (max-width:720px){
-    ol{ grid-template-columns:1fr; }
-    .box{ padding:14px 12px 18px; }
-    a.card{ box-shadow:4px 4px 0 var(--ink); }
+  @media (max-width:640px){
+    .rows{ grid-template-columns:1fr; }
+    .box{ padding:12px 12px 18px; border-radius:12px; }
+    .keys{ margin-left:0; }
   }
   @media (prefers-reduced-motion:reduce){
     *{ transition:none !important; }
@@ -170,22 +170,21 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="shell">
 
   <header class="top">
-    <h1>Daily <span class="d">Drop</span></h1>
-    <p class="strap">A shelf of <b>small browser tools</b>, one page each — search it, then open one.</p>
+    <h1>Daily<span>Drop</span></h1>
+    <p class="oneline">One-page tools you can use in the tab — search the shelf and open one.</p>
   </header>
-  <div class="bar"></div>
 
-  <div class="find">
-    <label for="q">Search</label>
-    <input id="q" type="search" placeholder="a subject, a look, a word, a date…" autocomplete="off" spellcheck="false" aria-label="Search the list of drops">
+  <div class="search">
+    <span class="slash" aria-hidden="true">/</span>
+    <input id="q" type="search" placeholder="search by subject, look, word or date…" autocomplete="off" spellcheck="false" aria-label="Search the drops">
     <span id="count">&nbsp;</span>
   </div>
 
-  <main class="box" id="box" tabindex="0" role="region" aria-label="All drops, scrollable list">
-    <ol id="rows"></ol>
+  <main class="box" id="box" tabindex="0" role="region" aria-label="All drops, scrollable shelf">
+    <div class="rows" id="rows"></div>
     <p class="none" id="none" hidden></p>
   </main>
 
@@ -196,7 +195,7 @@
       <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
       <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
     </nav>
-    <span class="keys"><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> scroll the shelf</span>
+    <span class="keys"><kbd>/</kbd> search · <kbd>↑</kbd> <kbd>↓</kbd> scroll · <kbd>Esc</kbd> clear</span>
   </footer>
 
 </div>
@@ -215,7 +214,7 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   if (document.fonts && document.fonts.load) {
-    ['400 16px "Gasoek One"', '400 16px "Wix Madefor Text"', '400 16px "Trispace"'].forEach(function (f) {
+    ['400 16px "Funnel Display"', '700 16px "Funnel Display"', '300 16px "Lexend"', '400 16px "Lexend"'].forEach(function (f) {
       document.fonts.load(f).catch(function () {});
     });
   }
@@ -237,6 +236,7 @@
     if (!m) return '';
     return m[3] + ' ' + (MON[+m[2] - 1] || '') + ' ' + m[1];
   }
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
 
   function render() {
     var needle = (q.value || '').trim().toLowerCase();
@@ -252,26 +252,26 @@
       noneEl.innerHTML = drops.length
         ? 'Nothing on the shelf matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
         : 'The list could not be read. Check <b>drops.json</b> and reload.';
-      countEl.innerHTML = drops.length ? '<b>0</b> shown' : '&mdash;';
+      countEl.textContent = drops.length ? '0 shown' : '—';
       return;
     }
     noneEl.hidden = true;
-    countEl.innerHTML = '<b>' + shown.length + '</b> of ' + drops.length;
+    countEl.textContent = shown.length + ' of ' + drops.length;
 
     rowsEl.innerHTML = shown.map(function (d, i) {
       var p = splitTitle(d.title || d.slug);
       var meta = [d.theme || '', (d.fonts || []).join(' \u00b7 ')].filter(Boolean).join(' \u00b7 ');
-      return '<li><a class="card" href="' + esc(fileOf(d)) + '">' +
-        '<span class="head"><span class="num">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-        '<span class="name">' + esc(p.name) + '</span></span>' +
-        (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') +
-        (d.blurb ? '<span class="blurb">' + esc(d.blurb) + '</span>' : '') +
-        '<span class="foot">' +
+      return '<a class="card" href="' + esc(fileOf(d)) + '">' +
+        '<span class="no">' + pad(i + 1) + '</span>' +
+        '<span class="t">' + esc(p.name) + '</span>' +
+        (p.sub ? '<span class="s">' + esc(p.sub) + '</span>' : '') +
+        (d.blurb ? '<span class="b">' + esc(d.blurb) + '</span>' : '') +
+        '<span class="m">' +
           (d.category ? '<span class="tag">' + esc(d.category) + '</span>' : '') +
           (meta ? '<span class="look">' + esc(meta) + '</span>' : '') +
           '<span class="day">' + esc(dateBits(d.date)) + '</span>' +
         '</span>' +
-      '</a></li>';
+      '</a>';
     }).join('');
   }
 
@@ -279,8 +279,8 @@
 
   box.addEventListener('keydown', function (e) {
     var step = 0;
-    if (e.key === 'ArrowDown') step = 170;
-    else if (e.key === 'ArrowUp') step = -170;
+    if (e.key === 'ArrowDown') step = 160;
+    else if (e.key === 'ArrowUp') step = -160;
     else if (e.key === 'PageDown') step = box.clientHeight * 0.85;
     else if (e.key === 'PageUp') step = -box.clientHeight * 0.85;
     else if (e.key === 'Home') step = -box.scrollHeight;
@@ -306,7 +306,7 @@
       drops = drops.map(function (x) { return x.d; });
       render();
     })
-    .catch(function () { drops = []; countEl.innerHTML = '&mdash;'; render(); });
+    .catch(function () { drops = []; countEl.textContent = '—'; render(); });
 })();
 </script>
 </body>

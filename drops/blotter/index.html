@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blotter — a perfumery bench for your own accord</title>
+<meta name="description" content="Pick notes from the perfumer's shelf, set their shares, and watch the blend dry down hour by hour — longevity, sillage, a formula card you can copy, download as JSON or save as a PNG.">
+<meta name="theme-color" content="#e7ece0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e7ece0'/%3E%3Ccircle cx='16' cy='18' r='9' fill='%236b2b4e'/%3E%3Crect x='14' y='4' width='4' height='7' fill='%231c2a24'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalnia:wght@400;600&family=Be+Vietnam+Pro:wght@400;500;600&family=Oxygen+Mono&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --paper:#e7ece0;
+    --paper-hi:#f4f7ef;
+    --ink:#1c2a24;
+    --ink-2:#4d5f54;
+    --plum:#6b2b4e;
+    --plum-2:#a06a88;
+    --amber:#c98b25;
+    --line:#b7c3b1;
+    --line-2:#d2dbcd;
+    --t0:#c98b25;
+    --t1:#8a3a63;
+    --t2:#2f4f40;
+    --disp:"Kalnia",Georgia,"Times New Roman",serif;
+    --body:"Be Vietnam Pro",-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Oxygen Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  body{
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(1100px 520px at 50% -12%, rgba(255,255,255,.7), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(28,42,36,.05) 0 1px, transparent 1px 9px);
+    min-height:100vh;
+    padding:clamp(18px,2.6vw,34px) clamp(12px,2.4vw,30px) 44px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p,ol,ul{ margin:0; }
+  button,input,select{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  :focus-visible{ outline:2px solid var(--plum); outline-offset:2px; }
+
+  .spine{ display:none; }
+  @media (min-width:1200px){
+    body{ padding-left:60px; }
+    .spine{
+      display:block; position:fixed; left:14px; top:50%;
+      transform:translateY(-50%);
+      writing-mode:vertical-rl; text-orientation:mixed;
+      font-family:var(--mono); font-size:.66rem; letter-spacing:.36em;
+      text-transform:uppercase; color:var(--plum-2); white-space:nowrap;
+    }
+  }
+
+  .desk{ max-width:1440px; margin:0 auto; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:clamp(12px,2.4vw,40px); }
+  .kicker{
+    font-family:var(--mono); font-size:.64rem; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--plum); margin-bottom:6px;
+  }
+  h1{
+    font-family:var(--disp); font-weight:600;
+    font-size:clamp(2.9rem,9.5vw,6.4rem); line-height:.86; letter-spacing:-.025em;
+    color:var(--ink);
+  }
+  h1 .dotend{ color:var(--plum); }
+  .say{
+    flex:1 1 260px; min-width:220px; max-width:46ch;
+    font-size:.95rem; color:var(--ink-2); padding-bottom:.35rem;
+  }
+  .say b{ color:var(--ink); font-weight:600; }
+  .rule{ height:1px; background:var(--ink); margin:clamp(10px,1.6vw,18px) 0 clamp(14px,2vw,24px); }
+
+  /* ---------- bench grid ---------- */
+  .bench{ display:grid; gap:clamp(16px,2vw,28px); grid-template-columns:1fr; align-items:start; }
+  @media (min-width:860px){
+    .bench{ grid-template-columns:minmax(220px,290px) minmax(0,1fr); }
+    .card{ grid-column:1 / -1; }
+  }
+  @media (min-width:1180px){
+    .bench{ grid-template-columns:minmax(230px,280px) minmax(0,1fr) minmax(330px,390px); }
+    .card{ grid-column:auto; }
+  }
+
+  .pane{ min-width:0; }
+  .pane-h{ display:flex; align-items:baseline; gap:10px; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:12px; }
+  .pane-h h2{ font-family:var(--disp); font-weight:600; font-size:1.02rem; letter-spacing:-.01em; }
+  .pane-h .hint{ margin-left:auto; font-family:var(--mono); font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); text-align:right; }
+
+  /* ---------- shelf ---------- */
+  .shelf-tools{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  #q{
+    width:100%; padding:8px 10px; font-size:.9rem;
+    border:1px solid var(--line); border-radius:0; background:var(--paper-hi);
+    border-bottom:1px solid var(--ink);
+  }
+  #q:focus{ outline:none; border-color:var(--plum); }
+  #q::placeholder{ color:#8a9a8e; }
+  .fams{ display:flex; flex-wrap:wrap; gap:5px; }
+  .fam{
+    font-family:var(--mono); font-size:.58rem; letter-spacing:.08em; text-transform:uppercase;
+    padding:3px 8px; border:1px solid var(--line); border-radius:999px;
+    background:transparent; color:var(--ink-2);
+  }
+  .fam:hover{ border-color:var(--ink); color:var(--ink); }
+  .fam[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--paper-hi); }
+
+  .notes{
+    list-style:none; padding:0 4px 0 0; margin:0;
+    display:flex; flex-wrap:wrap; gap:6px;
+    max-height:min(48vh,460px); overflow-y:auto;
+    scrollbar-width:thin; scrollbar-color:var(--plum) var(--line-2);
+  }
+  .notes::-webkit-scrollbar{ width:8px; }
+  .notes::-webkit-scrollbar-track{ background:var(--line-2); }
+  .notes::-webkit-scrollbar-thumb{ background:var(--plum); border-radius:99px; }
+  .notes li{ display:block; }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:5px 10px 5px 7px; font-size:.82rem;
+    border:1px solid var(--line); border-radius:999px;
+    background:var(--paper-hi); color:var(--ink);
+    transition:background .12s, border-color .12s, transform .12s;
+  }
+  .chip:hover{ background:var(--ink); border-color:var(--ink); color:var(--paper-hi); transform:translateY(-1px); }
+  .chip .chipf{ font-family:var(--mono); font-size:.55rem; letter-spacing:.08em; text-transform:uppercase; color:var(--plum-2); }
+  .chip:hover .chipf{ color:#c9a9bb; }
+  .dot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; display:inline-block; }
+  .dot.t0{ background:var(--t0); }
+  .dot.t1{ background:var(--t1); }
+  .dot.t2{ background:var(--t2); }
+  .empty{ font-size:.85rem; color:var(--ink-2); padding:10px 0; }
+  .empty[hidden]{ display:none; }
+
+  /* ---------- accord ---------- */
+  .acc-top{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  #accname{
+    flex:1 1 190px; min-width:0; padding:7px 10px; font-family:var(--disp); font-size:1rem;
+    border:0; border-bottom:1px solid var(--ink); background:transparent; color:var(--ink);
+  }
+  #accname:focus{ outline:none; border-bottom-color:var(--plum); }
+  #conc{
+    flex:0 1 auto; padding:7px 10px; font-size:.82rem; border:1px solid var(--line);
+    background:var(--paper-hi); color:var(--ink); border-radius:0;
+  }
+  .acc-rows{ list-style:none; padding:0; margin:0; }
+  .row{ padding:9px 0 10px; border-bottom:1px solid var(--line-2); }
+  .row:focus-visible{ outline:2px solid var(--plum); outline-offset:2px; }
+  .rtop{ display:flex; align-items:center; gap:8px; }
+  .rtop b{ font-weight:600; font-size:.94rem; }
+  .rfam{ font-family:var(--mono); font-size:.58rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); }
+  .rx{
+    margin-left:auto; width:24px; height:24px; line-height:1; border-radius:50%;
+    border:1px solid var(--line); background:transparent; color:var(--ink-2); font-size:1rem;
+  }
+  .rx:hover{ background:var(--plum); border-color:var(--plum); color:#fff; }
+  .rbot{ display:flex; align-items:center; gap:10px; margin-top:5px; }
+  .rng{ flex:1 1 auto; min-width:0; accent-color:var(--plum); height:20px; }
+  .rnum{
+    width:56px; padding:3px 6px; text-align:right; font-family:var(--mono); font-size:.8rem;
+    border:0; border-bottom:1px solid var(--line); background:transparent;
+  }
+  .rnum:focus{ outline:none; border-bottom-color:var(--plum); }
+  .pc{ font-family:var(--mono); font-size:.7rem; color:var(--ink-2); }
+
+  .acc-foot{ margin-top:14px; }
+  .meter{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .meter-bar{ flex:1 1 auto; height:8px; background:var(--line-2); border-radius:99px; overflow:hidden; }
+  .meter-bar span{ display:block; height:100%; width:0; background:var(--t2); transition:width .15s linear, background .15s; }
+  .meter-bar span.over{ background:var(--plum); }
+  .meter-bar span.under{ background:var(--amber); }
+  #metertxt{ font-family:var(--mono); font-size:.68rem; color:var(--ink-2); white-space:nowrap; }
+  .btns{ display:flex; flex-wrap:wrap; gap:7px; }
+  .btn{
+    border:1px solid var(--ink); background:transparent; color:var(--ink);
+    padding:6px 13px; border-radius:999px; font-size:.78rem; letter-spacing:.01em;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .btn:hover:not(:disabled){ background:var(--ink); color:var(--paper-hi); }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn.plum{ border-color:var(--plum); color:var(--plum); }
+  .btn.plum:hover:not(:disabled){ background:var(--plum); color:#fff; }
+
+  /* ---------- blotter card ---------- */
+  .card{
+    position:relative; background:var(--paper-hi);
+    border:1px solid var(--plum); border-radius:16px;
+    padding:16px 16px 18px;
+    box-shadow:9px 11px 0 rgba(107,43,78,.12);
+  }
+  .card .pane-h{ border-bottom-color:var(--plum); }
+  .card h2{ color:var(--plum); }
+  .stamp{
+    display:none; position:absolute; right:12px; top:12px; width:78px; height:78px;
+    align-items:center; justify-content:center; text-align:center;
+    border:2px double var(--amber); border-radius:50%;
+    font-family:var(--mono); font-size:.56rem; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--amber); transform:rotate(-9deg); line-height:1.25;
+  }
+  body.chypre .stamp{ display:flex; }
+  body.chypre .card{ border-color:var(--amber); box-shadow:9px 11px 0 rgba(201,139,37,.28); }
+
+  .cardname{ font-family:var(--disp); font-weight:400; font-size:1.3rem; line-height:1.15; margin-bottom:2px; overflow-wrap:anywhere; }
+  .cardmeta{ font-family:var(--mono); font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); margin-bottom:12px; }
+
+  #chart{ width:100%; height:auto; display:block; margin:2px 0 4px; }
+  .legend{ display:flex; gap:12px; flex-wrap:wrap; font-family:var(--mono); font-size:.58rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); margin-bottom:12px; }
+  .legend i{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+
+  .scrub-row{ display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  #scrub{ flex:1 1 auto; min-width:0; accent-color:var(--plum); }
+  #scrub:disabled{ opacity:.4; }
+  #play{
+    flex:0 0 auto; border:1px solid var(--plum); color:var(--plum); background:transparent;
+    border-radius:999px; padding:4px 12px; font-size:.72rem;
+  }
+  #play:hover{ background:var(--plum); color:#fff; }
+  .readout{ font-family:var(--mono); font-size:.68rem; color:var(--ink-2); min-height:1.4em; margin-bottom:14px; }
+  .readout b{ color:var(--ink); font-weight:400; }
+
+  .stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
+  .stat{ border-top:1px solid var(--ink); padding-top:6px; }
+  .stat .k{ display:block; font-family:var(--mono); font-size:.55rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); }
+  .stat .v{ display:block; font-family:var(--disp); font-size:1.02rem; line-height:1.25; margin-top:2px; }
+
+  .sub-h{ font-family:var(--mono); font-size:.58rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); margin:0 0 7px; }
+  .tiers{ margin-bottom:14px; }
+  .tierbar, .fb{ display:grid; grid-template-columns:64px minmax(0,1fr) 42px; align-items:center; gap:8px; margin-bottom:5px; font-size:.78rem; }
+  .tierbar .tr, .fb .tr{ height:9px; background:var(--line-2); border-radius:99px; overflow:hidden; }
+  .tierbar .tr i, .fb .tr i{ display:block; height:100%; border-radius:99px; }
+  .tierbar .tr i.t0{ background:var(--t0); }
+  .tierbar .tr i.t1{ background:var(--t1); }
+  .tierbar .tr i.t2{ background:var(--t2); }
+  .fb .tr i{ background:var(--plum-2); }
+  .tierbar .tv, .fb .fv{ font-family:var(--mono); font-size:.66rem; text-align:right; color:var(--ink-2); }
+  .fb .fn{ font-size:.78rem; color:var(--ink); }
+  .fam-block{ margin-bottom:16px; }
+  .fams-empty{ font-size:.78rem; color:var(--ink-2); }
+
+  .exports{ display:flex; flex-wrap:wrap; gap:7px; padding-top:12px; border-top:1px solid var(--line); }
+
+  /* ---------- footer ---------- */
+  .foot{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px;
+    margin-top:clamp(22px,3vw,40px); padding-top:12px; border-top:1px solid var(--ink);
+    font-family:var(--mono); font-size:.62rem; letter-spacing:.08em; color:var(--ink-2);
+  }
+  .foot a{ color:var(--plum); text-decoration:none; border-bottom:1px solid var(--plum-2); }
+  .foot a:hover{ color:var(--ink); }
+  .foot .keys{ margin-left:auto; }
+  .foot kbd{ font-family:var(--mono); border:1px solid var(--line); border-radius:3px; padding:0 4px; background:var(--paper-hi); }
+  .egg{ cursor:default; color:var(--plum-2); font-size:.9rem; }
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px);
+    max-width:min(92vw,420px); padding:9px 16px; border-radius:999px;
+    background:var(--ink); color:var(--paper-hi); font-size:.82rem; text-align:center;
+    opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; z-index:30;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:520px){
+    .stats{ grid-template-columns:1fr 1fr; }
+    .tierbar, .fb{ grid-template-columns:56px minmax(0,1fr) 38px; }
+    .foot .keys{ margin-left:0; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<!-- psst: some words are whole formulas. -->
+<div class="spine" aria-hidden="true">Blotter · a perfumery bench · Daily Drop</div>
+
+<div class="desk">
+  <header class="mast">
+    <div>
+      <p class="kicker">Daily Drop · perfumery bench</p>
+      <h1>Blotter<span class="dotend">.</span></h1>
+    </div>
+    <p class="say">A perfumer's organ: <b>pick notes and shares</b>, then watch the blend dry down hour by hour — and keep the formula.</p>
+  </header>
+  <div class="rule"></div>
+
+  <main class="bench">
+
+    <section class="pane shelf" aria-label="Note shelf">
+      <div class="pane-h"><h2>1 · The shelf</h2><span class="hint" id="shelfcount"></span></div>
+      <div class="shelf-tools">
+        <input id="q" type="search" placeholder="search notes…" autocomplete="off" spellcheck="false" aria-label="Search the note shelf">
+        <div class="fams" id="fams" role="group" aria-label="Filter by family"></div>
+      </div>
+      <ul class="notes" id="notes"></ul>
+      <p class="empty" id="shelf-empty" hidden>No note by that name on this shelf. Clear the search, or try another family.</p>
+    </section>
+
+    <section class="pane accord" aria-label="Your accord">
+      <div class="pane-h"><h2>2 · The accord</h2><span class="hint" id="totalhint">—</span></div>
+      <div class="acc-top">
+        <input id="accname" type="text" maxlength="48" placeholder="name this accord" aria-label="Accord name">
+        <select id="conc" aria-label="Concentration">
+          <option value="parfum">Parfum</option>
+          <option value="edp">Eau de parfum</option>
+          <option value="edt">Eau de toilette</option>
+          <option value="cologne">Cologne</option>
+        </select>
+      </div>
+      <ol class="acc-rows" id="accord"></ol>
+      <p class="empty" id="acc-empty" hidden>The strip is blank. Pick a note from the shelf, or press <b>S</b> for a surprise.</p>
+      <div class="acc-foot">
+        <div class="meter">
+          <div class="meter-bar"><span id="meterfill"></span></div>
+          <span id="metertxt">0 / 100</span>
+        </div>
+        <div class="btns">
+          <button class="btn" id="balance" type="button">Balance to 100</button>
+          <button class="btn plum" id="random" type="button">Surprise me</button>
+          <button class="btn" id="clear" type="button">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pane card" aria-label="The blotter">
+      <div class="stamp" id="stamp" aria-hidden="true">chypre<br>1917</div>
+      <div class="pane-h"><h2>3 · The blotter</h2><span class="hint" id="cardhint"></span></div>
+      <p class="cardname" id="cardname">—</p>
+      <p class="cardmeta" id="cardmeta">—</p>
+
+      <svg id="chart" viewBox="0 0 320 176" role="img" aria-label="Dry-down chart"></svg>
+      <div class="legend">
+        <span><i style="background:var(--t0)"></i>Top</span>
+        <span><i style="background:var(--t1)"></i>Heart</span>
+        <span><i style="background:var(--t2)"></i>Base</span>
+      </div>
+
+      <div class="scrub-row">
+        <input id="scrub" type="range" min="0" max="24" step="0.25" value="0" aria-label="Hours after spraying">
+        <button id="play" type="button" aria-label="Play the dry-down">Play</button>
+      </div>
+      <p class="readout" id="readout">at 0 h — —</p>
+
+      <div class="stats">
+        <div class="stat"><span class="k">Lasts</span><span class="v" id="stat-long">—</span></div>
+        <div class="stat"><span class="k">Sillage</span><span class="v" id="stat-sillage">—</span></div>
+        <div class="stat"><span class="k">Opening</span><span class="v" id="stat-open">—</span></div>
+      </div>
+
+      <div class="tiers">
+        <p class="sub-h">The pyramid</p>
+        <div id="tierbars"></div>
+      </div>
+
+      <div class="fam-block">
+        <p class="sub-h">Families</p>
+        <div id="fambars"></div>
+      </div>
+
+      <div class="exports">
+        <button class="btn" id="copy" type="button">Copy recipe</button>
+        <button class="btn" id="png" type="button">Save PNG</button>
+        <button class="btn" id="json" type="button">JSON</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+    </aside>
+
+  </main>
+
+  <footer class="foot">
+    <span>Daily Drop · Blotter</span>
+    <a href="../../index.html">all drops</a>
+    <span class="keys"><kbd>/</kbd> search · <kbd>S</kbd> surprise · <kbd>B</kbd> balance · <kbd>C</kbd> copy · <kbd>P</kbd> play · <kbd>Del</kbd> remove</span>
+    <span class="egg" title="bergamot, oakmoss, labdanum — the word for it is older than the house that made it">✳</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FAM = {
+    citrus: 'Citrus', aromatic: 'Aromatic', floral: 'Floral', green: 'Green',
+    fruity: 'Fruity', spicy: 'Spicy', woody: 'Woody', resinous: 'Resinous',
+    gourmand: 'Gourmand', animalic: 'Animalic'
+  };
+  var FAM_ORDER = ['citrus', 'aromatic', 'floral', 'green', 'fruity', 'spicy', 'woody', 'resinous', 'gourmand', 'animalic'];
+  var TIER = ['Top', 'Heart', 'Base'];
+  var TAU = [0.30, 1.60, 6.00];
+  var CONC = {
+    parfum:  { label: 'Parfum',          mult: 1.75 },
+    edp:     { label: 'Eau de parfum',   mult: 1.15 },
+    edt:     { label: 'Eau de toilette', mult: 0.82 },
+    cologne: { label: 'Cologne',         mult: 0.50 }
+  };
+
+  var NOTES = [
+    /* --- top --- */
+    { id: 'bergamot',    n: 'Bergamot',        f: 'citrus',    t: 0, w: 1.2 },
+    { id: 'lemon',       n: 'Lemon',           f: 'citrus',    t: 0, w: 1.1 },
+    { id: 'orange',      n: 'Sweet Orange',    f: 'citrus',    t: 0, w: 1.0 },
+    { id: 'grapefruit',  n: 'Grapefruit',      f: 'citrus',    t: 0, w: 1.1 },
+    { id: 'yuzu',        n: 'Yuzu',            f: 'citrus',    t: 0, w: 1.0 },
+    { id: 'petitgrain',  n: 'Petitgrain',      f: 'green',     t: 0, w: 0.9 },
+    { id: 'neroli',      n: 'Neroli',          f: 'floral',    t: 0, w: 0.9 },
+    { id: 'lavender',    n: 'Lavender',        f: 'aromatic',  t: 0, w: 1.0 },
+    { id: 'rosemary',    n: 'Rosemary',        f: 'aromatic',  t: 0, w: 0.8 },
+    { id: 'mint',        n: 'Peppermint',      f: 'aromatic',  t: 0, w: 0.9 },
+    { id: 'blackpepper', n: 'Black Pepper',    f: 'spicy',     t: 0, w: 1.0 },
+    { id: 'pinkpepper',  n: 'Pink Pepper',     f: 'spicy',     t: 0, w: 0.9 },
+    { id: 'cardamom',    n: 'Cardamom',        f: 'spicy',     t: 0, w: 1.0 },
+    { id: 'ginger',      n: 'Ginger',          f: 'spicy',     t: 0, w: 0.9 },
+    { id: 'violetleaf',  n: 'Violet Leaf',     f: 'green',     t: 0, w: 0.9 },
+    { id: 'greenapple',  n: 'Green Apple',     f: 'fruity',    t: 0, w: 0.9 },
+    { id: 'pineapple',   n: 'Pineapple',       f: 'fruity',    t: 0, w: 0.9 },
+    { id: 'juniper',     n: 'Juniper',         f: 'aromatic',  t: 0, w: 0.9 },
+    { id: 'elemi',       n: 'Elemi',           f: 'resinous',  t: 0, w: 0.8 },
+    { id: 'basil',       n: 'Basil',           f: 'aromatic',  t: 0, w: 0.85 },
+    /* --- heart --- */
+    { id: 'rose',        n: 'Rose',            f: 'floral',    t: 1, w: 1.3 },
+    { id: 'jasmine',     n: 'Jasmine',         f: 'floral',    t: 1, w: 1.3 },
+    { id: 'ylang',       n: 'Ylang-Ylang',     f: 'floral',    t: 1, w: 1.1 },
+    { id: 'geranium',    n: 'Geranium',        f: 'floral',    t: 1, w: 1.0 },
+    { id: 'orangeblossom', n: 'Orange Blossom', f: 'floral',   t: 1, w: 1.0 },
+    { id: 'iris',        n: 'Iris',            f: 'floral',    t: 1, w: 1.1 },
+    { id: 'muguet',      n: 'Lily of the Valley', f: 'floral', t: 1, w: 0.9 },
+    { id: 'tuberose',    n: 'Tuberose',        f: 'floral',    t: 1, w: 1.3 },
+    { id: 'carnation',   n: 'Carnation',       f: 'floral',    t: 1, w: 0.9 },
+    { id: 'lily',        n: 'Lily',            f: 'floral',    t: 1, w: 1.0 },
+    { id: 'clove',       n: 'Clove',           f: 'spicy',     t: 1, w: 1.1 },
+    { id: 'cinnamon',    n: 'Cinnamon',        f: 'spicy',     t: 1, w: 1.0 },
+    { id: 'nutmeg',      n: 'Nutmeg',          f: 'spicy',     t: 1, w: 0.9 },
+    { id: 'saffron',     n: 'Saffron',         f: 'spicy',     t: 1, w: 1.0 },
+    { id: 'greentea',    n: 'Green Tea',       f: 'green',     t: 1, w: 0.8 },
+    { id: 'fig',         n: 'Fig',             f: 'fruity',    t: 1, w: 0.9 },
+    { id: 'peach',       n: 'Peach',           f: 'fruity',    t: 1, w: 0.9 },
+    { id: 'plum',        n: 'Plum',            f: 'fruity',    t: 1, w: 0.9 },
+    { id: 'raspberry',   n: 'Raspberry',       f: 'fruity',    t: 1, w: 0.9 },
+    { id: 'hay',         n: 'Hay',             f: 'green',     t: 1, w: 0.8 },
+    { id: 'tobacco',     n: 'Tobacco Leaf',    f: 'resinous',  t: 1, w: 1.0 },
+    { id: 'immortelle',  n: 'Immortelle',      f: 'resinous',  t: 1, w: 1.0 },
+    { id: 'honey',       n: 'Honey',           f: 'gourmand',  t: 1, w: 1.0 },
+    /* --- base --- */
+    { id: 'cedarwood',   n: 'Cedarwood',       f: 'woody',     t: 2, w: 1.0 },
+    { id: 'sandalwood',  n: 'Sandalwood',      f: 'woody',     t: 2, w: 1.1 },
+    { id: 'vetiver',     n: 'Vetiver',         f: 'woody',     t: 2, w: 1.0 },
+    { id: 'patchouli',   n: 'Patchouli',       f: 'woody',     t: 2, w: 1.1 },
+    { id: 'oakmoss',     n: 'Oakmoss',         f: 'green',     t: 2, w: 1.0 },
+    { id: 'guaiac',      n: 'Guaiacwood',      f: 'woody',     t: 2, w: 0.9 },
+    { id: 'oud',         n: 'Oud',             f: 'woody',     t: 2, w: 1.3 },
+    { id: 'cashmeran',   n: 'Cashmeran',       f: 'woody',     t: 2, w: 0.9 },
+    { id: 'benzoin',     n: 'Benzoin',         f: 'resinous',  t: 2, w: 1.0 },
+    { id: 'labdanum',    n: 'Labdanum',        f: 'resinous',  t: 2, w: 1.0 },
+    { id: 'frankincense', n: 'Frankincense',   f: 'resinous',  t: 2, w: 0.9 },
+    { id: 'myrrh',       n: 'Myrrh',           f: 'resinous',  t: 2, w: 0.9 },
+    { id: 'amber',       n: 'Amber',           f: 'resinous',  t: 2, w: 1.2 },
+    { id: 'tonka',       n: 'Tonka Bean',      f: 'gourmand',  t: 2, w: 1.1 },
+    { id: 'vanilla',     n: 'Vanilla',         f: 'gourmand',  t: 2, w: 1.3 },
+    { id: 'coconut',     n: 'Coconut',         f: 'gourmand',  t: 2, w: 0.9 },
+    { id: 'cacao',       n: 'Cacao',           f: 'gourmand',  t: 2, w: 1.0 },
+    { id: 'musk',        n: 'Musk',            f: 'animalic',  t: 2, w: 1.1 },
+    { id: 'ambergris',   n: 'Ambergris',       f: 'animalic',  t: 2, w: 1.0 },
+    { id: 'civet',       n: 'Civet',           f: 'animalic',  t: 2, w: 0.9 },
+    { id: 'leather',     n: 'Leather',         f: 'animalic',  t: 2, w: 1.1 }
+  ];
+  var BYID = {};
+  NOTES.forEach(function (n) { BYID[n.id] = n; });
+
+  var KEY = 'blotter-v1';
+  var DEFAULT = {
+    name: 'Bergamot cologne',
+    conc: 'edt',
+    t: 0,
+    notes: [
+      { id: 'bergamot', pct: 26 }, { id: 'neroli', pct: 10 }, { id: 'rose', pct: 14 },
+      { id: 'cedarwood', pct: 22 }, { id: 'musk', pct: 18 }, { id: 'vanilla', pct: 10 }
+    ]
+  };
+  var state = clone(DEFAULT);
+  var famFilter = 'all';
+  var playTimer = null;
+
+  function $(s) { return document.querySelector(s); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clampPct(v) {
+    v = Number(v);
+    if (!isFinite(v)) return 0;
+    return Math.max(0, Math.min(100, Math.round(v)));
+  }
+
+  /* ---------- persistence ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      var seen = {}, notes = [];
+      if (Array.isArray(o.notes)) {
+        o.notes.forEach(function (n) {
+          if (!n || typeof n.id !== 'string' || !BYID[n.id] || seen[n.id] || notes.length >= 24) return;
+          seen[n.id] = 1;
+          notes.push({ id: n.id, pct: clampPct(n.pct) });
+        });
+      }
+      state = {
+        name: typeof o.name === 'string' ? o.name.slice(0, 48) : DEFAULT.name,
+        conc: CONC[o.conc] ? o.conc : DEFAULT.conc,
+        t: isFinite(o.t) ? Math.max(0, Math.min(24, Number(o.t))) : 0,
+        notes: notes
+      };
+    } catch (e) { /* a bad saved state just means the starting accord */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- maths ---------- */
+  function normalise(list) {
+    if (!list.length) return list;
+    var tot = list.reduce(function (s, n) { return s + n.pct; }, 0);
+    if (tot <= 0) {
+      var each = Math.floor(100 / list.length);
+      list.forEach(function (n) { n.pct = each; });
+      list[0].pct += 100 - each * list.length;
+      return list;
+    }
+    var raw = list.map(function (n) { return n.pct * 100 / tot; });
+    var floors = raw.map(Math.floor);
+    var rest = 100 - floors.reduce(function (s, v) { return s + v; }, 0);
+    var order = raw.map(function (v, i) { return { i: i, frac: v - Math.floor(v) }; })
+      .sort(function (a, b) { return b.frac - a.frac; });
+    for (var k = 0; k < order.length && rest > 0; k++) { floors[order[k].i]++; rest--; }
+    list.forEach(function (n, i) { n.pct = floors[i]; });
+    return list;
+  }
+
+  function computeModel() {
+    var rows = state.notes.filter(function (n) { return BYID[n.id]; });
+    var total = rows.reduce(function (s, n) { return s + n.pct; }, 0);
+    if (!rows.length || total <= 0) return null;
+
+    var mult = CONC[state.conc].mult;
+    var items = rows.map(function (n) {
+      var N = BYID[n.id];
+      var share = n.pct / total;
+      return {
+        id: N.id, name: N.n, fam: N.f, tier: N.t, w: N.w,
+        share: share, val: share * N.w, tau: TAU[N.t] * mult
+      };
+    });
+    var total0 = items.reduce(function (s, i) { return s + i.val; }, 0) || 1;
+
+    function rem(t) {
+      return items.reduce(function (s, i) { return s + i.val * Math.exp(-t / i.tau); }, 0) / total0;
+    }
+
+    /* how long until 12% of the opening strength is left */
+    var hi = 0.1;
+    while (hi < 200 && rem(hi) > 0.12) hi *= 1.3;
+    var a = 0, b = hi;
+    for (var k = 0; k < 40; k++) {
+      var mid = (a + b) / 2;
+      if (rem(mid) > 0.12) a = mid; else b = mid;
+    }
+    var longevity = b;
+    var tmax = Math.max(2, Math.min(24, Math.ceil(longevity * 1.15)));
+
+    var tierShare = [0, 0, 0], famShare = {};
+    items.forEach(function (i) {
+      tierShare[i.tier] += i.share;
+      famShare[i.fam] = (famShare[i.fam] || 0) + i.share;
+    });
+    var avgW = items.reduce(function (s, i) { return s + i.share * i.w; }, 0);
+    var score = avgW * (1 + 0.5 * tierShare[0]);
+    var sillage = score < 0.95 ? 'intimate' : score < 1.15 ? 'moderate' : score < 1.4 ? 'strong' : 'room-filling';
+
+    return {
+      items: items, total: total, total0: total0, rem: rem,
+      longevity: longevity, tmax: tmax, tierShare: tierShare,
+      famShare: famShare, avgW: avgW, sillage: sillage
+    };
+  }
+
+  function fmtDur(h) {
+    if (!isFinite(h)) return '—';
+    var mins = Math.round(h * 60);
+    if (mins < 60) return mins + ' min';
+    var hh = Math.floor(mins / 60), mm = mins % 60;
+    return hh + ' h' + (mm ? ' ' + mm + ' m' : '');
+  }
+  function fmtClock(h) {
+    var mins = Math.round(h * 60);
+    var hh = Math.floor(mins / 60), mm = mins % 60;
+    if (hh === 0) return mm + ' min';
+    return hh + ' h' + (mm ? ' ' + (mm < 10 ? '0' : '') + mm + ' m' : '');
+  }
+
+  /* ---------- shelf ---------- */
+  function renderFamFilter() {
+    var counts = {};
+    NOTES.forEach(function (n) { counts[n.f] = (counts[n.f] || 0) + 1; });
+    var html = '<button class="fam" type="button" data-fam="all" aria-pressed="' + (famFilter === 'all') + '">all ' + NOTES.length + '</button>';
+    FAM_ORDER.forEach(function (f) {
+      html += '<button class="fam" type="button" data-fam="' + f + '" aria-pressed="' + (famFilter === f) + '">' + FAM[f] + ' ' + counts[f] + '</button>';
+    });
+    $('#fams').innerHTML = html;
+  }
+
+  function renderShelf() {
+    var q = ($('#q').value || '').trim().toLowerCase();
+    var used = {};
+    state.notes.forEach(function (n) { used[n.id] = 1; });
+    var list = NOTES.filter(function (n) {
+      if (used[n.id]) return false;
+      if (famFilter !== 'all' && n.f !== famFilter) return false;
+      if (q && (n.n + ' ' + FAM[n.f] + ' ' + TIER[n.t]).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    $('#notes').innerHTML = list.map(function (n) {
+      return '<li><button class="chip" type="button" data-add="' + n.id + '">' +
+        '<span class="dot t' + n.t + '"></span>' + esc(n.n) +
+        '<span class="chipf">' + FAM[n.f] + '</span></button></li>';
+    }).join('');
+    $('#shelf-empty').hidden = list.length > 0;
+    $('#shelfcount').textContent = list.length + ' of ' + NOTES.length + ' notes';
+  }
+
+  /* ---------- accord rows ---------- */
+  function renderAccord() {
+    $('#accord').innerHTML = state.notes.map(function (n) {
+      var N = BYID[n.id];
+      return '<li class="row" data-id="' + N.id + '" tabindex="0" aria-label="' + esc(N.n) + '">' +
+        '<div class="rtop"><span class="dot t' + N.t + '"></span><b>' + esc(N.n) + '</b>' +
+        '<span class="rfam">' + FAM[N.f] + ' · ' + TIER[N.t].toLowerCase() + '</span>' +
+        '<button class="rx" type="button" data-del="' + N.id + '" aria-label="Remove ' + esc(N.n) + '">×</button></div>' +
+        '<div class="rbot">' +
+          '<input class="rng" type="range" min="0" max="100" step="1" value="' + n.pct + '" aria-label="' + esc(N.n) + ' share">' +
+          '<input class="rnum" type="number" min="0" max="100" step="1" inputmode="numeric" value="' + n.pct + '" aria-label="' + esc(N.n) + ' percent">' +
+          '<span class="pc">%</span>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+    $('#acc-empty').hidden = state.notes.length > 0;
+  }
+
+  /* ---------- chart ---------- */
+  function renderChart(m) {
+    var svg = $('#chart');
+    var W = 320, H = 176, PL = 8, PR = 8, PT = 10, PB = 24, PH = H - PT - PB;
+    if (!m) {
+      svg.setAttribute('aria-label', 'Dry-down chart: no blend yet');
+      svg.innerHTML =
+        '<line x1="' + PL + '" y1="' + (PT + PH) + '" x2="' + (W - PR) + '" y2="' + (PT + PH) + '" stroke="#b7c3b1" stroke-width="1"/>' +
+        '<text x="' + PL + '" y="' + (PT + PH / 2 + 4) + '" fill="#4d5f54" font-family="Oxygen Mono, monospace" font-size="10.5">no blend yet — the strip is blank</text>';
+      return;
+    }
+    var N = 72, xs = [], c0 = [], c1 = [], c2 = [], zeros = [];
+    for (var k = 0; k <= N; k++) {
+      var t = m.tmax * k / N, a = 0, b = 0, c = 0;
+      m.items.forEach(function (it) {
+        var e = it.val * Math.exp(-t / it.tau) / m.total0;
+        if (it.tier === 0) a += e; else if (it.tier === 1) b += e; else c += e;
+      });
+      xs.push(PL + (W - PL - PR) * (k / N));
+      c2.push(c); c1.push(c + b); c0.push(c + b + a); zeros.push(0);
+    }
+    function Y(v) { return PT + PH * (1 - v); }
+    function area(upper, lower) {
+      var d = 'M' + xs[0].toFixed(1) + ',' + Y(lower[0]).toFixed(1);
+      for (var i = 0; i <= N; i++) d += ' L' + xs[i].toFixed(1) + ',' + Y(upper[i]).toFixed(1);
+      for (var j = N; j >= 0; j--) d += ' L' + xs[j].toFixed(1) + ',' + Y(lower[j]).toFixed(1);
+      return d + ' Z';
+    }
+    var out = '';
+    /* grid */
+    [0.25, 0.5, 0.75, 1].forEach(function (g) {
+      out += '<line x1="' + PL + '" y1="' + Y(g).toFixed(1) + '" x2="' + (W - PR) + '" y2="' + Y(g).toFixed(1) + '" stroke="#d2dbcd" stroke-width="1"/>';
+    });
+    out += '<path d="' + area(c2, zeros) + '" fill="#2f4f40" fill-opacity=".72"/>';
+    out += '<path d="' + area(c1, c2) + '" fill="#8a3a63" fill-opacity=".72"/>';
+    out += '<path d="' + area(c0, c1) + '" fill="#c98b25" fill-opacity=".8"/>';
+
+    /* axis labels */
+    out += '<text x="' + PL + '" y="' + (H - 7) + '" fill="#4d5f54" font-family="Oxygen Mono, monospace" font-size="9.5">0 h</text>';
+    out += '<text x="' + (W - PR) + '" y="' + (H - 7) + '" text-anchor="end" fill="#4d5f54" font-family="Oxygen Mono, monospace" font-size="9.5">' + m.tmax + ' h</text>';
+
+    /* scrub marker */
+    var st = Math.min(state.t, m.tmax);
+    var sx = PL + (W - PL - PR) * (st / m.tmax);
+    var stack = m.items.reduce(function (s, it) { return s + it.val * Math.exp(-st / it.tau) / m.total0; }, 0);
+    out += '<line x1="' + sx.toFixed(1) + '" y1="' + PT + '" x2="' + sx.toFixed(1) + '" y2="' + (PT + PH) + '" stroke="#1c2a24" stroke-width="1" stroke-dasharray="3 3"/>';
+    out += '<circle cx="' + sx.toFixed(1) + '" cy="' + Y(stack).toFixed(1) + '" r="3.5" fill="#f4f7ef" stroke="#1c2a24" stroke-width="1.5"/>';
+
+    svg.setAttribute('aria-label', 'Dry-down chart: strength falls from 100% at 0 h to about 12% at ' + fmtDur(m.longevity) + ', over a ' + m.tmax + ' hour axis.');
+    svg.innerHTML = out;
+  }
+
+  /* ---------- the whole readout ---------- */
+  function renderCalc() {
+    var m = computeModel();
+    var tot = state.notes.reduce(function (s, n) { return s + n.pct; }, 0);
+
+    var fill = $('#meterfill');
+    fill.style.width = Math.min(100, tot) + '%';
+    fill.classList.toggle('over', tot > 100);
+    fill.classList.toggle('under', tot < 100 && tot > 0);
+    $('#metertxt').textContent = tot + ' / 100';
+    $('#totalhint').textContent = !state.notes.length ? 'empty'
+      : tot === 100 ? 'balanced'
+      : tot > 100 ? 'over by ' + (tot - 100)
+      : 'short by ' + (100 - tot);
+    $('#balance').disabled = !state.notes.length || tot === 100;
+
+    $('#stat-long').textContent = m ? (m.longevity >= 24 ? 'over 24 h' : fmtDur(m.longevity)) : '—';
+    $('#stat-sillage').textContent = m ? m.sillage : '—';
+    $('#stat-open').textContent = m ? Math.round(m.tierShare[0] * 100) + '% top' : '—';
+
+    var scrub = $('#scrub');
+    if (m) {
+      scrub.disabled = false;
+      scrub.max = m.tmax;
+      if (state.t > m.tmax) state.t = m.tmax;
+      scrub.value = state.t;
+    } else {
+      scrub.disabled = true;
+      scrub.value = 0;
+      state.t = 0;
+    }
+
+    var readout = $('#readout');
+    if (m) {
+      var lead = null, leadVal = -1;
+      m.items.forEach(function (it) {
+        var v = it.val * Math.exp(-state.t / it.tau);
+        if (v > leadVal) { leadVal = v; lead = it; }
+      });
+      readout.innerHTML = 'at <b>' + fmtClock(state.t) + '</b> · <b>' +
+        Math.round(m.rem(state.t) * 100) + '%</b> left · leading: <b>' + esc(lead.name) + '</b>';
+    } else {
+      readout.textContent = 'at 0 h — the strip is blank';
+    }
+
+    /* pyramid */
+    var tb = '';
+    if (m) {
+      for (var i = 0; i < 3; i++) {
+        var pc = Math.round(m.tierShare[i] * 100);
+        tb += '<div class="tierbar"><span class="tn">' + TIER[i] + '</span>' +
+          '<span class="tr"><i class="t' + i + '" style="width:' + pc + '%"></i></span>' +
+          '<span class="tv">' + pc + '%</span></div>';
+      }
+    } else {
+      tb = '<p class="fams-empty">No notes yet.</p>';
+    }
+    $('#tierbars').innerHTML = tb;
+
+    /* families */
+    var fb = '';
+    if (m) {
+      var fams = Object.keys(m.famShare).sort(function (a, b) { return m.famShare[b] - m.famShare[a]; });
+      fams.forEach(function (f) {
+        var pc = Math.round(m.famShare[f] * 100);
+        fb += '<div class="fb"><span class="fn">' + FAM[f] + '</span>' +
+          '<span class="tr"><i style="width:' + pc + '%"></i></span>' +
+          '<span class="fv">' + pc + '%</span></div>';
+      });
+    } else {
+      fb = '<p class="fams-empty">Families appear once a note is on the strip.</p>';
+    }
+    $('#fambars').innerHTML = fb;
+
+    $('#cardname').textContent = state.name || 'Untitled accord';
+    $('#cardmeta').textContent = CONC[state.conc].label + ' · ' + state.notes.length + ' note' + (state.notes.length === 1 ? '' : 's');
+    $('#cardhint').textContent = m ? 'strength over ' + m.tmax + ' h' : 'waiting for notes';
+
+    renderChart(m);
+  }
+
+  function renderAll() {
+    renderFamFilter();
+    renderShelf();
+    renderAccord();
+    $('#accname').value = state.name;
+    $('#conc').value = state.conc;
+    renderCalc();
+  }
+
+  /* ---------- actions ---------- */
+  function addNote(id) {
+    if (!BYID[id] || state.notes.some(function (n) { return n.id === id; })) return;
+    if (state.notes.length >= 20) { toast('Twenty notes is plenty for one accord.'); return; }
+    state.notes.push({ id: id, pct: 10 });
+    normalise(state.notes);
+    renderShelf();
+    renderAccord();
+    renderCalc();
+    save();
+  }
+  function removeNote(id) {
+    state.notes = state.notes.filter(function (n) { return n.id !== id; });
+    if (state.notes.length) normalise(state.notes);
+    renderShelf();
+    renderAccord();
+    renderCalc();
+    save();
+  }
+  function balance() {
+    if (!state.notes.length) return;
+    normalise(state.notes);
+    renderAccord();
+    renderCalc();
+    save();
+    toast('Balanced to 100.');
+  }
+  function surprise() {
+    var pool = [[], [], []];
+    NOTES.forEach(function (n) { pool[n.t].push(n); });
+    var chosen = [];
+    [2, 2, 2].forEach(function (cnt, tier) {
+      var p = pool[tier].slice();
+      for (var i = 0; i < cnt && p.length; i++) {
+        chosen.push(p.splice(Math.floor(Math.random() * p.length), 1)[0]);
+      }
+    });
+    state.notes = chosen.map(function (n) { return { id: n.id, pct: 6 + Math.floor(Math.random() * 18) }; });
+    normalise(state.notes);
+    state.name = chosen[0].n + ' · ' + chosen[chosen.length - 1].n;
+    state.t = 0;
+    document.body.classList.remove('chypre');
+    renderAll();
+    save();
+    toast('Six notes, rolled at random. Balance, swap, delete — make it yours.');
+  }
+  function clearAll() {
+    state.notes = [];
+    state.t = 0;
+    document.body.classList.remove('chypre');
+    renderAll();
+    save();
+    toast('The strip is blank.');
+  }
+  function resetAll() {
+    stopPlay();
+    state = clone(DEFAULT);
+    document.body.classList.remove('chypre');
+    renderAll();
+    save();
+    toast('Back to the starting accord.');
+  }
+
+  function chypre() {
+    stopPlay();
+    state.notes = [
+      { id: 'bergamot', pct: 26 }, { id: 'oakmoss', pct: 18 }, { id: 'patchouli', pct: 16 },
+      { id: 'labdanum', pct: 16 }, { id: 'rose', pct: 10 }, { id: 'musk', pct: 14 }
+    ];
+    state.name = 'Chypre, 1917';
+    state.conc = 'edp';
+    state.t = 0;
+    document.body.classList.add('chypre');
+    renderAll();
+    save();
+    toast('Bergamot, oakmoss, labdanum — a chypre, as it was set down in 1917.');
+  }
+
+  /* ---------- export ---------- */
+  function recipeText() {
+    var m = computeModel();
+    var lines = ['BLOTTER — ' + (state.name || 'Untitled accord'), CONC[state.conc].label, ''];
+    for (var t = 0; t < 3; t++) {
+      var rows = state.notes.filter(function (n) { return BYID[n.id].t === t; });
+      if (!rows.length) continue;
+      lines.push(TIER[t].toUpperCase());
+      rows.forEach(function (n) {
+        var N = BYID[n.id];
+        var pad = N.n.length < 22 ? new Array(22 - N.n.length + 1).join(' ') : ' ';
+        lines.push('  ' + N.n + pad + (n.pct + '%').padStart(4) + '  ' + FAM[N.f].toLowerCase());
+      });
+      lines.push('');
+    }
+    if (m) {
+      lines.push('Lasts about ' + (m.longevity >= 24 ? '24 h or more' : fmtDur(m.longevity)) + ' · sillage ' + m.sillage);
+    }
+    lines.push('Daily Drop · Blotter');
+    return lines.join('\n');
+  }
+
+  function copyRecipe() {
+    var text = recipeText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? 'Recipe copied.' : 'Could not reach the clipboard — select the text by hand.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Recipe copied.'); }, fallback);
+    } else { fallback(); }
+  }
+
+  function slugify(s) {
+    return String(s || 'accord').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'accord';
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function exportJSON() {
+    var m = computeModel();
+    var data = {
+      tool: 'Blotter',
+      name: state.name || 'Untitled accord',
+      concentration: CONC[state.conc].label,
+      notes: state.notes.map(function (n) {
+        var N = BYID[n.id];
+        return { name: N.n, family: N.f, tier: TIER[N.t], percent: n.pct };
+      }),
+      total: state.notes.reduce(function (s, n) { return s + n.pct; }, 0),
+      longevityHours: m ? Math.round(m.longevity * 100) / 100 : null,
+      sillage: m ? m.sillage : null
+    };
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+      slugify(state.name) + '.json');
+    toast('Saved as JSON.');
+  }
+
+  function exportPNG() {
+    var m = computeModel();
+    if (!m) { toast('Nothing to save yet — add a note first.'); return; }
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    ready.then(function () {
+      var W = 1080, H = 1350;
+      var c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      var x = c.getContext('2d');
+
+      x.fillStyle = '#e7ece0'; x.fillRect(0, 0, W, H);
+      x.strokeStyle = '#6b2b4e'; x.lineWidth = 3; x.strokeRect(44, 44, W - 88, H - 88);
+
+      x.fillStyle = '#6b2b4e';
+      x.font = '400 24px "Oxygen Mono", monospace';
+      x.fillText('D A I L Y   D R O P   ·   B L O T T E R', 96, 128);
+
+      x.fillStyle = '#1c2a24';
+      x.font = '600 84px Kalnia, Georgia, serif';
+      var title = (state.name || 'Untitled accord').slice(0, 26);
+      x.fillText(title, 96, 236);
+
+      x.fillStyle = '#4d5f54';
+      x.font = '400 28px "Be Vietnam Pro", sans-serif';
+      x.fillText(CONC[state.conc].label + '  ·  ' + state.notes.length + ' notes', 96, 286);
+
+      x.beginPath(); x.moveTo(96, 316); x.lineTo(W - 96, 316); x.strokeStyle = '#1c2a24'; x.lineWidth = 1.5; x.stroke();
+
+      var y = 384, shown = 0;
+      var tierColors = ['#c98b25', '#8a3a63', '#2f4f40'];
+      for (var t = 0; t < 3; t++) {
+        var rows = state.notes.filter(function (n) { return BYID[n.id].t === t; });
+        if (!rows.length) continue;
+        x.fillStyle = tierColors[t];
+        x.font = '400 22px "Oxygen Mono", monospace';
+        x.fillText(TIER[t].toUpperCase(), 96, y);
+        y += 44;
+        rows.forEach(function (n) {
+          if (shown >= 13) return;
+          shown++;
+          var N = BYID[n.id];
+          x.fillStyle = '#1c2a24';
+          x.font = '500 32px "Be Vietnam Pro", sans-serif';
+          x.fillText(N.n.slice(0, 24), 96, y);
+          var barX = 470, barW = 420;
+          x.fillStyle = '#d2dbcd'; x.fillRect(barX, y - 20, barW, 16);
+          x.fillStyle = tierColors[t];
+          x.fillRect(barX, y - 20, Math.max(4, barW * n.pct / 100), 16);
+          x.fillStyle = '#1c2a24';
+          x.font = '400 26px "Oxygen Mono", monospace';
+          x.fillText(n.pct + '%', barX + barW + 24, y);
+          y += 62;
+        });
+        y += 14;
+      }
+
+      x.strokeStyle = '#b7c3b1'; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(96, H - 190); x.lineTo(W - 96, H - 190); x.stroke();
+
+      x.fillStyle = '#1c2a24';
+      x.font = '600 40px Kalnia, Georgia, serif';
+      x.fillText('Lasts about ' + (m.longevity >= 24 ? '24 h or more' : fmtDur(m.longevity)), 96, H - 122);
+      x.fillStyle = '#4d5f54';
+      x.font = '400 26px "Be Vietnam Pro", sans-serif';
+      x.fillText('Sillage: ' + m.sillage + '  ·  ' + Math.round(m.tierShare[0] * 100) + '% top, ' +
+        Math.round(m.tierShare[1] * 100) + '% heart, ' + Math.round(m.tierShare[2] * 100) + '% base', 96, H - 76);
+
+      if (!c.toBlob) { toast('This browser cannot save the card as an image.'); return; }
+      c.toBlob(function (blob) {
+        if (!blob) { toast('The card could not be drawn.'); return; }
+        downloadBlob(blob, slugify(state.name) + '.png');
+        toast('Saved the formula card as PNG.');
+      }, 'image/png');
+    });
+  }
+
+  /* ---------- play ---------- */
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    $('#play').textContent = 'Play';
+  }
+  function togglePlay() {
+    if (playTimer) { stopPlay(); save(); return; }
+    var m = computeModel();
+    if (!m) { toast('Add a note first.'); return; }
+    state.t = 0;
+    $('#play').textContent = 'Pause';
+    playTimer = setInterval(function () {
+      state.t = Math.round((state.t + 0.25) * 4) / 4;
+      var mm = computeModel();
+      if (!mm || state.t >= mm.tmax) { state.t = mm ? mm.tmax : 0; stopPlay(); }
+      $('#scrub').value = state.t;
+      renderCalc();
+    }, 110);
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); }, 3200);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var add = t.closest('[data-add]');
+    if (add) { addNote(add.getAttribute('data-add')); return; }
+    var del = t.closest('[data-del]');
+    if (del) { removeNote(del.getAttribute('data-del')); return; }
+    var fam = t.closest('[data-fam]');
+    if (fam) { famFilter = fam.getAttribute('data-fam'); renderFamFilter(); renderShelf(); return; }
+  });
+
+  $('#accord').addEventListener('input', function (e) {
+    var row = e.target.closest ? e.target.closest('.row') : null;
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    var n = state.notes.find(function (x) { return x.id === id; });
+    if (!n) return;
+    if (e.target.classList.contains('rng')) {
+      n.pct = clampPct(e.target.value);
+      row.querySelector('.rnum').value = n.pct;
+    } else if (e.target.classList.contains('rnum')) {
+      n.pct = e.target.value === '' ? 0 : clampPct(e.target.value);
+      row.querySelector('.rng').value = n.pct;
+    } else return;
+    renderCalc();
+    save();
+  });
+  $('#accord').addEventListener('change', function (e) {
+    if (e.target.classList.contains('rnum')) e.target.value = clampPct(e.target.value);
+  });
+  $('#accord').addEventListener('keydown', function (e) {
+    if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+    if (e.target.classList.contains('rnum')) return;
+    var row = e.target.closest ? e.target.closest('.row') : null;
+    if (!row) return;
+    e.preventDefault();
+    removeNote(row.getAttribute('data-id'));
+  });
+
+  $('#q').addEventListener('input', renderShelf);
+  $('#q').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.target.value = ''; renderShelf(); }
+  });
+  $('#accname').addEventListener('input', function (e) {
+    state.name = e.target.value.slice(0, 48);
+    $('#cardname').textContent = state.name || 'Untitled accord';
+    save();
+  });
+  $('#conc').addEventListener('change', function (e) {
+    if (!CONC[e.target.value]) return;
+    state.conc = e.target.value;
+    state.t = 0;
+    renderCalc();
+    save();
+  });
+  $('#scrub').addEventListener('input', function (e) {
+    state.t = Math.max(0, Math.min(24, Number(e.target.value) || 0));
+    renderCalc();
+    save();
+  });
+  $('#play').addEventListener('click', togglePlay);
+  $('#balance').addEventListener('click', balance);
+  $('#random').addEventListener('click', surprise);
+  $('#clear').addEventListener('click', clearAll);
+  $('#reset').addEventListener('click', resetAll);
+  $('#copy').addEventListener('click', copyRecipe);
+  $('#json').addEventListener('click', exportJSON);
+  $('#png').addEventListener('click', exportPNG);
+
+  /* ---------- keys ---------- */
+  var eggBuf = '';
+  document.addEventListener('keydown', function (e) {
+    var el = e.target;
+    var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+
+    if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      eggBuf = (eggBuf + e.key.toLowerCase()).slice(-8);
+      if (eggBuf.indexOf('chypre') !== -1) { eggBuf = ''; chypre(); }
+    }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === '/') { e.preventDefault(); $('#q').focus(); return; }
+    if (e.key === 's' || e.key === 'S') { surprise(); return; }
+    if (e.key === 'b' || e.key === 'B') { balance(); return; }
+    if (e.key === 'c' || e.key === 'C') { copyRecipe(); return; }
+    if (e.key === 'p' || e.key === 'P') { togglePlay(); return; }
+    if (e.key === 'Escape') { stopPlay(); }
+  });
+
+  /* ---------- go ---------- */
+  load();
+  renderAll();
+  if (document.fonts && document.fonts.load) {
+    ['600 16px Kalnia', '400 16px "Be Vietnam Pro"', '400 16px "Oxygen Mono"'].forEach(function (f) {
+      document.fonts.load(f).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
