@@ -669,5 +669,19 @@
       "Teko",
       "Onest"
     ]
+  },
+  {
+    "slug": "spring-tide",
+    "title": "Spring Tide — tide heights and high-water times for any port",
+    "blurb": "Pick a port and a day: drag along the tide curve to read the water height at any minute, list every high and low water, and watch spring and neap ranges across a fortnight.",
+    "category": "ocean",
+    "theme": "bioluminescent-tide-glass",
+    "date": "2026-12-31",
+    "file": "drops/spring-tide/index.html",
+    "fonts": [
+      "Orbitron",
+      "Rajdhani",
+      "Sono"
+    ]
   }
 ]

@@ -4,144 +4,150 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Drop — small browser tools</title>
-<meta name="description" content="Daily Drop: a ledger of small browser tools. Search the list and open any entry.">
-<meta name="theme-color" content="#f7f4ec">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f4ec'/%3E%3Crect x='5' y='6' width='22' height='2.6' fill='%2315151a'/%3E%3Crect x='5' y='14.7' width='22' height='2.6' fill='%23d8481f'/%3E%3Crect x='5' y='23.4' width='22' height='2.6' fill='%2315151a'/%3E%3C/svg%3E">
+<meta name="description" content="Daily Drop: a shelf of little browser tools. Search the list and open any entry.">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0f'/%3E%3Crect x='7' y='8' width='18' height='4' rx='2' fill='%23c8ff2e'/%3E%3Crect x='7' y='15' width='12' height='4' rx='2' fill='%23f2f2ee'/%3E%3Crect x='7' y='22' width='16' height='4' rx='2' fill='%23c8ff2e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --paper:#f7f4ec;
-    --ink:#15151a;
-    --soft:#6d6a62;
-    --rule:rgba(21,21,26,.16);
-    --flame:#d8481f;
-    --serif:"Literata",Georgia,"Times New Roman",serif;
-    --sans:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+    --bg:#0b0b0f;
+    --card:#101018;
+    --edge:#22222e;
+    --ink:#f2f2ee;
+    --soft:#9a9aa6;
+    --dim:#6f6f7c;
+    --lime:#c8ff2e;
+    --head:"Oswald","Arial Narrow",Arial,sans-serif;
+    --text:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   body{
-    background:var(--paper);
+    background:
+      radial-gradient(900px 520px at 88% -14%, rgba(200,255,46,.10), transparent 62%),
+      linear-gradient(180deg,#0d0d12,#0b0b0f 46%,#08080c);
     color:var(--ink);
-    font-family:var(--sans);
-    font-size:15px; line-height:1.45;
+    font-family:var(--text); font-weight:400; font-size:14px; line-height:1.45;
     -webkit-font-smoothing:antialiased;
+    min-height:100vh;
   }
   h1,h2,p,ul{ margin:0; }
   ul{ list-style:none; padding:0; }
   input,button{ font:inherit; color:inherit; }
-  :focus-visible{ outline:2px solid var(--flame); outline-offset:3px; }
-  ::selection{ background:var(--flame); color:var(--paper); }
+  :focus-visible{ outline:2px solid var(--lime); outline-offset:3px; }
+  ::selection{ background:var(--lime); color:#0b0b0f; }
   [hidden]{ display:none !important; }
 
-  .sheet{ max-width:1000px; margin:0 auto; padding:clamp(20px,3.6vw,44px) clamp(16px,3.4vw,34px) 26px; }
+  .wrap{ max-width:1120px; margin:0 auto; padding:clamp(22px,4vw,46px) clamp(16px,3.2vw,30px) 24px; }
 
-  /* ---------------- masthead ---------------- */
-  .mast{ border-top:3px solid var(--ink); padding-top:12px; display:flex; align-items:flex-end; justify-content:space-between; gap:12px 30px; flex-wrap:wrap; }
-  .mast h1{
-    font-family:var(--serif); font-weight:600; font-size:clamp(34px,6.6vw,66px);
-    line-height:.94; letter-spacing:-.022em;
+  /* ---------- header ---------- */
+  .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px 36px; flex-wrap:wrap; }
+  .kicker{ display:block; font-size:11px; font-weight:600; letter-spacing:.3em; text-transform:uppercase; color:var(--lime); margin-bottom:8px; }
+  h1{
+    font-family:var(--head); font-weight:700; text-transform:uppercase;
+    font-size:clamp(44px,9vw,86px); line-height:.86; letter-spacing:-.012em;
   }
-  .mast h1 em{ font-style:italic; font-weight:400; color:var(--flame); }
-  .mast .line{
-    font-size:13.5px; color:var(--soft); max-width:34ch; line-height:1.5; padding-bottom:5px;
-  }
+  h1 span{ color:var(--lime); }
+  .line{ font-size:13.5px; color:var(--soft); margin-top:12px; max-width:46ch; }
 
-  /* ---------------- search ---------------- */
-  .find{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:20px 0 10px; }
-  .find .field{ flex:1 1 300px; display:flex; align-items:baseline; gap:10px; border-bottom:2px solid var(--ink); padding:2px 2px 5px; }
-  .find .field:focus-within{ border-bottom-color:var(--flame); }
-  .find .field b{ font-family:var(--serif); font-style:italic; font-weight:400; font-size:19px; color:var(--flame); }
+  .find{ display:flex; flex-direction:column; gap:10px; align-items:flex-start; flex:1 1 300px; max-width:380px; }
   .find input{
-    flex:1 1 auto; min-width:0; border:0; background:transparent; outline:none; padding:4px 0;
-    font-family:var(--serif); font-size:19px; color:var(--ink);
+    width:100%; background:#0f0f16; border:1px solid var(--edge); border-radius:999px;
+    padding:12px 20px; font-size:15px; color:var(--ink); outline:none;
+    transition:border-color .12s, box-shadow .12s;
   }
-  .find input::placeholder{ color:#a09a8d; font-style:italic; }
+  .find input::placeholder{ color:var(--dim); }
+  .find input:focus{ border-color:var(--lime); box-shadow:0 0 0 3px rgba(200,255,46,.14); }
   .find input::-webkit-search-cancel-button{ -webkit-appearance:none; }
-  .tally{ font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft); white-space:nowrap; }
-  .tally b{ color:var(--ink); font-weight:600; }
+  .count{ font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
+  .count b{ color:var(--lime); font-weight:600; }
 
-  /* ---------------- the scrolling ledger ---------------- */
-  .ledger{
-    max-height:70vh; overflow-y:auto;
-    padding:2px 12px 6px 2px;
-    border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);
-    scrollbar-width:thin; scrollbar-color:var(--flame) transparent;
-    overscroll-behavior:auto;
+  /* ---------- the scrolling card box ---------- */
+  .box{
+    margin-top:18px;
+    max-height:70vh; overflow-y:auto; overscroll-behavior:auto;
+    padding:6px 14px 16px 4px;
+    scrollbar-width:thin; scrollbar-color:var(--lime) transparent;
   }
-  .ledger::-webkit-scrollbar{ width:9px; }
-  .ledger::-webkit-scrollbar-track{ background:transparent; }
-  .ledger::-webkit-scrollbar-thumb{ background:var(--flame); border-radius:99px; }
-  .ledger:focus-visible{ outline:2px solid var(--flame); outline-offset:2px; }
+  .box::-webkit-scrollbar{ width:10px; }
+  .box::-webkit-scrollbar-track{ background:transparent; }
+  .box::-webkit-scrollbar-thumb{ background:var(--lime); border-radius:99px; border:3px solid var(--bg); }
+  .box:focus-visible{ outline:2px solid var(--lime); outline-offset:4px; border-radius:18px; }
 
-  .row + .row{ border-top:1px solid var(--rule); }
-  .row a{
-    display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:4px 14px;
-    align-items:baseline; text-decoration:none; color:inherit; padding:13px 8px 13px 4px;
-    transition:background .1s linear, color .1s linear;
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; }
+
+  .card{
+    display:flex; flex-direction:column; height:100%;
+    background:var(--card); border:1px solid var(--edge); border-radius:16px;
+    padding:15px 17px 14px; text-decoration:none; color:inherit;
+    transition:border-color .14s, transform .14s, background .14s, box-shadow .14s;
   }
-  .row a:hover, .row a:focus-visible{ background:var(--ink); color:var(--paper); }
-  .row a:hover .no, .row a:focus-visible .no{ color:var(--flame); }
-  .row a:hover .bl, .row a:focus-visible .bl{ color:#c9c4b8; }
-  .row a:hover .mt, .row a:focus-visible .mt{ color:#9d978b; }
-
-  .no{ font-family:var(--serif); font-style:italic; font-size:15px; color:var(--soft); }
-  .ttl{ display:block; font-family:var(--serif); font-size:clamp(18px,2.2vw,22px); font-weight:600; line-height:1.15; letter-spacing:-.012em; }
-  .ttl i{ font-style:normal; font-weight:400; color:inherit; opacity:.62; }
-  .bl{ display:block; font-size:13.5px; line-height:1.5; color:var(--soft); margin-top:4px; max-width:70ch; }
-  .mt{ font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--soft); text-align:right; white-space:nowrap; line-height:1.7; }
-
-  .none{ padding:30px 6px; font-size:14.5px; color:var(--soft); }
-  .none b{ color:var(--flame); font-weight:600; }
-
-  /* ---------------- foot ---------------- */
-  .foot{ display:flex; align-items:center; justify-content:space-between; gap:12px 26px; flex-wrap:wrap; margin-top:18px; }
-  .foot nav{ display:flex; gap:6px 24px; flex-wrap:wrap; }
-  .foot a{
-    color:var(--ink); text-decoration:none; font-size:13px; letter-spacing:.03em;
-    border-bottom:1px solid var(--rule); padding-bottom:2px;
+  .card:hover, .card:focus-visible{
+    border-color:var(--lime); background:#14141d; transform:translateY(-2px);
+    box-shadow:0 20px 34px -26px rgba(0,0,0,.95);
   }
-  .foot a:hover, .foot a:focus-visible{ color:var(--flame); border-bottom-color:var(--flame); }
-  .mark{ font-family:var(--serif); font-style:italic; font-size:14px; color:var(--soft); }
+  .card .no{ font-size:10.5px; font-weight:600; letter-spacing:.16em; color:var(--lime); }
+  .card .ttl{
+    font-family:var(--head); font-weight:500; text-transform:uppercase;
+    font-size:22px; line-height:1.08; letter-spacing:.005em; margin:7px 0 0;
+  }
+  .card .sub{ display:block; font-family:var(--text); font-weight:400; font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--soft); margin-top:4px; }
+  .card .bl{ font-size:12.5px; line-height:1.5; color:var(--soft); margin-top:8px; }
+  .card .meta{ margin-top:auto; padding-top:12px; display:flex; gap:7px; flex-wrap:wrap; }
+  .chip{
+    font-size:10px; font-weight:500; letter-spacing:.12em; text-transform:uppercase;
+    border:1px solid var(--edge); border-radius:999px; padding:3px 9px; color:var(--dim);
+  }
+  .chip.cat{ color:var(--lime); border-color:rgba(200,255,46,.32); }
 
-  @media (max-width:620px){
-    .row a{ grid-template-columns:34px minmax(0,1fr); }
-    .mt{ grid-column:2; text-align:left; margin-top:6px; }
-    .ledger{ padding-right:8px; }
+  .none{ padding:28px 6px; font-size:14px; color:var(--soft); }
+  .none b{ color:var(--lime); font-weight:600; }
+
+  /* ---------- footer ---------- */
+  .foot{ display:flex; align-items:center; justify-content:space-between; gap:12px 26px; flex-wrap:wrap; margin-top:20px; padding-top:14px; border-top:1px solid var(--edge); }
+  .mark{ font-family:var(--head); font-weight:500; text-transform:uppercase; letter-spacing:.16em; font-size:13px; color:var(--soft); }
+  .foot nav{ display:flex; gap:8px 22px; flex-wrap:wrap; }
+  .foot a{ color:var(--ink); text-decoration:none; font-size:12.5px; border-bottom:1px solid var(--edge); padding-bottom:2px; transition:color .12s, border-color .12s; }
+  .foot a:hover, .foot a:focus-visible{ color:var(--lime); border-bottom-color:var(--lime); }
+
+  @media (max-width:560px){
+    .find{ max-width:none; }
+    .grid{ grid-template-columns:1fr; }
+    .box{ padding-right:10px; }
+    .card .ttl{ font-size:20px; }
   }
 </style>
 </head>
 <body>
-<div class="sheet">
+<div class="wrap">
 
-  <header class="mast">
-    <h1>Daily <em>Drop</em></h1>
-    <p class="line">A ledger of small browser tools — search the list, open an entry, use it on the spot.</p>
+  <header class="head">
+    <div>
+      <span class="kicker">Daily Drop</span>
+      <h1>Small <span>tools</span></h1>
+      <p class="line">A shelf of little browser tools &mdash; search it, open one, use it on the spot.</p>
+    </div>
+    <label class="find" for="q">
+      <input id="q" type="search" placeholder="Search: a subject, a tool, a look" autocomplete="off" spellcheck="false" aria-label="Search the list">
+      <span class="count" id="count">&nbsp;</span>
+    </label>
   </header>
 
-  <div class="find">
-    <label class="field" for="q">
-      <b>&para;</b>
-      <input id="q" type="search" placeholder="a subject, a tool, a look" autocomplete="off" spellcheck="false" aria-label="Search the ledger">
-    </label>
-    <span class="tally" id="count">&nbsp;</span>
-  </div>
-
-  <main class="ledger" id="ledger" tabindex="0" role="region" aria-label="Drop entries, scrollable">
-    <ul id="list"></ul>
+  <main class="box" id="box" tabindex="0" role="region" aria-label="Drop entries, scrollable">
+    <div class="grid" id="grid"></div>
     <p class="none" id="none" hidden></p>
   </main>
 
   <footer class="foot">
+    <span class="mark">Daily Drop</span>
     <nav aria-label="Footer links">
       <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
       <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
       <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
     </nav>
-    <span class="mark">Daily Drop</span>
   </footer>
 
 </div>
@@ -150,9 +156,9 @@
 (function () {
   'use strict';
 
-  var listEl = document.getElementById('list');
+  var gridEl = document.getElementById('grid');
   var noneEl = document.getElementById('none');
-  var box = document.getElementById('ledger');
+  var box = document.getElementById('box');
   var q = document.getElementById('q');
   var countEl = document.getElementById('count');
   var drops = [];
@@ -176,7 +182,7 @@
     if (!m) return '';
     return (+m[3]) + ' ' + (MONTHS[+m[2] - 1] || '') + ' ' + m[1];
   }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function pad3(n) { return n < 10 ? '00' + n : n < 100 ? '0' + n : '' + n; }
 
   function paint() {
     var needle = (q.value || '').trim().toLowerCase();
@@ -187,27 +193,29 @@
     });
 
     if (!rows.length) {
-      listEl.innerHTML = '';
+      gridEl.innerHTML = '';
       noneEl.hidden = false;
       noneEl.innerHTML = drops.length
-        ? 'Nothing in the ledger matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
-        : 'The ledger could not load. Check <b>drops.json</b> and reload.';
+        ? 'Nothing on the shelf matches <b>' + esc(q.value.trim()) + '</b>. Try a shorter word, or clear the search.'
+        : 'The list could not load. Check <b>drops.json</b> and reload.';
       countEl.innerHTML = drops.length ? '<b>0</b> of ' + drops.length : '&mdash;';
       return;
     }
     noneEl.hidden = true;
     countEl.innerHTML = '<b>' + rows.length + '</b> of ' + drops.length;
 
-    listEl.innerHTML = rows.map(function (d, i) {
+    gridEl.innerHTML = rows.map(function (d, i) {
       var p = split(d.title || d.slug);
-      var meta = [day(d.date), d.category].filter(Boolean).join('<br>');
-      return '<li class="row"><a href="' + esc(href(d)) + '">' +
-        '<span class="no">' + pad(i + 1) + '</span>' +
-        '<span class="body"><span class="ttl">' + esc(p.name) +
-          (p.sub ? ' <i>' + esc(p.sub) + '</i>' : '') + '</span>' +
-          (d.blurb ? '<span class="bl">' + esc(d.blurb) + '</span>' : '') + '</span>' +
-        '<span class="mt">' + meta + '</span>' +
-      '</a></li>';
+      return '<a class="card" href="' + esc(href(d)) + '">' +
+        '<span class="no">' + pad3(i + 1) + '</span>' +
+        '<span class="ttl">' + esc(p.name) +
+          (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') + '</span>' +
+        (d.blurb ? '<span class="bl">' + esc(d.blurb) + '</span>' : '') +
+        '<span class="meta">' +
+          (d.category ? '<span class="chip cat">' + esc(d.category) + '</span>' : '') +
+          (d.date ? '<span class="chip">' + esc(day(d.date)) + '</span>' : '') +
+        '</span>' +
+      '</a>';
     }).join('');
   }
 
@@ -215,8 +223,8 @@
 
   box.addEventListener('keydown', function (e) {
     var step = 0;
-    if (e.key === 'ArrowDown') step = 150;
-    else if (e.key === 'ArrowUp') step = -150;
+    if (e.key === 'ArrowDown') step = 160;
+    else if (e.key === 'ArrowUp') step = -160;
     else if (e.key === 'PageDown') step = box.clientHeight * 0.85;
     else if (e.key === 'PageUp') step = -box.clientHeight * 0.85;
     else if (e.key === 'Home') step = -box.scrollHeight;

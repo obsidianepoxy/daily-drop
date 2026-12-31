@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Tide — tide heights and high-water times for any port</title>
+<meta name="description" content="Pick a port and a day. Drag along the tide curve to read the water height at any minute, list every high and low water, and see spring and neap ranges across a fortnight.">
+<meta name="theme-color" content="#03121a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2303121a'/%3E%3Cpath d='M4 19c4-6 8-6 12 0s8 6 12 0' fill='none' stroke='%2346e0c8' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='8' r='2.4' fill='%2346e0c8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500;600&family=Sono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#03121a;
+    --ink:#dff5f2;
+    --muted:#7ea9b2;
+    --accent:#46e0c8;
+    --low:#ff8a5c;
+    --line:rgba(120,220,210,.17);
+    --panel:rgba(140,235,225,.055);
+    --disp:"Orbitron","Arial Black",system-ui,sans-serif;
+    --body:"Rajdhani","Helvetica Neue",Arial,sans-serif;
+    --mono:"Sono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  body{
+    background:#02101a;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px; line-height:1.45; font-weight:500;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(1100px 640px at 8% -12%, rgba(70,224,200,.17), transparent 62%),
+      radial-gradient(900px 620px at 102% -4%, rgba(38,110,255,.16), transparent 60%),
+      linear-gradient(180deg,#03121a,#04161f 42%,#02101a);
+    background-repeat:no-repeat;
+  }
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:radial-gradient(rgba(120,230,215,.13) 1px, transparent 1.3px);
+    background-size:28px 28px;
+    opacity:.55;
+  }
+  h1,h2,p,ol,li{ margin:0; }
+  ol{ list-style:none; padding:0; }
+  button,input{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  ::selection{ background:var(--accent); color:#03121a; }
+  [hidden]{ display:none !important; }
+
+  .page{ position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:clamp(18px,3.2vw,34px) clamp(14px,3vw,28px) 30px; }
+
+  /* ---------- masthead ---------- */
+  .top{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  h1{
+    font-family:var(--disp); font-weight:700;
+    font-size:clamp(28px,5.4vw,48px); line-height:1.0; letter-spacing:.01em;
+    background:linear-gradient(100deg,#eafffb 10%,var(--accent) 62%,#7fa8ff 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  h1 span{ display:block; }
+  .sub{ font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-top:8px; }
+  .moonglyph{
+    font-size:34px; line-height:1; color:var(--accent); cursor:default;
+    animation:breathe 5s ease-in-out infinite; user-select:none;
+  }
+  @keyframes breathe{ 0%,100%{ opacity:.55; transform:translateY(0) rotate(0deg); } 50%{ opacity:1; transform:translateY(-3px) rotate(-8deg); } }
+
+  .glass{
+    background:linear-gradient(180deg, rgba(150,240,230,.075), rgba(150,240,230,.028));
+    border:1px solid var(--line);
+    border-radius:22px;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow:0 26px 60px -34px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  /* ---------- hero ---------- */
+  .hero{ display:grid; grid-template-columns:minmax(0,1fr) 236px; gap:12px; align-items:stretch; }
+  .chartcard{ padding:14px 14px 10px; min-width:0; }
+  .cardhead{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); padding:2px 4px 10px; }
+  .cardhead b{ color:var(--ink); font-weight:600; }
+  canvas#chart{ display:block; width:100%; height:clamp(230px,38vh,360px); border-radius:16px; touch-action:pan-y; cursor:crosshair; }
+  canvas#chart:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .hint{ font-size:12.5px; color:var(--muted); padding:6px 4px 2px; }
+
+  .readout{ padding:18px 18px 16px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .rtime{ font-family:var(--disp); font-weight:700; font-size:clamp(26px,3.8vw,38px); line-height:1; letter-spacing:.01em; color:#fff; }
+  .rheight{ font-family:var(--mono); font-weight:600; font-size:clamp(26px,3.6vw,34px); color:var(--accent); line-height:1.05; }
+  .rheight i{ font-style:normal; font-size:14px; font-weight:400; color:var(--muted); margin-left:2px; }
+  .rstate{ font-family:var(--mono); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); }
+  .rnext{ font-size:14px; color:var(--muted); line-height:1.35; }
+  .rnext b{ color:var(--ink); font-weight:600; font-family:var(--mono); font-size:13px; }
+  .gaugewrap{ margin-top:auto; padding-top:14px; }
+  .gauge{ position:relative; height:6px; border-radius:99px; background:rgba(255,255,255,.08); }
+  .gfill{ position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:linear-gradient(90deg, var(--low), var(--accent)); transition:width .12s linear; }
+  .gmark{ position:absolute; top:-5px; bottom:-5px; width:2px; background:#fff; border-radius:2px; transform:translateX(-1px); transition:left .12s linear; }
+  .gaugelab{ display:flex; justify-content:space-between; font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted); padding-top:6px; }
+  .rmeta{ margin-top:0; padding-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  .tag{ border:1px solid var(--line); border-radius:99px; padding:3px 9px; color:var(--accent); white-space:nowrap; }
+  .tag.neap{ color:var(--low); border-color:rgba(255,138,92,.4); }
+
+  /* ---------- controls ---------- */
+  .controls{ margin-top:12px; padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+  .ports{ display:flex; flex-wrap:wrap; gap:7px; }
+  .pill{
+    border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--ink);
+    border-radius:99px; padding:6px 14px; font-family:var(--body); font-size:14px; font-weight:600;
+    letter-spacing:.02em; cursor:pointer; transition:background .12s, color .12s, border-color .12s;
+  }
+  .pill:hover{ border-color:var(--accent); }
+  .pill.on{ background:var(--accent); color:#03121a; border-color:var(--accent); }
+  .row2{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .field{ display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:4px 6px 4px 14px; }
+  .field input{
+    border:0; background:transparent; color:var(--ink); font-family:var(--mono); font-size:13px;
+    padding:4px 6px; border-radius:99px; color-scheme:dark;
+  }
+  .seg{ display:flex; border:1px solid var(--line); border-radius:99px; padding:3px; gap:2px; }
+  .seg button{ border:0; background:transparent; color:var(--muted); border-radius:99px; padding:4px 13px; font-family:var(--mono); font-size:12px; cursor:pointer; }
+  .seg button.on{ background:var(--accent); color:#03121a; }
+  .act{
+    border:1px solid var(--line); background:rgba(70,224,200,.1); color:var(--ink);
+    border-radius:99px; padding:6px 15px; font-family:var(--body); font-weight:600; font-size:14px; cursor:pointer;
+    transition:background .12s, border-color .12s;
+  }
+  .act:hover{ background:rgba(70,224,200,.22); border-color:var(--accent); }
+  .act.ghost{ background:transparent; color:var(--muted); }
+  .act.ghost:hover{ color:var(--ink); }
+
+  /* ---------- lower ---------- */
+  .lower{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; align-items:start; }
+  .card{ padding:16px 16px 14px; min-width:0; }
+  .card h2{ font-family:var(--disp); font-weight:700; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink); margin-bottom:10px; }
+  .tides{ display:flex; flex-direction:column; gap:4px; max-height:250px; overflow-y:auto; padding-right:4px; scrollbar-width:thin; scrollbar-color:var(--accent) transparent; }
+  .tides::-webkit-scrollbar{ width:7px; }
+  .tides::-webkit-scrollbar-thumb{ background:var(--accent); border-radius:99px; }
+  .tides button{
+    width:100%; display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:10px;
+    background:transparent; border:1px solid transparent; border-radius:12px; padding:7px 9px;
+    cursor:pointer; text-align:left; color:var(--ink); transition:background .12s, border-color .12s;
+  }
+  .tides button:hover{ background:rgba(70,224,200,.09); border-color:var(--line); }
+  .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; padding:3px 0; border-radius:6px; text-align:center; }
+  .k.high{ background:rgba(70,224,200,.16); color:var(--accent); }
+  .k.low{ background:rgba(255,138,92,.16); color:var(--low); }
+  .tm{ font-family:var(--mono); font-size:16px; font-weight:600; }
+  .ht{ font-family:var(--mono); font-size:14px; color:var(--muted); }
+  .empty{ color:var(--muted); font-size:14px; padding:8px 2px; }
+
+  .strip{ display:flex; align-items:flex-end; gap:5px; height:132px; padding:0 2px 24px; }
+  .strip button{
+    position:relative; flex:1 1 0; min-width:0; border:0; padding:0; cursor:pointer;
+    background:linear-gradient(180deg, var(--accent), rgba(70,224,200,.12));
+    border-radius:6px 6px 3px 3px; opacity:.5; transition:opacity .12s, transform .12s;
+  }
+  .strip button:hover{ opacity:.85; transform:translateY(-2px); }
+  .strip button.on{ opacity:1; box-shadow:0 0 0 1px var(--accent), 0 0 20px -6px var(--accent); }
+  .strip button span{ position:absolute; left:-2px; right:-2px; bottom:-19px; font-family:var(--mono); font-size:9.5px; color:var(--muted); text-align:center; }
+  .strip button.on span{ color:var(--accent); }
+  .cap{ font-size:13px; color:var(--muted); line-height:1.4; margin-top:2px; }
+
+  .about{ margin-top:14px; font-size:13.5px; color:var(--muted); line-height:1.55; max-width:78ch; }
+  .about b{ color:var(--ink); font-weight:600; }
+  .eggnote{ margin-top:10px; font-family:var(--mono); font-size:12.5px; color:#c9d6ff; border-left:2px solid #cdd8ff; padding:2px 0 2px 12px; }
+
+  footer{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline; margin-top:22px; padding-top:12px; border-top:1px solid var(--line); font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  footer .dot{ color:var(--accent); }
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px);
+    background:#0b2b34; border:1px solid var(--accent); color:var(--ink);
+    padding:9px 18px; border-radius:99px; font-family:var(--mono); font-size:12.5px;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* moon mode */
+  body.moon{ background:#060912; }
+  body.moon::before{
+    background:
+      radial-gradient(1000px 620px at 22% -10%, rgba(150,175,255,.22), transparent 62%),
+      linear-gradient(180deg,#070a18,#0a0f22 45%,#060912);
+    background-repeat:no-repeat;
+  }
+  body.moon .glass{ border-color:rgba(175,190,255,.24); }
+  body.moon .moonglyph{ color:#cdd8ff; animation-duration:2.4s; }
+  body.moon{ --accent:#cdd8ff; --low:#ffb4c8; }
+
+  @media (max-width:820px){
+    .hero{ grid-template-columns:1fr; }
+    .readout{ order:-1; display:grid; grid-template-columns:auto 1fr; column-gap:14px; row-gap:2px; align-items:end; padding:14px 16px; }
+    .rtime{ grid-row:1 / span 2; align-self:center; }
+    .rheight{ align-self:end; }
+    .rstate{ align-self:start; }
+    .rnext{ grid-column:1 / -1; margin-top:6px; }
+    .gaugewrap{ grid-column:1 / -1; margin-top:8px; padding-top:0; }
+    .rmeta{ grid-column:1 / -1; margin-top:6px; padding-top:8px; }
+    .lower{ grid-template-columns:1fr; }
+  }
+  @media (max-width:420px){
+    .pill{ padding:5px 11px; font-size:13px; }
+    .act{ padding:5px 12px; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <h1>Spring <span>Tide</span></h1>
+      <p class="sub">heights &amp; high-water times, port by port</p>
+    </div>
+    <span class="moonglyph" id="moonglyph" title="the Moon answers to its own name" aria-hidden="true">&#9680;</span>
+  </header>
+
+  <section class="hero">
+    <div class="chartcard glass">
+      <div class="cardhead">
+        <span id="portlabel">Brest, France</span>
+        <span id="datelabel">&nbsp;</span>
+      </div>
+      <canvas id="chart" tabindex="0" role="slider" aria-label="Tide height across the day. Left and right arrows move the cursor." aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0"></canvas>
+      <p class="hint">Drag across the water to read any minute &mdash; or focus the curve and use &larr; &rarr; (hold Shift for half-hour steps).</p>
+    </div>
+
+    <aside class="readout glass">
+      <div class="rtime" id="rtime">--:--</div>
+      <div class="rheight"><span id="rheight">0.00</span><i>m</i></div>
+      <div class="rstate" id="rstate">&nbsp;</div>
+      <div class="rnext" id="rnext">&nbsp;</div>
+      <div class="gaugewrap">
+        <div class="gauge" aria-hidden="true"><span class="gfill" id="gfill"></span><span class="gmark" id="gmark"></span></div>
+        <div class="gaugelab"><span id="glow">low</span><span id="ghigh">high</span></div>
+      </div>
+      <div class="rmeta">
+        <span id="rrange">&nbsp;</span>
+        <span id="rtide" class="tag">&nbsp;</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="controls glass">
+    <div class="ports" id="ports" role="group" aria-label="Port"></div>
+    <div class="row2">
+      <label class="field" for="date">Date
+        <input type="date" id="date" min="1900-01-01" max="2100-12-31" aria-label="Day to show">
+      </label>
+      <div class="seg" role="group" aria-label="Hours shown">
+        <button type="button" data-span="24" id="span24">24 h</button>
+        <button type="button" data-span="48" id="span48">48 h</button>
+      </div>
+      <button type="button" class="act" id="nowBtn">Now</button>
+      <button type="button" class="act" id="randBtn">Surprise me</button>
+      <button type="button" class="act" id="copyBtn">Copy table</button>
+      <button type="button" class="act ghost" id="resetBtn">Reset</button>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="card glass">
+      <h2>Highs &amp; lows</h2>
+      <ol class="tides" id="tides"></ol>
+    </div>
+    <div class="card glass">
+      <h2>Fortnight</h2>
+      <div class="strip" id="strip"></div>
+      <p class="cap">Daily tidal range for a week either side. Tall bars are spring tides, short ones neap &mdash; tap a bar to open that day.</p>
+    </div>
+  </section>
+
+  <p class="about"><b>What it is for:</b> a quick read on the water &mdash; when it peaks, when it empties, how far it swings. Each curve is the sum of five tidal constituents (M2, S2, N2, K1, O1) with sample constants for ten ports: a faithful shape for play and planning, not a substitute for a printed tide table or a chart.</p>
+
+  <p class="eggnote" id="eggnote" hidden>You called the Moon, and it came: M2, the lunar semidiurnal tide, is the loudest term in every curve on this page &mdash; two high waters a lunar day, dragged round by a body 384,400 km away.</p>
+
+  <footer>
+    <span>Spring Tide <span class="dot">&bull;</span> Daily Drop</span>
+    <span>sample constants &middot; not for navigation</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---- tidal constituents (hours per cycle) ---- */
+  var HRS = { M2: 12.4206012, S2: 12.0, N2: 12.6583475, K1: 23.9344696, O1: 25.8193417 };
+
+  /* ---- ports: mean level + [amplitude m, phase deg] per constituent ---- */
+  var PORTS = [
+    { name: 'Brest',     country: 'France',     z0: 4.05, c: { M2:[2.15,120], S2:[0.82,180], N2:[0.42,90],  K1:[0.09,10],  O1:[0.08,340] } },
+    { name: 'Lisbon',    country: 'Portugal',   z0: 2.00, c: { M2:[0.98,60],  S2:[0.34,130], N2:[0.19,20],  K1:[0.07,300], O1:[0.06,260] } },
+    { name: 'Reykjavik', country: 'Iceland',    z0: 2.10, c: { M2:[1.12,200], S2:[0.45,250], N2:[0.22,170], K1:[0.10,60],  O1:[0.08,30]  } },
+    { name: 'Bergen',    country: 'Norway',     z0: 1.25, c: { M2:[0.60,150], S2:[0.24,200], N2:[0.13,110], K1:[0.11,40],  O1:[0.07,10]  } },
+    { name: 'Sydney',    country: 'Australia',  z0: 1.10, c: { M2:[0.42,260], S2:[0.16,310], N2:[0.10,230], K1:[0.15,120], O1:[0.11,90]  } },
+    { name: 'Osaka',     country: 'Japan',      z0: 1.25, c: { M2:[0.42,330], S2:[0.22,20],  N2:[0.08,300], K1:[0.28,150], O1:[0.20,110] } },
+    { name: 'Vancouver', country: 'Canada',     z0: 2.90, c: { M2:[0.58,90],  S2:[0.15,140], N2:[0.14,60],  K1:[0.30,200], O1:[0.24,170] } },
+    { name: 'Galveston', country: 'USA',        z0: 0.75, c: { M2:[0.10,40],  S2:[0.05,90],  N2:[0.03,20],  K1:[0.24,130], O1:[0.17,100] } },
+    { name: 'Hilo',      country: 'Hawaii',     z0: 0.95, c: { M2:[0.22,10],  S2:[0.07,60],  N2:[0.05,340], K1:[0.30,80],  O1:[0.20,50]  } },
+    { name: 'Ushuaia',   country: 'Argentina',  z0: 2.20, c: { M2:[0.34,210], S2:[0.14,260], N2:[0.09,180], K1:[0.09,70],  O1:[0.07,40]  } }
+  ];
+
+  var PAL = {
+    day:  { accent:'#46e0c8', glow:'rgba(70,224,200,.9)',  low:'#ff8a5c', ink:'#e6fbf8', muted:'#7ea9b2',
+            grid:'rgba(120,220,210,.13)', fill1:'rgba(70,224,200,.30)', fill2:'rgba(70,224,200,0)',
+            cursor:'#ffffff', bubble:'rgba(7,28,36,.92)', dot:'#03121a' },
+    moon: { accent:'#cdd8ff', glow:'rgba(205,216,255,.9)', low:'#ffb4c8', ink:'#eef1ff', muted:'#9aa6d0',
+            grid:'rgba(180,195,255,.14)', fill1:'rgba(170,190,255,.28)', fill2:'rgba(170,190,255,0)',
+            cursor:'#ffffff', bubble:'rgba(10,14,34,.92)', dot:'#070a18' }
+  };
+
+  /* ---- tiny helpers ---- */
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function fmtDate(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+  function parseDate(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||'')); if(!m) return null; var d = new Date(+m[1], +m[2]-1, +m[3]); return isNaN(d.getTime()) ? null : d; }
+  function dayStart(s){ var d = parseDate(s); return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime() : null; }
+  function addDays(s, n){ var d = parseDate(s); if(!d) return s; return fmtDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
+  function niceDate(s){ var d = parseDate(s); if(!d) return ''; return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function hhmm(ms){ var d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function dur(ms){ var m = Math.max(0, Math.round(ms/60000)); var h = Math.floor(m/60), r = m%60; return h ? h + ' h ' + pad2(r) + ' m' : r + ' m'; }
+
+  /* ---- the tide model ---- */
+  function tide(p, ms){
+    var h = p.z0;
+    for (var k in p.c){
+      var a = p.c[k][0], ph = p.c[k][1] * Math.PI / 180;
+      h += a * Math.cos(2 * Math.PI * ms / (HRS[k] * 3600000) - ph);
+    }
+    return h;
+  }
+
+  function refine(p, a, b, isMax){
+    for (var i = 0; i < 44; i++){
+      var m1 = a + (b - a) / 3, m2 = b - (b - a) / 3;
+      var f1 = tide(p, m1), f2 = tide(p, m2);
+      if (isMax ? f1 < f2 : f1 > f2) a = m1; else b = m2;
+    }
+    return (a + b) / 2;
+  }
+
+  function findExtrema(p, t0, t1){
+    var step = 60000, out = [];
+    var prevT = t0, prevH = tide(p, t0), prevD = 0;
+    for (var t = t0 + step; t <= t1; t += step){
+      var h = tide(p, t), d = h - prevH;
+      if (prevD !== 0 && d !== 0 && (d > 0) !== (prevD > 0)){
+        var isMax = prevD > 0;
+        var tt = refine(p, prevT, t, isMax);
+        out.push({ t: tt, h: tide(p, tt), kind: isMax ? 'high' : 'low' });
+      }
+      if (d !== 0) prevD = d;
+      prevH = h; prevT = t;
+    }
+    return out;
+  }
+
+  function dayRange(p, ds){
+    var t0 = dayStart(ds); if (t0 === null) return 0;
+    var mn = Infinity, mx = -Infinity;
+    for (var t = t0; t <= t0 + 86400000; t += 600000){
+      var h = tide(p, t); if (h < mn) mn = h; if (h > mx) mx = h;
+    }
+    return mx - mn;
+  }
+
+  /* ---- state ---- */
+  var LS = 'springtide.v1';
+  var todayStr = fmtDate(new Date());
+  function nowMinutes(){ var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+
+  var state = { port: 0, date: todayStr, span: 24, cursor: nowMinutes() };
+  var ext = [];        /* extrema over [t0, t1 + 6h] */
+  var moon = false;
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(LS); if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.port === 'number' && s.port >= 0 && s.port < PORTS.length) state.port = s.port;
+      if (parseDate(s.date)) state.date = s.date;
+      if (s.span === 24 || s.span === 48) state.span = s.span;
+      if (typeof s.cursor === 'number' && isFinite(s.cursor)){
+        state.cursor = Math.min(Math.max(s.cursor, 0), state.span * 60);
+        if (state.date === todayStr && Date.now() - (s.at || 0) > 5 * 60000) state.cursor = nowMinutes();
+      }
+    } catch (e) {}
+  }
+  function save(){
+    try { localStorage.setItem(LS, JSON.stringify({ port: state.port, date: state.date, span: state.span, cursor: state.cursor, at: Date.now() })); } catch (e) {}
+  }
+
+  /* ---- dom ---- */
+  var cv = document.getElementById('chart');
+  var ctx = cv.getContext('2d');
+  var portsEl = document.getElementById('ports');
+  var dateEl = document.getElementById('date');
+  var tidesEl = document.getElementById('tides');
+  var stripEl = document.getElementById('strip');
+  var rtimeEl = document.getElementById('rtime');
+  var rheightEl = document.getElementById('rheight');
+  var rstateEl = document.getElementById('rstate');
+  var rnextEl = document.getElementById('rnext');
+  var rrangeEl = document.getElementById('rrange');
+  var rtideEl = document.getElementById('rtide');
+  var gfillEl = document.getElementById('gfill');
+  var gmarkEl = document.getElementById('gmark');
+  var glowEl = document.getElementById('glow');
+  var ghighEl = document.getElementById('ghigh');
+  var portLabel = document.getElementById('portlabel');
+  var dateLabel = document.getElementById('datelabel');
+  var toastEl = document.getElementById('toast');
+  var eggEl = document.getElementById('eggnote');
+  var W = 0, HT = 0, dpr = 1;
+
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function buildPorts(){
+    portsEl.innerHTML = PORTS.map(function (p, i){
+      return '<button type="button" class="pill" data-i="' + i + '" aria-pressed="false">' + esc(p.name) + '</button>';
+    }).join('');
+  }
+  function syncPorts(){
+    var bs = portsEl.querySelectorAll('.pill');
+    for (var i = 0; i < bs.length; i++){
+      var on = (+bs[i].getAttribute('data-i')) === state.port;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function fit(){
+    var r = cv.getBoundingClientRect();
+    if (r.width < 10) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = r.width; HT = r.height;
+  }
+
+  function rr(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw(){
+    if (W < 10 || HT < 10) return;
+    var p = PORTS[state.port];
+    var t0 = dayStart(state.date); if (t0 === null) return;
+    var t1 = t0 + state.span * 3600000;
+    var c = moon ? PAL.moon : PAL.day;
+
+    ctx.clearRect(0, 0, W, HT);
+
+    var PL = W < 560 ? 34 : 46, PR = 12, PT = 20, PB = 24;
+    var iw = W - PL - PR, ih = HT - PT - PB;
+
+    var pts = [];
+    for (var t = t0; t <= t1; t += 5 * 60000) pts.push([t, tide(p, t)]);
+    var mn = Infinity, mx = -Infinity;
+    for (var i = 0; i < pts.length; i++){ if (pts[i][1] < mn) mn = pts[i][1]; if (pts[i][1] > mx) mx = pts[i][1]; }
+    for (var j = 0; j < ext.length; j++){
+      var e = ext[j];
+      if (e.t >= t0 && e.t <= t1){ if (e.h < mn) mn = e.h; if (e.h > mx) mx = e.h; }
+    }
+    var pad = Math.max(0.06, (mx - mn) * 0.14);
+    var lo = mn - pad, hi = mx + pad;
+    function X(tt){ return PL + (tt - t0) / (t1 - t0) * iw; }
+    function Y(hh){ return PT + (hi - hh) / (hi - lo) * ih; }
+
+    /* horizontal grid + height labels */
+    var span = hi - lo;
+    var hs = span > 10 ? 2 : span > 4 ? 1 : span > 1.8 ? 0.5 : 0.25;
+    ctx.lineWidth = 1;
+    ctx.font = '400 10px "Sono", ui-monospace, monospace';
+    ctx.fillStyle = c.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    var start = Math.ceil(lo / hs) * hs;
+    for (var v = start; v < hi; v += hs){
+      var y = Math.round(Y(v)) + 0.5;
+      ctx.strokeStyle = c.grid;
+      ctx.beginPath(); ctx.moveTo(PL, y); ctx.lineTo(PL + iw, y); ctx.stroke();
+      ctx.fillText(v.toFixed(hs < 1 ? 1 : 0), PL - 6, y);
+    }
+
+    /* vertical time grid */
+    var everyH = state.span > 24 ? 6 : 3;
+    if (W < 520) everyH = state.span > 24 ? 12 : 6;
+    ctx.textBaseline = 'top';
+    for (var hh = 0; hh <= state.span; hh += everyH){
+      var tx = Math.round(X(t0 + hh * 3600000)) + 0.5;
+      ctx.strokeStyle = c.grid;
+      ctx.beginPath(); ctx.moveTo(tx, PT); ctx.lineTo(tx, PT + ih); ctx.stroke();
+      var lbl = pad2(hh % 24) + ':00';
+      ctx.textAlign = 'center';
+      var lx = tx;
+      if (tx > PL + iw - 16){ ctx.textAlign = 'right'; lx = tx + 2; }
+      if (tx < PL + 14){ ctx.textAlign = 'left'; lx = tx - 2; }
+      ctx.fillStyle = c.muted;
+      ctx.fillText(lbl, lx, PT + ih + 7);
+    }
+
+    /* area under the curve */
+    var grad = ctx.createLinearGradient(0, PT, 0, PT + ih);
+    grad.addColorStop(0, c.fill1); grad.addColorStop(1, c.fill2);
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (var k = 1; k < pts.length - 1; k++){
+      var xc = (X(pts[k][0]) + X(pts[k + 1][0])) / 2;
+      var yc = (Y(pts[k][1]) + Y(pts[k + 1][1])) / 2;
+      ctx.quadraticCurveTo(X(pts[k][0]), Y(pts[k][1]), xc, yc);
+    }
+    ctx.lineTo(X(pts[pts.length - 1][0]), Y(pts[pts.length - 1][1]));
+    ctx.lineTo(X(t1), PT + ih); ctx.lineTo(X(t0), PT + ih); ctx.closePath();
+    ctx.fillStyle = grad; ctx.fill();
+
+    /* the curve itself */
+    ctx.save();
+    ctx.shadowColor = c.glow; ctx.shadowBlur = 14;
+    ctx.strokeStyle = c.accent; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (var m = 1; m < pts.length - 1; m++){
+      var xc2 = (X(pts[m][0]) + X(pts[m + 1][0])) / 2;
+      var yc2 = (Y(pts[m][1]) + Y(pts[m + 1][1])) / 2;
+      ctx.quadraticCurveTo(X(pts[m][0]), Y(pts[m][1]), xc2, yc2);
+    }
+    ctx.lineTo(X(pts[pts.length - 1][0]), Y(pts[pts.length - 1][1]));
+    ctx.stroke();
+    ctx.restore();
+
+    /* high / low markers */
+    for (var n = 0; n < ext.length; n++){
+      var ex = ext[n];
+      if (ex.t < t0 || ex.t > t1) continue;
+      var px = X(ex.t), py = Y(ex.h);
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fillStyle = ex.kind === 'high' ? c.accent : c.low; ctx.fill();
+      ctx.strokeStyle = c.dot; ctx.lineWidth = 1; ctx.stroke();
+      if (state.span <= 24){
+        ctx.font = '600 10.5px "Sono", ui-monospace, monospace';
+        ctx.textAlign = px < PL + 46 ? 'left' : (px > PL + iw - 46 ? 'right' : 'center');
+        ctx.textBaseline = ex.kind === 'high' ? 'bottom' : 'top';
+        ctx.fillStyle = ex.kind === 'high' ? c.accent : c.low;
+        ctx.fillText((ex.kind === 'high' ? 'HW ' : 'LW ') + hhmm(ex.t), px, ex.kind === 'high' ? py - 7 : py + 7);
+      }
+    }
+
+    /* now line */
+    var now = Date.now();
+    if (now >= t0 && now <= t1){
+      var nx = Math.round(X(now)) + 0.5;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, PT); ctx.lineTo(nx, PT + ih); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = c.muted; ctx.font = '600 10px "Sono", ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('now', nx, PT - 2);
+    }
+
+    /* cursor */
+    var ct = t0 + state.cursor * 60000;
+    if (ct >= t0 && ct <= t1){
+      var cx = X(ct), ch = tide(p, ct), cy = Y(ch);
+      ctx.strokeStyle = c.cursor; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, PT); ctx.lineTo(cx, PT + ih); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fillStyle = c.cursor; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 2.4, 0, Math.PI * 2); ctx.fillStyle = c.dot; ctx.fill();
+
+      var text = ch.toFixed(2) + ' m';
+      ctx.font = '600 11px "Sono", ui-monospace, monospace';
+      var tw = ctx.measureText(text).width;
+      var bx = Math.max(PL, Math.min(cx - tw / 2 - 6, PL + iw - tw - 12));
+      var by = Math.max(PT + 2, Math.min(cy - 32, PT + ih - 22));
+      rr(bx, by, tw + 12, 18, 9); ctx.fillStyle = c.bubble; ctx.fill();
+      ctx.fillStyle = c.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + 6, by + 9.5);
+    }
+  }
+
+  function nextExtAfter(t){
+    for (var i = 0; i < ext.length; i++) if (ext[i].t > t) return ext[i];
+    var more = findExtrema(PORTS[state.port], t, t + 8 * 3600000);
+    return more.length ? more[0] : null;
+  }
+
+  function tideType(r, lo, hi){
+    if (hi - lo < 1e-6) return 'steady';
+    var q = (r - lo) / (hi - lo);
+    return q > 0.72 ? 'spring tide' : q < 0.28 ? 'neap tide' : 'between tides';
+  }
+
+  function updateReadout(){
+    var p = PORTS[state.port];
+    var t0 = dayStart(state.date); if (t0 === null) return;
+    var t = t0 + state.cursor * 60000;
+    var h = tide(p, t), h2 = tide(p, t + 60000);
+    var rising = h2 > h;
+
+    rtimeEl.textContent = hhmm(t);
+    rheightEl.textContent = h.toFixed(2);
+    rstateEl.textContent = (rising ? '\u2191 rising' : '\u2193 falling');
+    rstateEl.style.color = rising ? 'var(--accent)' : 'var(--low)';
+
+    var nx = nextExtAfter(t);
+    if (nx){
+      rnextEl.innerHTML = 'next ' + (nx.kind === 'high' ? 'high' : 'low') + ' <b>' + hhmm(nx.t) + '</b> \u00b7 in ' + dur(nx.t - t);
+    } else {
+      rnextEl.textContent = '';
+    }
+
+    var dmn = Infinity, dmx = -Infinity;
+    for (var q = t0; q <= t0 + 86400000; q += 600000){
+      var hv = tide(p, q); if (hv < dmn) dmn = hv; if (hv > dmx) dmx = hv;
+    }
+    var frac = Math.min(1, Math.max(0, (h - dmn) / ((dmx - dmn) || 1)));
+    gfillEl.style.width = (frac * 100).toFixed(1) + '%';
+    gmarkEl.style.left = (frac * 100).toFixed(1) + '%';
+    glowEl.textContent = dmn.toFixed(2) + ' m';
+    ghighEl.textContent = dmx.toFixed(2) + ' m';
+
+    var r = dayRange(p, state.date);
+    rrangeEl.textContent = 'range ' + r.toFixed(2) + ' m';
+
+    var lo = Infinity, hi = -Infinity;
+    for (var i = -7; i <= 7; i++){
+      var dr = dayRange(p, addDays(state.date, i));
+      if (dr < lo) lo = dr; if (dr > hi) hi = dr;
+    }
+    var tt = tideType(r, lo, hi);
+    rtideEl.textContent = tt;
+    rtideEl.classList.toggle('neap', tt === 'neap tide');
+
+    cv.setAttribute('aria-valuemax', String(state.span * 60));
+    cv.setAttribute('aria-valuenow', String(Math.round(state.cursor)));
+    cv.setAttribute('aria-valuetext', hhmm(t) + ', ' + h.toFixed(2) + ' metres, ' + (rising ? 'rising' : 'falling'));
+  }
+
+  function renderTable(){
+    var t0 = dayStart(state.date), t1 = t0 + state.span * 3600000;
+    var rows = ext.filter(function (e){ return e.t >= t0 && e.t <= t1; });
+    if (!rows.length){
+      tidesEl.innerHTML = '<li class="empty">No turning water in this window &mdash; try the other span.</li>';
+      return;
+    }
+    tidesEl.innerHTML = rows.map(function (e){
+      return '<li><button type="button" data-t="' + e.t + '">' +
+        '<span class="k ' + e.kind + '">' + (e.kind === 'high' ? 'HW' : 'LW') + '</span>' +
+        '<span class="tm">' + hhmm(e.t) + '</span>' +
+        '<span class="ht">' + e.h.toFixed(2) + ' m</span>' +
+        '</button></li>';
+    }).join('');
+  }
+
+  function renderStrip(){
+    var p = PORTS[state.port];
+    var days = [], mx = -Infinity, mn = Infinity;
+    for (var i = -7; i <= 7; i++){
+      var ds = addDays(state.date, i);
+      var r = dayRange(p, ds);
+      days.push({ ds: ds, r: r });
+      if (r > mx) mx = r; if (r < mn) mn = r;
+    }
+    var spanR = mx - mn || 1;
+    stripEl.innerHTML = days.map(function (d){
+      var q = (d.r - mn) / spanR;
+      var h = 22 + q * 78;
+      var dd = parseDate(d.ds);
+      return '<button type="button" data-d="' + d.ds + '" class="' + (d.ds === state.date ? 'on' : '') + '"' +
+        ' style="height:' + h.toFixed(1) + '%"' +
+        ' aria-label="' + niceDate(d.ds) + ', range ' + d.r.toFixed(2) + ' metres"' +
+        ' title="' + niceDate(d.ds) + ' \u00b7 range ' + d.r.toFixed(2) + ' m">' +
+        '<span>' + dd.getDate() + '</span></button>';
+    }).join('');
+  }
+
+  function rebuild(){
+    var p = PORTS[state.port];
+    var t0 = dayStart(state.date); if (t0 === null) return;
+    var t1 = t0 + state.span * 3600000;
+    ext = findExtrema(p, t0, t1 + 6 * 3600000);
+    state.cursor = Math.min(Math.max(state.cursor, 0), state.span * 60);
+
+    portLabel.innerHTML = '<b>' + esc(p.name) + '</b>, ' + esc(p.country);
+    dateLabel.textContent = niceDate(state.date);
+    dateEl.value = state.date;
+    document.getElementById('span24').classList.toggle('on', state.span === 24);
+    document.getElementById('span48').classList.toggle('on', state.span === 48);
+
+    syncPorts();
+    draw();
+    updateReadout();
+    renderTable();
+    renderStrip();
+    save();
+  }
+
+  /* ---- cursor movement ---- */
+  function setCursorFromX(clientX){
+    var r = cv.getBoundingClientRect();
+    var PL = W < 560 ? 34 : 46, PR = 12;
+    var iw = r.width - PL - PR;
+    var f = (clientX - r.left - PL) / iw;
+    f = Math.min(1, Math.max(0, f));
+    state.cursor = Math.round(f * state.span * 60);
+    draw(); updateReadout(); save();
+  }
+
+  var dragging = false;
+  cv.addEventListener('pointerdown', function (e){
+    dragging = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    cv.focus();
+    setCursorFromX(e.clientX);
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e){ if (dragging) setCursorFromX(e.clientX); });
+  cv.addEventListener('pointerup', function (){ dragging = false; });
+  cv.addEventListener('pointercancel', function (){ dragging = false; });
+
+  cv.addEventListener('keydown', function (e){
+    var step = e.shiftKey ? 30 : 5, moved = true;
+    if (e.key === 'ArrowLeft') state.cursor -= step;
+    else if (e.key === 'ArrowRight') state.cursor += step;
+    else if (e.key === 'PageUp') state.cursor += 60;
+    else if (e.key === 'PageDown') state.cursor -= 60;
+    else if (e.key === 'Home') state.cursor = 0;
+    else if (e.key === 'End') state.cursor = state.span * 60;
+    else moved = false;
+    if (!moved) return;
+    e.preventDefault();
+    state.cursor = Math.min(Math.max(state.cursor, 0), state.span * 60);
+    draw(); updateReadout(); save();
+  });
+
+  /* ---- controls ---- */
+  portsEl.addEventListener('click', function (e){
+    var b = e.target.closest ? e.target.closest('.pill') : null;
+    if (!b) return;
+    state.port = +b.getAttribute('data-i');
+    rebuild();
+  });
+
+  dateEl.addEventListener('change', function (){
+    var v = dateEl.value;
+    if (!parseDate(v)){ dateEl.value = state.date; toast('Not a date \u2014 kept ' + niceDate(state.date)); return; }
+    if (v < '1900-01-01') v = '1900-01-01';
+    if (v > '2100-12-31') v = '2100-12-31';
+    state.date = v;
+    rebuild();
+  });
+
+  document.querySelector('.seg').addEventListener('click', function (e){
+    var b = e.target.closest ? e.target.closest('button[data-span]') : null;
+    if (!b) return;
+    state.span = +b.getAttribute('data-span');
+    rebuild();
+  });
+
+  tidesEl.addEventListener('click', function (e){
+    var b = e.target.closest ? e.target.closest('button[data-t]') : null;
+    if (!b) return;
+    var t = +b.getAttribute('data-t');
+    state.cursor = (t - dayStart(state.date)) / 60000;
+    draw(); updateReadout(); save();
+    cv.focus({ preventScroll: true });
+  });
+
+  stripEl.addEventListener('click', function (e){
+    var b = e.target.closest ? e.target.closest('button[data-d]') : null;
+    if (!b) return;
+    state.date = b.getAttribute('data-d');
+    rebuild();
+  });
+
+  document.getElementById('nowBtn').addEventListener('click', function (){
+    state.date = fmtDate(new Date());
+    state.cursor = nowMinutes();
+    rebuild();
+    toast('Back to now \u00b7 ' + hhmm(Date.now()));
+  });
+
+  document.getElementById('randBtn').addEventListener('click', function (){
+    state.port = Math.floor(Math.random() * PORTS.length);
+    state.date = addDays(todayStr, Math.floor(Math.random() * 41) - 20);
+    state.cursor = Math.floor(Math.random() * (state.span * 60));
+    rebuild();
+    toast(PORTS[state.port].name + ' \u00b7 ' + niceDate(state.date));
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function (){
+    state.port = 0; state.date = todayStr; state.span = 24; state.cursor = nowMinutes();
+    rebuild();
+    toast('Reset');
+  });
+
+  function tableText(){
+    var p = PORTS[state.port], t0 = dayStart(state.date), t1 = t0 + state.span * 3600000;
+    var rows = ext.filter(function (e){ return e.t >= t0 && e.t <= t1; });
+    var out = 'Spring Tide \u2014 ' + p.name + ', ' + p.country + ' \u2014 ' + niceDate(state.date) + ' (' + state.span + ' h)\n';
+    rows.forEach(function (e){
+      out += (e.kind === 'high' ? 'HW ' : 'LW ') + hhmm(e.t) + '  ' + e.h.toFixed(2) + ' m\n';
+    });
+    out += 'range ' + dayRange(p, state.date).toFixed(2) + ' m\n';
+    out += 'sample harmonic constants \u2014 not for navigation';
+    return out;
+  }
+
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? 'Table copied' : 'Copy blocked \u2014 select the list instead');
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function (){
+    var text = tableText();
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function (){ toast('Table copied'); }, function (){ fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  /* ---- the Moon answers to its own name ---- */
+  function toggleMoon(){
+    moon = !moon;
+    document.body.classList.toggle('moon', moon);
+    eggEl.hidden = !moon;
+    draw();
+    if (moon) toast('Moonlight mode');
+  }
+
+  var typed = '';
+  document.addEventListener('keydown', function (e){
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key && e.key.length === 1){
+      typed = (typed + e.key.toLowerCase()).slice(-10);
+      if (typed.indexOf('moon') !== -1){ typed = ''; toggleMoon(); }
+    }
+  });
+
+  document.getElementById('moonglyph').addEventListener('click', function (){
+    toast('The Moon answers to its own name');
+  });
+
+  /* ---- boot ---- */
+  load();
+  buildPorts();
+  fit();
+  rebuild();
+
+  var rt = null;
+  window.addEventListener('resize', function (){
+    clearTimeout(rt);
+    rt = setTimeout(function (){ fit(); draw(); }, 120);
+  });
+  window.addEventListener('orientationchange', function (){ setTimeout(function (){ fit(); draw(); }, 250); });
+
+  /* keep the "now" line honest while the page sits open */
+  setInterval(function (){
+    if (state.date === todayStr){ draw(); }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
