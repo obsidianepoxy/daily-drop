@@ -628,5 +628,19 @@
       "Anybody",
       "Ubuntu Sans Mono"
     ]
+  },
+  {
+    "slug": "zugzwang",
+    "title": "Zugzwang — a two-player chess clock",
+    "blurb": "Set a time control, press Space after each move and watch the Fischer increment land — two chrome clocks, editable names, a low-time tick, and a game sheet you can copy or save as JSON.",
+    "category": "clock",
+    "theme": "chrome-y2k",
+    "date": "2026-12-31",
+    "file": "drops/zugzwang/index.html",
+    "fonts": [
+      "Audiowide",
+      "Figtree",
+      "Source Code Pro"
+    ]
   }
 ]
