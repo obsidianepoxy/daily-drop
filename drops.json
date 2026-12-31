@@ -519,5 +519,18 @@
       "Special Elite",
       "Anonymous Pro"
     ]
+  },
+  {
+    "slug": "cloister",
+    "title": "Cloister — Cistercian numerals on one stave",
+    "blurb": "Write any number up to 9,999 as a medieval Cistercian numeral: click a quadrant to change its digit, type a number, save a PNG or quiz yourself on reading the signs.",
+    "category": "numerals",
+    "theme": "candlelit-scriptorium",
+    "date": "2026-12-31",
+    "file": "drops/cloister/index.html",
+    "fonts": [
+      "Uncial Antiqua",
+      "IM Fell English"
+    ]
   }
 ]
