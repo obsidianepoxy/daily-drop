@@ -781,5 +781,19 @@
       "Be Vietnam Pro",
       "Oxygen Mono"
     ]
+  },
+  {
+    "slug": "fifteen-two",
+    "title": "Fifteen Two — cribbage hand scorer",
+    "blurb": "Pick four cards and the cut from a 52-card pack and every point of the cribbage hand is counted out — fifteens, pairs, runs, the flush and his nobs, pegged on a board, called the way it is called across the table, and saved as a PNG.",
+    "category": "cards",
+    "theme": "card-box-cream-and-vermilion",
+    "date": "2027-01-01",
+    "file": "drops/fifteen-two/index.html",
+    "fonts": [
+      "Ultra",
+      "Instrument Sans",
+      "Azeret Mono"
+    ]
   }
 ]

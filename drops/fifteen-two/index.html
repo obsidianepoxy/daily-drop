@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fifteen Two — cribbage hand scorer</title>
+<meta name="description" content="Pick four cards and the cut from a 52-card pack and Fifteen Two counts every point of a cribbage hand: fifteens, pairs, runs, the flush and his nobs, on a pegboard, with the traditional call and a score card you can save as a PNG.">
+<meta name="theme-color" content="#f6edd8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f6edd8'/%3E%3Crect x='3' y='3' width='26' height='26' rx='3' fill='none' stroke='%231b1720' stroke-width='2'/%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='19' font-weight='700' text-anchor='middle' fill='%23c8391a'%3E5%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ultra&family=Instrument+Sans:wght@400;500;600;700&family=Azeret+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --cream:#f6edd8;
+    --card:#fffaf0;
+    --ink:#1b1720;
+    --ink-soft:#5c5449;
+    --red:#c8391a;
+    --red-soft:#e08a72;
+    --gold:#e2a32b;
+    --wood:#c9873f;
+    --line:rgba(27,23,32,.22);
+    --disp:"Ultra",Georgia,"Times New Roman",serif;
+    --body:"Instrument Sans",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"Azeret Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  body{
+    margin:0;
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+    color:var(--ink);
+    background-color:var(--cream);
+    background-image:
+      repeating-linear-gradient(45deg, rgba(200,57,26,.09) 0 2px, transparent 2px 13px),
+      repeating-linear-gradient(-45deg, rgba(200,57,26,.09) 0 2px, transparent 2px 13px);
+    padding:clamp(14px,2.4vw,30px) clamp(10px,2.4vw,30px) 40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; }
+  h1,h2,h3,p,ul,ol{ margin:0; }
+  button{ font:inherit; color:inherit; cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---------------- box lid ---------------- */
+  .lid{
+    position:relative; overflow:hidden;
+    background:var(--card);
+    border:3px solid var(--ink);
+    border-radius:4px;
+    box-shadow:9px 9px 0 var(--ink);
+    margin-bottom:clamp(18px,2.6vw,30px);
+  }
+  .lid-band{
+    height:20px;
+    background-color:var(--cream);
+    background-image:
+      repeating-linear-gradient(45deg, var(--red) 0 5px, transparent 5px 11px),
+      repeating-linear-gradient(-45deg, var(--red) 0 5px, transparent 5px 11px);
+    border-bottom:3px solid var(--ink);
+  }
+  .lid-body{
+    display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 22px;
+    padding:clamp(14px,2.2vw,26px) clamp(14px,2.4vw,30px) clamp(16px,2.2vw,24px);
+  }
+  .kicker{
+    font-family:var(--mono); font-size:.66rem; font-weight:600;
+    letter-spacing:.24em; text-transform:uppercase; color:var(--red);
+    margin-bottom:.4em;
+  }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(1.85rem,7.6vw,4.2rem);
+    line-height:.94; letter-spacing:.005em;
+    text-transform:uppercase;
+  }
+  h1 em{ font-style:normal; color:var(--red); }
+  .sub{
+    flex:1 1 220px; min-width:200px;
+    font-size:clamp(.85rem,1.5vw,1rem); color:var(--ink-soft);
+    padding-bottom:.35em; max-width:36ch;
+  }
+  .seal{
+    flex:0 0 auto; width:74px; height:74px; border-radius:50%;
+    border:3px solid var(--ink); background:var(--gold);
+    display:grid; place-content:center; text-align:center;
+    font-family:var(--mono); font-size:.55rem; font-weight:600;
+    letter-spacing:.08em; text-transform:uppercase; line-height:1.15;
+    transform:rotate(-8deg); box-shadow:3px 3px 0 var(--ink);
+    color:var(--ink);
+  }
+  @media (max-width:600px){ .seal{ display:none; } }
+
+  /* ---------------- the table ---------------- */
+  .table{
+    display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px;
+    padding:clamp(12px,1.8vw,18px) clamp(12px,1.8vw,20px);
+    background:var(--card);
+    border:3px solid var(--ink);
+    border-radius:4px;
+    box-shadow:6px 6px 0 rgba(27,23,32,.85);
+    margin-bottom:clamp(14px,2vw,22px);
+  }
+  .slots{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .slot{
+    position:relative;
+    width:clamp(52px,9vw,74px);
+    aspect-ratio:5/7;
+    border-radius:7px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:600;
+    border:2px dashed var(--line);
+    background:rgba(27,23,32,.03);
+    color:var(--ink-soft);
+    padding:0;
+    line-height:1;
+  }
+  .slot .r{ font-size:clamp(.95rem,2.4vw,1.35rem); }
+  .slot .s{ font-size:clamp(1rem,2.6vw,1.5rem); }
+  .slot.filled{
+    border:2px solid var(--ink); background:var(--card);
+    box-shadow:3px 3px 0 var(--ink);
+    color:var(--ink);
+  }
+  .slot.filled.red .r, .slot.filled.red .s{ color:var(--red); }
+  .slot.filled:hover{ transform:translateY(-2px); }
+  .slot.cut{ border-color:var(--red-soft); }
+  .slot.cut.filled{ border-color:var(--red); box-shadow:3px 3px 0 var(--red); }
+  .slot .cap{
+    font-family:var(--body); font-size:.52rem; font-weight:600;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);
+    position:absolute; bottom:6px; left:0; right:0; text-align:center;
+  }
+  .cutsep{
+    font-family:var(--mono); font-size:.6rem; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--red);
+    padding:0 2px; text-align:center; max-width:3.2em; line-height:1.2;
+  }
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    padding:9px 14px; border-radius:3px;
+    border:2px solid var(--ink); background:var(--card);
+    font-size:.8rem; font-weight:600; letter-spacing:.02em;
+    box-shadow:3px 3px 0 var(--ink);
+    transition:transform .08s, box-shadow .08s, background .12s;
+  }
+  .btn:hover{ background:#fff; transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .btn kbd{
+    font-family:var(--mono); font-size:.62rem; font-weight:600;
+    border:1px solid var(--line); border-radius:3px; padding:0 4px;
+    background:var(--cream); color:var(--ink-soft);
+  }
+  .btn.primary{ background:var(--red); color:#fff8ec; }
+  .btn.primary:hover{ background:#d8481f; }
+  .btn.primary kbd{ background:rgba(255,255,255,.18); color:#fff8ec; border-color:rgba(255,255,255,.4); }
+
+  /* ---------------- split ---------------- */
+  .split{ display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(14px,2vw,22px); }
+  @media (min-width:900px){ .split{ grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); align-items:start; } }
+
+  .panel{
+    background:var(--card);
+    border:3px solid var(--ink);
+    border-radius:4px;
+    padding:clamp(13px,1.8vw,20px);
+  }
+  .panel h2{
+    font-family:var(--disp); font-weight:400; text-transform:uppercase;
+    font-size:clamp(.95rem,1.8vw,1.15rem); letter-spacing:.01em;
+    display:flex; align-items:center; gap:10px; margin-bottom:8px;
+  }
+  .panel h2::after{ content:""; flex:1 1 auto; height:3px; background:var(--ink); border-radius:2px; }
+  .hint{ font-size:.76rem; color:var(--ink-soft); margin-bottom:10px; max-width:52ch; }
+
+  /* deck */
+  .deckwrap{
+    overflow-x:auto; overflow-y:hidden;
+    padding:2px 2px 8px;
+    scrollbar-width:thin; scrollbar-color:var(--red) rgba(27,23,32,.08);
+  }
+  .deckwrap::-webkit-scrollbar{ height:8px; }
+  .deckwrap::-webkit-scrollbar-track{ background:rgba(27,23,32,.07); border-radius:99px; }
+  .deckwrap::-webkit-scrollbar-thumb{ background:var(--red); border-radius:99px; }
+  .deck{
+    display:grid;
+    grid-auto-flow:column;
+    grid-template-rows:repeat(4,auto);
+    grid-auto-columns:minmax(0,1fr);
+    gap:4px;
+    min-width:520px;
+  }
+  .dc{
+    border:1.5px solid var(--ink);
+    border-radius:5px;
+    background:var(--card);
+    padding:4px 0 3px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:600;
+    font-size:.72rem; line-height:1.02;
+    transition:background .1s, transform .08s, opacity .12s;
+  }
+  .dc .s{ font-size:.72rem; }
+  .dc.red .s{ color:var(--red); }
+  .dc:hover{ transform:translateY(-2px); background:#fff; }
+  .dc.used{
+    background:var(--ink); color:var(--cream); opacity:.5;
+    border-color:var(--ink);
+  }
+  .dc.used .s{ color:var(--cream); }
+  .dc.used:hover{ opacity:.8; }
+  .dc.inhand{ opacity:.95; background:var(--red); color:#fff8ec; border-color:var(--red); }
+  .dc.inhand .s{ color:#fff8ec; }
+  .dc.incut{ opacity:.95; background:var(--gold); color:var(--ink); border-color:var(--ink); }
+  .dc.incut .s{ color:var(--ink); }
+
+  /* legend */
+  .legend{
+    margin:14px 0 0; padding:12px 14px;
+    border:2px dashed var(--line); border-radius:4px;
+    background:rgba(226,163,43,.12);
+    display:grid; gap:5px;
+  }
+  .legend > div{ display:flex; gap:10px; align-items:baseline; }
+  .legend dt{
+    flex:0 0 5.6em;
+    font-family:var(--mono); font-size:.62rem; font-weight:600;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--red);
+  }
+  .legend dd{ margin:0; font-size:.78rem; color:var(--ink-soft); }
+
+  /* score panel */
+  .scoretop{ display:flex; align-items:flex-start; gap:clamp(10px,2vw,18px); flex-wrap:wrap; }
+  .total{
+    font-family:var(--disp);
+    font-size:clamp(3.2rem,11vw,5.2rem); line-height:.82;
+    letter-spacing:-.01em;
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .total small{
+    font-family:var(--mono); font-size:.6rem; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft);
+    padding-bottom:.5em;
+  }
+  .total.zero{ color:var(--ink-soft); }
+  .boardbox{ flex:1 1 220px; min-width:200px; }
+  .boardbox svg{ display:block; width:100%; height:auto; }
+  .rarity{
+    font-family:var(--mono); font-size:.66rem; line-height:1.5;
+    color:var(--ink-soft); margin-top:8px;
+  }
+  .rarity b{ color:var(--red); font-weight:600; }
+
+  .breakdown{ margin-top:16px; border-top:3px solid var(--ink); padding-top:12px; }
+  .bd-group{ margin-bottom:11px; }
+  .bd-head{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    font-family:var(--mono); font-size:.62rem; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .bd-head .pts{
+    font-family:var(--disp); font-size:.9rem; letter-spacing:0;
+    color:var(--ink); text-transform:none;
+  }
+  .bd-lines{ list-style:none; padding:0; margin:3px 0 0; }
+  .bd-lines li{
+    font-family:var(--mono); font-size:.78rem; line-height:1.65;
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+  }
+  .cc{
+    display:inline-block; min-width:1.55em; text-align:center;
+    border:1px solid var(--line); border-radius:3px;
+    padding:0 3px; background:var(--cream);
+    font-size:.74rem;
+  }
+  .cc.red{ color:var(--red); border-color:var(--red-soft); }
+  .plus{ color:var(--ink-soft); }
+  .arrow{ color:var(--ink-soft); font-size:.7rem; }
+  .empty{
+    font-size:.86rem; color:var(--ink-soft);
+    padding:16px 0 4px;
+  }
+  .empty b{ color:var(--ink); }
+
+  .call{
+    margin-top:12px; padding:10px 12px;
+    border-left:5px solid var(--red);
+    background:rgba(226,163,43,.18);
+    font-family:var(--mono); font-size:.74rem; line-height:1.6;
+    color:var(--ink);
+  }
+  .call b{ font-weight:600; }
+  .msg{
+    margin-top:10px; font-family:var(--mono); font-size:.68rem;
+    color:var(--red); min-height:1.1em;
+  }
+  .exportrow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+
+  /* history */
+  .histwrap{ margin-top:clamp(14px,2vw,22px); }
+  .hist{
+    display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px;
+    scrollbar-width:thin; scrollbar-color:var(--red) rgba(27,23,32,.08);
+  }
+  .hist::-webkit-scrollbar{ height:8px; }
+  .hist::-webkit-scrollbar-thumb{ background:var(--red); border-radius:99px; }
+  .hchip{
+    flex:0 0 auto;
+    border:2px solid var(--ink); border-radius:4px;
+    background:var(--card); padding:7px 10px;
+    display:flex; flex-direction:column; gap:2px; align-items:flex-start;
+    box-shadow:2px 2px 0 rgba(27,23,32,.8);
+    font-family:var(--mono); font-size:.66rem;
+  }
+  .hchip:hover{ background:#fff; transform:translateY(-1px); }
+  .hchip .hc{ letter-spacing:.02em; }
+  .hchip .hs{ font-family:var(--disp); font-size:1rem; color:var(--red); }
+  .hchip.best{ border-color:var(--red); }
+  .histempty{ font-size:.78rem; color:var(--ink-soft); padding:6px 0; }
+
+  /* footer */
+  footer{
+    margin-top:clamp(18px,2.6vw,28px);
+    border-top:3px solid var(--ink);
+    padding-top:14px;
+    display:flex; flex-wrap:wrap; gap:8px 26px; align-items:baseline;
+    font-size:.76rem; color:var(--ink-soft);
+  }
+  footer .about{ flex:1 1 340px; max-width:66ch; }
+  footer .keys{ font-family:var(--mono); font-size:.64rem; letter-spacing:.02em; }
+  footer .keys kbd{
+    font-family:var(--mono); border:1px solid var(--line); border-radius:3px;
+    padding:0 4px; background:var(--card);
+  }
+  footer .egg{
+    font-family:var(--mono); font-size:.9rem; color:var(--ink-soft);
+    cursor:help; margin-left:auto;
+  }
+  footer a{ color:var(--red); text-decoration:none; border-bottom:1px solid var(--red-soft); }
+  footer a:hover{ border-bottom-color:var(--red); }
+
+  .banner{
+    margin-bottom:12px; padding:10px 14px;
+    border:3px solid var(--red); border-radius:4px;
+    background:var(--gold); font-family:var(--mono); font-size:.76rem;
+    box-shadow:5px 5px 0 var(--red);
+  }
+  .banner[hidden]{ display:none; }
+
+  @media (max-width:600px){
+    .acts{ margin-left:0; width:100%; }
+    .btn{ flex:1 1 auto; justify-content:center; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="lid">
+    <div class="lid-band" aria-hidden="true"></div>
+    <div class="lid-body">
+      <div>
+        <p class="kicker">Daily Drop</p>
+        <h1>Fifteen <em>Two</em></h1>
+      </div>
+      <p class="sub">Pick your four cards and the cut. Every point of the cribbage hand is counted out and shown.</p>
+      <div class="seal" aria-hidden="true">52 cards<br>no jokers</div>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" hidden></p>
+
+  <section class="table" aria-label="Your hand">
+    <div class="slots" id="slots"></div>
+    <div class="acts">
+      <button class="btn primary" id="btnCut" type="button">Cut the deck <kbd>C</kbd></button>
+      <button class="btn" id="btnRand" type="button">Surprise me <kbd>R</kbd></button>
+      <button class="btn" id="btnClear" type="button">Clear <kbd>X</kbd></button>
+    </div>
+  </section>
+
+  <div class="split">
+
+    <section class="panel" aria-label="The pack">
+      <h2>The pack</h2>
+      <p class="hint">Click four cards for your hand, then one for the cut. Click a card again to take it back. Arrow keys move through the pack, Enter picks.</p>
+      <div class="deckwrap" id="deckwrap">
+        <div class="deck" id="deck" role="group" aria-label="The pack of 52 cards"></div>
+      </div>
+      <dl class="legend">
+        <div><dt>Fifteen</dt><dd>any cards adding to 15 &mdash; 2 points each</dd></div>
+        <div><dt>Pair</dt><dd>two of a rank &mdash; 2 points</dd></div>
+        <div><dt>Run</dt><dd>three or more in a row &mdash; 1 a card</dd></div>
+        <div><dt>Flush</dt><dd>four of one suit &mdash; 4, or 5 with the cut</dd></div>
+        <div><dt>His nobs</dt><dd>the jack that matches the cut &mdash; 1</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-label="Score">
+      <div class="scoretop">
+        <div class="total zero" id="totalBox"><span id="total">0</span><small>points</small></div>
+        <div class="boardbox">
+          <div id="board"></div>
+          <p class="rarity" id="rarity"></p>
+        </div>
+      </div>
+      <div class="breakdown" id="breakdown"></div>
+      <p class="call" id="call" hidden></p>
+      <div class="exportrow">
+        <button class="btn" id="btnPng" type="button">Save PNG <kbd>S</kbd></button>
+        <button class="btn" id="btnCopy" type="button">Copy the count <kbd>P</kbd></button>
+        <button class="btn" id="btnJson" type="button">JSON</button>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </section>
+
+  </div>
+
+  <section class="histwrap panel" aria-label="Recent hands">
+    <h2>Recent hands</h2>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <footer>
+    <p class="about">What it is for: cribbage scores the hand you are dealt — four cards, plus the cut. Choose them from the pack and Fifteen Two counts out the fifteens, the pairs, the runs, the flush and his nobs, then calls the total the way it is called across the table. Hand rules, not the crib.</p>
+    <p class="keys"><kbd>R</kbd> surprise &middot; <kbd>C</kbd> cut &middot; <kbd>X</kbd> clear &middot; <kbd>P</kbd> copy &middot; <kbd>S</kbd> save PNG</p>
+    <span class="egg" id="egg" title="the best hand in the pack" aria-hidden="true">&dagger;</span>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     fifteen-two : cribbage hand scorer
+     (dagger in the footer is a hint; two digits, no click needed)
+     --------------------------------------------------------------- */
+
+  var SUITS = ['\u2660', '\u2665', '\u2666', '\u2663'];
+  var SUITWORD = ['spades', 'hearts', 'diamonds', 'clubs'];
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var TOTAL_HANDS = 12994800;
+  var DIST = [1009008, 99792, 2842884, 475920, 2870868, 682316, 1811836, 740332, 1154602,
+              344434, 389604, 49952, 319345, 17363, 90580, 8880, 59604, 9648, 2708, 0,
+              8095, 2469, 462, 338, 3680, 0, 0, 0, 76, 4];
+  var STORE = 'fifteen-two:v1';
+
+  var state = { hand: [], cut: null, prev: 0, history: [], best: 0 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var deckEl = $('deck'), slotsEl = $('slots'), totalEl = $('total'), totalBox = $('totalBox');
+  var breakdownEl = $('breakdown'), callEl = $('call'), rarityEl = $('rarity');
+  var boardEl = $('board'), histEl = $('hist'), msgEl = $('msg'), bannerEl = $('banner');
+
+  function rankOf(id) { return Math.floor(id / 4) + 1; }   // 1..13
+  function suitOf(id) { return id % 4; }
+  function isRed(id) { var s = suitOf(id); return s === 1 || s === 2; }
+  function pip(id) { return Math.min(rankOf(id), 10); }
+  function face(id) { return RANKS[rankOf(id) - 1] + SUITS[suitOf(id)]; }
+
+  function words(n) {
+    var w = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+      'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
+      'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four',
+      'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty'];
+    return w[n] || String(n);
+  }
+
+  /* ---------------- scoring ---------------- */
+  function analyse(hand, cut) {
+    var all = hand.concat([cut]);
+    var res = { fifteens: [], pairs: [], runs: [], flush: null, nobs: null, total: 0 };
+    var mask, i, j, sum, idx;
+
+    for (mask = 1; mask < 32; mask++) {
+      sum = 0; idx = [];
+      for (i = 0; i < 5; i++) { if (mask >> i & 1) { sum += pip(all[i]); idx.push(all[i]); } }
+      if (sum === 15) res.fifteens.push(idx);
+    }
+    for (i = 0; i < 5; i++) {
+      for (j = i + 1; j < 5; j++) {
+        if (rankOf(all[i]) === rankOf(all[j])) res.pairs.push([all[i], all[j]]);
+      }
+    }
+    var counts = {};
+    all.forEach(function (c) { var r = rankOf(c); counts[r] = (counts[r] || 0) + 1; });
+    var rs = Object.keys(counts).map(Number).sort(function (a, b) { return a - b; });
+    var streaks = [], cur = [rs[0]];
+    for (i = 1; i < rs.length; i++) {
+      if (rs[i] === rs[i - 1] + 1) cur.push(rs[i]);
+      else { streaks.push(cur); cur = [rs[i]]; }
+    }
+    streaks.push(cur);
+    var maxLen = 0;
+    streaks.forEach(function (s) { if (s.length > maxLen) maxLen = s.length; });
+    if (maxLen >= 3) {
+      streaks.forEach(function (s) {
+        if (s.length !== maxLen) return;
+        var mult = 1;
+        s.forEach(function (r) { mult *= counts[r]; });
+        var sets = [[]];
+        s.forEach(function (r) {
+          var cards = all.filter(function (c) { return rankOf(c) === r; });
+          var next = [];
+          sets.forEach(function (set) { cards.forEach(function (c) { next.push(set.concat([c])); }); });
+          sets = next;
+        });
+        res.runs.push({ len: maxLen, mult: mult, pts: maxLen * mult, sets: sets });
+      });
+    }
+    var hs = hand.map(suitOf);
+    var same = hs.every(function (s) { return s === hs[0]; });
+    if (same) {
+      var five = suitOf(cut) === hs[0];
+      res.flush = { pts: five ? 5 : 4, five: five, suit: hs[0] };
+    }
+    hand.forEach(function (c) {
+      if (rankOf(c) === 11 && suitOf(c) === suitOf(cut)) res.nobs = { card: c, cut: cut };
+    });
+
+    res.total = res.fifteens.length * 2 +
+      res.pairs.length * 2 +
+      res.runs.reduce(function (a, r) { return a + r.pts; }, 0) +
+      (res.flush ? res.flush.pts : 0) +
+      (res.nobs ? 1 : 0);
+    return res;
+  }
+
+  function complete() { return state.hand.length === 4 && state.cut !== null; }
+  function result() { return complete() ? analyse(state.hand.slice(), state.cut) : null; }
+
+  /* ---------------- persistence ---------------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (Array.isArray(d.hand)) state.hand = d.hand.filter(validId).slice(0, 4);
+      if (validId(d.cut) && state.hand.indexOf(d.cut) === -1) state.cut = d.cut;
+      if (Array.isArray(d.history)) {
+        state.history = d.history.filter(function (h) {
+          return h && Array.isArray(h.h) && h.h.length === 4 && h.h.every(validId) &&
+            validId(h.c) && typeof h.s === 'number';
+        }).slice(0, 14);
+      }
+      if (typeof d.best === 'number') state.best = d.best;
+      if (typeof d.prev === 'number') state.prev = d.prev;
+    } catch (e) { /* a corrupt store just starts fresh */ }
+  }
+  function validId(v) { return typeof v === 'number' && v >= 0 && v < 52 && Math.floor(v) === v; }
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        hand: state.hand, cut: state.cut, history: state.history,
+        best: state.best, prev: state.prev
+      }));
+    } catch (e) { /* private mode, carry on */ }
+  }
+
+  /* ---------------- deck ---------------- */
+  function buildDeck() {
+    var html = '';
+    for (var r = 1; r <= 13; r++) {
+      for (var s = 0; s < 4; s++) {
+        var id = (r - 1) * 4 + s;
+        html += '<button class="dc' + (isRed(id) ? ' red' : '') + '" type="button" data-id="' + id +
+          '" tabindex="-1" aria-pressed="false" aria-label="' + RANKS[r - 1] + ' of ' + SUITWORD[s] +
+          '"><span class="r">' + RANKS[r - 1] + '</span><span class="s">' + SUITS[s] + '</span></button>';
+      }
+    }
+    deckEl.innerHTML = html;
+    var first = deckEl.querySelector('.dc');
+    if (first) first.tabIndex = 0;
+  }
+
+  function paintDeck() {
+    var cells = deckEl.querySelectorAll('.dc');
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var id = +c.dataset.id;
+      var inHand = state.hand.indexOf(id) !== -1;
+      var inCut = state.cut === id;
+      c.classList.toggle('used', inHand || inCut);
+      c.classList.toggle('inhand', inHand);
+      c.classList.toggle('incut', inCut);
+      c.setAttribute('aria-pressed', (inHand || inCut) ? 'true' : 'false');
+    }
+  }
+
+  /* ---------------- slots ---------------- */
+  function slotHtml(id, cls, cap) {
+    if (id === null || id === undefined) {
+      return '<div class="slot ' + cls + '" aria-hidden="true"><span class="cap">' + cap + '</span></div>';
+    }
+    return '<button class="slot filled ' + cls + (isRed(id) ? ' red' : '') + '" type="button" data-remove="' + id +
+      '" aria-label="' + face(id) + (cls.indexOf('cut') !== -1 ? ', the cut' : ', in your hand') +
+      ' — click to take it back"><span class="r">' + RANKS[rankOf(id) - 1] + '</span><span class="s">' +
+      SUITS[suitOf(id)] + '</span></button>';
+  }
+
+  function paintSlots() {
+    var sorted = state.hand.slice().sort(function (a, b) {
+      return rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b);
+    });
+    var html = '';
+    for (var i = 0; i < 4; i++) {
+      html += slotHtml(sorted[i] === undefined ? null : sorted[i], '', i === 0 ? 'hand' : '');
+    }
+    html += '<span class="cutsep">the cut</span>';
+    html += slotHtml(state.cut, 'cut', 'cut');
+    slotsEl.innerHTML = html;
+  }
+
+  /* ---------------- pegboard ---------------- */
+  function drawBoard(score, prev) {
+    var holes = [], g, i, x;
+    var vbW = 452, vbH = 88;
+    for (g = 0; g < 6; g++) {
+      for (i = 0; i < 5; i++) {
+        x = 30 + g * 72 + i * 12;
+        holes.push({ x: x, y: 44 });
+      }
+    }
+    var s = '<svg viewBox="0 0 ' + vbW + ' ' + vbH + '" role="img" aria-label="Cribbage pegboard, ' +
+      score + ' points pegged">' +
+      '<defs>' +
+      '<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#dfa463"/><stop offset="0.55" stop-color="#c9873f"/>' +
+      '<stop offset="1" stop-color="#a96a2c"/></linearGradient>' +
+      '<radialGradient id="pg" cx="0.35" cy="0.3" r="0.8">' +
+      '<stop offset="0" stop-color="#fff3c9"/><stop offset="0.6" stop-color="#e2a32b"/>' +
+      '<stop offset="1" stop-color="#9a6b12"/></radialGradient>' +
+      '</defs>' +
+      '<rect x="2" y="6" width="' + (vbW - 4) + '" height="' + (vbH - 12) + '" rx="12" fill="#1b1720" opacity="0.85"/>' +
+      '<rect x="0" y="0" width="' + (vbW - 4) + '" height="' + (vbH - 14) + '" rx="12" fill="url(#wd)" stroke="#1b1720" stroke-width="3"/>';
+    for (g = 0; g < holes.length; g++) {
+      s += '<circle cx="' + holes[g].x + '" cy="' + holes[g].y + '" r="4.2" fill="#5c3a17"/>' +
+        '<circle cx="' + holes[g].x + '" cy="' + holes[g].y + '" r="2.6" fill="#2a1a08"/>';
+    }
+    function peg(idx) {
+      if (idx < 1 || idx > holes.length) return '';
+      var h = holes[idx - 1];
+      return '<circle cx="' + h.x + '" cy="' + (h.y - 1) + '" r="6.6" fill="#1b1720" opacity="0.3"/>' +
+        '<circle cx="' + h.x + '" cy="' + h.y + '" r="6.2" fill="url(#pg)" stroke="#7d560d" stroke-width="1.4"/>' +
+        '<circle cx="' + (h.x - 1.8) + '" cy="' + (h.y - 2) + '" r="1.7" fill="#fffbe8" opacity="0.85"/>';
+    }
+    s += peg(prev) + peg(score);
+    s += '</svg>';
+    boardEl.innerHTML = s;
+  }
+
+  /* ---------------- breakdown ---------------- */
+  function chip(id) {
+    return '<span class="cc' + (isRed(id) ? ' red' : '') + '">' + face(id) + '</span>';
+  }
+  function joinChips(ids) {
+    return ids.map(chip).join('<span class="plus">+</span>');
+  }
+
+  function paintScore() {
+    var r = result();
+
+    if (!r) {
+      totalEl.textContent = '0';
+      totalBox.classList.add('zero');
+      var have = state.hand.length;
+      var note = have === 0
+        ? 'Nothing dealt yet. Pick <b>four cards</b> from the pack, then cut the deck.'
+        : have < 4
+          ? 'Pick <b>' + (4 - have) + '</b> more card' + (4 - have === 1 ? '' : 's') + ' for the hand.'
+          : 'Hand is full. Now <b>cut the deck</b> for the fifth card.';
+      breakdownEl.innerHTML = '<p class="empty">' + note + '</p>';
+      callEl.hidden = true;
+      rarityEl.textContent = '';
+      drawBoard(0, 0);
+      return;
+    }
+
+    totalEl.textContent = String(r.total);
+    totalBox.classList.toggle('zero', r.total === 0);
+    var html = '';
+
+    if (r.fifteens.length) {
+      html += '<div class="bd-group"><div class="bd-head"><span>Fifteens &times; ' + r.fifteens.length +
+        '</span><span class="pts">' + (r.fifteens.length * 2) + '</span></div><ul class="bd-lines">';
+      r.fifteens.forEach(function (set) {
+        html += '<li>' + joinChips(set) + '<span class="arrow">= 15 &rarr; 2</span></li>';
+      });
+      html += '</ul></div>';
+    }
+    if (r.pairs.length) {
+      html += '<div class="bd-group"><div class="bd-head"><span>Pairs &times; ' + r.pairs.length +
+        '</span><span class="pts">' + (r.pairs.length * 2) + '</span></div><ul class="bd-lines">';
+      r.pairs.forEach(function (p) {
+        html += '<li>' + joinChips(p) + '<span class="arrow">&rarr; 2</span></li>';
+      });
+      html += '</ul></div>';
+    }
+    if (r.runs.length) {
+      var runPts = r.runs.reduce(function (a, x) { return a + x.pts; }, 0);
+      html += '<div class="bd-group"><div class="bd-head"><span>Runs</span><span class="pts">' + runPts +
+        '</span></div><ul class="bd-lines">';
+      r.runs.forEach(function (run) {
+        run.sets.forEach(function (set) {
+          html += '<li>' + joinChips(set) + '<span class="arrow">&rarr; ' + run.len + '</span></li>';
+        });
+      });
+      html += '</ul></div>';
+    }
+    if (r.flush) {
+      html += '<div class="bd-group"><div class="bd-head"><span>Flush &mdash; ' + SUITWORD[r.flush.suit] +
+        (r.flush.five ? ', with the cut' : '') + '</span><span class="pts">' + r.flush.pts +
+        '</span></div><ul class="bd-lines"><li>' + (r.flush.five ? 'all five of one suit' : 'four of one suit') +
+        '<span class="arrow">&rarr; ' + r.flush.pts + '</span></li></ul></div>';
+    }
+    if (r.nobs) {
+      html += '<div class="bd-group"><div class="bd-head"><span>His nobs</span><span class="pts">1</span>' +
+        '</div><ul class="bd-lines"><li>' + chip(r.nobs.card) + ' matches the cut ' + chip(r.nobs.cut) +
+        '<span class="arrow">&rarr; 1</span></li></ul></div>';
+    }
+    if (!html) {
+      html = '<p class="empty">No scoring combination in this hand. A nineteen hand, as they say &mdash; ' +
+        'the score nobody ever calls.</p>';
+    }
+    breakdownEl.innerHTML = html;
+
+    callEl.hidden = false;
+    callEl.innerHTML = '<b>The call:</b> ' + callText(r);
+
+    var higher = 0;
+    for (var i = r.total + 1; i < DIST.length; i++) higher += DIST[i];
+    var beats = (TOTAL_HANDS - higher - DIST[r.total]) / TOTAL_HANDS * 100;
+    var oneIn = Math.round(TOTAL_HANDS / DIST[r.total]);
+    rarityEl.innerHTML = higher === 0
+      ? 'Nothing scores higher: <b>' + DIST[r.total] + '</b> of the ' + TOTAL_HANDS.toLocaleString('en-US') +
+        ' hand-and-cut combinations land here &mdash; about 1 in ' + oneIn.toLocaleString('en-US') + '.'
+      : 'Scores better than <b>' + beats.toFixed(beats > 99 ? 3 : 2) + '%</b> of the ' +
+        TOTAL_HANDS.toLocaleString('en-US') + ' combinations &mdash; <b>' + DIST[r.total].toLocaleString('en-US') +
+        '</b> land exactly here (about 1 in ' + oneIn.toLocaleString('en-US') + '), and ' +
+        higher.toLocaleString('en-US') + ' score higher.';
+
+    drawBoard(r.total, state.prev);
+  }
+
+  function callText(r) {
+    var bits = [], running = 0;
+    r.fifteens.forEach(function () {
+      running += 2;
+      bits.push('fifteen ' + words(running));
+    });
+    if (r.pairs.length) bits.push(words(r.pairs.length) + ' pair' + (r.pairs.length === 1 ? '' : 's') +
+      ' for ' + words(r.pairs.length * 2));
+    r.runs.forEach(function (run) {
+      bits.push((run.mult > 1 ? 'a run of ' + words(run.len) + ', ' + words(run.mult) + ' times' :
+        'a run of ' + words(run.len)) + ' for ' + words(run.pts));
+    });
+    if (r.flush) bits.push(words(r.flush.pts) + ' for the flush');
+    if (r.nobs) bits.push('one for his nob');
+    var lead = bits.length ? bits.join(', ') : 'nothing';
+    return lead + ' &mdash; that is <b>' + words(r.total) + '</b>.';
+  }
+
+  /* ---------------- history ---------------- */
+  function pushHistory() {
+    var r = result();
+    if (!r) return;
+    var key = state.hand.slice().sort().join(',') + '|' + state.cut;
+    var last = state.history[0];
+    if (last && (last.h.slice().sort().join(',') + '|' + last.c) === key) return;
+    state.history.unshift({ h: state.hand.slice().sort(function (a, b) { return a - b; }), c: state.cut, s: r.total });
+    if (state.history.length > 14) state.history.length = 14;
+    if (r.total > state.best) state.best = r.total;
+  }
+
+  function paintHistory() {
+    if (!state.history.length) {
+      histEl.innerHTML = '<p class="histempty">Scored hands collect here, kept on this device.</p>';
+      return;
+    }
+    histEl.innerHTML = state.history.map(function (h, i) {
+      var cards = h.h.map(face).join(' ') + ' \u00b7 cut ' + face(h.c);
+      return '<button class="hchip' + (h.s === state.best ? ' best' : '') + '" type="button" data-hi="' + i +
+        '" title="Deal this hand again"><span class="hc">' + cards + '</span><span class="hs">' + h.s + '</span></button>';
+    }).join('');
+  }
+
+  /* ---------------- actions ---------------- */
+  function flash(text) { msgEl.textContent = text; }
+  var msgTimer = null;
+  function say(text) {
+    msgEl.textContent = text;
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { msgEl.textContent = ''; }, 2600);
+  }
+
+  function toggleCard(id) {
+    var hi = state.hand.indexOf(id);
+    if (hi !== -1) { state.hand.splice(hi, 1); return; }
+    if (state.cut === id) { state.cut = null; return; }
+    if (state.hand.length < 4) { state.hand.push(id); return; }
+    if (state.cut === null) { state.cut = id; return; }
+    state.cut = id;
+    say('Cut replaced with ' + face(id) + '.');
+  }
+
+  function cutDeck() {
+    var pool = [];
+    for (var i = 0; i < 52; i++) if (state.hand.indexOf(i) === -1) pool.push(i);
+    state.cut = pool[Math.floor(Math.random() * pool.length)];
+    render();
+  }
+
+  function surprise() {
+    var pool = [];
+    for (var i = 0; i < 52; i++) pool.push(i);
+    for (var k = pool.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = pool[k]; pool[k] = pool[j]; pool[j] = t;
+    }
+    state.hand = pool.slice(0, 4);
+    state.cut = pool[4];
+    render();
+  }
+
+  function clearAll() {
+    state.hand = []; state.cut = null; state.prev = 0;
+    render();
+    say('Table cleared.');
+  }
+
+  function render() {
+    var before = result() ? result().total : 0;
+    paintSlots();
+    paintDeck();
+    paintScore();
+    var r = result();
+    if (r) {
+      state.prev = before && before !== r.total ? before : state.prev;
+      pushHistory();
+      paintHistory();
+    }
+    save();
+  }
+
+  /* ---------------- exports ---------------- */
+  function summaryText() {
+    var r = result();
+    if (!r) return 'Fifteen Two — no hand dealt yet.';
+    var lines = ['Fifteen Two — cribbage hand',
+      'Hand: ' + state.hand.slice().sort(function (a, b) { return rankOf(a) - rankOf(b); }).map(face).join(' '),
+      'Cut:  ' + face(state.cut), 'Score: ' + r.total + ' points'];
+    if (r.fifteens.length) lines.push('  fifteens \u00d7 ' + r.fifteens.length + ' = ' + r.fifteens.length * 2);
+    if (r.pairs.length) lines.push('  pairs \u00d7 ' + r.pairs.length + ' = ' + r.pairs.length * 2);
+    r.runs.forEach(function (run) { lines.push('  run of ' + run.len + ' \u00d7 ' + run.mult + ' = ' + run.pts); });
+    if (r.flush) lines.push('  flush = ' + r.flush.pts);
+    if (r.nobs) lines.push('  his nobs = 1');
+    lines.push('The call: ' + callText(r).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '\u2014'));
+    return lines.join('\n');
+  }
+
+  function copyText() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      say(ok ? 'Count copied to the clipboard.' : 'Could not copy — select the text and copy it.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('Count copied to the clipboard.'); }, fallback);
+    } else fallback();
+  }
+
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function saveJson() {
+    var r = result();
+    if (!r) { say('Deal a hand first.'); return; }
+    var payload = {
+      tool: 'Fifteen Two',
+      hand: state.hand.slice().sort(function (a, b) { return a - b; }).map(face),
+      cut: face(state.cut),
+      score: r.total,
+      fifteens: r.fifteens.map(function (s) { return s.map(face).join('+'); }),
+      pairs: r.pairs.map(function (s) { return s.map(face).join('+'); }),
+      runs: r.runs.map(function (x) { return { length: x.len, ways: x.mult, points: x.pts }; }),
+      flush: r.flush ? r.flush.pts : 0,
+      nobs: r.nobs ? 1 : 0
+    };
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+      'fifteen-two-' + r.total + '.json');
+    say('JSON saved.');
+  }
+
+  function savePng() {
+    var r = result();
+    if (!r) { say('Deal a hand first.'); return; }
+    var W = 900, H = 620;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#f6edd8'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#1b1720'; g.lineWidth = 6;
+    g.strokeRect(16, 16, W - 32, H - 32);
+
+    g.fillStyle = '#c8391a';
+    g.font = '600 16px "Azeret Mono", monospace';
+    g.fillText('DAILY DROP', 46, 62);
+    g.fillStyle = '#1b1720';
+    g.font = '400 54px "Ultra", Georgia, serif';
+    g.fillText('FIFTEEN TWO', 44, 118);
+
+    var hand = state.hand.slice().sort(function (a, b) { return rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b); });
+    var show = hand.concat([state.cut]);
+    var cw = 108, ch = 150, gap = 14, x0 = 44, y0 = 152;
+    show.forEach(function (id, i) {
+      var x = x0 + i * (cw + gap);
+      g.fillStyle = '#fffaf0';
+      g.strokeStyle = i === 4 ? '#c8391a' : '#1b1720';
+      g.lineWidth = 3;
+      g.beginPath();
+      var rr = 12;
+      g.moveTo(x + rr, y0);
+      g.arcTo(x + cw, y0, x + cw, y0 + ch, rr);
+      g.arcTo(x + cw, y0 + ch, x, y0 + ch, rr);
+      g.arcTo(x, y0 + ch, x, y0, rr);
+      g.arcTo(x, y0, x + cw, y0, rr);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = isRed(id) ? '#c8391a' : '#1b1720';
+      g.font = '600 30px "Azeret Mono", monospace';
+      g.fillText(RANKS[rankOf(id) - 1], x + 14, y0 + 44);
+      g.font = '400 54px "Instrument Sans", sans-serif';
+      g.fillText(SUITS[suitOf(id)], x + cw / 2, y0 + ch - 30);
+      if (i === 4) {
+        g.fillStyle = '#c8391a'; g.font = '600 13px "Azeret Mono", monospace';
+        g.fillText('THE CUT', x + 14, y0 + ch + 24);
+      }
+    });
+
+    g.fillStyle = '#1b1720';
+    g.font = '400 96px "Ultra", Georgia, serif';
+    g.fillText(String(r.total), 600, 230);
+    g.fillStyle = '#5c5449';
+    g.font = '600 14px "Azeret Mono", monospace';
+    g.fillText('POINTS', 606, 258);
+
+    var lines = [];
+    if (r.fifteens.length) lines.push('fifteens \u00d7 ' + r.fifteens.length + ' = ' + r.fifteens.length * 2);
+    if (r.pairs.length) lines.push('pairs \u00d7 ' + r.pairs.length + ' = ' + r.pairs.length * 2);
+    r.runs.forEach(function (run) { lines.push('run of ' + run.len + ' \u00d7 ' + run.mult + ' = ' + run.pts); });
+    if (r.flush) lines.push('flush = ' + r.flush.pts);
+    if (r.nobs) lines.push('his nobs = 1');
+    if (!lines.length) lines.push('a nineteen hand');
+
+    g.font = '400 22px "Azeret Mono", monospace';
+    g.fillStyle = '#1b1720';
+    var ly = 372;
+    lines.slice(0, 6).forEach(function (t) { g.fillText(t, 46, ly); ly += 30; });
+
+    g.fillStyle = '#5c5449';
+    g.font = '400 15px "Azeret Mono", monospace';
+    var callLine = callText(r).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '\u2014');
+    g.fillText(callLine.length > 82 ? callLine.slice(0, 80) + '\u2026' : callLine, 46, 556);
+    g.fillStyle = '#c8391a';
+    g.fillText('obsidianepoxy.github.io/daily-drop', 46, 586);
+
+    if (cv.toBlob) {
+      cv.toBlob(function (blob) {
+        if (!blob) { say('Could not build the image.'); return; }
+        downloadBlob(blob, 'fifteen-two-' + r.total + '.png');
+        say('Score card saved as a PNG.');
+      }, 'image/png');
+    } else {
+      say('This browser cannot save a PNG here.');
+    }
+  }
+
+  /* ---------------- easter egg ---------------- */
+  var buffer = '';
+  function eggTrigger() {
+    var hand = [16, 17, 18, 43];   /* 5♠ 5♥ 5♦ J♣ */
+    var cut = 19;                  /* 5♣ */
+    state.hand = hand; state.cut = cut;
+    render();
+    bannerEl.hidden = false;
+    bannerEl.innerHTML = 'The <b>29 hand</b> \u2014 three fives and the right jack, with the fourth five as the cut. ' +
+      'The highest score cribbage allows, and only four of them exist in a pack.';
+    say('Well found.');
+  }
+
+  /* ---------------- events ---------------- */
+  deckEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.dc');
+    if (!b) return;
+    toggleCard(+b.dataset.id);
+    render();
+  });
+
+  deckEl.addEventListener('keydown', function (e) {
+    var b = e.target.closest('.dc');
+    if (!b) return;
+    var id = +b.dataset.id;
+    var r = Math.floor(id / 4), s = id % 4, next = null;
+    if (e.key === 'ArrowRight') { r = Math.min(12, r + 1); next = r * 4 + s; }
+    else if (e.key === 'ArrowLeft') { r = Math.max(0, r - 1); next = r * 4 + s; }
+    else if (e.key === 'ArrowDown') { s = Math.min(3, s + 1); next = r * 4 + s; }
+    else if (e.key === 'ArrowUp') { s = Math.max(0, s - 1); next = r * 4 + s; }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleCard(id);
+      render();
+      return;
+    } else return;
+    e.preventDefault();
+    var target = deckEl.querySelector('.dc[data-id="' + next + '"]');
+    if (target) {
+      b.tabIndex = -1;
+      target.tabIndex = 0;
+      target.focus();
+    }
+  });
+
+  slotsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remove]');
+    if (!b) return;
+    toggleCard(+b.dataset.remove);
+    render();
+  });
+
+  histEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hi]');
+    if (!b) return;
+    var h = state.history[+b.dataset.hi];
+    if (!h) return;
+    state.hand = h.h.slice();
+    state.cut = h.c;
+    render();
+    say('Hand dealt again.');
+  });
+
+  $('btnCut').addEventListener('click', cutDeck);
+  $('btnRand').addEventListener('click', surprise);
+  $('btnClear').addEventListener('click', clearAll);
+  $('btnPng').addEventListener('click', savePng);
+  $('btnCopy').addEventListener('click', copyText);
+  $('btnJson').addEventListener('click', saveJson);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var k = e.key;
+
+    if (/^[0-9]$/.test(k) || /^[a-z]$/i.test(k)) {
+      buffer = (buffer + k.toLowerCase()).slice(-4);
+      if (buffer.slice(-2) === '29') { eggTrigger(); buffer = ''; return; }
+    }
+
+    if (k === 'r' || k === 'R') { surprise(); }
+    else if (k === 'c' || k === 'C') { cutDeck(); }
+    else if (k === 'x' || k === 'X') { clearAll(); }
+    else if (k === 'p' || k === 'P') { copyText(); }
+    else if (k === 's' || k === 'S') { savePng(); }
+    else if (k === 'Escape') { bannerEl.hidden = true; }
+  });
+
+  /* ---------------- boot ---------------- */
+  load();
+  buildDeck();
+  render();
+  paintHistory();
+
+  if (document.fonts && document.fonts.load) {
+    ['400 16px "Ultra"', '400 16px "Instrument Sans"', '600 16px "Azeret Mono"'].forEach(function (f) {
+      document.fonts.load(f).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
