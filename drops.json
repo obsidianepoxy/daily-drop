@@ -697,5 +697,19 @@
       "Work Sans",
       "Reddit Mono"
     ]
+  },
+  {
+    "slug": "jamo",
+    "title": "Jamo — build a Hangul syllable block",
+    "blurb": "Pick an initial consonant, a vowel and a final and watch the three snap into one Hangul syllable — romanised typing, the Unicode code point, a saved PNG card and your own history.",
+    "category": "language",
+    "theme": "celadon-glaze-tile",
+    "date": "2026-12-31",
+    "file": "drops/jamo/index.html",
+    "fonts": [
+      "Hahmlet",
+      "Gowun Batang",
+      "Nanum Gothic Coding"
+    ]
   }
 ]
