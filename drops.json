@@ -615,5 +615,18 @@
       "Libre Franklin",
       "Victor Mono"
     ]
+  },
+  {
+    "slug": "open-frame",
+    "title": "Open Frame — read any DNA in all six reading frames",
+    "blurb": "Paste a DNA sequence and it translates all six reading frames at once, lists the open reading frames, hunts restriction sites, and reports GC content and melting temperature.",
+    "category": "genomics",
+    "theme": "plum-sequencer-readout",
+    "date": "2026-12-31",
+    "file": "drops/open-frame/index.html",
+    "fonts": [
+      "Anybody",
+      "Ubuntu Sans Mono"
+    ]
   }
 ]

@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Frame — read any DNA in all six reading frames</title>
+<meta name="description" content="Paste a DNA sequence and Open Frame translates all six reading frames, finds open reading frames and restriction sites, and reports GC content and melting temperature.">
+<meta name="theme-color" content="#120819">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23120819'/%3E%3Cpath d='M10 4c0 8 12 8 12 16s-12 8-12 8' fill='none' stroke='%23ff3d8a' stroke-width='2.6'/%3E%3Cpath d='M22 4c0 8-12 8-12 16s12 8 12 8' fill='none' stroke='%235ce8d6' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,400..800&family=Ubuntu+Sans+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --bg:#120819;
+    --panel:#1c0e28;
+    --panel2:#23122f;
+    --line:#34173f;
+    --line2:#5d2f78;
+    --ink:#f6ecff;
+    --dim:#b79ccd;
+    --faint:#8463a0;
+    --mag:#ff3d8a;
+    --cy:#5ce8d6;
+    --amb:#ffcf5c;
+    --grn:#b6f36b;
+    --lil:#c9a6ff;
+    --bA:#ff3d8a; --bC:#5ce8d6; --bG:#b6f36b; --bT:#c9a6ff;
+    --mono:"Ubuntu Sans Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+    --disp:"Anybody","Trebuchet MS",system-ui,sans-serif;
+  }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--mono); font-size:14px; line-height:1.55;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:radial-gradient(circle at 1px 1px, rgba(255,255,255,.055) 1px, transparent 1.6px);
+    background-size:24px 24px;
+  }
+  ::selection{ background:var(--mag); color:#16060f; }
+  :focus-visible{ outline:2px solid var(--cy); outline-offset:2px; }
+  [hidden]{ display:none !important; }
+  h1,h2,h3,p,ul,ol,dl,dd,dt{ margin:0; }
+  ul,ol{ list-style:none; padding:0; }
+  button,input,textarea,select{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+
+  /* ---------- spine rail ---------- */
+  .rail{ display:none; }
+  @media (min-width:900px){
+    .rail{
+      display:flex; position:fixed; left:0; top:0; bottom:0; width:52px; z-index:2;
+      align-items:center; justify-content:center; border-right:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,61,138,.08), transparent 40%);
+    }
+    .rail span{
+      writing-mode:vertical-rl; transform:rotate(180deg);
+      font-size:10px; letter-spacing:.42em; text-transform:uppercase; color:var(--faint);
+    }
+    main{ padding-left:52px; }
+  }
+
+  main{ position:relative; z-index:1; }
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  /* ---------- head ---------- */
+  .head{ padding:26px 22px 20px; border-bottom:1px solid var(--line); }
+  .headtop{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px 40px; flex-wrap:wrap; }
+  h1{
+    font-family:var(--disp); font-size:clamp(44px,10vw,104px); line-height:.82; letter-spacing:-.025em;
+    font-weight:800; font-variation-settings:"wdth" 122,"wght" 800;
+  }
+  h1 span{ display:block; color:var(--mag); font-variation-settings:"wdth" 78,"wght" 400; font-size:.52em; letter-spacing:.02em; }
+  .lede{ max-width:44ch; font-size:13px; color:var(--dim); line-height:1.65; padding-bottom:6px; }
+  .lede b{ color:var(--ink); font-weight:500; }
+
+  .tools{ display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+  .btn{
+    border:1px solid var(--line2); background:transparent; color:var(--ink);
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    padding:8px 11px; border-radius:1px; transition:border-color .12s, color .12s, background .12s;
+  }
+  .btn:hover{ border-color:var(--mag); color:var(--mag); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--mag); border-color:var(--mag); color:#1b0712; font-weight:700; }
+  .btn.primary:hover{ background:var(--cy); border-color:var(--cy); color:#06201d; }
+
+  /* ---------- bench ---------- */
+  .bench{ padding:18px 22px 20px; border-bottom:1px solid var(--line); }
+  .lab{
+    display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap;
+    font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--faint); margin-bottom:8px;
+  }
+  .lab .stat{ letter-spacing:.08em; text-transform:none; color:var(--dim); font-size:11px; }
+  .lab .stat em{ color:var(--amb); font-style:normal; }
+  #seq{
+    width:100%; min-height:118px; resize:vertical; display:block;
+    background:#190c24; border:1px solid var(--line); border-left:3px solid var(--mag);
+    color:var(--ink); font-family:var(--mono); font-size:16px; line-height:1.6; letter-spacing:.08em;
+    padding:14px 14px 14px 12px; border-radius:1px; outline:none;
+  }
+  #seq:focus{ border-color:var(--line2); border-left-color:var(--cy); }
+  #seq::placeholder{ color:#6d4e85; letter-spacing:.02em; font-size:13px; }
+  .samples{ display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; align-items:center; }
+  .samples .tag{ font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--faint); }
+  .sample{
+    border:1px dashed var(--line2); background:transparent; color:var(--dim);
+    font-size:11px; padding:5px 9px; border-radius:1px;
+  }
+  .sample:hover{ color:var(--cy); border-color:var(--cy); }
+
+  /* ---------- controls ---------- */
+  .controls{ display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:14px 22px; border-bottom:1px solid var(--line); }
+  .ctl{ display:flex; align-items:center; gap:8px; font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--faint); }
+  .ctl input[type=text]{
+    width:130px; background:#190c24; border:1px solid var(--line); border-radius:1px; padding:6px 8px;
+    font-family:var(--mono); font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink);
+  }
+  .ctl input[type=text]:focus{ border-color:var(--cy); outline:none; }
+  .ctl input[type=number]{
+    width:74px; background:#190c24; border:1px solid var(--line); border-radius:1px; padding:6px 6px;
+    font-family:var(--mono); font-size:13px; color:var(--ink);
+  }
+  .ctl input[type=range]{ width:120px; accent-color:var(--mag); }
+  .ctl .val{ color:var(--amb); letter-spacing:.06em; font-size:12px; min-width:2.2em; }
+  .switch{ border:1px solid var(--line2); background:transparent; color:var(--dim); font-size:10.5px; letter-spacing:.1em; padding:6px 10px; border-radius:1px; text-transform:uppercase; }
+  .switch:hover{ color:var(--ink); border-color:var(--mag); }
+
+  /* ---------- strip ---------- */
+  .strip{ display:grid; grid-template-columns:58px minmax(0,1fr); border-bottom:1px solid var(--line); }
+  .frames{ display:flex; flex-direction:column; border-right:1px solid var(--line); background:rgba(255,255,255,.014); }
+  .frames button{
+    background:transparent; border:0; border-bottom:1px solid var(--line); color:var(--dim);
+    padding:13px 0; font-family:var(--disp); font-size:14px; font-weight:600; letter-spacing:.02em;
+  }
+  .frames button:hover{ color:var(--cy); }
+  .frames button[aria-selected="true"]{ background:var(--mag); color:#180610; }
+  .frames .ftag{ font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); padding:9px 0 8px; text-align:center; font-family:var(--mono); }
+
+  .stripbody{ min-width:0; display:flex; flex-direction:column; }
+  .codons{
+    display:flex; flex-wrap:wrap; align-content:flex-start;
+    padding:10px 12px 6px; max-height:54vh; overflow-y:auto;
+    scrollbar-width:thin; scrollbar-color:var(--line2) transparent;
+  }
+  .codons::-webkit-scrollbar{ width:8px; }
+  .codons::-webkit-scrollbar-thumb{ background:var(--line2); }
+  .tile{
+    width:31px; padding:4px 0 3px; text-align:center; border:0; background:transparent; color:inherit;
+    border-bottom:1px solid transparent; line-height:1.15;
+  }
+  .tile:hover{ background:rgba(92,232,214,.12); }
+  .tile .c{ display:block; font-size:10.5px; letter-spacing:.03em; }
+  .tile .a{ display:block; font-family:var(--disp); font-size:15px; font-weight:700; font-variation-settings:"wdth" 110; color:var(--ink); }
+  .tile.stop .a{ color:var(--mag); }
+  .tile.stop{ background:rgba(255,61,138,.13); }
+  .tile.start .a{ color:var(--amb); }
+  .tile.sel{ background:rgba(255,207,92,.28); border-bottom-color:var(--amb); box-shadow:inset 0 0 0 1px rgba(255,207,92,.7); }
+  .codons.three .tile{ width:auto; min-width:56px; padding:4px 5px 3px; }
+  .codons.three .tile .a{ font-size:11.5px; font-weight:600; letter-spacing:.02em; }
+  .bA{ color:var(--bA); } .bC{ color:var(--bC); } .bG{ color:var(--bG); } .bT{ color:var(--bT); } .bN{ color:var(--faint); }
+
+  .stripfoot{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 18px;
+    padding:8px 12px 10px; border-top:1px solid var(--line); font-size:11px; color:var(--faint);
+  }
+  .stripfoot .tileinfo{ color:var(--dim); }
+  .stripfoot .tileinfo b{ color:var(--cy); font-weight:500; }
+
+  .empty{
+    padding:26px 14px; color:var(--faint); font-size:12.5px; line-height:1.7; max-width:52ch;
+  }
+  .empty b{ color:var(--dim); font-weight:500; }
+
+  /* ---------- readout ---------- */
+  .readout{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line); }
+  .blk{ padding:18px 22px 22px; border-right:1px solid var(--line); min-width:0; }
+  .blk:last-child{ border-right:0; }
+  .blk h2{
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--faint); font-weight:500; margin-bottom:12px; display:flex; justify-content:space-between; gap:8px;
+  }
+  .blk h2 span{ color:var(--mag); letter-spacing:.1em; }
+
+  .kv{ display:grid; grid-template-columns:auto 1fr; gap:5px 14px; font-size:12.5px; }
+  .kv dt{ color:var(--faint); }
+  .kv dd{ text-align:right; color:var(--ink); font-weight:500; }
+
+  .comp{ display:flex; height:7px; margin:12px 0 6px; gap:2px; }
+  .comp i{ display:block; height:100%; }
+  .comp .ca{ background:var(--bA); } .comp .cc{ background:var(--bC); }
+  .comp .cg{ background:var(--bG); } .comp .ct{ background:var(--bT); } .comp .cn{ background:var(--faint); }
+  .compkey{ display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--dim); }
+
+  .rows{ display:flex; flex-direction:column; gap:1px; max-height:250px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--line2) transparent; }
+  .rows::-webkit-scrollbar{ width:8px; }
+  .rows::-webkit-scrollbar-thumb{ background:var(--line2); }
+  .row{
+    display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left;
+    background:transparent; border:0; border-bottom:1px solid var(--line); padding:7px 2px;
+    font-size:12px; color:var(--dim);
+  }
+  .row:hover{ color:var(--cy); background:rgba(92,232,214,.06); }
+  .row.on{ color:var(--amb); background:rgba(255,207,92,.1); }
+  .row .r1{ color:inherit; }
+  .row .r2{ color:var(--faint); white-space:nowrap; }
+  .row b{ color:var(--ink); font-weight:500; }
+  .row.on b{ color:var(--amb); }
+
+  /* ---------- help ---------- */
+  .help{ padding:18px 22px 26px; }
+  .help summary{
+    cursor:pointer; font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--faint);
+    list-style:none; display:inline-block;
+  }
+  .help summary::-webkit-details-marker{ display:none; }
+  .help summary:hover{ color:var(--cy); }
+  .help summary::before{ content:"+ "; color:var(--mag); }
+  .help[open] summary::before{ content:"\2212 "; }
+  .helpbody{ max-width:76ch; margin-top:12px; font-size:12.5px; color:var(--dim); line-height:1.75; }
+  .helpbody p + p{ margin-top:8px; }
+  .helpbody kbd{
+    font-family:var(--mono); font-size:11px; border:1px solid var(--line2); border-bottom-width:2px;
+    padding:1px 5px; border-radius:2px; color:var(--ink);
+  }
+  .helpbody b{ color:var(--ink); font-weight:500; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    display:flex; justify-content:space-between; align-items:center; gap:10px 20px; flex-wrap:wrap;
+    padding:16px 22px 30px; font-size:11px; color:var(--faint); border-top:1px solid var(--line);
+  }
+  .foot .scissor{ font-size:15px; color:var(--line2); cursor:default; }
+  .foot .scissor:hover{ color:var(--mag); }
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px); z-index:40;
+    background:var(--ink); color:#150818; font-size:12px; padding:9px 16px; border-radius:2px;
+    max-width:88vw; text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .18s, transform .18s;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- egg ---------- */
+  body.cut{ animation:shake .5s linear; }
+  body.cut::after{
+    content:"\2702"; position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    font-size:min(40vw,320px); color:var(--mag); pointer-events:none; opacity:.9;
+    text-shadow:0 0 60px rgba(255,61,138,.7); animation:pop .7s ease-out forwards;
+  }
+  @keyframes shake{ 0%,100%{transform:none} 20%{transform:translateX(-4px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-3px)} 80%{transform:translateX(2px)} }
+  @keyframes pop{ 0%{transform:scale(.4) rotate(-18deg); opacity:0} 30%{transform:scale(1.05) rotate(0); opacity:.95} 100%{transform:scale(1.3) rotate(8deg); opacity:0} }
+
+  @media (max-width:880px){
+    .readout{ grid-template-columns:1fr; }
+    .blk{ border-right:0; border-bottom:1px solid var(--line); }
+    .blk:last-child{ border-bottom:0; }
+  }
+  @media (max-width:620px){
+    .head{ padding:20px 15px 16px; }
+    .bench,.controls,.help,.foot{ padding-left:15px; padding-right:15px; }
+    .blk{ padding:16px 15px 20px; }
+    .strip{ grid-template-columns:1fr; }
+    .frames{ flex-direction:row; border-right:0; border-bottom:1px solid var(--line); overflow-x:auto; }
+    .frames button{ flex:1 0 auto; padding:10px 14px; border-bottom:0; border-right:1px solid var(--line); }
+    .frames .ftag{ display:none; }
+    .codons{ padding:8px 8px 4px; max-height:46vh; }
+    .tile{ width:28px; }
+    .tile .c{ font-size:9.5px; }
+    .tile .a{ font-size:13.5px; }
+    .lede{ font-size:12.5px; }
+    .ctl input[type=range]{ width:96px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001s !important; transition-duration:.001s !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rail" aria-hidden="true"><span>Open Frame &middot; six reading frames &middot; A C G T</span></div>
+
+<main>
+<div class="wrap">
+
+  <header class="head">
+    <div class="headtop">
+      <h1>Open<span>Frame</span></h1>
+      <p class="lede">Paste a DNA sequence and it translates <b>all six reading frames</b> at once, lists the open reading frames, hunts restriction sites, and reports GC content and melting temperature.</p>
+    </div>
+    <div class="tools">
+      <button class="btn primary" id="btn-random" type="button">Random DNA</button>
+      <button class="btn" id="btn-rc" type="button">Reverse complement</button>
+      <button class="btn" id="btn-copy" type="button">Copy protein</button>
+      <button class="btn" id="btn-fasta" type="button">Save FASTA</button>
+      <button class="btn" id="btn-csv" type="button">Save ORFs CSV</button>
+      <button class="btn" id="btn-reset" type="button">Reset</button>
+    </div>
+  </header>
+
+  <section class="bench" aria-label="Sequence input">
+    <div class="lab">
+      <span for="seq">Sequence</span>
+      <span class="stat" id="seqinfo">0 bp</span>
+    </div>
+    <textarea id="seq" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Paste or type DNA — A C G T, N allowed, lowercase fine. Everything else is ignored."></textarea>
+    <div class="samples">
+      <span class="tag">samples</span>
+      <button class="sample" type="button" data-sample="gene">synthetic gene, 300 bp</button>
+      <button class="sample" type="button" data-sample="primer">primer, 20 bp</button>
+      <button class="sample" type="button" data-sample="long">random, 1,200 bp</button>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Analysis controls">
+    <label class="ctl">frame
+      <span class="val" id="framelabel">+1</span>
+    </label>
+    <label class="ctl" for="motif">find
+      <input id="motif" type="text" maxlength="30" placeholder="GAATTC" spellcheck="false" autocomplete="off">
+    </label>
+    <label class="ctl" for="minaa">min ORF
+      <input id="minaa" type="range" min="5" max="200" step="5" value="10">
+      <span class="val" id="minlabel">10 aa</span>
+    </label>
+    <button class="switch" id="btn-three" type="button" aria-pressed="false">3-letter codes</button>
+  </section>
+
+  <section class="strip" aria-label="Translation">
+    <div class="frames" id="frames" role="tablist" aria-label="Reading frame"></div>
+    <div class="stripbody">
+      <div class="codons" id="codons" aria-live="polite"></div>
+      <div class="stripfoot">
+        <span class="tileinfo" id="tileinfo">Click a codon to read it.</span>
+        <span id="stripnote"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="readout" aria-label="Readout">
+    <div class="blk">
+      <h2>Composition <span id="statslen"></span></h2>
+      <div id="stats"></div>
+    </div>
+    <div class="blk">
+      <h2>Open reading frames <span id="orfcount"></span></h2>
+      <div class="rows" id="orfs"></div>
+    </div>
+    <div class="blk">
+      <h2>Restriction sites <span id="sitecount"></span></h2>
+      <div class="rows" id="sites"></div>
+    </div>
+  </section>
+
+  <details class="help">
+    <summary>how to read this</summary>
+    <div class="helpbody">
+      <p><b>Six frames.</b> DNA is read three bases at a time, but nothing marks where the codons start. Frames <b>+1, +2, +3</b> start at base 1, 2 and 3 of your strand; <b>&minus;1, &minus;2, &minus;3</b> do the same on the reverse complement. Pick a frame with the buttons, or press <kbd>1</kbd>&ndash;<kbd>6</kbd>.</p>
+      <p><b>Open reading frame.</b> A stretch that begins with ATG and runs to the next stop codon (TAA, TAG, TGA) in the same frame. The slider sets the shortest protein you care about.</p>
+      <p><b>Reading it.</b> Magenta tiles are stops, amber is a start, and anything you select &mdash; an ORF, an enzyme, a motif &mdash; lights up amber. Press <kbd>/</kbd> to jump to the find box. Your sequence and settings stay in this browser.</p>
+      <p><b>Formulas.</b> Melting temperature is 2&deg;C per A/T and 4&deg;C per G/C below 14 bases, and 64.9 + 41 &times; (G+C &minus; 16.4) / N above it. Mass assumes 650 daltons per base pair of double-stranded DNA.</p>
+    </div>
+  </details>
+
+  <footer class="foot">
+    <span>Daily Drop &middot; Open Frame</span>
+    <span class="scissor" title="she answers to one word">&#9986;</span>
+  </footer>
+
+</div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   *  tables
+   * ------------------------------------------------------------------ */
+  var CODE = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG";
+  var N3 = { F:'Phe', L:'Leu', S:'Ser', Y:'Tyr', '*':'Stop', C:'Cys', W:'Trp', P:'Pro',
+             H:'His', Q:'Gln', R:'Arg', I:'Ile', M:'Met', T:'Thr', N:'Asn', K:'Lys',
+             V:'Val', A:'Ala', D:'Asp', E:'Glu', G:'Gly' };
+  var AA = {};
+  (function () {
+    var b = 'TCAG', i = 0;
+    for (var x = 0; x < 4; x++) for (var y = 0; y < 4; y++) for (var z = 0; z < 4; z++) {
+      AA[b[x] + b[y] + b[z]] = CODE.charAt(i++);
+    }
+  })();
+
+  var COMP = { A:'T', T:'A', C:'G', G:'C', N:'N' };
+  function revcomp(s) {
+    var o = '';
+    for (var i = s.length - 1; i >= 0; i--) o += (COMP[s.charAt(i)] || 'N');
+    return o;
+  }
+
+  var FRAMES = [
+    { id:'+1', strand: 1, off: 0 }, { id:'+2', strand: 1, off: 1 }, { id:'+3', strand: 1, off: 2 },
+    { id:'-1', strand:-1, off: 0 }, { id:'-2', strand:-1, off: 1 }, { id:'-3', strand:-1, off: 2 }
+  ];
+  function frameOf(id) {
+    for (var i = 0; i < FRAMES.length; i++) if (FRAMES[i].id === id) return FRAMES[i];
+    return FRAMES[0];
+  }
+
+  /* name, recognition site, cut offset inside the site */
+  var ENZ = [
+    ['EcoRI','GAATTC',1], ['BamHI','GGATCC',1], ['HindIII','AAGCTT',1], ['NotI','GCGGCCGC',2],
+    ['XhoI','CTCGAG',1], ['PstI','CTGCAG',5], ['SalI','GTCGAC',1], ['SmaI','CCCGGG',3],
+    ['KpnI','GGTACC',5], ['SacI','GAGCTC',5], ['NdeI','CATATG',2], ['NcoI','CCATGG',1],
+    ['XbaI','TCTAGA',1], ['SpeI','ACTAGT',1], ['NheI','GCTAGC',1], ['BglII','AGATCT',1],
+    ['EcoRV','GATATC',3], ['HaeIII','GGCC',2], ['AluI','AGCT',2], ['TaqI','TCGA',1],
+    ['ApaI','GGGCCC',5], ['MluI','ACGCGT',1], ['StuI','AGGCCT',3], ['ScaI','AGTACT',3],
+    ['PvuII','CAGCTG',3], ['ClaI','ATCGAT',2], ['AflII','CTTAAG',1], ['AgeI','ACCGGT',1]
+  ];
+
+  var MAXLEN = 30000;     /* bases analysed */
+  var MAXTILES = 420;     /* codons drawn */
+  var KEY = 'openframe.v1';
+
+  /* ------------------------------------------------------------------ *
+   *  state
+   * ------------------------------------------------------------------ */
+  var S = { frame: '+1', minAA: 10, three: false, motif: '', sel: null };
+  var seq = '';          /* cleaned, capped */
+  var dropped = 0;
+  var truncated = false;
+  var orfList = [];
+  var siteList = [];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var seqEl = $('seq'), seqinfo = $('seqinfo'), framesEl = $('frames'), codonsEl = $('codons');
+  var tileinfo = $('tileinfo'), stripnote = $('stripnote'), statsEl = $('stats');
+  var orfsEl = $('orfs'), sitesEl = $('sites'), motifEl = $('motif'), minEl = $('minaa');
+  var minlabel = $('minlabel'), toastEl = $('toast'), statslen = $('statslen');
+  var orfcount = $('orfcount'), sitecount = $('sitecount'), framelabel = $('framelabel');
+
+  /* ------------------------------------------------------------------ *
+   *  tiny helpers
+   * ------------------------------------------------------------------ */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function cleanSeq(raw) {
+    var up = String(raw || '').toUpperCase().replace(/U/g, 'T');
+    var kept = up.replace(/[^ACGTN]/g, '');
+    var nonws = up.replace(/\s+/g, '').length;
+    return { seq: kept, dropped: Math.max(0, nonws - kept.length) };
+  }
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var BASES = 'ACGT';
+  function randSeq(n, r) {
+    var o = '', i;
+    for (i = 0; i < n; i++) o += BASES.charAt(Math.floor(r() * 4));
+    return o;
+  }
+  function codingRun(codons, r) {
+    var o = '', tries, c;
+    for (var i = 0; i < codons; i++) {
+      tries = 0;
+      do { c = BASES.charAt(Math.floor(r() * 4)) + BASES.charAt(Math.floor(r() * 4)) + BASES.charAt(Math.floor(r() * 4)); tries++; }
+      while (AA[c] === '*' && tries < 40);
+      o += c;
+    }
+    return o;
+  }
+  function sampleSeq(kind) {
+    var r;
+    if (kind === 'gene') {
+      r = rng(20261231);
+      return randSeq(30, r) + 'ATG' + codingRun(70, r) + 'TAA' + randSeq(117, r);
+    }
+    if (kind === 'primer') return 'ACGTGCATTAGCTAGCGCTA';
+    r = rng(77123);
+    return randSeq(1200, r);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  analysis
+   * ------------------------------------------------------------------ */
+  function findOrfs(s, minAA) {
+    var out = [], f, i, start, c, len;
+    for (f = 0; f < 3; f++) {
+      start = -1;
+      for (i = f; i + 3 <= s.length; i += 3) {
+        c = s.substr(i, 3);
+        if (start < 0) { if (c === 'ATG') start = i; }
+        else if (c === 'TAA' || c === 'TAG' || c === 'TGA') {
+          len = (i - start) / 3;
+          if (len >= minAA) out.push({ start: start, end: i + 3, len: len, frame: f + 1, complete: true });
+          start = -1;
+        }
+      }
+      if (start >= 0) {
+        len = Math.floor((s.length - start) / 3);
+        if (len >= minAA) out.push({ start: start, end: start + len * 3, len: len, frame: f + 1, complete: false });
+      }
+    }
+    return out;
+  }
+
+  function findSites(s) {
+    var out = [], e, name, site, cut, rc, hits, idx, pal;
+    for (e = 0; e < ENZ.length; e++) {
+      name = ENZ[e][0]; site = ENZ[e][1]; cut = ENZ[e][2];
+      hits = [];
+      idx = s.indexOf(site);
+      while (idx !== -1) { hits.push({ pos: idx, strand: 1, cut: idx + cut }); idx = s.indexOf(site, idx + 1); }
+      rc = revcomp(site); pal = (rc === site);
+      if (!pal) {
+        idx = s.indexOf(rc);
+        while (idx !== -1) { hits.push({ pos: idx, strand: -1, cut: idx + (rc.length - cut) }); idx = s.indexOf(rc, idx + 1); }
+      }
+      if (hits.length) out.push({ name: name, site: site, hits: hits });
+    }
+    out.sort(function (a, b) { return b.hits.length - a.hits.length || a.name.localeCompare(b.name); });
+    return out;
+  }
+
+  function findMotif(s, motif) {
+    var out = [], i, j, ok, m, ch, q;
+    m = motif.length;
+    if (!m) return out;
+    for (i = 0; i + m <= s.length; i++) {
+      ok = true;
+      for (j = 0; j < m; j++) {
+        ch = s.charAt(i + j); q = motif.charAt(j);
+        if (q === 'N') { if (ch !== 'A' && ch !== 'C' && ch !== 'G' && ch !== 'T' && ch !== 'N') { ok = false; break; } }
+        else if (ch !== q) { ok = false; break; }
+      }
+      if (ok) out.push([i, i + m]);
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  selection (a set of ranges in original coordinates)
+   * ------------------------------------------------------------------ */
+  function isSelected(oS, oE) {
+    if (!S.sel || !S.sel.ranges) return false;
+    var r = S.sel.ranges;
+    for (var i = 0; i < r.length; i++) if (oS < r[i][1] && oE > r[i][0]) return true;
+    return false;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  renderers
+   * ------------------------------------------------------------------ */
+  function renderFrames() {
+    var html = '<div class="ftag">frame</div>';
+    for (var i = 0; i < FRAMES.length; i++) {
+      var f = FRAMES[i];
+      html += '<button type="button" role="tab" data-frame="' + f.id + '" aria-selected="' +
+        (S.frame === f.id ? 'true' : 'false') + '" title="reading frame ' + f.id +
+        ' — press ' + (i + 1) + '">' + f.id.replace('-', '\u2212') + '</button>';
+    }
+    framesEl.innerHTML = html;
+    framelabel.textContent = S.frame;
+  }
+
+  function baseSpans(codon) {
+    var out = '', i, ch;
+    for (i = 0; i < codon.length; i++) {
+      ch = codon.charAt(i);
+      out += '<i class="b' + ch + '">' + ch + '</i>';
+    }
+    return out;
+  }
+
+  function renderCodons(reveal) {
+    var f = frameOf(S.frame);
+    codonsEl.classList.toggle('three', !!S.three);
+    if (!seq.length) {
+      codonsEl.innerHTML = '<p class="empty"><b>Nothing to read yet.</b> Type or paste a DNA sequence above, ' +
+        'or take a sample. The six frames, the ORF list and the enzyme sites all fill in as you type.</p>';
+      stripnote.textContent = '';
+      return;
+    }
+    var src = f.strand === 1 ? seq : revcomp(seq);
+    var n = src.length;
+    var total = Math.max(0, Math.floor((n - f.off) / 3));
+    if (!total) {
+      codonsEl.innerHTML = '<p class="empty"><b>Too short for frame ' + esc(S.frame) + '.</b> A codon needs three bases.</p>';
+      stripnote.textContent = '';
+      return;
+    }
+    var shown = Math.min(total, MAXTILES);
+    var frag = document.createDocumentFragment();
+    var i, k, idx, codon, aa, oS, oE, cls;
+
+    for (k = 0; k < shown; k++) {
+      idx = f.off + k * 3;
+      codon = src.substr(idx, 3);
+      aa = AA[codon] || 'X';
+      if (f.strand === 1) { oS = idx; oE = idx + 3; }
+      else { oS = n - (idx + 3); oE = n - idx; }
+      cls = 'tile';
+      if (aa === '*') cls += ' stop';
+      if (codon === 'ATG') cls += ' start';
+      if (isSelected(oS, oE)) cls += ' sel';
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.dataset.codon = codon;
+      b.dataset.aa = aa;
+      b.dataset.os = oS;
+      b.setAttribute('aria-label', 'codon ' + (k + 1) + ', ' + codon + ', ' + (N3[aa] || 'unknown'));
+      b.innerHTML = '<span class="c">' + baseSpans(codon) + '</span><span class="a">' +
+        (S.three ? (N3[aa] || 'Xaa') : (aa === '*' ? '\u2715' : aa)) + '</span>';
+      frag.appendChild(b);
+    }
+    codonsEl.innerHTML = '';
+    codonsEl.appendChild(frag);
+    if (reveal && S.sel) {
+      var hit = codonsEl.querySelector('.tile.sel');
+      if (hit) { try { hit.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+    }
+    stripnote.textContent = total > shown
+      ? 'showing the first ' + fmt(shown) + ' of ' + fmt(total) + ' codons'
+      : fmt(total) + ' codon' + (total === 1 ? '' : 's') + ' \u00b7 ' + (f.strand === 1 ? 'forward strand' : 'reverse strand');
+  }
+
+  function renderStats() {
+    var n = seq.length;
+    seqinfo.innerHTML = fmt(n) + ' bp' +
+      (dropped ? ' \u00b7 <em>' + fmt(dropped) + ' character' + (dropped === 1 ? '' : 's') + ' ignored</em>' : '') +
+      (truncated ? ' \u00b7 <em>analysing the first ' + fmt(MAXLEN) + ' bp</em>' : '');
+    statslen.textContent = n ? fmt(n) + ' bp' : '';
+    if (!n) {
+      statsEl.innerHTML = '<p class="empty">No sequence yet.</p>';
+      return;
+    }
+    var a = 0, c = 0, g = 0, t = 0, u = 0, i, ch;
+    for (i = 0; i < n; i++) {
+      ch = seq.charAt(i);
+      if (ch === 'A') a++; else if (ch === 'C') c++; else if (ch === 'G') g++; else if (ch === 'T') t++; else u++;
+    }
+    var acgt = a + c + g + t;
+    var gc = acgt ? (g + c) / acgt * 100 : 0;
+    var tm = n < 14 ? 2 * (a + t) + 4 * (g + c) : 64.9 + 41 * (g + c - 16.4) / n;
+    var mass = n * 650;
+    var massTxt = mass >= 1000000 ? (mass / 1000000).toFixed(2) + ' MDa'
+                : mass >= 1000 ? (mass / 1000).toFixed(1) + ' kDa' : fmt(mass) + ' Da';
+    var pct = function (x) { return acgt ? (x / acgt * 100) : 0; };
+
+    statsEl.innerHTML =
+      '<div class="comp" aria-hidden="true">' +
+        '<i class="ca" style="width:' + pct(a).toFixed(2) + '%"></i>' +
+        '<i class="cc" style="width:' + pct(c).toFixed(2) + '%"></i>' +
+        '<i class="cg" style="width:' + pct(g).toFixed(2) + '%"></i>' +
+        '<i class="ct" style="width:' + pct(t).toFixed(2) + '%"></i>' +
+        (u ? '<i class="cn" style="width:' + (u / n * 100).toFixed(2) + '%"></i>' : '') +
+      '</div>' +
+      '<div class="compkey"><span class="bA">A ' + fmt(a) + '</span><span class="bC">C ' + fmt(c) + '</span>' +
+      '<span class="bG">G ' + fmt(g) + '</span><span class="bT">T ' + fmt(t) + '</span>' +
+      (u ? '<span class="bN">N ' + fmt(u) + '</span>' : '') + '</div>' +
+      '<dl class="kv" style="margin-top:14px">' +
+        '<dt>GC content</dt><dd>' + gc.toFixed(1) + '%</dd>' +
+        '<dt>Melting temp</dt><dd>' + tm.toFixed(1) + ' \u00b0C</dd>' +
+        '<dt>Mass (dsDNA)</dt><dd>' + massTxt + '</dd>' +
+        '<dt>Codons, frame ' + esc(S.frame) + '</dt><dd>' + fmt(Math.max(0, Math.floor((n - frameOf(S.frame).off) / 3))) + '</dd>' +
+      '</dl>';
+  }
+
+  function orfCoords(o) {
+    /* o: {start,end,frame,strand} in the strand's own coordinates */
+    return o.strand === 1 ? [o.start, o.end] : [seq.length - o.end, seq.length - o.start];
+  }
+
+  function collectOrfs() {
+    var fwd = findOrfs(seq, S.minAA).map(function (o) { o.strand = 1; return o; });
+    var rc = revcomp(seq);
+    var rev = findOrfs(rc, S.minAA).map(function (o) { o.strand = -1; return o; });
+    var all = fwd.concat(rev);
+    all.forEach(function (o) {
+      var p = orfCoords(o);
+      o.oStart = p[0]; o.oEnd = p[1];
+    });
+    all.sort(function (a, b) { return b.len - a.len; });
+    return all;
+  }
+
+  function renderOrfs() {
+    if (!seq.length) {
+      orfsEl.innerHTML = '<p class="empty">Open reading frames will appear here.</p>';
+      orfcount.textContent = '';
+      return;
+    }
+    if (!orfList.length) {
+      orfsEl.innerHTML = '<p class="empty">No ORF of ' + S.minAA + ' aa or more. Lower the slider, or try another frame.</p>';
+      orfcount.textContent = '0';
+      return;
+    }
+    orfcount.textContent = fmt(orfList.length);
+    var top = orfList.slice(0, 60);
+    var html = '';
+    top.forEach(function (o, i) {
+      var id = 'orf' + i;
+      var on = S.sel && S.sel.id === id;
+      html += '<button type="button" class="row' + (on ? ' on' : '') + '" data-orf="' + i + '">' +
+        '<span class="r1"><b>' + (o.strand === 1 ? '+' : '\u2212') + o.frame + '</b> \u00b7 ' + o.len + ' aa' +
+        (o.complete ? '' : ' \u00b7 no stop') + '</span>' +
+        '<span class="r2">' + fmt(o.oStart + 1) + '\u2013' + fmt(o.oEnd) + '</span></button>';
+    });
+    if (orfList.length > top.length) {
+      html += '<p class="empty" style="padding:10px 2px">showing the 60 longest of ' + fmt(orfList.length) + '.</p>';
+    }
+    orfsEl.innerHTML = html;
+  }
+
+  function renderSites() {
+    if (!seq.length) {
+      sitesEl.innerHTML = '<p class="empty">Restriction sites will appear here.</p>';
+      sitecount.textContent = '';
+      return;
+    }
+    if (!siteList.length) {
+      sitesEl.innerHTML = '<p class="empty">No site from the panel found in this sequence.</p>';
+      sitecount.textContent = '0';
+      return;
+    }
+    sitecount.textContent = fmt(siteList.reduce(function (n, e) { return n + e.hits.length; }, 0));
+    var html = '';
+    siteList.forEach(function (e, i) {
+      var on = S.sel && S.sel.id === 'site' + i;
+      var first = e.hits[0];
+      html += '<button type="button" class="row' + (on ? ' on' : '') + '" data-site="' + i + '" ' +
+        'title="' + esc(e.name) + ' recognition site ' + e.site + '">' +
+        '<span class="r1"><b>' + esc(e.name) + '</b> <span class="r2">' + e.site + '</span></span>' +
+        '<span class="r2">' + e.hits.length + ' \u00d7 @ ' + fmt(first.pos + 1) +
+        (first.strand === 1 ? '' : ' \u21c4') + '</span></button>';
+    });
+    sitesEl.innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  main pass
+   * ------------------------------------------------------------------ */
+  function analyse() {
+    var c = cleanSeq(seqEl.value);
+    dropped = c.dropped;
+    seq = c.seq;
+    truncated = false;
+    if (seq.length > MAXLEN) { seq = seq.slice(0, MAXLEN); truncated = true; }
+    if (S.sel) {
+      /* drop a selection that no longer fits */
+      var ok = S.sel.ranges.every(function (r) { return r[1] <= seq.length; });
+      if (!ok) S.sel = null;
+    }
+    orfList = seq.length ? collectOrfs() : [];
+    siteList = seq.length ? findSites(seq) : [];
+    if (S.motif) {
+      var ranges = findMotif(seq, S.motif);
+      if (ranges.length) S.sel = { id: 'motif', label: S.motif, ranges: ranges };
+      else if (S.sel && S.sel.id === 'motif') S.sel = null;
+    }
+    renderFrames();
+    renderCodons();
+    renderStats();
+    renderOrfs();
+    renderSites();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  persistence
+   * ------------------------------------------------------------------ */
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({
+          seq: seqEl.value, frame: S.frame, minAA: S.minAA, three: S.three, motif: S.motif
+        }));
+      } catch (e) {}
+    }, 200);
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (typeof o.seq === 'string') seqEl.value = o.seq;
+      if (o.frame && frameOf(o.frame).id === o.frame) S.frame = o.frame;
+      if (typeof o.minAA === 'number') S.minAA = Math.min(200, Math.max(5, o.minAA));
+      if (typeof o.three === 'boolean') S.three = o.three;
+      if (typeof o.motif === 'string') S.motif = o.motif.replace(/[^ACGTN]/gi, '').toUpperCase();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  downloads
+   * ------------------------------------------------------------------ */
+  function download(name, text, type) {
+    try {
+      var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast('Saved ' + name);
+    } catch (e) { toast('Could not save that file here.'); }
+  }
+  function wrap60(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i += 60) out.push(s.substr(i, 60));
+    return out.join('\n');
+  }
+  function frameProtein() {
+    var f = frameOf(S.frame);
+    var src = f.strand === 1 ? seq : revcomp(seq);
+    var out = '';
+    for (var i = f.off; i + 3 <= src.length; i += 3) out += (AA[src.substr(i, 3)] || 'X');
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  events
+   * ------------------------------------------------------------------ */
+  var inputTimer = null;
+  seqEl.addEventListener('input', function () {
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(function () { analyse(); save(); }, 130);
+  });
+
+  framesEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-frame]');
+    if (!b) return;
+    setFrame(b.dataset.frame);
+  });
+
+  function setFrame(id) {
+    if (S.frame === id) return;
+    S.frame = id;
+    renderFrames();
+    renderCodons();
+    renderStats();
+    save();
+  }
+
+  codonsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.tile');
+    if (!b) return;
+    var aa = b.dataset.aa;
+    var os = +b.dataset.os;
+    tileinfo.innerHTML = 'codon <b>' + esc(b.dataset.codon) + '</b> \u2192 ' +
+      (N3[aa] || 'Xaa') + ' (' + (aa === '*' ? 'stop' : aa) + ') \u00b7 bases <b>' +
+      fmt(os + 1) + '\u2013' + fmt(os + 3) + '</b> \u00b7 ' +
+      (frameOf(S.frame).strand === 1 ? 'forward' : 'reverse') + ' strand';
+  });
+
+  orfsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-orf]');
+    if (!b) return;
+    var i = +b.dataset.orf, o = orfList[i];
+    if (!o) return;
+    if (S.sel && S.sel.id === 'orf' + i) S.sel = null;
+    else {
+      S.sel = { id: 'orf' + i, label: 'ORF ' + (o.strand === 1 ? '+' : '\u2212') + o.frame, ranges: [[o.oStart, o.oEnd]] };
+      S.frame = (o.strand === 1 ? '+' : '-') + o.frame;
+      renderFrames(); renderStats();
+      save();
+    }
+    renderOrfs(); renderSites(); renderCodons(true);
+    if (S.sel) toast('ORF ' + o.len + ' aa, bases ' + fmt(o.oStart + 1) + '\u2013' + fmt(o.oEnd) + ' lit up');
+  });
+
+  sitesEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-site]');
+    if (!b) return;
+    var i = +b.dataset.site, enz = siteList[i];
+    if (!enz) return;
+    if (S.sel && S.sel.id === 'site' + i) S.sel = null;
+    else {
+      S.sel = { id: 'site' + i, label: enz.name,
+        ranges: enz.hits.map(function (h) { return [h.pos, h.pos + enz.site.length]; }) };
+    }
+    renderOrfs(); renderSites(); renderCodons(true);
+    if (S.sel) toast(enz.name + ' \u2014 ' + enz.hits.length + ' site' + (enz.hits.length === 1 ? '' : 's') + ' lit up');
+  });
+
+  motifEl.addEventListener('input', function () {
+    S.motif = motifEl.value.toUpperCase().replace(/[^ACGTN]/g, '');
+    if (motifEl.value !== S.motif) motifEl.value = S.motif;
+    var ranges = S.motif ? findMotif(seq, S.motif) : [];
+    if (!S.motif) { if (S.sel && S.sel.id === 'motif') S.sel = null; }
+    else if (ranges.length) S.sel = { id: 'motif', label: S.motif, ranges: ranges };
+    else if (S.sel && S.sel.id === 'motif') S.sel = null;
+    renderOrfs(); renderSites(); renderCodons(true);
+    if (S.motif) toast(S.motif + ': ' + ranges.length + ' match' + (ranges.length === 1 ? '' : 'es') +
+      (ranges.length ? ' \u2014 first at ' + fmt(ranges[0][0] + 1) : ''));
+    save();
+  });
+
+  minEl.addEventListener('input', function () {
+    S.minAA = +minEl.value;
+    minlabel.textContent = S.minAA + ' aa';
+    orfList = seq.length ? collectOrfs() : [];
+    S.sel = (S.sel && S.sel.id.indexOf('orf') === 0) ? null : S.sel;
+    renderOrfs(); renderCodons();
+    save();
+  });
+
+  $('btn-three').addEventListener('click', function () {
+    S.three = !S.three;
+    this.setAttribute('aria-pressed', S.three ? 'true' : 'false');
+    renderCodons();
+    save();
+  });
+
+  $('btn-random').addEventListener('click', function () {
+    var r = rng((Date.now() ^ (Math.random() * 0x7fffffff)) | 0);
+    var n = 120 + Math.floor(r() * 12) * 30;         /* 120–450 bp */
+    seqEl.value = randSeq(n, r);
+    S.sel = null;
+    S.frame = FRAMES[Math.floor(r() * 6)].id;
+    analyse(); save();
+    toast('Random ' + n + ' bp, frame ' + S.frame);
+  });
+
+  $('btn-rc').addEventListener('click', function () {
+    if (!seq.length) { toast('Nothing to reverse-complement.'); return; }
+    var c = cleanSeq(seqEl.value);
+    var raw = seqEl.value.replace(/[^ACGTNacgtn]/g, '');
+    seqEl.value = revcomp(raw.toUpperCase());
+    S.sel = null;
+    analyse(); save();
+    toast('Reverse complement written back into the box.');
+  });
+
+  $('btn-copy').addEventListener('click', function () {
+    if (!seq.length) { toast('Nothing to copy yet.'); return; }
+    var txt = '>' + 'openframe_' + S.frame.replace('+', 'p').replace('-', 'm') + '\n' + wrap60(frameProtein());
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('Protein copied.'); },
+        function () { toast('Clipboard blocked \u2014 use Save FASTA.'); });
+    } else { toast('Clipboard unavailable \u2014 use Save FASTA.'); }
+  });
+
+  $('btn-fasta').addEventListener('click', function () {
+    if (!seq.length) { toast('Nothing to save yet.'); return; }
+    download('open-frame.fasta', '>openframe_sequence ' + seq.length + 'bp\n' + wrap60(seq) + '\n', 'text/plain;charset=utf-8');
+  });
+
+  $('btn-csv').addEventListener('click', function () {
+    if (!seq.length) { toast('Nothing to save yet.'); return; }
+    var rows = ['strand,frame,start_1based,end,length_aa,complete'];
+    orfList.forEach(function (o) {
+      rows.push((o.strand === 1 ? '+' : '-') + ',' + o.frame + ',' + (o.oStart + 1) + ',' + o.oEnd + ',' + o.len + ',' + (o.complete ? 'yes' : 'no'));
+    });
+    download('open-frame-orfs.csv', rows.join('\n') + '\n', 'text/csv;charset=utf-8');
+  });
+
+  $('btn-reset').addEventListener('click', function () {
+    seqEl.value = '';
+    S.frame = '+1'; S.minAA = 10; S.three = false; S.motif = ''; S.sel = null;
+    motifEl.value = ''; minEl.value = '10'; minlabel.textContent = '10 aa';
+    $('btn-three').setAttribute('aria-pressed', 'false');
+    tileinfo.textContent = 'Click a codon to read it.';
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    analyse();
+    toast('Cleared. Starting over.');
+  });
+
+  document.querySelectorAll('.sample').forEach(function (b) {
+    b.addEventListener('click', function () {
+      seqEl.value = sampleSeq(b.dataset.sample);
+      S.sel = null;
+      analyse(); save();
+      toast('Sample loaded.');
+    });
+  });
+
+  /* keyboard: 1-6 frames, / find, and one word nobody asked about */
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    if (e.key >= '1' && e.key <= '6') { setFrame(FRAMES[+e.key - 1].id); return; }
+    if (e.key === '/') { e.preventDefault(); motifEl.focus(); return; }
+    if (e.key.length !== 1) return;
+    buf = (buf + e.key.toLowerCase()).slice(-12);
+    if (buf.slice(-6) === 'crispr') {
+      buf = '';
+      var pos = seq.length ? 1 + Math.floor(Math.random() * seq.length) : 0;
+      document.body.classList.remove('cut');
+      void document.body.offsetWidth;
+      document.body.classList.add('cut');
+      setTimeout(function () { document.body.classList.remove('cut'); }, 760);
+      toast(seq.length ? '\u2702 double-strand break at ' + fmt(pos) + ' bp \u2014 nothing was deleted.'
+                       : '\u2702 double-strand break \u2014 in an empty tube.');
+    }
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  boot
+   * ------------------------------------------------------------------ */
+  load();
+  minEl.value = String(S.minAA);
+  minlabel.textContent = S.minAA + ' aa';
+  motifEl.value = S.motif;
+  $('btn-three').setAttribute('aria-pressed', S.three ? 'true' : 'false');
+  if (!seqEl.value) seqEl.value = sampleSeq('gene');
+  analyse();
+})();
+</script>
+</body>
+</html>
