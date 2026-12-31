@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siteswap — juggling patterns by the numbers</title>
+<meta name="description" content="Type a juggling pattern in siteswap notation: it checks the landing maths, counts the balls, draws the ladder diagram and animates every throw.">
+<meta name="theme-color" content="#08090d">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308090d'/%3E%3Cpath d='M4 24 Q10 6 16 24' fill='none' stroke='%23b9f53f' stroke-width='2'/%3E%3Cpath d='M16 24 Q22 6 28 24' fill='none' stroke='%235bc8ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='9' r='2.6' fill='%23ff5d47'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Noto+Sans+Mono:wght@400;600&family=Passion+One:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --ink:#08090d;
+    --cream:#f0e9d9;
+    --dim:#8b8f9a;
+    --hair:rgba(240,233,217,.15);
+    --lime:#b9f53f;
+    --coral:#ff5d47;
+    --sky:#5bc8ff;
+    --plum:#a76bff;
+    --disp:"Passion One","Arial Narrow",Impact,sans-serif;
+    --body:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Noto Sans Mono",ui-monospace,"Courier New",monospace;
+  }
+  body{
+    min-height:100vh; color:var(--cream); font-family:var(--body); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(820px 440px at 6% -8%, rgba(185,245,63,.13), rgba(185,245,63,0) 70%),
+      radial-gradient(720px 400px at 102% 2%, rgba(255,93,71,.12), rgba(255,93,71,0) 70%),
+      linear-gradient(180deg,#0a0c12 0%,#08090d 55%,#06070a 100%);
+  }
+  ::selection{ background:var(--lime); color:#08090d; }
+  :focus-visible{ outline:2px solid var(--lime); outline-offset:2px; }
+  button,input{ font:inherit; color:inherit; }
+  h1,h2,p,dl,dd{ margin:0; }
+  a{ color:var(--cream); }
+
+  .wrap{ max-width:1160px; margin:0 auto; padding:clamp(18px,3vw,40px) clamp(14px,3vw,28px) 28px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+  .kicker{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--dim); display:flex; align-items:center; gap:9px;
+  }
+  .kicker i{ width:8px; height:8px; border-radius:50%; background:var(--lime); box-shadow:0 0 12px var(--lime); }
+  .wordmark{
+    font-family:var(--disp); font-weight:400; text-transform:uppercase;
+    font-size:clamp(42px,10vw,112px); line-height:.9; letter-spacing:.005em; color:var(--cream);
+  }
+  .wordmark b{ font-weight:400; color:var(--lime); }
+  .lede{ max-width:58ch; color:#c4c0b2; font-size:clamp(14px,1.5vw,17px); }
+
+  /* ---------- layout ---------- */
+  main{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(288px,.82fr); gap:16px; align-items:start; }
+  @media (max-width:880px){ main{ grid-template-columns:minmax(0,1fr); } }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; border:1px solid var(--hair); border-radius:18px; overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.008));
+  }
+  .stage canvas{ display:block; width:100%; aspect-ratio:16/9; }
+  @media (max-width:720px){ .stage canvas{ aspect-ratio:4/3; } }
+  .hud{
+    position:absolute; top:12px; left:14px; right:14px; display:flex; justify-content:space-between;
+    align-items:center; gap:8px; pointer-events:none;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+  }
+  .verdict{
+    padding:4px 11px; border-radius:999px; border:1px solid var(--lime); color:var(--lime);
+    background:rgba(8,9,13,.72); white-space:nowrap;
+  }
+  .verdict.bad{ border-color:var(--coral); color:var(--coral); }
+  .now{ color:var(--dim); white-space:nowrap; }
+  .strip{ display:flex; flex-wrap:wrap; gap:6px; padding:11px 14px 14px; border-top:1px solid var(--hair); }
+  .tile{
+    font-family:var(--mono); font-weight:600; font-size:15px; min-width:30px; height:30px; padding:0 5px;
+    display:grid; place-items:center; border:1px solid var(--hair); border-radius:8px; color:var(--c);
+    transition:background .08s linear, color .08s linear;
+  }
+  .tile.on{ background:var(--c); color:#08090d; border-color:var(--c); }
+  .tile.bad{ color:var(--coral); border-color:rgba(255,93,71,.45); }
+
+  /* ---------- console ---------- */
+  .console{
+    border:1px solid var(--hair); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:12px;
+    background:rgba(255,255,255,.022);
+  }
+  .lbl{ font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  .row{ display:flex; gap:10px; align-items:center; }
+  #pat{
+    flex:1 1 auto; min-width:0; background:transparent; border:0; border-bottom:2px solid var(--hair);
+    color:var(--cream); font-family:var(--mono); font-weight:600; font-size:clamp(20px,4.4vw,28px);
+    letter-spacing:.1em; padding:6px 2px; outline:none; text-transform:lowercase;
+  }
+  #pat:focus{ border-bottom-color:var(--lime); }
+  #pat::placeholder{ color:#4d525c; }
+  #play{
+    width:44px; height:44px; flex:none; border-radius:50%; border:1px solid var(--lime);
+    background:rgba(185,245,63,.1); color:var(--lime); font-size:15px; cursor:pointer; line-height:1;
+  }
+  #play:hover{ background:var(--lime); color:#08090d; }
+  .err{ font-size:13px; line-height:1.4; color:var(--coral); min-height:1.35em; }
+  .err.ok{ color:var(--dim); }
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    font-family:var(--mono); font-size:12px; letter-spacing:.06em; padding:5px 10px; border-radius:999px;
+    border:1px solid var(--hair); background:transparent; color:var(--cream); cursor:pointer;
+  }
+  .chip:hover{ border-color:var(--lime); color:var(--lime); }
+  .stats{
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:var(--hair);
+    border:1px solid var(--hair); border-radius:12px; overflow:hidden;
+  }
+  .stats>div{ background:#0b0d13; padding:9px 10px; }
+  .stats dt{ font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); }
+  .stats dd{ margin-top:2px; font-family:var(--disp); font-size:21px; line-height:1.1; }
+  .speed{ display:flex; align-items:center; gap:10px; }
+  .speed input[type=range]{ flex:1; min-width:0; accent-color:var(--lime); height:22px; }
+  .speed output{ font-family:var(--mono); font-size:12px; color:var(--dim); min-width:44px; text-align:right; }
+  .acts{ display:flex; gap:8px; flex-wrap:wrap; }
+  .act{
+    flex:1 1 auto; font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+    padding:10px 12px; border-radius:10px; border:1px solid var(--hair); background:transparent; color:var(--cream); cursor:pointer;
+  }
+  .act:hover{ border-color:var(--lime); color:var(--lime); }
+  .act.primary{ border-color:var(--lime); color:var(--lime); }
+  .act.primary:hover{ background:var(--lime); color:#08090d; }
+
+  /* ---------- notes ---------- */
+  .help{ margin-top:18px; border-top:1px solid var(--hair); padding-top:14px; max-width:86ch; color:var(--dim); font-size:13.5px; }
+  .help h2{ font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; font-weight:600; color:var(--cream); margin-bottom:6px; }
+  .help p + p{ margin-top:7px; }
+  .help kbd{
+    font-family:var(--mono); font-size:11px; border:1px solid var(--hair); border-radius:5px; padding:1px 5px; color:var(--cream);
+  }
+
+  .foot{
+    margin-top:16px; display:flex; justify-content:space-between; align-items:center; gap:8px 18px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim);
+  }
+  .foot a{ color:var(--cream); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; }
+  .foot a:hover{ color:var(--lime); }
+  .egg{ cursor:default; color:var(--dim); padding:0 2px; }
+
+  #fx{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; display:none; z-index:50; }
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px); opacity:0; pointer-events:none;
+    background:var(--lime); color:#08090d; font-family:var(--mono); font-size:12px; letter-spacing:.06em;
+    padding:9px 16px; border-radius:999px; transition:opacity .18s ease, transform .18s ease; z-index:60; max-width:88vw;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <p class="kicker"><i></i>Daily Drop · practice hall</p>
+    <h1 class="wordmark">Site<b>swap</b></h1>
+    <p class="lede">A siteswap is a string of throw heights, counted in beats. Type one and this board checks whether the landings collide, counts the balls, and draws the ladder.</p>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Ladder diagram">
+      <canvas id="cv" role="img" aria-label="Ladder diagram of the juggling pattern"></canvas>
+      <div class="hud">
+        <span class="verdict" id="verdict">valid</span>
+        <span class="now" id="nowbeat">beat 1</span>
+      </div>
+      <div class="strip" id="strip" aria-label="Beats"></div>
+    </section>
+
+    <section class="console" aria-label="Controls">
+      <label class="lbl" for="pat">Pattern</label>
+      <div class="row">
+        <input id="pat" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+               value="531" placeholder="e.g. 531" aria-describedby="err">
+        <button id="play" type="button" aria-label="Pause the animation" title="Play / pause (space)">&#10073;&#10073;</button>
+      </div>
+      <p class="err ok" id="err" role="status"></p>
+
+      <span class="lbl">Try one</span>
+      <div class="presets" id="presets"></div>
+
+      <dl class="stats">
+        <div><dt>Balls</dt><dd id="s-balls">3</dd></div>
+        <div><dt>Period</dt><dd id="s-period">3</dd></div>
+        <div><dt>Top throw</dt><dd id="s-top">5</dd></div>
+        <div><dt>Low throw</dt><dd id="s-low">1</dd></div>
+      </dl>
+
+      <label class="lbl" for="speed">Tempo</label>
+      <div class="speed">
+        <input id="speed" type="range" min="0.25" max="2.5" step="0.05" value="1" aria-label="Tempo">
+        <output id="speedval">1&times;</output>
+      </div>
+
+      <div class="acts">
+        <button class="act primary" id="surprise" type="button">Surprise me</button>
+        <button class="act" id="png" type="button">PNG</button>
+        <button class="act" id="copy" type="button">Copy</button>
+      </div>
+    </section>
+  </main>
+
+  <section class="help">
+    <h2>About this board</h2>
+    <p>Each beat is one throw. A number is how many beats the ball stays in the air before it lands — so in <b>531</b> the first ball flies for five beats, the next for three, the last for one. The rule is simple: two balls may never land on the same beat. If they do, the pattern is impossible. The average throw is the number of balls.</p>
+    <p>Letters work too: <b>a</b> is 10, <b>b</b> is 11, up to <b>z</b> = 35. <kbd>Space</kbd> pauses, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> step a quarter beat, and <kbd>r</kbd> rolls a fresh pattern. Your last pattern and tempo are remembered.</p>
+  </section>
+
+  <footer class="foot">
+    <span>Daily Drop · <a href="../../index.html">all the drops</a></span>
+    <span class="egg" title="the juggler takes a bow">&#10022;</span>
+  </footer>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var patIn = document.getElementById('pat');
+  var playBtn = document.getElementById('play');
+  var errEl = document.getElementById('err');
+  var stripEl = document.getElementById('strip');
+  var verdictEl = document.getElementById('verdict');
+  var nowEl = document.getElementById('nowbeat');
+  var sBalls = document.getElementById('s-balls');
+  var sPeriod = document.getElementById('s-period');
+  var sTop = document.getElementById('s-top');
+  var sLow = document.getElementById('s-low');
+  var presetsEl = document.getElementById('presets');
+  var speedIn = document.getElementById('speed');
+  var speedVal = document.getElementById('speedval');
+  var toastEl = document.getElementById('toast');
+
+  var PAL = ['#b9f53f', '#5bc8ff', '#ff5d47', '#a76bff', '#ffd23f', '#3ff0c0'];
+  var PRESETS = ['3', '4', '5', '531', '441', '633', '423', '5551', '5241', '7531', '97531'];
+
+  var pat = '531';
+  var cur = null;
+  var validNow = true;
+  var t = 0;
+  var playing = true;
+  var speed = 1;
+  var dirty = true;
+  var lastBeat = -1;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function mod(a, n) { return ((a % n) + n) % n; }
+
+  /* ---------- the maths ---------- */
+  function parse(raw) {
+    var str = String(raw == null ? '' : raw).toLowerCase().replace(/[\s,._-]/g, '');
+    if (!str) return { ok: false, msg: 'Type a pattern — 3, 441, 531 …' };
+    if (str.length > 24) return { ok: false, msg: 'That is ' + str.length + ' beats long. Keep it to 24 beats or fewer.' };
+    if (!/^[0-9a-z]+$/.test(str)) return { ok: false, msg: 'Only digits 0–9 and letters a–z (a = 10 … z = 35) belong in a siteswap.' };
+
+    var digits = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      digits.push(c >= 48 && c <= 57 ? c - 48 : c - 87);
+    }
+    var n = digits.length, sum = 0;
+    for (i = 0; i < n; i++) sum += digits[i];
+
+    if (sum === 0) return { ok: false, msg: 'All zeros — no ball ever leaves a hand. Give it at least one throw.' };
+    if (sum % n !== 0) {
+      return {
+        ok: false,
+        msg: 'The throws add up to ' + sum + ' over ' + n + ' beat' + (n > 1 ? 's' : '') + ' — an average of ' +
+          (sum / n).toFixed(2) + ', which is not a whole number of balls. Nudge a digit until the average is whole.'
+      };
+    }
+    var seen = {}, land;
+    for (i = 0; i < n; i++) {
+      land = (i + digits[i]) % n;
+      if (seen[land] !== undefined) {
+        return {
+          ok: false,
+          msg: 'Beats ' + (seen[land] + 1) + ' and ' + (i + 1) + ' both land on beat ' + (land + 1) +
+            ' — two balls would arrive at the same hand on the same beat.'
+        };
+      }
+      seen[land] = i;
+    }
+
+    var balls = sum / n, maxH = 0, minH = 99;
+    for (i = 0; i < n; i++) { if (digits[i] > maxH) maxH = digits[i]; if (digits[i] < minH) minH = digits[i]; }
+
+    var span = n * Math.max(1, Math.ceil(8 / n));
+    if (span > 14) span = n;
+
+    var note = '';
+    for (var k = 1; k < n; k++) {
+      if (n % k) continue;
+      var same = true;
+      for (i = 0; i < n; i++) { if (digits[i] !== digits[i % k]) { same = false; break; } }
+      if (same) { note = 'That is ' + str.slice(0, k).toUpperCase() + ' written out twice — the same pattern, shorter.'; break; }
+    }
+    if (!note) note = 'Every landing is on its own beat — ' + balls + ' ball' + (balls === 1 ? '' : 's') + ' can juggle this.';
+
+    return { ok: true, digits: digits, n: n, balls: balls, maxH: maxH, minH: minH, span: span, note: note, str: str };
+  }
+
+  /* ---------- state -> page ---------- */
+  function setPattern(raw, opts) {
+    opts = opts || {};
+    pat = String(raw == null ? '' : raw).toLowerCase().replace(/\s+/g, '');
+    var res = parse(pat);
+    var chars = pat.split('');
+
+    stripEl.innerHTML = chars.map(function (ch, i) {
+      return '<span class="tile' + (res.ok ? '' : ' bad') + '" style="--c:' + PAL[i % PAL.length] + '">' +
+        esc(ch.toUpperCase()) + '</span>';
+    }).join('');
+
+    if (res.ok) {
+      cur = res; validNow = true; t = 0; lastBeat = -1;
+      verdictEl.textContent = 'valid';
+      verdictEl.className = 'verdict';
+      errEl.className = 'err ok';
+      errEl.textContent = res.note;
+      sBalls.textContent = res.balls;
+      sPeriod.textContent = res.n;
+      sTop.textContent = res.maxH;
+      sLow.textContent = res.minH;
+      if (opts.save !== false) {
+        try { localStorage.setItem('siteswap.pat', pat); } catch (e) {}
+        try { history.replaceState(null, '', '#p=' + encodeURIComponent(pat)); } catch (e) {}
+      }
+    } else {
+      validNow = false;
+      verdictEl.textContent = 'not a pattern';
+      verdictEl.className = 'verdict bad';
+      errEl.className = 'err';
+      errEl.textContent = res.msg;
+      sBalls.textContent = '\u2014';
+      sPeriod.textContent = '\u2014';
+      sTop.textContent = '\u2014';
+      sLow.textContent = '\u2014';
+    }
+    dirty = true;
+  }
+
+  /* ---------- drawing ---------- */
+  function drawLadder(g, w, h, c, time, showNow, alpha) {
+    if (!c) return;
+    var a = alpha == null ? 1 : alpha;
+    var padL = 28, padR = 14, padT = 30, padB = 32;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var baseY = h - padB, bw = plotW / c.span, unit = plotH / (c.maxH + 0.9);
+    var i, X = function (k) { return padL + k * bw; };
+
+    g.save();
+    g.globalAlpha = a;
+
+    /* beat lines */
+    g.lineWidth = 1;
+    g.setLineDash([2, 5]);
+    g.strokeStyle = 'rgba(240,233,217,.16)';
+    for (i = 0; i <= c.span; i++) {
+      g.beginPath();
+      g.moveTo(Math.round(X(i)) + 0.5, padT - 14);
+      g.lineTo(Math.round(X(i)) + 0.5, baseY);
+      g.stroke();
+    }
+    g.setLineDash([]);
+
+    /* baseline */
+    g.strokeStyle = 'rgba(240,233,217,.32)';
+    g.beginPath();
+    g.moveTo(padL - 8, baseY + 0.5);
+    g.lineTo(w - padR + 6, baseY + 0.5);
+    g.stroke();
+
+    /* beat numbers */
+    g.fillStyle = 'rgba(240,233,217,.4)';
+    g.font = '500 10px "Noto Sans Mono", monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    for (i = 0; i < c.span; i++) g.fillText(String(i + 1), X(i), baseY + 9);
+
+    /* throws */
+    for (i = 0; i < c.span; i++) {
+      var hv = c.digits[i % c.n];
+      var col = PAL[i % PAL.length];
+      if (hv === 0) {
+        g.beginPath();
+        g.arc(X(i), baseY - 5, 3, 0, 6.2832);
+        g.strokeStyle = col;
+        g.lineWidth = 1.5;
+        g.stroke();
+        continue;
+      }
+      if (i + hv > c.span) continue;
+      var x0 = X(i), x1 = X(i + hv), cx = (x0 + x1) / 2, cy = baseY - 2 * hv * unit;
+      g.beginPath();
+      g.moveTo(x0, baseY);
+      g.quadraticCurveTo(cx, cy, x1, baseY);
+      g.strokeStyle = col;
+      g.lineWidth = 2;
+      g.globalAlpha = a * 0.85;
+      g.stroke();
+      g.globalAlpha = a;
+      g.fillStyle = col;
+      g.font = '600 12px "Noto Sans Mono", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      g.fillText(String(hv), cx, baseY - hv * unit - 6);
+    }
+
+    /* the balls, in flight */
+    if (time != null) {
+      for (i = Math.floor(time) - c.maxH - 1; i <= Math.floor(time); i++) {
+        var hh = c.digits[mod(i, c.n)];
+        if (hh === 0) continue;
+        if (time < i || time > i + hh) continue;
+        var dwell = Math.min(0.3, 0.12 * hh), fl = hh - dwell, y;
+        if (time - i <= fl) {
+          var p = (time - i) / fl;
+          y = baseY - 4 * hh * unit * p * (1 - p);
+        } else {
+          y = baseY - 6;
+        }
+        g.beginPath();
+        g.arc(X(time), y, 6, 0, 6.2832);
+        g.fillStyle = PAL[mod(i, c.n) % PAL.length];
+        g.shadowColor = g.fillStyle;
+        g.shadowBlur = 14;
+        g.fill();
+        g.shadowBlur = 0;
+      }
+      if (showNow) {
+        g.beginPath();
+        g.strokeStyle = 'rgba(185,245,63,.45)';
+        g.lineWidth = 1;
+        g.setLineDash([3, 4]);
+        g.moveTo(X(time), padT - 14);
+        g.lineTo(X(time), baseY);
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    g.restore();
+  }
+
+  function fit() {
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(260, Math.round(r.width)), h = Math.max(180, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    return { w: w, h: h, dpr: dpr };
+  }
+
+  function render() {
+    var f = fit();
+    ctx.setTransform(f.dpr, 0, 0, f.dpr, 0, 0);
+    ctx.clearRect(0, 0, f.w, f.h);
+    if (!cur) {
+      ctx.fillStyle = 'rgba(240,233,217,.5)';
+      ctx.font = '500 14px "Noto Sans Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Type a pattern to draw the ladder', f.w / 2, f.h / 2);
+      return;
+    }
+    drawLadder(ctx, f.w, f.h, cur, t, playing, validNow ? 1 : 0.28);
+  }
+
+  function updateBeat() {
+    if (!cur || !validNow) return;
+    var beat = Math.floor(t) % cur.n;
+    if (beat === lastBeat) return;
+    lastBeat = beat;
+    var tiles = stripEl.children;
+    for (var i = 0; i < tiles.length; i++) tiles[i].classList.toggle('on', i === beat);
+    nowEl.textContent = 'beat ' + (beat + 1) + ' / ' + cur.n;
+  }
+
+  /* ---------- the clock ---------- */
+  var lastFrame = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.06, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (playing && cur) {
+      t += dt * 2.2 * speed;
+      if (t >= cur.span) t -= cur.span;
+      dirty = true;
+    }
+    if (dirty) { render(); updateBeat(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- controls ---------- */
+  patIn.addEventListener('input', function () { setPattern(patIn.value); });
+
+  function setPlaying(v) {
+    playing = v;
+    playBtn.innerHTML = v ? '&#10073;&#10073;' : '&#9654;';
+    playBtn.setAttribute('aria-label', v ? 'Pause the animation' : 'Play the animation');
+    nowEl.style.opacity = v ? '' : '.45';
+    dirty = true;
+  }
+  playBtn.addEventListener('click', function () { setPlaying(!playing); });
+
+  speedIn.addEventListener('input', function () {
+    speed = Math.min(2.5, Math.max(0.25, +speedIn.value || 1));
+    speedVal.textContent = (speed.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + '\u00d7';
+    try { localStorage.setItem('siteswap.speed', String(speed)); } catch (e) {}
+  });
+
+  presetsEl.innerHTML = PRESETS.map(function (p) {
+    return '<button class="chip" type="button" data-p="' + p + '">' + p + '</button>';
+  }).join('');
+  presetsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b) return;
+    patIn.value = b.getAttribute('data-p');
+    setPattern(b.getAttribute('data-p'));
+  });
+
+  /* random, always-valid pattern */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+  function randomPattern() {
+    for (var attempt = 0; attempt < 300; attempt++) {
+      var n = 3 + Math.floor(Math.random() * 4);
+      var perm = shuffle([0, 1, 2, 3, 4, 5].slice(0, n));
+      var s = [], sum = 0;
+      for (var i = 0; i < n; i++) { s.push(mod(perm[i] - i, n)); sum += s[i]; }
+      var balls = sum / n;
+      if (balls < 3 || balls > 5) continue;
+      if (s.indexOf(0) !== -1) continue;
+      var d = n;
+      for (var k = 1; k <= n; k++) {
+        if (n % k) continue;
+        var same = true;
+        for (i = 0; i < n; i++) { if (s[i] !== s[i % k]) { same = false; break; } }
+        if (same) { d = k; break; }
+      }
+      if (d < 3) continue;
+      var out = s.slice(0, d).map(function (v) {
+        return v < 10 ? String(v) : String.fromCharCode(87 + v);
+      }).join('');
+      if (out === pat) continue;
+      if (parse(out).ok) return out;
+    }
+    return '531';
+  }
+  function surprise() {
+    var p = randomPattern();
+    patIn.value = p;
+    setPattern(p);
+    toast('Rolled ' + p.toUpperCase());
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- export ---------- */
+  function summary() {
+    if (!cur) return 'Siteswap ' + pat.toUpperCase();
+    return 'Siteswap ' + pat.toUpperCase() + ' — ' + cur.balls + ' ball' + (cur.balls === 1 ? '' : 's') +
+      ', period ' + cur.n + ', highest throw ' + cur.maxH + ', lowest ' + cur.minH +
+      '.\nThrows: ' + cur.digits.join(' ') + '\nChecked and drawn on Daily Drop — siteswap.';
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = summary();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? 'Summary copied' : 'Copy not allowed here — select the pattern instead');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Summary copied'); }, fallback);
+    } else fallback();
+  });
+
+  function exportPNG() {
+    if (!cur) { toast('Nothing to export yet'); return; }
+    var W = 1200, H = 620, S = 2;
+    var c = document.createElement('canvas');
+    c.width = W * S; c.height = H * S;
+    var g = c.getContext('2d');
+    g.scale(S, S);
+    g.fillStyle = '#08090d';
+    g.fillRect(0, 0, W, H);
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#f0e9d9';
+    g.font = '700 46px "Passion One", "Arial Narrow", sans-serif';
+    g.fillText('SITESWAP ' + pat.toUpperCase(), 34, 62);
+    g.fillStyle = '#8b8f9a';
+    g.font = '500 15px "Noto Sans Mono", monospace';
+    g.fillText(cur.balls + ' ball' + (cur.balls === 1 ? '' : 's') + '  ·  period ' + cur.n +
+      '  ·  top throw ' + cur.maxH + '  ·  Daily Drop', 34, 88);
+    g.save();
+    g.translate(20, 100);
+    drawLadder(g, W - 40, H - 130, cur, 0, false, 1);
+    g.restore();
+    c.toBlob(function (blob) {
+      if (!blob) { toast('Could not build the image'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'siteswap-' + pat + '.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('Saved siteswap-' + pat + '.png');
+    }, 'image/png');
+  }
+  document.getElementById('png').addEventListener('click', exportPNG);
+  document.getElementById('surprise').addEventListener('click', surprise);
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+
+    if (e.key && e.key.length === 1) {
+      buf = (buf + e.key.toLowerCase()).slice(-14);
+      if (buf.slice(-3) === 'bow') { buf = ''; takeABow(); }
+    }
+
+    if (e.key === ' ' && tag !== 'button' && tag !== 'a') {
+      e.preventDefault();
+      setPlaying(!playing);
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (tag === 'input' && e.target.type !== 'range') return;
+      if (!cur) return;
+      e.preventDefault();
+      setPlaying(false);
+      t += (e.key === 'ArrowRight' ? 0.25 : -0.25);
+      t = ((t % cur.span) + cur.span) % cur.span;
+      dirty = true;
+      return;
+    }
+    if ((e.key === 'r' || e.key === 'R') && tag !== 'input') {
+      e.preventDefault();
+      surprise();
+    }
+  });
+
+  /* ---------- a small secret ---------- */
+  var buf = '';
+  var fx = document.getElementById('fx');
+  var fxc = fx.getContext('2d');
+  function takeABow() {
+    toast('Take a bow.');
+    var W = window.innerWidth, H = window.innerHeight;
+    fx.width = W; fx.height = H;
+    fx.style.display = 'block';
+    var parts = [], i;
+    for (i = 0; i < 150; i++) {
+      parts.push({
+        x: Math.random() * W,
+        y: -20 - Math.random() * H * 0.6,
+        vx: (Math.random() - 0.5) * 110,
+        vy: 90 + Math.random() * 240,
+        r: 4 + Math.random() * 6,
+        rot: Math.random() * 6.28,
+        vr: (Math.random() - 0.5) * 9,
+        c: PAL[i % PAL.length]
+      });
+    }
+    var t0 = performance.now(), prev = t0;
+    function step(now) {
+      var dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      fxc.clearRect(0, 0, W, H);
+      var alive = false;
+      for (i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.vy += 520 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        if (p.y < H + 40) alive = true;
+        fxc.save();
+        fxc.translate(p.x, p.y);
+        fxc.rotate(p.rot);
+        fxc.fillStyle = p.c;
+        fxc.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.7);
+        fxc.restore();
+      }
+      if (alive && now - t0 < 4500) {
+        requestAnimationFrame(step);
+      } else {
+        fxc.clearRect(0, 0, W, H);
+        fx.style.display = 'none';
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- boot ---------- */
+  var hashPat = null;
+  try {
+    var m = /[#&?]p=([^&]+)/.exec(location.hash || '');
+    if (m) hashPat = decodeURIComponent(m[1]);
+  } catch (e) {}
+  var saved = null;
+  try { saved = localStorage.getItem('siteswap.pat'); } catch (e) {}
+  var savedSpeed = null;
+  try { savedSpeed = localStorage.getItem('siteswap.speed'); } catch (e) {}
+
+  if (savedSpeed) {
+    speed = Math.min(2.5, Math.max(0.25, +savedSpeed || 1));
+    speedIn.value = String(speed);
+    speedVal.textContent = (speed.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + '\u00d7';
+  }
+
+  var start = (hashPat && parse(hashPat).ok) ? hashPat : (saved && parse(saved).ok ? saved : '531');
+  patIn.value = start;
+  setPattern(start, { save: false });
+  setPlaying(true);
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { dirty = true; }).observe(cv);
+  }
+  window.addEventListener('resize', function () { dirty = true; });
+  window.addEventListener('hashchange', function () {
+    try {
+      var mm = /[#&?]p=([^&]+)/.exec(location.hash || '');
+      if (mm) {
+        var v = decodeURIComponent(mm[1]);
+        if (parse(v).ok) { patIn.value = v; setPattern(v, { save: false }); }
+      }
+    } catch (e) {}
+  });
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

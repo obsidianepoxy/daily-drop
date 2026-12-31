@@ -587,5 +587,19 @@
       "Piazzolla",
       "Lekton"
     ]
+  },
+  {
+    "slug": "siteswap",
+    "title": "Siteswap — juggling patterns by the numbers",
+    "blurb": "Type a juggling pattern in siteswap notation: it checks that no two balls land on the same beat, counts the balls, draws the ladder diagram and animates every throw.",
+    "category": "juggling",
+    "theme": "night-practice-hall",
+    "date": "2026-12-31",
+    "file": "drops/siteswap/index.html",
+    "fonts": [
+      "Passion One",
+      "Geist",
+      "Noto Sans Mono"
+    ]
   }
 ]
