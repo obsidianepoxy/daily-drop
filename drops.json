@@ -656,5 +656,18 @@
       "Inter Tight",
       "Doto"
     ]
+  },
+  {
+    "slug": "double-out",
+    "title": "Double Out — every way to finish a leg of darts",
+    "blurb": "Type a score from 2 to 170 and see every way to check out on a double, up to the darts in hand. Step through the darts, click the live board to throw your own, and save the card as a PNG.",
+    "category": "darts",
+    "theme": "pub-league-card",
+    "date": "2026-12-31",
+    "file": "drops/double-out/index.html",
+    "fonts": [
+      "Teko",
+      "Onest"
+    ]
   }
 ]

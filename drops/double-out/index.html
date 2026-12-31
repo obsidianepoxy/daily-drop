@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Out — every way to finish a leg of darts</title>
+<meta name="description" content="Type a score from 2 to 170 and see every way to check out on a double, with a dartboard you can throw on. Step through the darts, pick a route, save the card as a PNG.">
+<meta name="theme-color" content="#0d4433">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23f4ecd8'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%231a1f1a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23e8dec4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230f7a4a'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23c2352a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --card:#f4ecd8;
+    --paper:#e6dcc2;
+    --ink:#1a1f1a;
+    --green:#0d4433;
+    --green2:#0f7a4a;
+    --red:#c2352a;
+    --gold:#e2a52a;
+    --mute:#6d6a55;
+    --disp:"Teko","Arial Narrow",Arial,sans-serif;
+    --body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  body{
+    background:var(--paper);
+    background-image:linear-gradient(180deg, rgba(13,68,51,.07), rgba(13,68,51,0) 340px);
+    color:var(--ink);
+    font-family:var(--body); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,p,ol,li{ margin:0; }
+  ol{ list-style:none; padding:0; }
+  button,input{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+  ::selection{ background:var(--green); color:var(--card); }
+  [hidden]{ display:none !important; }
+
+  /* ---------------- masthead ---------------- */
+  .topbar{
+    background:var(--green); color:var(--card);
+    border-bottom:5px solid var(--gold);
+  }
+  .topbar-in{
+    max-width:1180px; margin:0 auto;
+    padding:10px clamp(14px,3vw,28px) 6px;
+    display:flex; align-items:baseline; gap:8px 18px; flex-wrap:wrap;
+  }
+  .tag{
+    font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--gold); font-weight:600;
+  }
+  h1.brand{
+    font-family:var(--disp); font-weight:600; text-transform:uppercase;
+    font-size:clamp(40px,8vw,78px); line-height:.86; letter-spacing:.01em;
+    cursor:pointer; user-select:none;
+  }
+  .topnote{ font-size:13px; color:#b9c9bd; margin-left:auto; padding-bottom:6px; }
+
+  /* ---------------- stage ---------------- */
+  .stage{
+    max-width:1180px; margin:0 auto;
+    padding:18px clamp(14px,3vw,28px) 46px;
+    display:grid; gap:16px;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    grid-template-areas:"score board" "routes board";
+    align-items:start;
+  }
+  .scorecard{ grid-area:score; }
+  .routecard{ grid-area:routes; }
+  .boardcard{ grid-area:board; position:sticky; top:14px; }
+
+  .card{
+    background:var(--card);
+    border:1.5px solid rgba(26,31,26,.6);
+    border-radius:3px;
+    padding:15px 16px 16px;
+    box-shadow:5px 5px 0 rgba(13,68,51,.16);
+  }
+
+  .lab{
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--mute); font-weight:600;
+  }
+
+  /* ---------------- score ---------------- */
+  .rowtop{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .stepper{ display:flex; align-items:stretch; }
+  .sq{
+    width:42px; border:1.5px solid var(--ink); background:var(--card);
+    font-family:var(--disp); font-size:26px; line-height:1; cursor:pointer; padding:0 0 3px;
+    border-radius:0;
+  }
+  .sq:hover{ background:var(--green); color:var(--card); }
+  #score{
+    width:118px; text-align:center; border:1.5px solid var(--ink); border-left:0; border-right:0;
+    background:#fffaf0; font-family:var(--disp); font-weight:600; font-size:40px; line-height:1;
+    padding:2px 0 0; border-radius:0;
+    -moz-appearance:textfield; appearance:textfield;
+  }
+  #score::-webkit-outer-spin-button,#score::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  #slider{
+    -webkit-appearance:none; appearance:none; width:100%; height:24px; margin:10px 0 12px;
+    background:transparent; cursor:pointer;
+  }
+  #slider::-webkit-slider-runnable-track{ height:6px; background:var(--green); border-radius:0; }
+  #slider::-moz-range-track{ height:6px; background:var(--green); }
+  #slider::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:22px; background:var(--red);
+    border:1.5px solid var(--ink); margin-top:-8px; border-radius:0;
+  }
+  #slider::-moz-range-thumb{ width:16px; height:22px; background:var(--red); border:1.5px solid var(--ink); border-radius:0; }
+
+  .segbar{ display:flex; }
+  .segbar button{
+    border:1.5px solid var(--ink); background:var(--card); padding:4px 15px 2px; cursor:pointer;
+    font-family:var(--disp); font-size:22px; line-height:1; border-radius:0;
+  }
+  .segbar button + button{ border-left:0; }
+  .segbar button[aria-pressed="true"]{ background:var(--green); color:var(--card); }
+
+  .best{ margin-top:12px; padding-top:11px; border-top:1px dashed rgba(26,31,26,.35); }
+  .bestline{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:44px; }
+  .bestline .big{
+    font-family:var(--disp); font-weight:600; font-size:clamp(30px,5vw,46px); line-height:1;
+    color:var(--red); letter-spacing:.01em;
+  }
+  .bestnote{ font-size:13.5px; color:var(--mute); margin-top:6px; }
+  .bestnote button{
+    background:none; border:0; padding:0; cursor:pointer; color:var(--green);
+    text-decoration:underline; text-underline-offset:2px; font-weight:600;
+  }
+
+  .chip{
+    display:inline-block; font-family:var(--disp); font-weight:600; font-size:22px; line-height:1;
+    padding:3px 9px 1px; border:1.5px solid var(--ink); border-radius:2px; letter-spacing:.02em;
+  }
+  .chip.t{ background:var(--red); color:#fff6e2; }
+  .chip.d{ background:var(--green2); color:#f4ecd8; }
+  .chip.s{ background:#fffaf0; color:var(--ink); }
+  .chip.now{ outline:3px solid var(--gold); outline-offset:1px; }
+
+  .btnrow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .btn{
+    font-size:13.5px; font-weight:600; padding:7px 12px; cursor:pointer;
+    background:var(--green); color:var(--card); border:1.5px solid var(--ink); border-radius:2px;
+  }
+  .btn:hover{ background:var(--green2); }
+  .btn.ghost{ background:var(--card); color:var(--ink); }
+  .btn.ghost:hover{ background:#fffaf0; }
+  .btn kbd{
+    font-family:var(--body); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    opacity:.72; margin-left:5px; border:1px solid currentColor; border-radius:2px; padding:0 4px;
+  }
+
+  /* ---------------- routes ---------------- */
+  .h2{
+    font-family:var(--disp); font-weight:600; text-transform:uppercase;
+    font-size:26px; line-height:1; letter-spacing:.03em; display:flex; align-items:baseline; gap:10px;
+  }
+  .count{ font-family:var(--body); font-size:12px; letter-spacing:.06em; color:var(--mute); text-transform:none; }
+  .routes{
+    margin-top:10px; max-height:290px; overflow-y:auto; padding-right:6px;
+    scrollbar-width:thin; scrollbar-color:var(--green) transparent;
+  }
+  .routes::-webkit-scrollbar{ width:8px; }
+  .routes::-webkit-scrollbar-thumb{ background:var(--green); border-radius:0; }
+  .routes li + li{ border-top:1px solid rgba(26,31,26,.12); }
+  .rt{
+    display:flex; align-items:center; gap:7px; width:100%; text-align:left;
+    background:none; border:0; padding:7px 4px; cursor:pointer;
+  }
+  .rt:hover{ background:#fffaf0; }
+  .rt[aria-current="true"]{ background:#fffaf0; box-shadow:inset 3px 0 0 var(--gold); }
+  .rt .n{
+    font-family:var(--disp); font-size:18px; line-height:1; color:var(--mute); width:26px; text-align:right;
+    flex:0 0 auto;
+  }
+  .rt .lbl{ font-size:12.5px; color:var(--mute); margin-left:auto; white-space:nowrap; }
+  .none{ padding:18px 6px; font-size:14px; color:var(--mute); }
+  .none b{ color:var(--red); font-weight:600; }
+
+  /* ---------------- board ---------------- */
+  #board{ display:block; width:100%; max-width:520px; height:auto; margin:2px auto 0; touch-action:manipulation; }
+  #board .seg{ cursor:pointer; stroke:rgba(0,0,0,.5); stroke-width:.7; }
+  #board .seg:hover{ opacity:.8; }
+  #board .lit{ fill:transparent; pointer-events:none; }
+  #board .lit.on{ fill:#ffd24a; }
+  #board .thr{ fill:transparent; pointer-events:none; }
+  #board .thr.on{ fill:rgba(26,31,26,.62); stroke:#fffaf0; stroke-width:2.5; }
+  #board text{ font-family:var(--disp); font-weight:600; fill:var(--ink); user-select:none; }
+
+  .throwline{ margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .throwout{ font-size:14px; flex:1 1 220px; }
+  .throwout b{ font-family:var(--disp); font-size:22px; line-height:1; }
+  .throwout.good{ color:var(--green2); font-weight:600; }
+  .throwout.bust{ color:var(--red); font-weight:600; }
+
+  .about{
+    margin-top:10px; padding-top:10px; border-top:1px dashed rgba(26,31,26,.35);
+    font-size:12.5px; line-height:1.55; color:var(--mute);
+  }
+  .egg{ cursor:help; color:var(--gold); font-size:15px; }
+
+  /* ---------------- celebration ---------------- */
+  .banner{
+    position:fixed; left:50%; top:18%; transform:translate(-50%,-10px) rotate(-2deg);
+    background:var(--gold); color:var(--ink); border:3px solid var(--ink);
+    font-family:var(--disp); font-weight:600; text-transform:uppercase;
+    font-size:clamp(26px,6vw,54px); line-height:1; padding:8px 22px 4px; letter-spacing:.04em;
+    opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:40;
+  }
+  body.party .banner{ opacity:1; transform:translate(-50%,0) rotate(-2deg); }
+  body.party #gLit path{ fill:#ffd24a; }
+
+  .toast{
+    position:fixed; left:50%; bottom:20px; transform:translate(-50%,14px);
+    background:var(--ink); color:var(--card); font-size:13px; font-weight:600;
+    padding:8px 15px; border-radius:2px; opacity:0; pointer-events:none;
+    transition:opacity .16s ease, transform .16s ease; z-index:50; max-width:88vw; text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:860px){
+    .stage{ grid-template-columns:1fr; grid-template-areas:"score" "board" "routes"; }
+    .boardcard{ position:static; }
+    .topnote{ margin-left:0; }
+    .routes{ max-height:260px; }
+  }
+  @media (max-width:420px){
+    .card{ padding:13px 12px 14px; }
+    #score{ width:96px; font-size:34px; }
+    .sq{ width:38px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <span class="tag">darts · double out</span>
+    <h1 class="brand" id="brand" title="Double Out">Double Out</h1>
+    <span class="topnote">every finish, 2 to 170</span>
+  </div>
+</header>
+
+<main class="stage">
+
+  <section class="card scorecard" aria-label="Score and route">
+    <div class="rowtop">
+      <label class="lab" for="score">score to finish</label>
+      <div class="stepper">
+        <button type="button" class="sq" id="minus" aria-label="Lower the score by one">&minus;</button>
+        <input id="score" type="number" min="2" max="170" step="1" value="121" inputmode="numeric" autocomplete="off" aria-label="Score to finish">
+        <button type="button" class="sq" id="plus" aria-label="Raise the score by one">+</button>
+      </div>
+    </div>
+    <input id="slider" type="range" min="2" max="170" step="1" value="121" aria-label="Score to finish, slider">
+
+    <div class="rowtop">
+      <span class="lab">darts in hand</span>
+      <div class="segbar" role="group" aria-label="Darts in hand">
+        <button type="button" data-d="1" aria-pressed="false">1</button>
+        <button type="button" data-d="2" aria-pressed="false">2</button>
+        <button type="button" data-d="3" aria-pressed="true">3</button>
+      </div>
+    </div>
+
+    <div class="best">
+      <div class="bestline" id="bestline"></div>
+      <p class="bestnote" id="bestnote"></p>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="btn" id="step">Throw one dart <kbd>space</kbd></button>
+      <button type="button" class="btn" id="random">Surprise me <kbd>r</kbd></button>
+      <button type="button" class="btn" id="copy">Copy route <kbd>c</kbd></button>
+      <button type="button" class="btn" id="png">Save PNG</button>
+      <button type="button" class="btn ghost" id="reset">Reset</button>
+    </div>
+  </section>
+
+  <section class="card boardcard" aria-label="Dartboard">
+    <svg id="board" viewBox="-244 -244 488 488" role="img" aria-label="Dartboard: click any segment to throw a dart">
+      <g id="gBoard"></g>
+      <g id="gLit"></g>
+      <g id="gThrow"></g>
+      <g id="gNum"></g>
+    </svg>
+    <div class="throwline">
+      <p class="throwout" id="throwout"></p>
+      <button type="button" class="btn ghost" id="clearThrow">Clear throw</button>
+    </div>
+    <p class="about">
+      Type a score and this finds every way to finish it on a double, up to the darts in hand.
+      The board is live too — click a segment to throw a dart and it will tell you if you checked out.
+      <span class="egg" id="egg" title="one hundred and eighty">&#9673;</span>
+    </p>
+  </section>
+
+  <section class="card routecard" aria-label="All finishes">
+    <h2 class="h2">All finishes <span class="count" id="count"></span></h2>
+    <ol class="routes" id="routes"></ol>
+    <p class="none" id="none" hidden></p>
+  </section>
+
+</main>
+
+<canvas id="cardcanvas" width="1000" height="620" hidden></canvas>
+<div class="banner" id="banner" aria-hidden="true">One hundred and eighty</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     the board: clockwise from 20 at the top
+  --------------------------------------------------------------- */
+  var ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+
+  var singles = [], doubles = [], trebles = [];
+  for (var n = 1; n <= 20; n++) {
+    singles.push({ l: 'S' + n, v: n, k: 's' });
+    doubles.push({ l: 'D' + n, v: 2 * n, k: 'd' });
+    trebles.push({ l: 'T' + n, v: 3 * n, k: 't' });
+  }
+  singles.push({ l: '25', v: 25, k: 's' });
+  doubles.push({ l: 'BULL', v: 50, k: 'd' });
+
+  var allSegs = singles.concat(doubles, trebles);          // 62 one-dart scores
+  var dblByVal = {};
+  doubles.forEach(function (d) { (dblByVal[d.v] = dblByVal[d.v] || []).push(d); });
+
+  var byLabel = {};
+  allSegs.forEach(function (s) { byLabel[s.l] = s; });
+
+  /* ---------------------------------------------------------------
+     the maths: every checkout for (score, darts) ending on a double
+  --------------------------------------------------------------- */
+  function checkouts(score, darts) {
+    var out = [], seen = {};
+    function add(arr) {
+      var key = arr.map(function (s) { return s.l; }).join('|');
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(arr);
+    }
+    if (darts === 1) {
+      for (var a = 0; a < doubles.length; a++) if (doubles[a].v === score) add([doubles[a]]);
+    } else if (darts === 2) {
+      for (var i = 0; i < allSegs.length; i++) {
+        var s1 = allSegs[i];
+        for (var j = 0; j < doubles.length; j++) {
+          if (s1.v + doubles[j].v === score) add([s1, doubles[j]]);
+        }
+      }
+    } else {
+      for (var p = 0; p < allSegs.length; p++) {
+        var x = allSegs[p];
+        for (var q = p; q < allSegs.length; q++) {
+          var y = allSegs[q];
+          var need = score - x.v - y.v;
+          if (need < 2) continue;
+          var ds = dblByVal[need];
+          if (!ds) continue;
+          for (var k = 0; k < ds.length; k++) {
+            var pair = (x.v >= y.v) ? [x, y] : [y, x];
+            add([pair[0], pair[1], ds[k]]);
+          }
+        }
+      }
+    }
+    function earlyDoubles(r) {
+      var c = 0;
+      for (var e = 0; e < r.length - 1; e++) if (r[e].k === 'd') c++;
+      return c;
+    }
+    out.sort(function (u, v) {
+      if (u.length !== v.length) return u.length - v.length;
+      var eu = earlyDoubles(u), ev = earlyDoubles(v);
+      if (eu !== ev) return eu - ev;              /* no double before the last dart, if there is a choice */
+      for (var t = 0; t < u.length - 1; t++) {
+        if (u[t].v !== v[t].v) return v[t].v - u[t].v;
+      }
+      return u.map(function (s) { return s.l; }).join().localeCompare(v.map(function (s) { return s.l; }).join());
+    });
+    return out;
+  }
+
+  function minDartsFor(score) {
+    for (var d = 1; d <= 3; d++) {
+      var r = checkouts(score, d);
+      if (r.length) return { darts: d, route: r[0] };
+    }
+    return null;
+  }
+
+  /* ---------------------------------------------------------------
+     state
+  --------------------------------------------------------------- */
+  var KEY = 'doubleout.v1';
+  var state = { score: 121, darts: 3, idx: 0, step: 0, throw: [], bust: false };
+  var routes = [];
+  var celebrated = false;
+
+  var $ = function (s) { return document.querySelector(s); };
+  var scoreEl = $('#score'), sliderEl = $('#slider'), bestline = $('#bestline'), bestnote = $('#bestnote');
+  var routesEl = $('#routes'), noneEl = $('#none'), countEl = $('#count'), throwout = $('#throwout');
+  var stepBtn = $('#step'), toastEl = $('#toast'), segBtns = document.querySelectorAll('.segbar button');
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && typeof o.score === 'number' && o.score >= 2 && o.score <= 170) state.score = Math.round(o.score);
+      if (o && (o.darts === 1 || o.darts === 2 || o.darts === 3)) state.darts = o.darts;
+      if (o && typeof o.idx === 'number' && o.idx >= 0) state.idx = o.idx;
+    } catch (e) { /* storage off: carry on with defaults */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ score: state.score, darts: state.darts, idx: state.idx })); }
+    catch (e) { /* nothing to do */ }
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, 1700);
+  }
+
+  /* ---------------------------------------------------------------
+     the board drawing
+  --------------------------------------------------------------- */
+  var NS = 'http://www.w3.org/2000/svg';
+  var R = 200;
+  var RING = { dbl: [190.6, 200], sout: [125.8, 190.6], trb: [116.4, 125.8], sin: [18.8, 116.4] };
+  var gBoard = document.getElementById('gBoard');
+  var gLit = document.getElementById('gLit');
+  var gThrow = document.getElementById('gThrow');
+  var gNum = document.getElementById('gNum');
+
+  function mk(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function sectorPath(r1, r2, a1, a2) {
+    var rad = Math.PI / 180;
+    var x1 = r2 * Math.cos(a1 * rad), y1 = r2 * Math.sin(a1 * rad);
+    var x2 = r2 * Math.cos(a2 * rad), y2 = r2 * Math.sin(a2 * rad);
+    var x3 = r1 * Math.cos(a2 * rad), y3 = r1 * Math.sin(a2 * rad);
+    var x4 = r1 * Math.cos(a1 * rad), y4 = r1 * Math.sin(a1 * rad);
+    return 'M' + x1 + ',' + y1 + ' A' + r2 + ',' + r2 + ' 0 0 1 ' + x2 + ',' + y2 +
+           ' L' + x3 + ',' + y3 + ' A' + r1 + ',' + r1 + ' 0 0 0 ' + x4 + ',' + y4 + ' Z';
+  }
+
+  function buildBoard() {
+    ORDER.forEach(function (num, i) {
+      var a1 = -90 + i * 18 - 9, a2 = a1 + 18;
+      var base = i % 2 ? '#1b1b1b' : '#e8dec4';
+      var ring = i % 2 ? '#0f7a4a' : '#c63a2b';
+      var parts = [
+        { r: RING.sout, fill: base, seg: 'S' + num },
+        { r: RING.sin,  fill: base, seg: 'S' + num },
+        { r: RING.trb,  fill: ring, seg: 'T' + num },
+        { r: RING.dbl,  fill: ring, seg: 'D' + num }
+      ];
+      parts.forEach(function (p) {
+        var d = sectorPath(p.r[0], p.r[1], a1, a2);
+        gBoard.appendChild(mk('path', { d: d, fill: p.fill, class: 'seg', 'data-seg': p.seg }));
+        gLit.appendChild(mk('path', { d: d, class: 'lit', 'data-seg': p.seg }));
+        gThrow.appendChild(mk('path', { d: d, class: 'thr', 'data-seg': p.seg }));
+      });
+      var mid = (-90 + i * 18) * Math.PI / 180;
+      var t = mk('text', {
+        x: (R + 30) * Math.cos(mid), y: (R + 30) * Math.sin(mid) + 9,
+        'text-anchor': 'middle', 'font-size': '34'
+      });
+      t.textContent = String(num);
+      gNum.appendChild(t);
+    });
+    var bull = mk('circle', { cx: 0, cy: 0, r: 18.8, fill: '#0f7a4a', class: 'seg', 'data-seg': '25' });
+    var inner = mk('circle', { cx: 0, cy: 0, r: 7.4, fill: '#c63a2b', class: 'seg', 'data-seg': 'BULL' });
+    gBoard.appendChild(bull);
+    gBoard.appendChild(inner);
+    gLit.appendChild(mk('circle', { cx: 0, cy: 0, r: 18.8, class: 'lit', 'data-seg': '25' }));
+    gLit.appendChild(mk('circle', { cx: 0, cy: 0, r: 7.4, class: 'lit', 'data-seg': 'BULL' }));
+    gThrow.appendChild(mk('circle', { cx: 0, cy: 0, r: 18.8, class: 'thr', 'data-seg': '25' }));
+    gThrow.appendChild(mk('circle', { cx: 0, cy: 0, r: 7.4, class: 'thr', 'data-seg': 'BULL' }));
+  }
+
+  function light(g, labels) {
+    var want = {};
+    (labels || []).forEach(function (l) { want[l] = (want[l] || 0) + 1; });
+    var nodes = g.querySelectorAll('[data-seg]');
+    for (var i = 0; i < nodes.length; i++) {
+      var lab = nodes[i].getAttribute('data-seg');
+      nodes[i].classList.toggle('on', !!want[lab]);
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     rendering
+  --------------------------------------------------------------- */
+  function chip(seg, extra) {
+    return '<span class="chip ' + seg.k + (extra ? ' ' + extra : '') + '">' + seg.l + '</span>';
+  }
+  function routeChips(route, upTo) {
+    var lim = (typeof upTo === 'number') ? upTo : route.length;
+    return route.map(function (s, i) { return chip(s, i < lim ? 'now' : ''); }).join('');
+  }
+
+  function render() {
+    scoreEl.value = state.score;
+    sliderEl.value = state.score;
+    for (var i = 0; i < segBtns.length; i++) {
+      segBtns[i].setAttribute('aria-pressed', String(+segBtns[i].dataset.d === state.darts));
+    }
+
+    routes = checkouts(state.score, state.darts);
+    if (state.idx >= routes.length) state.idx = 0;
+    if (state.idx < 0) state.idx = 0;
+
+    /* the headline route */
+    if (routes.length) {
+      var route = routes[state.idx];
+      if (state.step > route.length) state.step = route.length;
+      bestline.innerHTML = routeChips(route, state.step);
+      var md = minDartsFor(state.score);
+      if (md && md.darts < state.darts) {
+        bestnote.innerHTML = 'Finishes in ' + md.darts + ' dart' + (md.darts > 1 ? 's' : '') + ' too — ' +
+          md.route.map(function (s) { return s.l; }).join(' ') + '. ' +
+          '<button type="button" id="useFewer">Use ' + md.darts + ' dart' + (md.darts > 1 ? 's' : '') + '</button>';
+        var uf = document.getElementById('useFewer');
+        if (uf) uf.addEventListener('click', function () { state.darts = md.darts; state.idx = 0; state.step = 0; save(); render(); });
+      } else if (state.darts === 3) {
+        bestnote.textContent = routes.length + ' three-dart finish' + (routes.length > 1 ? 'es' : '') + ' for ' + state.score + '.';
+      } else {
+        bestnote.textContent = routes.length + ' finish' + (routes.length > 1 ? 'es' : '') + ' with ' + state.darts + ' dart' + (state.darts > 1 ? 's' : '') + '.';
+      }
+      countEl.textContent = routes.length + ' route' + (routes.length > 1 ? 's' : '');
+      noneEl.hidden = true;
+      routesEl.hidden = false;
+      paintRoutes();
+      light(gLit, state.step ? route.slice(0, state.step).map(function (s) { return s.l; }) : []);
+      stepBtn.textContent = '';
+      stepBtn.appendChild(document.createTextNode(state.step >= route.length ? 'Start the route again ' : 'Throw one dart '));
+      var kb = document.createElement('kbd'); kb.textContent = 'space'; stepBtn.appendChild(kb);
+    } else {
+      bestline.innerHTML = '<span class="big">No finish</span>';
+      bestnote.textContent = emptyNote();
+      countEl.textContent = '0 routes';
+      routesEl.hidden = true;
+      noneEl.hidden = false;
+      noneEl.innerHTML = emptyNote();
+      light(gLit, []);
+    }
+
+    renderThrow();
+  }
+
+  function emptyNote() {
+    var s = state.score;
+    var bogeys = { 159: 1, 162: 1, 163: 1, 165: 1, 166: 1, 168: 1, 169: 1 };
+    var near = [];
+    for (var d = 1; d <= 6 && near.length < 3; d++) {
+      [s - d, s + d].forEach(function (v) {
+        if (near.length < 3 && v >= 2 && v <= 170 && checkouts(v, 3).length) near.push(v);
+      });
+    }
+    if (s > 170) return 'Above 170 there is no three-dart finish. The highest checkout is 170.';
+    if (s < 2) return 'The lowest checkout is 2 — double 1.';
+    if (state.darts < 3 && checkouts(s, 3).length) {
+      return 'No finish in ' + state.darts + ' dart' + (state.darts > 1 ? 's' : '') + ' — it needs three.';
+    }
+    if (bogeys[s]) {
+      return s + ' is a bogey number: no three-dart finish exists. Nearest that do: ' + near.join(', ') + '.';
+    }
+    return 'No finish with ' + state.darts + ' dart' + (state.darts > 1 ? 's' : '') + ' for ' + s + '.';
+  }
+
+  function paintRoutes() {
+    var LIMIT = 80;
+    var shown = routes.slice(0, LIMIT);
+    routesEl.innerHTML = shown.map(function (r, i) {
+      return '<li><button type="button" class="rt" data-i="' + i + '" aria-current="' + (i === state.idx) + '">' +
+        '<span class="n">' + (i + 1) + '</span>' +
+        r.map(function (s) { return chip(s); }).join('') +
+        '<span class="lbl">' + r.length + ' dart' + (r.length > 1 ? 's' : '') + '</span>' +
+      '</button></li>';
+    }).join('') + (routes.length > LIMIT
+      ? '<li><p class="none">and ' + (routes.length - LIMIT) + ' more routes.</p></li>' : '');
+  }
+
+  routesEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.rt') : null;
+    if (!b) return;
+    state.idx = +b.dataset.i;
+    state.step = 0;
+    save();
+    render();
+  });
+
+  /* ---------------------------------------------------------------
+     throwing on the board
+  --------------------------------------------------------------- */
+  function renderThrow() {
+    var thrown = state.throw;
+    var total = thrown.reduce(function (a, s) { return a + s.v; }, 0);
+    var left = state.score - total;
+    var last = thrown[thrown.length - 1];
+    var isDouble = last && (last.k === 'd');
+
+    state.bust = false;
+    if (!thrown.length) {
+      throwout.className = 'throwout';
+      throwout.innerHTML = 'Click a segment on the board to throw a dart at <b>' + state.score + '</b>.';
+    } else if (left === 0 && isDouble) {
+      throwout.className = 'throwout good';
+      throwout.innerHTML = 'Checkout! ' + thrown.map(function (s) { return s.l; }).join(' ') + ' takes out ' + state.score + '.';
+    } else if (left === 0 && !isDouble) {
+      state.bust = true;
+      throwout.className = 'throwout bust';
+      throwout.innerHTML = 'Bust — ' + state.score + ' is gone. The last dart has to be a double.';
+    } else if (left < 0) {
+      state.bust = true;
+      throwout.className = 'throwout bust';
+      throwout.innerHTML = 'Bust — ' + Math.abs(left) + ' over.';
+    } else if (left === 1) {
+      state.bust = true;
+      throwout.className = 'throwout bust';
+      throwout.innerHTML = 'Bust — 1 left is never a finish.';
+    } else if (thrown.length >= state.darts) {
+      state.bust = true;
+      throwout.className = 'throwout bust';
+      throwout.innerHTML = 'Out of darts — ' + left + ' left. Clear the throw and go again.';
+    } else {
+      throwout.className = 'throwout';
+      throwout.innerHTML = '<b>' + left + '</b> left · ' + (state.darts - thrown.length) + ' dart' +
+        (state.darts - thrown.length > 1 ? 's' : '') + ' in hand · last was ' + last.l + '.';
+    }
+    light(gThrow, thrown.map(function (s) { return s.l; }));
+  }
+
+  function throwDart(label) {
+    if (state.bust) { toast('Bust — clear the throw first'); return; }
+    if (state.throw.length >= state.darts) { toast('No darts in hand'); return; }
+    var seg = byLabel[label];
+    if (!seg) return;
+    state.throw.push(seg);
+    state.step = 0;
+    render();
+  }
+
+  document.getElementById('board').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var label = t.getAttribute('data-seg');
+    if (label) throwDart(label);
+  });
+
+  document.getElementById('clearThrow').addEventListener('click', function () {
+    state.throw = [];
+    state.bust = false;
+    render();
+  });
+
+  /* ---------------------------------------------------------------
+     controls
+  --------------------------------------------------------------- */
+  function setScore(v, fromSlider) {
+    v = Math.round(v);
+    if (!isFinite(v)) return;
+    v = Math.max(2, Math.min(170, v));
+    if (v === state.score && fromSlider) return;
+    state.score = v;
+    state.idx = 0;
+    state.step = 0;
+    state.throw = [];
+    state.bust = false;
+    save();
+    render();
+    if (v === 180) { /* unreachable by clamp — see egg */ }
+  }
+
+  scoreEl.addEventListener('input', function () {
+    var v = parseInt(scoreEl.value, 10);
+    if (!isFinite(v)) return;
+    setScore(v);
+  });
+  scoreEl.addEventListener('blur', function () { scoreEl.value = state.score; });
+  sliderEl.addEventListener('input', function () { setScore(parseInt(sliderEl.value, 10), true); });
+  $('#minus').addEventListener('click', function () { setScore(state.score - 1); });
+  $('#plus').addEventListener('click', function () { setScore(state.score + 1); });
+
+  for (var b = 0; b < segBtns.length; b++) {
+    segBtns[b].addEventListener('click', function () {
+      state.darts = +this.dataset.d;
+      state.idx = 0; state.step = 0; state.throw = []; state.bust = false;
+      save(); render();
+    });
+  }
+
+  stepBtn.addEventListener('click', function () { stepOnce(); });
+  function stepOnce() {
+    if (!routes.length) { toast('No route to throw'); return; }
+    var route = routes[state.idx];
+    state.step = (state.step >= route.length) ? 0 : state.step + 1;
+    render();
+    if (state.step === route.length) toast('Checkout — ' + route.map(function (s) { return s.l; }).join(' ') + '!');
+  }
+
+  $('#random').addEventListener('click', function () {
+    var pool = [];
+    for (var s = 2; s <= 170; s++) if (checkouts(s, 3).length) pool.push(s);
+    var pick;
+    do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === state.score);
+    setScore(pick);
+    toast('Score ' + pick);
+  });
+
+  $('#copy').addEventListener('click', function () {
+    if (!routes.length) { toast('Nothing to copy'); return; }
+    var r = routes[state.idx];
+    var txt = r.map(function (s) { return s.l; }).join(' ') + '  —  ' + state.score + ' out, ' + r.length + ' dart' + (r.length > 1 ? 's' : '');
+    copyText(txt, 'Route copied');
+  });
+
+  function copyText(txt, ok) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) { done = false; }
+      document.body.removeChild(ta);
+      toast(done ? ok : 'Copy blocked — the route is ' + txt);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast(ok); }, fallback);
+    } else fallback();
+  }
+
+  $('#reset').addEventListener('click', function () {
+    state = { score: 121, darts: 3, idx: 0, step: 0, throw: [], bust: false };
+    save();
+    render();
+    toast('Back to 121, three darts');
+  });
+
+  /* ---------------------------------------------------------------
+     keyboard: digits type a score, arrows nudge it
+  --------------------------------------------------------------- */
+  var buf = '', bufT = null;
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA';
+    if (e.key === 'Escape') { state.throw = []; state.bust = false; render(); return; }
+    if (typing) return;
+    if (/^[0-9]$/.test(e.key)) {
+      buf += e.key;
+      clearTimeout(bufT);
+      bufT = setTimeout(function () {
+        var v = parseInt(buf, 10);
+        buf = '';
+        if (isFinite(v) && v >= 2 && v <= 170) setScore(v);
+      }, 420);
+      return;
+    }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setScore(state.score + 1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setScore(state.score - 1); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); stepOnce(); }
+    else if (e.key === 'r' || e.key === 'R') { $('#random').click(); }
+    else if (e.key === 'c' || e.key === 'C') { $('#copy').click(); }
+  });
+
+  /* ---------------------------------------------------------------
+     egg: one hundred and eighty, typed anywhere
+  --------------------------------------------------------------- */
+  var eggBuf = '';
+  document.addEventListener('keydown', function (e) {
+    if (/^[0-9]$/.test(e.key)) {
+      eggBuf = (eggBuf + e.key).slice(-4);
+      if (eggBuf.slice(-3) === '180' && !celebrated) {
+        celebrated = true;
+        state.score = 170; /* the board's top finish is 170 */
+        state.darts = 3; state.idx = 0; state.step = 0; state.throw = [];
+        save(); render();
+        document.body.classList.add('party');
+        setTimeout(function () { document.body.classList.remove('party'); celebrated = false; }, 1900);
+      }
+    } else if (!/[0-9]/.test(e.key)) {
+      eggBuf = '';
+    }
+  });
+  document.getElementById('egg').addEventListener('click', function () {
+    document.body.classList.add('party');
+    setTimeout(function () { document.body.classList.remove('party'); }, 1900);
+  });
+
+  /* ---------------------------------------------------------------
+     save the card as a PNG
+  --------------------------------------------------------------- */
+  function fillRing(ctx, cx, cy, r1, r2, a1, a2, fill) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r2, a1, a2);
+    ctx.arc(cx, cy, r1, a2, a1, true);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function drawBoardCanvas(ctx, cx, cy, rr) {
+    for (var i = 0; i < 20; i++) {
+      var a1 = (-90 + i * 18 - 9) * Math.PI / 180, a2 = (-90 + i * 18 + 9) * Math.PI / 180;
+      var base = i % 2 ? '#1b1b1b' : '#e8dec4';
+      var ring = i % 2 ? '#0f7a4a' : '#c63a2b';
+      fillRing(ctx, cx, cy, rr * 0.953, rr, a1, a2, ring);
+      fillRing(ctx, cx, cy, rr * 0.629, rr * 0.953, a1, a2, base);
+      fillRing(ctx, cx, cy, rr * 0.582, rr * 0.629, a1, a2, ring);
+      fillRing(ctx, cx, cy, rr * 0.094, rr * 0.582, a1, a2, base);
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 0.094, 0, Math.PI * 2); ctx.fillStyle = '#0f7a4a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 0.037, 0, Math.PI * 2); ctx.fillStyle = '#c63a2b'; ctx.fill();
+    ctx.fillStyle = '#1a1f1a';
+    ctx.font = '600 30px Teko, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var j = 0; j < 20; j++) {
+      var mid = (-90 + j * 18) * Math.PI / 180;
+      ctx.fillText(String(ORDER[j]), cx + (rr * 1.1) * Math.cos(mid), cy + (rr * 1.1) * Math.sin(mid) + 2);
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  $('#png').addEventListener('click', function () {
+    var c = document.getElementById('cardcanvas');
+    var ctx = c.getContext('2d');
+    var W = c.width, H = c.height;
+    ctx.fillStyle = '#f4ecd8'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#0d4433'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10);
+    ctx.strokeStyle = 'rgba(26,31,26,.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(20, 20, W - 40, H - 40);
+
+    drawBoardCanvas(ctx, 748, 300, 200);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0d4433';
+    ctx.font = '600 21px Onest, sans-serif';
+    ctx.fillText('DAILY DROP  ·  DOUBLE OUT', 56, 84);
+
+    ctx.fillStyle = '#c2352a';
+    ctx.font = '700 210px Teko, sans-serif';
+    ctx.fillText(String(state.score), 50, 300);
+
+    var r = routes.length ? routes[state.idx] : null;
+    ctx.fillStyle = '#1a1f1a';
+    ctx.font = '600 62px Teko, sans-serif';
+    ctx.fillText(r ? r.map(function (s) { return s.l; }).join('  ') : 'no finish', 56, 400);
+
+    ctx.fillStyle = '#6d6a55';
+    ctx.font = '500 21px Onest, sans-serif';
+    ctx.fillText(r
+      ? state.darts + ' dart' + (state.darts > 1 ? 's' : '') + ' in hand · finish on a double'
+      : state.darts + ' dart' + (state.darts > 1 ? 's' : '') + ' in hand', 58, 444);
+
+    ctx.fillStyle = '#1a1f1a';
+    ctx.font = '500 19px Onest, sans-serif';
+    ctx.fillText('every finish, 2 to 170', 58, H - 52);
+
+    function grab() {
+      var url;
+      try { url = c.toDataURL('image/png'); } catch (err) { toast('Could not save the image'); return; }
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'double-out-' + state.score + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('Saved double-out-' + state.score + '.png');
+    }
+    if (c.toBlob) {
+      c.toBlob(function (blob) {
+        if (!blob) { grab(); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = 'double-out-' + state.score + '.png';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        toast('Saved double-out-' + state.score + '.png');
+      }, 'image/png');
+    } else grab();
+  });
+
+  /* ---------------------------------------------------------------
+     go
+  --------------------------------------------------------------- */
+  buildBoard();
+  load();
+  render();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(); });
+})();
+</script>
+</body>
+</html>
