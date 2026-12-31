@@ -546,5 +546,19 @@
       "Spectral",
       "Xanh Mono"
     ]
+  },
+  {
+    "slug": "second-choice",
+    "title": "Second Choice — ranked-choice vote count",
+    "blurb": "Type the candidates and the ballots, one ranking per line; it runs the instant-runoff count round by round and shows who crosses the majority line.",
+    "category": "civic",
+    "theme": "signal-yellow-polling-station-tally",
+    "date": "2026-12-31",
+    "file": "drops/second-choice/index.html",
+    "fonts": [
+      "Big Shoulders Display",
+      "Archivo",
+      "Cousine"
+    ]
   }
 ]
