@@ -3,169 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Drop — a catalogue of small browser tools</title>
-<meta name="description" content="Daily Drop: small tools that each live in one browser tab. Search the catalogue, open a card, use it.">
-<meta name="theme-color" content="#eef1f6">
-<meta name="color-scheme" content="light">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5cff'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23eef1f6'/%3E%3C/svg%3E">
+<title>Daily Drop — a shelf of small browser tools</title>
+<meta name="description" content="Daily Drop: a shelf of small tools, each one a single page you open in the browser and use. Search the shelf, pick a card, get to work.">
+<meta name="theme-color" content="#10130f">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310130f'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23d8ff3e'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%2310130f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;800&family=Onest:wght@400;500;700&family=Cousine:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,600..900&family=Wix+Madefor+Text:wght@400;500;700&family=Ubuntu+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --page:#eef1f6;
-    --card:#ffffff;
-    --ink:#101b2d;
-    --mute:#5a6a82;
-    --faint:#93a1b8;
-    --blue:#2f5cff;
-    --rule:#d5ddea;
-    --disp:"League Spartan",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --mono:"Cousine",ui-monospace,Menlo,Consolas,monospace;
+    --bg:#10130f;
+    --bg2:#171c16;
+    --card:#e9e5d3;
+    --ink:#12150f;
+    --text:#e8e4d4;
+    --mute:#9aa08c;
+    --lime:#d8ff3e;
+    --line:#2c342a;
+    --disp:"Anybody","Arial Black",system-ui,sans-serif;
+    --body:"Wix Madefor Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"Ubuntu Sans Mono",ui-monospace,Menlo,Consolas,monospace;
   }
   body{
     min-height:100vh;
-    background-color:var(--page);
-    background-image:radial-gradient(circle at 1px 1px, rgba(16,27,45,.09) 1px, transparent 1.4px);
-    background-size:22px 22px;
-    color:var(--ink);
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(180deg, rgba(216,255,62,.06), transparent 38%),
+      radial-gradient(circle at 100% 0%, rgba(216,255,62,.09), transparent 46%);
+    color:var(--text);
     font-family:var(--body);
     font-size:15px;
     line-height:1.5;
     -webkit-font-smoothing:antialiased;
   }
-  ::selection{ background:var(--blue); color:#fff; }
-  :focus-visible{ outline:2px solid var(--blue); outline-offset:3px; border-radius:8px; }
+  ::selection{ background:var(--lime); color:var(--ink); }
+  :focus-visible{ outline:2px solid var(--lime); outline-offset:3px; }
   h1,p,ul{ margin:0; }
   ul{ padding:0; list-style:none; }
   button,input{ font:inherit; color:inherit; }
 
-  .shell{ max-width:1040px; margin:0 auto; padding:clamp(18px,3vw,38px) clamp(14px,3vw,32px) 22px; }
+  .frame{ max-width:1120px; margin:0 auto; padding:clamp(18px,3vw,34px) clamp(14px,3vw,30px) 20px; }
 
-  /* ---------- masthead ---------- */
-  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 26px; }
-  .mast .mark{
-    width:clamp(34px,4.6vw,52px); height:clamp(34px,4.6vw,52px); border-radius:14px; flex:0 0 auto;
-    background:linear-gradient(150deg,#4b74ff,#1c3fd1);
-    display:grid; place-items:center; box-shadow:0 12px 26px -12px rgba(47,92,255,.9);
+  /* ---------- head ---------- */
+  .head{ display:grid; grid-template-columns:auto 1fr; gap:10px 26px; align-items:end; }
+  .mark{
+    width:clamp(30px,4vw,46px); height:clamp(30px,4vw,46px); background:var(--lime); position:relative; flex:0 0 auto;
+    align-self:start; margin-top:6px;
   }
-  .mast .mark i{ width:38%; height:38%; border-radius:50%; background:#eef1f6; display:block; }
+  .mark::after{ content:""; position:absolute; inset:32%; background:var(--bg); }
   h1{
-    font-family:var(--disp); font-weight:800; font-size:clamp(42px,8.4vw,86px);
-    line-height:.88; letter-spacing:-.035em;
+    font-family:var(--disp); font-weight:800; font-variation-settings:"wdth" 88;
+    font-size:clamp(38px,7.4vw,78px); line-height:.86; letter-spacing:-.02em; text-transform:uppercase;
   }
-  .one{ font-size:14.5px; color:var(--mute); padding-bottom:7px; max-width:34ch; }
+  h1 em{ font-style:normal; color:var(--lime); }
+  .tagline{ grid-column:2; font-size:14px; color:var(--mute); max-width:46ch; margin-top:-4px; }
 
   /* ---------- search ---------- */
-  .tools{ margin-top:clamp(16px,2.4vw,26px); }
-  .field{
-    display:flex; align-items:center; gap:10px;
-    background:var(--card); border:1.5px solid var(--rule); border-radius:16px;
-    padding:8px 10px 8px 16px; box-shadow:0 16px 30px -22px rgba(16,27,45,.5);
-  }
-  .field:focus-within{ border-color:var(--blue); }
-  .field .mag{ color:var(--faint); flex:0 0 auto; font-size:17px; }
+  .bar{ margin-top:clamp(18px,2.6vw,28px); }
+  .field{ display:flex; align-items:center; gap:12px; border-bottom:2px solid var(--line); padding-bottom:8px; }
+  .field:focus-within{ border-bottom-color:var(--lime); }
+  .field .prompt{ font-family:var(--mono); font-size:13px; color:var(--lime); }
   #q{
     flex:1 1 auto; min-width:0; border:0; background:transparent; outline:none;
-    font-size:16px; padding:8px 0; font-family:var(--body);
+    font-family:var(--mono); font-size:16px; padding:4px 0; color:var(--text);
   }
-  #q::placeholder{ color:var(--faint); }
+  #q::placeholder{ color:#6c7461; }
   .clear{
-    border:0; background:#e9eef8; color:var(--mute); border-radius:10px; padding:7px 12px;
-    font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; cursor:pointer;
+    border:1px solid var(--line); background:transparent; color:var(--mute); padding:6px 11px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
   }
-  .clear:hover{ background:var(--blue); color:#fff; }
-  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }
+  .clear:hover{ border-color:var(--lime); color:var(--lime); }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .chip{
-    border:1.5px solid var(--rule); background:transparent; color:var(--mute);
-    border-radius:9px; padding:5px 11px; font-family:var(--mono); font-size:11px; letter-spacing:.05em; cursor:pointer;
+    border:1px solid var(--line); background:transparent; color:var(--mute); cursor:pointer;
+    padding:4px 10px; font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
   }
-  .chip:hover{ border-color:var(--blue); color:var(--blue); }
-  .chip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:#eef1f6; }
-  .tally{ margin-top:10px; font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+  .chip:hover{ color:var(--lime); border-color:var(--lime); }
+  .chip[aria-pressed="true"]{ background:var(--lime); border-color:var(--lime); color:var(--ink); }
+  .tally{ margin-top:10px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#6c7461; }
 
-  /* ---------- the scroll box ---------- */
+  /* ---------- the scrolling shelf ---------- */
   .box{
-    margin-top:14px; max-height:70vh; overflow-y:auto; overflow-x:hidden;
-    padding:8px 12px 16px 4px; border-radius:18px;
-    scrollbar-width:thin; scrollbar-color:#b7c3d8 transparent;
+    margin-top:12px; max-height:70vh; overflow-y:auto; overflow-x:hidden;
+    padding:12px 14px 18px 4px;
+    scrollbar-width:thin; scrollbar-color:#3d4a36 transparent;
     outline-offset:-2px;
   }
   .box::-webkit-scrollbar{ width:9px; }
   .box::-webkit-scrollbar-track{ background:transparent; }
-  .box::-webkit-scrollbar-thumb{ background:#b7c3d8; border-radius:99px; border:2px solid var(--page); }
-  .box::-webkit-scrollbar-thumb:hover{ background:#8ea0bd; }
+  .box::-webkit-scrollbar-thumb{ background:#3d4a36; border-radius:99px; }
+  .box::-webkit-scrollbar-thumb:hover{ background:var(--lime); }
 
-  .row{ margin:0 0 9px; }
-  .row a{
-    display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:6px 18px; align-items:start;
-    text-decoration:none; color:inherit; background:var(--card);
-    border:1.5px solid var(--rule); border-radius:14px; padding:14px 18px 15px 14px;
-    transition:border-color .14s, box-shadow .14s, transform .14s;
+  .shelf{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .card{ margin:0; }
+  .card a{
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 14px; height:100%;
+    text-decoration:none; color:var(--ink); background:var(--card);
+    padding:13px 15px 14px 14px; border-left:5px solid #a9a48e;
+    transition:border-color .12s, transform .12s, background .12s;
   }
-  .row a:hover{ border-color:var(--blue); box-shadow:0 18px 32px -22px rgba(47,92,255,.9); transform:translateX(3px); }
-  .num{ font-family:var(--mono); font-size:12px; color:var(--faint); padding-top:5px; letter-spacing:.04em; }
-  .row a:hover .num{ color:var(--blue); }
-  .body .name{
-    display:block; font-family:var(--disp); font-weight:600; font-size:clamp(19px,2.3vw,25px);
-    line-height:1.05; letter-spacing:-.015em;
+  .card a:hover{ border-left-color:var(--lime); background:#f4f1e2; transform:translateY(-2px); }
+  .card .no{ font-family:var(--mono); font-size:11px; color:#8a8570; padding-top:5px; letter-spacing:.04em; }
+  .card a:hover .no{ color:var(--ink); }
+  .card .name{
+    display:block; font-family:var(--disp); font-weight:800; font-variation-settings:"wdth" 92;
+    font-size:clamp(18px,2.1vw,24px); line-height:1.02; letter-spacing:-.015em; text-transform:uppercase;
   }
-  .body .sub{ display:block; font-size:13.5px; color:var(--blue); margin-top:2px; font-weight:500; }
-  .body .blurb{ display:block; font-size:13.5px; color:var(--mute); line-height:1.5; margin-top:6px; }
-  .meta{ text-align:right; font-family:var(--mono); font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); white-space:nowrap; padding-top:5px; }
-  .meta .cat{ display:block; color:var(--mute); margin-bottom:4px; }
+  .card .sub{ display:block; font-size:13px; font-weight:700; color:#5c6047; margin-top:3px; }
+  .card .blurb{ display:block; font-size:13px; color:#3b3d30; line-height:1.45; margin-top:6px; }
+  .card .meta{
+    grid-column:2; display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#77745f;
+  }
+  .card .meta .cat{ color:#3b3d30; }
 
   .none{
-    border:1.5px dashed var(--rule); border-radius:14px; padding:26px 20px;
-    color:var(--mute); font-size:14.5px; line-height:1.6; background:rgba(255,255,255,.5);
+    border:1px dashed var(--line); padding:28px 20px; color:var(--mute);
+    font-size:14px; line-height:1.6;
   }
-  .none b{ color:var(--ink); }
+  .none b{ color:var(--text); }
 
-  /* ---------- footer ---------- */
+  /* ---------- foot ---------- */
   footer{
-    margin-top:16px; padding-top:14px; border-top:1.5px solid var(--rule);
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--line);
     display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px;
-    font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint);
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#6c7461;
   }
-  footer .name{ color:var(--ink); }
-  footer nav{ display:flex; flex-wrap:wrap; gap:6px 18px; margin-left:auto; }
-  footer a{ color:var(--mute); text-decoration:none; border-bottom:1.5px solid var(--rule); padding-bottom:2px; }
-  footer a:hover{ color:var(--blue); border-bottom-color:var(--blue); }
+  footer .name{ color:var(--text); }
+  footer nav{ display:flex; flex-wrap:wrap; gap:6px 20px; margin-left:auto; }
+  footer a{ color:var(--mute); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:2px; }
+  footer a:hover{ color:var(--lime); border-bottom-color:var(--lime); }
 
-  @media (max-width:640px){
-    .row a{ grid-template-columns:38px minmax(0,1fr); }
-    .meta{ grid-column:2; text-align:left; display:flex; gap:10px; align-items:baseline; }
-    .meta .cat{ margin:0; }
-    .one{ max-width:none; }
-    .box{ padding-right:6px; }
+  @media (max-width:760px){
+    .shelf{ grid-template-columns:1fr; }
+    .chips{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
+    .chip{ flex:0 0 auto; }
+    .box{ max-height:66vh; }
+    .head{ grid-template-columns:auto 1fr; }
+    .tagline{ grid-column:1 / -1; max-width:none; }
+    .box{ padding-right:8px; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="frame">
 
-  <header class="mast">
-    <span class="mark" aria-hidden="true"><i></i></span>
-    <h1>Daily Drop</h1>
-    <p class="one">Small tools, each one a page you open and start using.</p>
+  <header class="head">
+    <span class="mark" aria-hidden="true"></span>
+    <h1>Daily <em>Drop</em></h1>
+    <p class="tagline">A shelf of small browser tools. Pull one down, use it, close the tab.</p>
   </header>
 
-  <div class="tools">
+  <div class="bar">
     <div class="field">
-      <span class="mag" aria-hidden="true">⌕</span>
-      <input id="q" type="search" placeholder="search the catalogue" aria-label="Search the catalogue" autocomplete="off" spellcheck="false">
+      <span class="prompt" aria-hidden="true">&gt;</span>
+      <input id="q" type="search" placeholder="search the shelf — a word, a theme, a font" aria-label="Search the shelf" autocomplete="off" spellcheck="false">
       <button class="clear" id="clear" type="button" hidden>clear</button>
     </div>
     <div class="chips" id="chips" aria-label="Filter by category"></div>
     <p class="tally" id="tally" aria-live="polite"></p>
   </div>
 
-  <main class="box" id="box" tabindex="0" role="region" aria-label="The catalogue — a scrollable list of drops">
-    <ul class="list" id="list"></ul>
+  <main class="box" id="box" tabindex="0" role="region" aria-label="The shelf — a scrollable list of drops">
+    <ul class="shelf" id="shelf"></ul>
     <p class="none" id="none" hidden></p>
   </main>
 
@@ -190,7 +194,7 @@
   var clear = document.getElementById('clear');
   var chips = document.getElementById('chips');
   var box = document.getElementById('box');
-  var list = document.getElementById('list');
+  var shelf = document.getElementById('shelf');
   var none = document.getElementById('none');
   var tally = document.getElementById('tally');
 
@@ -245,11 +249,11 @@
     clear.hidden = !(needle || cat !== 'all');
 
     if (!rows.length) {
-      list.innerHTML = '';
+      shelf.innerHTML = '';
       none.hidden = false;
       none.innerHTML = all.length
-        ? 'Nothing in the catalogue matches <b>' + esc(q.value.trim() || cat) + '</b>. Try a shorter word, or clear the filter.'
-        : 'The catalogue could not be loaded. Check <b>drops.json</b> and reload.';
+        ? 'Nothing on the shelf matches <b>' + esc(q.value.trim() || cat) + '</b>. Try a shorter word, or clear the filter.'
+        : 'The shelf could not be loaded. Check <b>drops.json</b> and reload.';
       tally.textContent = all.length ? ('0 of ' + all.length + ' shown') : 'nothing loaded';
       return;
     }
@@ -257,12 +261,12 @@
     none.hidden = true;
     tally.textContent = rows.length + ' of ' + all.length + ' shown';
 
-    list.innerHTML = rows.map(function (d) {
+    shelf.innerHTML = rows.map(function (d) {
       var p = split(d.title || d.slug);
       var no = String(all.indexOf(d) + 1).padStart(2, '0');
-      return '<li class="row"><a href="' + esc(fileOf(d)) + '">' +
-        '<span class="num" aria-hidden="true">' + no + '</span>' +
-        '<span class="body">' +
+      return '<li class="card"><a href="' + esc(fileOf(d)) + '">' +
+        '<span class="no" aria-hidden="true">' + no + '</span>' +
+        '<span>' +
           '<span class="name">' + esc(p.name) + '</span>' +
           (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') +
           (d.blurb ? '<span class="blurb">' + esc(d.blurb) + '</span>' : '') +
@@ -288,8 +292,8 @@
 
   box.addEventListener('keydown', function (e) {
     var step = 0;
-    if (e.key === 'ArrowDown') step = 150;
-    else if (e.key === 'ArrowUp') step = -150;
+    if (e.key === 'ArrowDown') step = 160;
+    else if (e.key === 'ArrowUp') step = -160;
     else if (e.key === 'PageDown') step = box.clientHeight * 0.85;
     else if (e.key === 'PageUp') step = -box.clientHeight * 0.85;
     else if (e.key === 'Home') step = -box.scrollHeight;

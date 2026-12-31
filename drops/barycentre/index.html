@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barycentre — a gravity sandbox in three dimensions</title>
+<meta name="description" content="Barycentre is a small gravity sandbox: drop bodies into empty space and watch Newton's inverse-square law make orbits, trojans, slingshots and a figure-eight choreography.">
+<meta name="theme-color" content="#eadcc0">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eadcc0'/%3E%3Ccircle cx='16' cy='16' r='13' fill='%230b0806'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23c02a1b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --paper:#eadcc0;
+    --paper2:#e2d1af;
+    --ink:#18120e;
+    --red:#c02a1b;
+    --gold:#e0ad4b;
+    --sky:#0b0806;
+    --dim:#5d4e3b;
+    --disp:"Ruslan Display","Impact","Arial Black",sans-serif;
+    --body:"PT Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"PT Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(24,18,14,.055) 1px, transparent 1.3px);
+    background-size:5px 5px;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15.5px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--red); color:var(--paper); }
+  :focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+  h1,h2,p{ margin:0; }
+  button{ font:inherit; color:inherit; }
+
+  .sheet{ max-width:1240px; margin:0 auto; padding:0 clamp(14px,3vw,34px) 28px; position:relative; }
+  .sheet::before{
+    content:""; position:absolute; left:clamp(4px,1vw,12px); top:0; bottom:0; width:5px; background:var(--red);
+  }
+
+  /* ---------------- masthead ---------------- */
+  .mast{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px; padding:16px 0 12px; border-bottom:3px solid var(--ink); }
+  .tag{ display:inline-flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11.5px; letter-spacing:.28em; text-transform:uppercase; }
+  .tag .sq{ width:16px; height:16px; background:var(--red); display:inline-block; }
+  .stamp{ font-family:var(--mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+
+  /* ---------------- hero ---------------- */
+  .hero{
+    position:relative;
+    display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    align-items:center; gap:0 8px;
+    padding:clamp(18px,3vw,40px) 0 clamp(6px,1.2vw,14px);
+  }
+  .title{
+    grid-column:1; grid-row:1; z-index:2; position:relative;
+    font-family:var(--disp); font-weight:400; margin:0;
+    font-size:clamp(50px,9.8vw,138px); line-height:.8; letter-spacing:.005em;
+  }
+  .title .l1{ display:inline-block; background:var(--red); color:var(--paper); padding:0 .1em .05em .07em; transform:skewX(-9deg); transform-origin:left bottom; }
+  .title .l1 i{ display:inline-block; font-style:normal; transform:skewX(9deg); }
+  .title .l2{ display:block; margin-left:.1em; color:var(--ink); }
+
+  .dial{ grid-column:2; grid-row:1; position:relative; width:100%; aspect-ratio:1; justify-self:end; z-index:1; }
+  .dial::before{
+    content:""; position:absolute; inset:-15px; border-radius:50%; pointer-events:none;
+    background:repeating-conic-gradient(var(--ink) 0deg 1.05deg, transparent 1.05deg 7.5deg);
+    -webkit-mask:radial-gradient(closest-side, transparent 93%, #000 94%, #000 100%);
+    mask:radial-gradient(closest-side, transparent 93%, #000 94%, #000 100%);
+    opacity:.5;
+  }
+  .ring{
+    position:absolute; inset:0; border-radius:50%; overflow:hidden; background:var(--sky);
+    border:9px solid var(--red); box-shadow:0 0 0 3px var(--ink), 16px 18px 0 -3px rgba(24,18,14,.18);
+  }
+  #sky{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #sky:active{ cursor:grabbing; }
+
+  .hint{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--dim); margin:14px 0 0; padding-left:4px;
+  }
+
+  /* ---------------- control panel ---------------- */
+  .panel{
+    display:grid; grid-template-columns:1.05fr 1.1fr 1.1fr .95fr; gap:18px 26px;
+    margin-top:12px; padding:18px 0 20px;
+    border-top:3px solid var(--ink); border-bottom:3px solid var(--ink);
+  }
+  .grp h2{ font-family:var(--mono); font-weight:400; font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--red); margin:0 0 10px; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .note{ font-size:12.5px; color:var(--dim); margin:10px 0 0; line-height:1.45; max-width:32ch; }
+
+  .btn{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    padding:9px 12px; background:var(--paper); border:2px solid var(--ink); box-shadow:3px 3px 0 var(--ink);
+    cursor:pointer; line-height:1.1; transition:transform .06s linear, box-shadow .06s linear, background .12s;
+  }
+  .btn:hover{ background:var(--paper2); }
+  .btn:active{ transform:translate(3px,3px); box-shadow:0 0 0 var(--ink); }
+  .btn[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .btn.red{ background:var(--red); color:#fff6e6; }
+  .btn.red:hover{ background:#a52216; }
+  .btn.wide{ min-width:104px; }
+
+  .knob{ display:block; margin:0 0 11px; }
+  .knob .lab{ display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:2px; }
+  .knob .lab b{ font-weight:400; color:var(--red); }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer; margin:0; }
+  input[type=range]::-webkit-slider-runnable-track{ height:6px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:18px; margin-top:-6px; background:var(--red); border:2px solid var(--ink); border-radius:0; }
+  input[type=range]::-moz-range-track{ height:6px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:13px; height:15px; background:var(--red); border:2px solid var(--ink); border-radius:0; }
+
+  /* ---------------- readout ---------------- */
+  .readout{
+    background:var(--ink); color:var(--paper);
+    display:flex; flex-wrap:wrap; gap:8px 30px; align-items:baseline;
+    padding:13px 18px; margin-top:0;
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.14em; text-transform:uppercase;
+  }
+  .readout b{ font-weight:400; color:var(--gold); }
+  .readout .sp{ margin-left:auto; color:#9c8a70; }
+
+  /* ---------------- footer ---------------- */
+  footer{ padding-top:16px; display:grid; gap:9px; }
+  .about{ font-size:14.5px; max-width:78ch; }
+  .keys{ font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .keys b{ font-weight:400; color:var(--ink); border-bottom:2px solid var(--red); }
+  .ps{ font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--dim); }
+  .glyph{ display:inline-block; margin-left:4px; color:var(--red); cursor:default; }
+
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px);
+    background:var(--ink); color:var(--paper); font-family:var(--mono); font-size:12px; letter-spacing:.12em;
+    padding:10px 16px; border:2px solid var(--gold); opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:50; text-align:center; max-width:88vw;
+  }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:1000px){
+    .panel{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:820px){
+    .hero{ grid-template-columns:1fr; gap:0; }
+    .title{ grid-column:1; grid-row:1; font-size:clamp(46px,15vw,104px); }
+    .dial{ grid-column:1; grid-row:2; width:min(88vw,460px); justify-self:center; margin-top:10px; }
+    .readout{ gap:6px 18px; font-size:11px; padding:12px 14px; }
+    .readout .sp{ display:none; }
+  }
+  @media (max-width:600px){
+    .panel{ grid-template-columns:1fr; gap:16px; }
+    .btn{ padding:10px 12px; font-size:11px; }
+    .title .l2{ margin-left:.04em; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="mast">
+    <div class="tag"><span class="sq" aria-hidden="true"></span>Daily Drop</div>
+    <div class="stamp">gravity sandbox &middot; n-body &middot; 3d</div>
+  </header>
+
+  <section class="hero">
+    <h1 class="title"><span class="l1"><i>BARY</i></span><span class="l2">CENTRE</span></h1>
+    <div class="dial">
+      <div class="ring">
+        <canvas id="sky" aria-label="A three-dimensional view of the gravity simulation. Drag to orbit the camera."></canvas>
+      </div>
+    </div>
+  </section>
+  <p class="hint" id="hint">drag the porthole to orbit &middot; scroll or pinch to zoom</p>
+
+  <section class="panel">
+    <div class="grp">
+      <h2>Pointer</h2>
+      <div class="row" id="modes">
+        <button class="btn wide" type="button" data-mode="orbit" aria-pressed="true" title="Key 1 — drag to turn the camera">1 Orbit</button>
+        <button class="btn wide" type="button" data-mode="throw" aria-pressed="false" title="Key 2 — press and drag to fling a body">2 Throw</button>
+        <button class="btn wide" type="button" data-mode="cut" aria-pressed="false" title="Key 3 — click a body to remove it">3 Cut</button>
+      </div>
+      <p class="note" id="modeNote">Turn the view around. Drag the porthole, scroll to zoom, pinch on a phone.</p>
+    </div>
+
+    <div class="grp">
+      <h2>Time</h2>
+      <div class="row">
+        <button class="btn red wide" type="button" id="run" aria-pressed="true" title="Space — run or pause">Pause</button>
+        <button class="btn wide" type="button" id="reset" title="Key R — replay this setup from the top">Reset</button>
+        <button class="btn wide" type="button" id="surprise" title="Key S — roll a fresh random system">Surprise me</button>
+        <button class="btn wide" type="button" id="undo" title="Key X — take back the last body">Remove last</button>
+      </div>
+      <p class="note">Reset puts the current setup back to its first frame.</p>
+    </div>
+
+    <div class="grp">
+      <h2>Schemes</h2>
+      <div class="row" id="presets">
+        <button class="btn" type="button" data-preset="A" title="Key 4">4 &middot; Figure eight</button>
+        <button class="btn" type="button" data-preset="B" title="Key 5">5 &middot; Sun &amp; four</button>
+        <button class="btn" type="button" data-preset="C" title="Key 6">6 &middot; Trojan</button>
+        <button class="btn" type="button" data-preset="D" title="Key 7">7 &middot; Slingshot</button>
+        <button class="btn" type="button" data-preset="E" title="Key 8">8 &middot; Chaos</button>
+      </div>
+      <p class="note" id="presetNote">Three equal masses chase one another round a single point — the barycentre.</p>
+    </div>
+
+    <div class="grp">
+      <h2>Knobs</h2>
+      <label class="knob"><span class="lab">Speed <b id="speedOut">1.00&times;</b></span>
+        <input type="range" id="speed" min="0.1" max="3" step="0.05" value="1" aria-label="Simulation speed"></label>
+      <label class="knob"><span class="lab">Trail <b id="trailOut">420</b></span>
+        <input type="range" id="trail" min="0" max="900" step="20" value="420" aria-label="Trail length"></label>
+      <label class="knob"><span class="lab">New mass <b id="massOut">6</b></span>
+        <input type="range" id="mass" min="0" max="100" step="1" value="42" aria-label="Mass of the next body"></label>
+      <label class="knob"><span class="lab">Gravity G <b id="gOut">1.00</b></span>
+        <input type="range" id="grav" min="0.2" max="2.5" step="0.05" value="1" aria-label="Gravitational constant"></label>
+    </div>
+  </section>
+
+  <section class="readout" aria-label="Simulation readout">
+    <span>Bodies <b id="rBodies">3</b></span>
+    <span>Time <b id="rTime">0.0</b></span>
+    <span>Kinetic <b id="rKe">0.00</b></span>
+    <span>Energy <b id="rE">0.00</b></span>
+    <span class="sp">Every dot pulls on every other &mdash; F = G&middot;m&#8321;m&#8322;/r&sup2;</span>
+  </section>
+
+  <footer>
+    <p class="about">Barycentre is a gravity sandbox. Every body in the porthole pulls on every other with Newton's inverse-square law, and the orbits fall out of the arithmetic. Throw a few planets in, change G, and see what happens.</p>
+    <p class="keys"><b>Space</b> run/pause &middot; <b>1 2 3</b> pointer &middot; <b>4&ndash;8</b> schemes &middot; <b>R</b> reset &middot; <b>S</b> surprise &middot; <b>X</b> remove last &middot; <b>E</b> export</p>
+    <p class="ps">P.S. the first passenger to orbit was a stray dog.<span class="glyph" title="she was a very good dog" aria-hidden="true">&#10022;</span></p>
+    <div class="row" style="margin-top:4px">
+      <button class="btn" type="button" id="export" title="Key E — download the setup as JSON">Export JSON</button>
+      <button class="btn" type="button" id="copylink">Copy link</button>
+      <button class="btn" type="button" id="clear">Empty space</button>
+    </div>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- psst: her name is five letters. type it anywhere on the page. -->
+<script>
+(function () {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+  var canvas = document.getElementById('sky');
+  var ctx = canvas.getContext('2d');
+  var hintEl = document.getElementById('hint');
+  var toastEl = document.getElementById('toast');
+
+  var PAL = ['#f6e6c4', '#ff5a3a', '#f0b74c', '#a9d3e6', '#ffffff', '#d9a6ff'];
+  var GUIDES = [2.5, 5, 7.5, 10];
+  var KEY = 'barycentre-v1';
+
+  var DPR = 1, LW = 1, LH = 1;
+  var bodies = [], G = 1, speed = 1, trailLen = 420, newMass = 6;
+  var running = true, simT = 0, mode = 'orbit', colIx = 0, lastTrail = 0;
+  var cam = { yaw: -1.0, pitch: 0.62, dist: 7.2 };
+  var origin = null;
+  var drag = null, orbit = null;
+  var pointers = new Map();
+  var pinch0 = 0;
+  var buf = '';
+
+  /* ---------------- camera ---------------- */
+  var bR = [1, 0, 0], bU = [0, 1, 0], bF = [0, 0, -1], camPos = [0, 0, 10], focal = 400;
+
+  function setCamera() {
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    camPos = [cam.dist * cp * cy, cam.dist * cp * sy, cam.dist * sp];
+    var fl = Math.sqrt(camPos[0] * camPos[0] + camPos[1] * camPos[1] + camPos[2] * camPos[2]) || 1;
+    var f = [-camPos[0] / fl, -camPos[1] / fl, -camPos[2] / fl];
+    var rx = f[1], ry = -f[0], rz = 0;
+    var rl = Math.sqrt(rx * rx + ry * ry) || 1;
+    rx /= rl; ry /= rl;
+    var ux = ry * f[2] - rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1] - ry * f[0];
+    bR = [rx, ry, rz]; bU = [ux, uy, uz]; bF = f;
+    focal = Math.min(LW, LH) * 0.92;
+  }
+
+  function project(x, y, z) {
+    var dx = x - camPos[0], dy = y - camPos[1], dz = z - camPos[2];
+    var zv = dx * bF[0] + dy * bF[1] + dz * bF[2];
+    if (zv < 0.06) return null;
+    var xv = dx * bR[0] + dy * bR[1] + dz * bR[2];
+    var yv = dx * bU[0] + dy * bU[1] + dz * bU[2];
+    return { x: LW / 2 + focal * xv / zv, y: LH / 2 - focal * yv / zv, z: zv, s: focal / zv };
+  }
+
+  function planePoint(sx, sy) {
+    var a = (sx - LW / 2) / focal, b = (LH / 2 - sy) / focal;
+    var dx = bR[0] * a + bU[0] * b + bF[0];
+    var dy = bR[1] * a + bU[1] * b + bF[1];
+    var dz = bR[2] * a + bU[2] * b + bF[2];
+    if (Math.abs(dz) < 1e-4) return null;
+    var t = (0 - camPos[2]) / dz;
+    if (!(t > 0) || !isFinite(t)) return null;
+    return [camPos[0] + dx * t, camPos[1] + dy * t, 0];
+  }
+
+  /* ---------------- bodies ---------------- */
+  function rad(m) { return 0.1 + 0.15 * Math.cbrt(m); }
+  function mk(m, x, y, z, vx, vy, vz) {
+    return { m: m, p: [x, y, z], v: [vx, vy, vz], c: colIx++ % PAL.length, trail: [] };
+  }
+
+  var acc = [];
+  function computeAcc() {
+    var n = bodies.length, i, j;
+    while (acc.length < n) acc.push([0, 0, 0]);
+    for (i = 0; i < n; i++) { acc[i][0] = 0; acc[i][1] = 0; acc[i][2] = 0; }
+    for (i = 0; i < n; i++) {
+      var bi = bodies[i];
+      for (j = i + 1; j < n; j++) {
+        var bj = bodies[j];
+        var dx = bj.p[0] - bi.p[0], dy = bj.p[1] - bi.p[1], dz = bj.p[2] - bi.p[2];
+        var r2 = dx * dx + dy * dy + dz * dz + 0.0036;
+        var inv = 1 / (r2 * Math.sqrt(r2));
+        var si = G * bj.m * inv, sj = G * bi.m * inv;
+        acc[i][0] += dx * si; acc[i][1] += dy * si; acc[i][2] += dz * si;
+        acc[j][0] -= dx * sj; acc[j][1] -= dy * sj; acc[j][2] -= dz * sj;
+      }
+    }
+  }
+
+  function step(h) {
+    var n = bodies.length, i;
+    computeAcc();
+    for (i = 0; i < n; i++) {
+      var b = bodies[i], a = acc[i];
+      b.v[0] += a[0] * h * 0.5; b.v[1] += a[1] * h * 0.5; b.v[2] += a[2] * h * 0.5;
+      var s2 = b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2];
+      if (s2 > 3600) { var s = 60 / Math.sqrt(s2); b.v[0] *= s; b.v[1] *= s; b.v[2] *= s; }
+      b.p[0] += b.v[0] * h; b.p[1] += b.v[1] * h; b.p[2] += b.v[2] * h;
+    }
+    computeAcc();
+    for (i = 0; i < n; i++) {
+      var bb = bodies[i], aa = acc[i];
+      bb.v[0] += aa[0] * h * 0.5; bb.v[1] += aa[1] * h * 0.5; bb.v[2] += aa[2] * h * 0.5;
+    }
+    simT += h;
+
+    if (simT - lastTrail > 0.035) {
+      lastTrail = simT;
+      for (i = 0; i < bodies.length; i++) {
+        var tr = bodies[i].trail;
+        tr.push(bodies[i].p[0], bodies[i].p[1], bodies[i].p[2]);
+        var max = trailLen * 3;
+        if (tr.length > max) tr.splice(0, tr.length - max);
+      }
+    }
+    for (i = bodies.length - 1; i >= 0; i--) {
+      var q = bodies[i].p;
+      if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] > 4000000) bodies.splice(i, 1);
+    }
+  }
+
+  function energy() {
+    var ke = 0, pe = 0, i, j;
+    for (i = 0; i < bodies.length; i++) {
+      var b = bodies[i];
+      ke += 0.5 * b.m * (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]);
+      for (j = i + 1; j < bodies.length; j++) {
+        var c = bodies[j];
+        var dx = c.p[0] - b.p[0], dy = c.p[1] - b.p[1], dz = c.p[2] - b.p[2];
+        pe -= G * b.m * c.m / Math.sqrt(dx * dx + dy * dy + dz * dz + 0.0036);
+      }
+    }
+    return { ke: ke, pe: pe };
+  }
+
+  /* ---------------- presets ---------------- */
+  var PRESETS = {
+    A: { name: 'Figure eight', desc: 'Three equal masses chase one another round a single point — the barycentre.', dist: 7.2, pitch: 0.55, yaw: -1.0, G: 1, build: function () {
+      colIx = 0;
+      var x = 0.97000436, y = -0.24308753, vx = 0.4662036850, vy = 0.4323657300;
+      return [mk(1, x, y, 0, vx, vy, 0), mk(1, -x, -y, 0, vx, vy, 0), mk(1, 0, 0, 0, -2 * vx, -2 * vy, 0)];
+    } },
+    B: { name: 'Sun & four', desc: 'A heavy star and four planets on near-circular orbits.', dist: 16, pitch: 0.72, yaw: -0.8, G: 1, build: function () {
+      colIx = 0;
+      var M = 40, out = [mk(M, 0, 0, 0, 0, 0, 0)];
+      var rs = [2.4, 3.6, 5.0, 6.8], ms = [0.8, 1.4, 1.0, 0.6];
+      for (var i = 0; i < rs.length; i++) {
+        var r = rs[i], v = Math.sqrt(M / r), a = i * 1.9 + 0.4, tilt = 0.06 + 0.05 * i;
+        out.push(mk(ms[i], Math.cos(a) * r, Math.sin(a) * r, 0, -Math.sin(a) * v, Math.cos(a) * v, v * tilt));
+      }
+      return out;
+    } },
+    C: { name: 'Trojan', desc: 'A small body parked 60° ahead of a planet, at the stable Lagrange point L4.', dist: 14, pitch: 0.9, yaw: -0.7, G: 1, build: function () {
+      colIx = 0;
+      var M = 60, r = 5, v = Math.sqrt(M / r), a = Math.PI / 3;
+      return [
+        mk(M, 0, 0, 0, 0, 0, 0),
+        mk(1, r, 0, 0, 0, v, 0),
+        mk(0.12, Math.cos(a) * r, Math.sin(a) * r, 0, -Math.sin(a) * v, Math.cos(a) * v, 0)
+      ];
+    } },
+    D: { name: 'Slingshot', desc: 'A light wanderer swings past a heavy body and gets flung off course.', dist: 21, pitch: 0.95, yaw: -1.2, G: 1, build: function () {
+      colIx = 0;
+      return [
+        mk(25, 0, 0, 0, 0, 0, 0),
+        mk(0.4, -15, -3.2, 0, 1.55, 0, 0),
+        mk(0.9, 8, 7.5, 0, -1.2, -0.4, 0.05)
+      ];
+    } },
+    E: { name: 'Chaos', desc: 'Five equal masses, no symmetry, no mercy.', dist: 11, pitch: 0.7, yaw: -0.9, G: 1, build: function () {
+      colIx = 0;
+      var out = [], s = 7;
+      function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+      for (var i = 0; i < 5; i++) {
+        var a = i / 5 * TAU + 0.3, r = 2.2 + rnd() * 1.5;
+        out.push(mk(1 + rnd() * 0.5, Math.cos(a) * r, Math.sin(a) * r, (rnd() - 0.5) * 0.8,
+          -Math.sin(a) * 0.9 + (rnd() - 0.5) * 0.6, Math.cos(a) * 0.9 + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.5));
+      }
+      return out;
+    } }
+  };
+
+  function loadPreset(k) {
+    var p = PRESETS[k];
+    if (!p) return;
+    bodies = p.build();
+    G = p.G;
+    cam.dist = p.dist; cam.pitch = p.pitch; cam.yaw = p.yaw;
+    simT = 0; lastTrail = 0;
+    syncKnobs();
+    markOrigin();
+    save();
+    updateReadout();
+    var pn = document.getElementById('presetNote');
+    if (pn && p.desc) pn.textContent = p.desc;
+  }
+
+  function surprise() {
+    colIx = 0;
+    var out = [], M = 20 + Math.random() * 45;
+    out.push(mk(M, 0, 0, 0, 0, 0, 0));
+    var n = 3 + Math.floor(Math.random() * 3);
+    for (var i = 0; i < n; i++) {
+      var r = 1.8 + Math.pow(Math.random(), 1.3) * 6.5;
+      var a = Math.random() * TAU;
+      var v = Math.sqrt(M / r) * (0.82 + Math.random() * 0.32);
+      out.push(mk(0.15 + Math.random() * 2.2, Math.cos(a) * r, Math.sin(a) * r, 0,
+        -Math.sin(a) * v, Math.cos(a) * v, (Math.random() - 0.5) * 0.25 * v));
+    }
+    bodies = out;
+    G = 1;
+    cam.dist = 9 + n * 2.1;
+    cam.pitch = 0.55 + Math.random() * 0.4;
+    cam.yaw = Math.random() * TAU;
+    simT = 0; lastTrail = 0;
+    syncKnobs(); markOrigin(); save(); updateReadout();
+    toast('A fresh system — ' + bodies.length + ' bodies');
+    var pn2 = document.getElementById('presetNote');
+    if (pn2) pn2.textContent = 'A random system: a heavy centre and a handful of planets, tilted and slightly off-round.';
+  }
+
+  /* ---------------- origin / reset ---------------- */
+  function cloneBodies(list) {
+    return list.map(function (b) {
+      return { m: b.m, p: b.p.slice(), v: b.v.slice(), c: b.c, trail: [] };
+    });
+  }
+  function markOrigin() {
+    origin = { bodies: cloneBodies(bodies), G: G, t: 0 };
+  }
+  function resetToOrigin() {
+    if (!origin) { loadPreset('A'); return; }
+    bodies = cloneBodies(origin.bodies);
+    G = origin.G;
+    simT = 0; lastTrail = 0;
+    syncKnobs(); save(); updateReadout();
+  }
+
+  /* ---------------- persistence ---------------- */
+  function snapshot() {
+    return {
+      g: +G.toFixed(3), speed: +speed.toFixed(2), trail: trailLen, mass: newMass,
+      cam: { yaw: +cam.yaw.toFixed(4), pitch: +cam.pitch.toFixed(4), dist: +cam.dist.toFixed(3) },
+      t: +simT.toFixed(2),
+      b: bodies.map(function (b) {
+        return { m: +b.m.toFixed(4), p: b.p.map(function (n) { return +n.toFixed(4); }), v: b.v.map(function (n) { return +n.toFixed(4); }), c: b.c };
+      })
+    };
+  }
+  function applySnapshot(s) {
+    if (!s || !Array.isArray(s.b)) return false;
+    if (s.b.length > 80) return false;
+    bodies = s.b.filter(function (b) {
+      return b && isFinite(b.m) && Array.isArray(b.p) && Array.isArray(b.v) && b.p.length === 3 && b.v.length === 3;
+    }).map(function (b) {
+      return { m: Math.max(0.001, Math.min(500, +b.m)), p: b.p.map(Number), v: b.v.map(Number), c: (b.c | 0) % PAL.length, trail: [] };
+    });
+    G = isFinite(s.g) ? Math.max(0.2, Math.min(2.5, +s.g)) : 1;
+    if (isFinite(s.speed)) speed = Math.max(0.1, Math.min(3, +s.speed));
+    if (isFinite(s.trail)) trailLen = Math.max(0, Math.min(900, +s.trail));
+    if (isFinite(s.mass)) newMass = Math.max(0.05, Math.min(60, +s.mass));
+    if (s.cam) {
+      if (isFinite(s.cam.yaw)) cam.yaw = +s.cam.yaw;
+      if (isFinite(s.cam.pitch)) cam.pitch = Math.max(0.08, Math.min(1.45, +s.cam.pitch));
+      if (isFinite(s.cam.dist)) cam.dist = Math.max(3, Math.min(60, +s.cam.dist));
+    }
+    simT = isFinite(s.t) ? +s.t : 0;
+    lastTrail = simT;
+    syncKnobs();
+    return true;
+  }
+  var saveTimer = 0;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (e) {}
+    }, 250);
+  }
+
+  function b64enc(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64dec(str) {
+    var s = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return decodeURIComponent(escape(atob(s)));
+  }
+
+  /* ---------------- UI wiring ---------------- */
+  var el = function (id) { return document.getElementById(id); };
+  var rBodies = el('rBodies'), rTime = el('rTime'), rKe = el('rKe'), rE = el('rE');
+  var speedIn = el('speed'), trailIn = el('trail'), massIn = el('mass'), gravIn = el('grav');
+  var speedOut = el('speedOut'), trailOut = el('trailOut'), massOut = el('massOut'), gOut = el('gOut');
+  var runBtn = el('run'), modeNote = el('modeNote');
+
+  var NOTES = {
+    orbit: 'Turn the view around. Drag the porthole, scroll to zoom, pinch on a phone.',
+    throw: 'Press on the sheet and drag to fling a body. Longer drag, faster throw.',
+    cut: 'Click a body in the porthole to take it out.'
+  };
+  var HINTS = {
+    orbit: 'drag the porthole to orbit \u00b7 scroll or pinch to zoom',
+    throw: 'press and drag on the sheet to throw a body',
+    cut: 'click a body to remove it'
+  };
+
+  function massFromSlider(v) { return Math.round(0.05 * Math.pow(10, v / 33.3) * 100) / 100; }
+  function sliderFromMass(m) { return Math.round(Math.log10(m / 0.05) * 33.3); }
+
+  function syncKnobs() {
+    speedIn.value = speed;
+    trailIn.value = trailLen;
+    massIn.value = sliderFromMass(newMass);
+    gravIn.value = G;
+    speedOut.textContent = speed.toFixed(2) + '\u00d7';
+    trailOut.textContent = trailLen;
+    massOut.textContent = newMass < 1 ? newMass.toFixed(2) : newMass.toFixed(1);
+    gOut.textContent = G.toFixed(2);
+  }
+
+  function setMode(m) {
+    mode = m;
+    var bs = document.querySelectorAll('[data-mode]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-mode') === m ? 'true' : 'false');
+    modeNote.textContent = NOTES[m];
+    hintEl.textContent = HINTS[m];
+    canvas.style.cursor = m === 'orbit' ? 'grab' : (m === 'throw' ? 'crosshair' : 'pointer');
+    drag = null; orbit = null;
+  }
+
+  function setRun(on) {
+    running = on;
+    runBtn.textContent = on ? 'Pause' : 'Run';
+    runBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function fmt(n) { return (n < 0 ? '\u2212' : '') + Math.abs(n).toFixed(2); }
+
+  function updateReadout() {
+    rBodies.textContent = bodies.length;
+    rTime.textContent = simT.toFixed(1);
+    var e = energy();
+    rKe.textContent = e.ke.toFixed(2);
+    rE.textContent = fmt(e.ke + e.pe);
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2800);
+  }
+
+  function addBody(m, p, v) {
+    if (bodies.length >= 60) { toast('Sixty bodies is plenty'); return; }
+    bodies.push({ m: m, p: p.slice(), v: v.slice(), c: colIx++ % PAL.length, trail: [] });
+    markOrigin();
+  }
+
+  function removeLast() {
+    if (!bodies.length) { toast('Nothing to remove'); return; }
+    bodies.pop();
+    markOrigin(); save(); updateReadout();
+  }
+
+  function cutAt(sx, sy) {
+    var best = -1, bestD = 26 * 26;
+    for (var i = 0; i < bodies.length; i++) {
+      var p = project(bodies[i].p[0], bodies[i].p[1], bodies[i].p[2]);
+      if (!p) continue;
+      var d = (p.x - sx) * (p.x - sx) + (p.y - sy) * (p.y - sy);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) { toast('No body there'); return; }
+    bodies.splice(best, 1);
+    markOrigin(); save(); updateReadout();
+  }
+
+  /* ---------------- pointer ---------------- */
+  function localPt(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function pinchDist() {
+    var a = null, b = null;
+    pointers.forEach(function (p) { if (!a) a = p; else if (!b) b = p; });
+    if (!a || !b) return 0;
+    return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) { pinch0 = pinchDist(); drag = null; orbit = null; return; }
+    var pt = localPt(e);
+    if (mode === 'orbit') { orbit = { x: e.clientX, y: e.clientY }; }
+    else if (mode === 'throw') {
+      var w = planePoint(pt.x, pt.y);
+      if (w) drag = { a: w, b: w.slice() };
+      else toast('Aim a little higher \u2014 the sheet is edge-on there');
+    } else if (mode === 'cut') { cutAt(pt.x, pt.y); }
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      var d = pinchDist();
+      if (pinch0 > 0 && d > 0) cam.dist = Math.max(3, Math.min(60, cam.dist * pinch0 / d));
+      pinch0 = d;
+      return;
+    }
+    var pt = localPt(e);
+    if (orbit) {
+      cam.yaw -= (e.clientX - orbit.x) * 0.006;
+      cam.pitch = Math.max(0.08, Math.min(1.45, cam.pitch + (e.clientY - orbit.y) * 0.006));
+      orbit.x = e.clientX; orbit.y = e.clientY;
+    } else if (drag) {
+      var w = planePoint(pt.x, pt.y);
+      if (w) drag.b = w;
+    }
+  });
+
+  function release(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch0 = 0;
+    if (orbit) { orbit = null; save(); }
+    if (drag) {
+      var dx = drag.b[0] - drag.a[0], dy = drag.b[1] - drag.a[1], dz = drag.b[2] - drag.a[2];
+      var k = 0.55;
+      var v = [dx * k, dy * k, dz * k];
+      var s = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      if (s > 25) { v = [v[0] * 25 / s, v[1] * 25 / s, v[2] * 25 / s]; }
+      addBody(newMass, drag.a, v);
+      drag = null;
+      save(); updateReadout();
+    }
+  }
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    cam.dist = Math.max(3, Math.min(60, cam.dist * Math.exp(e.deltaY * 0.0012)));
+    save();
+  }, { passive: false });
+
+  /* ---------------- buttons ---------------- */
+  document.getElementById('modes').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-mode]') : null;
+    if (b) setMode(b.getAttribute('data-mode'));
+  });
+  document.getElementById('presets').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-preset]') : null;
+    if (b) loadPreset(b.getAttribute('data-preset'));
+  });
+  runBtn.addEventListener('click', function () { setRun(!running); });
+  el('reset').addEventListener('click', resetToOrigin);
+  el('surprise').addEventListener('click', surprise);
+  el('undo').addEventListener('click', removeLast);
+  el('clear').addEventListener('click', function () {
+    bodies = []; simT = 0; lastTrail = 0;
+    markOrigin(); save(); updateReadout();
+  });
+
+  speedIn.addEventListener('input', function () {
+    speed = parseFloat(speedIn.value); speedOut.textContent = speed.toFixed(2) + '\u00d7'; save();
+  });
+  trailIn.addEventListener('input', function () {
+    trailLen = parseInt(trailIn.value, 10); trailOut.textContent = trailLen;
+    for (var i = 0; i < bodies.length; i++) {
+      var tr = bodies[i].trail;
+      if (tr.length > trailLen * 3) tr.splice(0, tr.length - trailLen * 3);
+    }
+    save();
+  });
+  massIn.addEventListener('input', function () {
+    newMass = massFromSlider(parseFloat(massIn.value));
+    massOut.textContent = newMass < 1 ? newMass.toFixed(2) : newMass.toFixed(1);
+    save();
+  });
+  gravIn.addEventListener('input', function () {
+    G = parseFloat(gravIn.value); gOut.textContent = G.toFixed(2); save();
+  });
+
+  el('export').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'barycentre-' + bodies.length + 'bodies.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Saved as JSON');
+  });
+
+  el('copylink').addEventListener('click', function () {
+    var url = location.href.split('#')[0] + '#s=' + b64enc(JSON.stringify(snapshot()));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast('Copy blocked \u2014 the link is in the address bar'); });
+    } else { toast('Copy blocked \u2014 the link is in the address bar'); }
+    try { history.replaceState(null, '', url); } catch (err) {}
+  });
+
+  /* ---------------- keyboard ---------------- */
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = e.target && e.target.tagName;
+    var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    var k = e.key;
+    if (k === ' ' || k === 'Spacebar') {
+      if (tag === 'BUTTON' || inField) return;
+      e.preventDefault();
+      setRun(!running);
+      return;
+    }
+    if (inField) return;
+    if (k === '1') { setMode('orbit'); return; }
+    if (k === '2') { setMode('throw'); return; }
+    if (k === '3') { setMode('cut'); return; }
+    if (k === '4') { loadPreset('A'); return; }
+    if (k === '5') { loadPreset('B'); return; }
+    if (k === '6') { loadPreset('C'); return; }
+    if (k === '7') { loadPreset('D'); return; }
+    if (k === '8') { loadPreset('E'); return; }
+    if (k === 'r' || k === 'R') { resetToOrigin(); return; }
+    if (k === 's' || k === 'S') { surprise(); return; }
+    if (k === 'x' || k === 'X') { removeLast(); return; }
+    if (k === 'e' || k === 'E') { el('export').click(); return; }
+    if (k.length === 1) {
+      buf = (buf + k.toLowerCase()).slice(-12);
+      if (buf.indexOf('laika') !== -1) { buf = ''; laika(); }
+    }
+  });
+
+  function laika() {
+    if (!bodies.length) { loadPreset('A'); }
+    var hi = 0;
+    for (var i = 1; i < bodies.length; i++) if (bodies[i].m > bodies[hi].m) hi = i;
+    var host = bodies[hi];
+    var r = Math.max(1.1, rad(host.m) * 3.2);
+    var v = Math.sqrt(G * host.m / r);
+    bodies.push({
+      m: 0.02,
+      p: [host.p[0] + r, host.p[1], host.p[2]],
+      v: [host.v[0], host.v[1] + v, host.v[2]],
+      c: 4,
+      trail: []
+    });
+    markOrigin(); save(); updateReadout();
+    toast('\u041b\u0430\u0439\u043a\u0430 \u00b7 1957 \u2014 a small body in orbit');
+  }
+
+  /* ---------------- drawing ---------------- */
+  var STARS = (function () {
+    var out = [], s = 1234567;
+    function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+    for (var i = 0; i < 240; i++) {
+      var u = rnd() * 2 - 1, th = rnd() * TAU, rr = Math.sqrt(1 - u * u);
+      out.push([rr * Math.cos(th) * 70, rr * Math.sin(th) * 70, u * 70]);
+    }
+    return out;
+  })();
+
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  function draw() {
+    setCamera();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, LW, LH);
+    ctx.fillStyle = '#0b0806';
+    ctx.fillRect(0, 0, LW, LH);
+
+    var i, j, p;
+
+    ctx.fillStyle = 'rgba(240,226,200,.5)';
+    for (i = 0; i < STARS.length; i++) {
+      p = project(STARS[i][0], STARS[i][1], STARS[i][2]);
+      if (!p || p.x < -4 || p.x > LW + 4 || p.y < -4 || p.y > LH + 4) continue;
+      ctx.fillRect(p.x, p.y, 1.1, 1.1);
+    }
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(234,220,192,.09)';
+    for (var gi = 0; gi < GUIDES.length; gi++) {
+      var R = GUIDES[gi];
+      ctx.beginPath();
+      var pen = false;
+      for (i = 0; i <= 80; i++) {
+        var a = i / 80 * TAU;
+        p = project(Math.cos(a) * R, Math.sin(a) * R, 0);
+        if (!p) { pen = false; continue; }
+        if (!pen) { ctx.moveTo(p.x, p.y); pen = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    for (i = 0; i < 6; i++) {
+      var ang = i / 6 * TAU;
+      var pa = project(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+      var pb = project(0, 0, 0);
+      if (pa && pb) { ctx.moveTo(pb.x, pb.y); ctx.lineTo(pa.x, pa.y); }
+    }
+    ctx.stroke();
+
+    if (!bodies.length) {
+      ctx.fillStyle = 'rgba(234,220,192,.8)';
+      ctx.textAlign = 'center';
+      ctx.font = Math.max(11, Math.min(15, LW * 0.033)) + 'px "PT Mono", ui-monospace, monospace';
+      ctx.fillText('E M P T Y   S P A C E', LW / 2, LH / 2 - 4);
+      ctx.font = Math.max(9, Math.min(12, LW * 0.026)) + 'px "PT Mono", ui-monospace, monospace';
+      ctx.fillText('switch to Throw, then drag to add a body', LW / 2, LH / 2 + 16);
+      ctx.textAlign = 'left';
+    }
+
+    ctx.lineWidth = 1.4;
+    ctx.lineJoin = 'round';
+    for (i = 0; i < bodies.length; i++) {
+      var b = bodies[i], tr = b.trail;
+      if (tr.length < 9) continue;
+      ctx.beginPath();
+      var open = false;
+      for (j = 0; j < tr.length; j += 3) {
+        p = project(tr[j], tr[j + 1], tr[j + 2]);
+        if (!p) { open = false; continue; }
+        if (!open) { ctx.moveTo(p.x, p.y); open = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = rgba(PAL[b.c % PAL.length], 0.5);
+      ctx.stroke();
+    }
+
+    var list = [];
+    for (i = 0; i < bodies.length; i++) {
+      p = project(bodies[i].p[0], bodies[i].p[1], bodies[i].p[2]);
+      if (p) list.push({ b: bodies[i], p: p });
+    }
+    list.sort(function (x, y) { return y.p.z - x.p.z; });
+
+    for (i = 0; i < list.length; i++) {
+      var bd = list[i].b, pp = list[i].p;
+      var col = PAL[bd.c % PAL.length];
+      var r = Math.max(2.2, Math.min(44, rad(bd.m) * pp.s));
+      var gr = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, r * 3.4);
+      gr.addColorStop(0, rgba(col, 0.72));
+      gr.addColorStop(0.3, rgba(col, 0.2));
+      gr.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, r * 3.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      ctx.beginPath(); ctx.arc(pp.x - r * 0.3, pp.y - r * 0.3, r * 0.3, 0, TAU); ctx.fill();
+    }
+
+    if (drag) {
+      var A = project(drag.a[0], drag.a[1], drag.a[2]);
+      var B = project(drag.b[0], drag.b[1], drag.b[2]);
+      if (A && B) {
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(234,220,192,.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+        ctx.setLineDash([]);
+        var rr = Math.max(3, Math.min(26, rad(newMass) * A.s));
+        ctx.beginPath(); ctx.arc(A.x, A.y, rr, 0, TAU);
+        ctx.strokeStyle = '#f6e6c4'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(B.x, B.y, 3, 0, TAU);
+        ctx.fillStyle = '#f6e6c4'; ctx.fill();
+      }
+    }
+  }
+
+  /* ---------------- loop ---------------- */
+  var last = 0, frameNo = 0;
+  function frame(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (running && bodies.length) {
+      var nSub = Math.max(1, Math.min(8, Math.round(dt * 60 * 2)));
+      var h = 0.012 * speed;
+      for (var k = 0; k < nSub; k++) step(h);
+    }
+    draw();
+    frameNo++;
+    if (frameNo % 8 === 0) updateReadout();
+    if (frameNo % 120 === 0) save();
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    var w = Math.max(1, r.width), h = Math.max(1, r.height);
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    LW = w; LH = h;
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+  }
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(resize).observe(canvas);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    resize();
+    var fromHash = null;
+    if (location.hash.indexOf('#s=') === 0) {
+      try { fromHash = JSON.parse(b64dec(location.hash.slice(3))); } catch (e) { fromHash = null; }
+    }
+    var loaded = false;
+    if (fromHash) loaded = applySnapshot(fromHash);
+    if (!loaded) {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) loaded = applySnapshot(JSON.parse(raw));
+      } catch (e) {}
+    }
+    if (!loaded) loadPreset('A');
+    else { syncKnobs(); markOrigin(); }
+    setMode('orbit');
+    setRun(true);
+    updateReadout();
+    requestAnimationFrame(frame);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

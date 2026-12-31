@@ -492,5 +492,19 @@
       "Kodchasan",
       "Kode Mono"
     ]
+  },
+  {
+    "slug": "barycentre",
+    "title": "Barycentre — a gravity sandbox in three dimensions",
+    "blurb": "Drop bodies onto an empty sheet of space and watch Newton's inverse-square law make orbits, trojans, slingshots and a figure-eight choreography.",
+    "category": "science",
+    "theme": "constructivist-space-poster",
+    "date": "2026-12-31",
+    "file": "drops/barycentre/index.html",
+    "fonts": [
+      "Ruslan Display",
+      "PT Sans",
+      "PT Mono"
+    ]
   }
 ]
