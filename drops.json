@@ -532,5 +532,19 @@
       "Uncial Antiqua",
       "IM Fell English"
     ]
+  },
+  {
+    "slug": "pondlife",
+    "title": "Pondlife — a microscope slide of Conway's Life",
+    "blurb": "A round drop of pond water whose organisms live or die by their neighbours: paint cells, change the rule, stamp a glider, watch the population, save a PNG or copy the RLE.",
+    "category": "simulation",
+    "theme": "brightfield-microscope-slide",
+    "date": "2026-12-31",
+    "file": "drops/pondlife/index.html",
+    "fonts": [
+      "Zilla Slab",
+      "Spectral",
+      "Xanh Mono"
+    ]
   }
 ]

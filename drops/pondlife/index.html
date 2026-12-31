@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pondlife — a microscope slide of Conway's Life</title>
+<meta name="description" content="A round drop of pond water where every organism lives or dies by its neighbours. Paint cells, change the rule, stamp a glider, watch the population, save a PNG or copy the pattern as RLE.">
+<meta name="theme-color" content="#e9f0ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d3b30'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%23f4fbf6'/%3E%3Ccircle cx='12' cy='13' r='3' fill='%230f8f7a'/%3E%3Ccircle cx='20' cy='17' r='2.4' fill='%230f8f7a'/%3E%3Ccircle cx='15' cy='21' r='2' fill='%230f8f7a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&family=Xanh+Mono:ital@0;1&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --paper:#e9f0ea;
+    --card:#fbfdfb;
+    --ink:#0d3b30;
+    --ink-2:#2c5a4d;
+    --mute:#5c8577;
+    --line:#b9d3c8;
+    --accent:#0f8f7a;
+    --accent-2:#f0a63c;
+    --disp:"Zilla Slab",Rockwell,Georgia,serif;
+    --body:"Spectral",Georgia,"Times New Roman",serif;
+    --mono:"Xanh Mono","Courier New",monospace;
+  }
+  body{
+    min-height:100vh;
+    margin:0;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(760px 520px at 12% -10%, rgba(255,255,255,.9), transparent 60%),
+      radial-gradient(900px 600px at 96% 6%, rgba(15,143,122,.10), transparent 62%),
+      linear-gradient(180deg,#edf3ee,#e2ece6);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--ink); color:#eaf5ef; }
+  :focus-visible{ outline:3px solid var(--accent-2); outline-offset:2px; }
+  h1,h2,p,dl,dd,dt{ margin:0; }
+  button,input{ font:inherit; color:inherit; }
+
+  .bench{ max-width:1180px; margin:0 auto; padding:clamp(16px,2.4vw,30px) clamp(14px,3vw,30px) 30px; }
+
+  /* ---------- header ---------- */
+  .hd{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px 24px;
+    padding-bottom:12px; border-bottom:2px solid var(--ink); }
+  .kicker{ font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); }
+  h1{ font-family:var(--disp); font-weight:600; font-size:clamp(46px,8.4vw,94px); line-height:.9; letter-spacing:-.015em; margin-top:4px; }
+  .lede{ font-size:clamp(15px,1.7vw,18px); color:var(--ink-2); max-width:44ch; margin-top:6px; }
+  .tag{ font-family:var(--mono); font-size:12px; letter-spacing:.06em; border:1px solid var(--ink); border-radius:3px;
+    padding:7px 11px; background:#f6fbf7; box-shadow:3px 3px 0 rgba(13,59,48,.14); white-space:nowrap; transform:rotate(-1.2deg); }
+  .tag b{ font-weight:400; color:var(--accent); }
+
+  /* ---------- stage ---------- */
+  .stage{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr); gap:clamp(16px,2.2vw,28px);
+    align-items:start; margin-top:clamp(16px,2.2vw,26px); }
+  .lenscol{ position:sticky; top:14px; }
+  .lenswrap{ position:relative; width:100%; max-width:min(100%,560px); margin:0 auto; }
+  .lens{ position:relative; width:100%; aspect-ratio:1/1; border-radius:50%; padding:clamp(5px,1.1vw,11px);
+    background:linear-gradient(160deg,#12463a,#082a22 60%,#0d3b30);
+    box-shadow:0 26px 46px -30px rgba(7,45,36,.9), 0 0 0 1px rgba(13,59,48,.5); }
+  #field{ display:block; width:100%; height:100%; border-radius:50%; touch-action:none; cursor:crosshair;
+    background:#f4fbf6; }
+  .glass{ position:absolute; inset:clamp(5px,1.1vw,11px); border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle at 50% 50%, transparent 58%, rgba(9,50,40,.22) 100%),
+      radial-gradient(circle at 32% 22%, rgba(255,255,255,.55), transparent 34%); }
+  .glass::after{ content:""; position:absolute; inset:0; border-radius:50%;
+    box-shadow:inset 0 0 0 2px rgba(13,59,48,.35), inset 0 0 30px rgba(9,50,40,.18); }
+  .empty{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:62%; text-align:center;
+    font-family:var(--mono); font-size:12.5px; line-height:1.6; color:var(--ink-2); pointer-events:none;
+    background:rgba(244,251,246,.82); border:1px dashed var(--line); border-radius:10px; padding:10px 12px; }
+  .empty[hidden]{ display:none; }
+
+  .caption{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 14px; max-width:min(100%,560px);
+    margin:10px auto 0; font-family:var(--mono); font-size:11.5px; letter-spacing:.05em; color:var(--mute); }
+  .caption b{ font-weight:400; color:var(--ink); }
+  .keys{ max-width:min(100%,560px); margin:10px auto 0; font-family:var(--mono); font-size:11px; line-height:1.7;
+    color:var(--mute); letter-spacing:.03em; }
+  .keys kbd{ font-family:var(--mono); border:1px solid var(--line); border-bottom-width:2px; border-radius:4px;
+    padding:1px 5px; background:#f6fbf7; color:var(--ink-2); font-size:10.5px; }
+
+  /* ---------- panel ---------- */
+  .panel{ display:grid; gap:12px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px 15px;
+    box-shadow:0 14px 28px -24px rgba(9,60,48,.75); }
+  .lab{ font-family:var(--mono); font-weight:400; font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--mute); margin-bottom:10px; }
+  .lab .tiny{ float:right; letter-spacing:.06em; text-transform:none; font-size:10.5px; color:#7fa294; }
+
+  .rule{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .rule label{ font-family:var(--mono); font-size:12px; color:var(--ink-2); display:flex; align-items:center; gap:8px; }
+  .rule input{ width:72px; text-align:center; font-family:var(--mono); font-size:20px; letter-spacing:.08em;
+    padding:6px 4px; border:1px solid var(--line); border-radius:8px; background:#f2f9f4; }
+  .rule input:focus{ outline:none; border-color:var(--accent); background:#fff; }
+  .rule input.bad{ border-color:#c0392b; background:#fdf1ef; }
+  .slash{ font-family:var(--disp); font-size:24px; color:var(--mute); }
+  .err{ font-family:var(--mono); font-size:11.5px; color:#b23c2b; margin-top:8px; }
+  .hintline{ font-family:var(--mono); font-size:11px; line-height:1.6; color:#7fa294; margin-top:9px; letter-spacing:.02em; }
+
+  .row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{ font-family:var(--disp); font-weight:600; font-size:15px; padding:9px 14px; border-radius:9px;
+    border:1px solid var(--ink); background:var(--ink); color:#eaf5ef; cursor:pointer; line-height:1.2;
+    transition:background .12s ease, transform .1s ease, box-shadow .12s ease; }
+  .btn:hover{ background:#12503f; }
+  .btn:active{ transform:translateY(1px); }
+  .btn.big{ min-width:112px; }
+  .btn.ghost{ background:transparent; color:var(--ink); border-color:var(--line); font-weight:500; font-size:14px; padding:8px 12px; }
+  .btn.ghost:hover{ background:#eaf4ee; border-color:var(--accent); }
+  .btn.ghost[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .presets .btn.ghost{ font-size:13.5px; padding:7px 11px; }
+
+  .slider{ display:flex; align-items:center; gap:10px; margin-top:10px; font-family:var(--mono); font-size:11.5px;
+    color:var(--ink-2); }
+  .slider span{ flex:0 0 auto; letter-spacing:.06em; }
+  .slider input[type=range]{ flex:1; min-width:0; accent-color:var(--accent); height:22px; }
+  .slider output{ flex:0 0 auto; min-width:46px; text-align:right; color:var(--mute); }
+
+  .stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+  .stats div{ display:flex; flex-direction:column-reverse; }
+  .stats dt{ font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); }
+  .stats dd{ font-family:var(--disp); font-weight:600; font-size:26px; line-height:1.1; }
+  .spark{ display:block; width:100%; height:48px; margin-top:10px; border-radius:6px; background:#f1f8f4;
+    border:1px solid #dcebe3; }
+
+  .notes summary{ font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--mute);
+    cursor:pointer; }
+  .notes p{ font-size:14.5px; line-height:1.6; margin-top:10px; color:var(--ink-2); }
+  .notes p + p{ margin-top:8px; }
+
+  footer{ margin-top:22px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap;
+    justify-content:space-between; gap:8px 18px; font-family:var(--mono); font-size:11px; color:var(--mute); }
+  .glyph{ display:inline-block; cursor:help; color:var(--accent); }
+
+  .toast{ position:fixed; left:50%; bottom:20px; transform:translate(-50%,14px); background:var(--ink); color:#eaf5ef;
+    font-family:var(--mono); font-size:12px; padding:9px 15px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:20; max-width:88vw; text-align:center; }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:880px){
+    .stage{ grid-template-columns:minmax(0,1fr); }
+    .lenscol{ position:static; }
+    .lenswrap{ max-width:min(100%,430px); }
+    .caption,.keys{ max-width:min(100%,430px); }
+  }
+  @media (max-width:420px){
+    .btn{ font-size:14px; padding:8px 12px; }
+    .btn.big{ min-width:98px; }
+    .stats dd{ font-size:22px; }
+  }
+</style>
+</head>
+<body>
+<div class="bench">
+
+  <header class="hd">
+    <div>
+      <p class="kicker">Slide 041 &middot; brightfield &middot; 10&times;</p>
+      <h1>Pondlife</h1>
+      <p class="lede">A drop of pond water whose organisms live or die by Conway's rule — paint the slide, then let it run.</p>
+    </div>
+    <p class="tag">rule <b id="tagRule">B3/S23</b></p>
+  </header>
+
+  <main class="stage">
+    <section class="lenscol">
+      <div class="lenswrap">
+        <div class="lens">
+          <canvas id="field" role="img" aria-label="A round microscope field of 48 by 48 cells. Click or drag to add and remove organisms."></canvas>
+          <div class="glass" aria-hidden="true"></div>
+        </div>
+        <p class="empty" id="empty" hidden>The slide is clear.<br>Paint a few organisms, stamp a specimen, or stir the water.</p>
+      </div>
+      <div class="caption">
+        <span>Specimen <b id="specName">acorn</b></span>
+        <span id="readout">gen 0 &middot; 0 organisms</span>
+      </div>
+      <p class="keys">
+        <kbd>space</kbd> run &middot; <kbd>&rarr;</kbd> one step &middot; arrows move the caret &middot;
+        <kbd>x</kbd> toggle that cell &middot; <kbd>c</kbd> clear &middot; <kbd>r</kbd> stir
+      </p>
+    </section>
+
+    <section class="panel">
+
+      <div class="card">
+        <h2 class="lab">The rule</h2>
+        <div class="rule">
+          <label>born on <input id="birth" type="text" inputmode="numeric" maxlength="9" value="3" autocomplete="off" spellcheck="false" aria-label="Birth digits, 0 to 8"></label>
+          <span class="slash" aria-hidden="true">/</span>
+          <label>survives on <input id="survive" type="text" inputmode="numeric" maxlength="9" value="23" autocomplete="off" spellcheck="false" aria-label="Survival digits, 0 to 8"></label>
+        </div>
+        <p class="hintline">A dead cell is born when it has one of these neighbour counts; a live cell survives when it has one of these. Digits 0&ndash;8.</p>
+        <p class="err" id="ruleErr" hidden></p>
+      </div>
+
+      <div class="card">
+        <h2 class="lab">Run it</h2>
+        <div class="row">
+          <button id="play" class="btn big" type="button">&#9654; Play</button>
+          <button id="step" class="btn" type="button">Step &rarr;</button>
+          <button id="fresh" class="btn ghost" type="button">Reset slide</button>
+          <button id="clear" class="btn ghost" type="button">Clear</button>
+        </div>
+        <label class="slider"><span>Speed</span>
+          <input id="speed" type="range" min="1" max="30" value="8" step="1">
+          <output id="speedOut">8 /s</output>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2 class="lab">Stir the water</h2>
+        <label class="slider"><span>Soup density</span>
+          <input id="dens" type="range" min="5" max="45" value="28" step="1">
+          <output id="densOut">28%</output>
+        </label>
+        <div class="row" style="margin-top:10px">
+          <button id="sprinkle" class="btn" type="button">Sprinkle</button>
+          <button id="surprise" class="btn ghost" type="button">Surprise me</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="lab">Stamp a specimen <span class="tiny">at the caret</span></h2>
+        <div class="row presets" id="presets"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="lab">Counts</h2>
+        <dl class="stats">
+          <div><dt>Generation</dt><dd id="sGen">0</dd></div>
+          <div><dt>Organisms</dt><dd id="sPop">0</dd></div>
+          <div><dt>Peak</dt><dd id="sPeak">0</dd></div>
+          <div><dt>Rule</dt><dd id="sRule">B3/S23</dd></div>
+        </dl>
+        <canvas id="spark" class="spark" aria-hidden="true"></canvas>
+        <p class="hintline">Population over the recent generations.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="lab">Take it away</h2>
+        <div class="row">
+          <button id="png" class="btn" type="button">Save PNG</button>
+          <button id="rle" class="btn ghost" type="button">Copy RLE</button>
+        </div>
+        <p class="hintline">RLE is the plain-text pattern format every Life viewer reads. The PNG is a slide card with the rule and the generation on it.</p>
+      </div>
+
+      <details class="card notes">
+        <summary>Field notes</summary>
+        <p><b>What it is for.</b> Conway's Game of Life on a round field of 48&times;48 cells. Every cell looks at its eight neighbours: a dead cell is born on the birth digits, a live cell survives on the survival digits, everything else dies. B3/S23 is Conway's original rule; the other digits make stranger ponds.</p>
+        <p><b>How to use it.</b> Click or drag on the lens to paint organisms, or drag with a live cell under the pointer to erase. Arrow keys walk the caret, <kbd>x</kbd> flips the cell under it, and the specimen buttons stamp their shape at the caret. Everything &mdash; cells, rule, speed &mdash; is kept in this browser, so a reload brings the slide back as you left it.</p>
+      </details>
+
+    </section>
+  </main>
+
+  <footer>
+    <span>Pondlife &mdash; a Daily Drop page.</span>
+    <span>The pond is listening <span class="glyph" id="glyph" title="three letters, and something fires" aria-hidden="true">&#9675;</span></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ grid */
+  var N = 48;
+  var CX = (N - 1) / 2, CY = (N - 1) / 2, RAD = 23.2;
+  var cur = new Uint8Array(N * N);
+  var nxt = new Uint8Array(N * N);
+  var inside = new Uint8Array(N * N);
+  for (var yy = 0; yy < N; yy++) {
+    for (var xx = 0; xx < N; xx++) {
+      var ddx = xx - CX, ddy = yy - CY;
+      if (ddx * ddx + ddy * ddy <= RAD * RAD) inside[yy * N + xx] = 1;
+    }
+  }
+
+  var gen = 0, pop = 0, peak = 0;
+  var playing = false;
+  var speed = 8;
+  var birth = '3', survive = '23';
+  var B = new Uint8Array(9), S = new Uint8Array(9);
+  var caret = { x: 24, y: 24 };
+  var hover = null;
+  var history = [];
+  var specName = 'acorn';
+  var lastStepAt = 0;
+  var acc = 0;
+
+  /* ------------------------------------------------------------------ dom */
+  var field = document.getElementById('field');
+  var ctx = field.getContext('2d');
+  var spark = document.getElementById('spark');
+  var sctx = spark.getContext('2d');
+  var emptyEl = document.getElementById('empty');
+  var readout = document.getElementById('readout');
+  var specEl = document.getElementById('specName');
+  var sGen = document.getElementById('sGen'), sPop = document.getElementById('sPop'), sPeak = document.getElementById('sPeak');
+  var sRule = document.getElementById('sRule'), tagRule = document.getElementById('tagRule');
+  var birthIn = document.getElementById('birth'), surviveIn = document.getElementById('survive');
+  var ruleErr = document.getElementById('ruleErr');
+  var playBtn = document.getElementById('play');
+  var speedIn = document.getElementById('speed'), speedOut = document.getElementById('speedOut');
+  var densIn = document.getElementById('dens'), densOut = document.getElementById('densOut');
+  var presetsEl = document.getElementById('presets');
+  var toastEl = document.getElementById('toast');
+  var STORE = 'pondlife.slide.v1';
+
+  /* ------------------------------------------------------------------ patterns */
+  var PRESETS = [
+    { key: 'glider', name: 'Glider', rle: 'bob$2bo$3o!' },
+    { key: 'blinker', name: 'Blinker', rle: '3o!' },
+    { key: 'rpent', name: 'R-pentomino', rle: 'b2o$2o$bo!' },
+    { key: 'acorn', name: 'Acorn', rle: 'bo$3bo$2o2b3o!' },
+    { key: 'diehard', name: 'Diehard', rle: '6bo$2o$bo3b3o!' },
+    { key: 'pulsar', name: 'Pulsar', rle: '2b3o3b3o$13b$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o$13b$2b3o3b3o$o4bobo4bo$o4bobo4bo$o4bobo4bo$13b$2b3o3b3o!' },
+    { key: 'gun', name: 'Glider gun', rle: '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!' }
+  ];
+
+  function parseRLE(str) {
+    var cells = [], x = 0, y = 0, i = 0, num = '';
+    while (i < str.length) {
+      var c = str.charAt(i++);
+      if (c >= '0' && c <= '9') { num += c; continue; }
+      var n = num ? parseInt(num, 10) : 1;
+      num = '';
+      if (c === 'b') { x += n; }
+      else if (c === 'o') { for (var k = 0; k < n; k++) cells.push([x + k, y]); x += n; }
+      else if (c === '$') { y += n; x = 0; }
+      else if (c === '!') break;
+    }
+    return cells;
+  }
+
+  function bounds(cells) {
+    var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+    cells.forEach(function (p) {
+      if (p[0] < minx) minx = p[0];
+      if (p[0] > maxx) maxx = p[0];
+      if (p[1] < miny) miny = p[1];
+      if (p[1] > maxy) maxy = p[1];
+    });
+    if (!cells.length) return { minx: 0, miny: 0, w: 0, h: 0 };
+    return { minx: minx, miny: miny, w: maxx - minx + 1, h: maxy - miny + 1 };
+  }
+
+  function stamp(key, cx, cy, clearFirst) {
+    var p = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].key === key) p = PRESETS[i];
+    if (!p) return;
+    var cells = parseRLE(p.rle);
+    var b = bounds(cells);
+    var ox = Math.round(cx - b.w / 2), oy = Math.round(cy - b.h / 2);
+    if (clearFirst) cur.fill(0);
+    cells.forEach(function (q) {
+      var x = ox + (q[0] - b.minx), y = oy + (q[1] - b.miny);
+      if (x >= 0 && x < N && y >= 0 && y < N && inside[y * N + x]) cur[y * N + x] = 1;
+    });
+    specName = p.name.toLowerCase();
+  }
+
+  /* ------------------------------------------------------------------ rule */
+  function readRule() {
+    var b = birthIn.value.replace(/[^0-8]/g, '');
+    var s = surviveIn.value.replace(/[^0-8]/g, '');
+    var bad = false;
+    if (birthIn.value.replace(/\s/g, '') !== b || !b.length) bad = true;
+    if (surviveIn.value.replace(/\s/g, '') !== s || !s.length) bad = true;
+    birthIn.classList.toggle('bad', bad && birthIn.value.replace(/\s/g, '') !== b);
+    surviveIn.classList.toggle('bad', bad && surviveIn.value.replace(/\s/g, '') !== s);
+    if (bad) {
+      ruleErr.hidden = false;
+      ruleErr.textContent = 'Rule needs birth and survival digits from 0 to 8 (for example 3 and 23). Keeping B' + birth + '/S' + survive + '.';
+      return false;
+    }
+    ruleErr.hidden = true;
+    var nb = '', ns = '', i;
+    for (i = 0; i < 9; i++) { if (b.indexOf(String(i)) !== -1) nb += i; if (s.indexOf(String(i)) !== -1) ns += i; }
+    birth = nb; survive = ns;
+    B = new Uint8Array(9); S = new Uint8Array(9);
+    for (i = 0; i < 9; i++) { B[i] = nb.indexOf(String(i)) !== -1 ? 1 : 0; S[i] = ns.indexOf(String(i)) !== -1 ? 1 : 0; }
+    birthIn.value = nb; surviveIn.value = ns;
+    sRule.textContent = 'B' + nb + '/S' + ns;
+    tagRule.textContent = 'B' + nb + '/S' + ns;
+    save();
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ step */
+  function step() {
+    var n = 0, i, x, y, dx, dy, nx, ny, k;
+    for (y = 0; y < N; y++) {
+      for (x = 0; x < N; x++) {
+        i = y * N + x;
+        k = 0;
+        for (dy = -1; dy <= 1; dy++) {
+          ny = y + dy;
+          if (ny < 0 || ny >= N) continue;
+          for (dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            nx = x + dx;
+            if (nx < 0 || nx >= N) continue;
+            k += cur[ny * N + nx];
+          }
+        }
+        var alive = cur[i];
+        var live = inside[i] && (alive ? S[k] : B[k]);
+        nxt[i] = live ? 1 : 0;
+        if (live) n++;
+      }
+    }
+    var tmp = cur; cur = nxt; nxt = tmp;
+    gen++;
+    pop = n;
+    if (n > peak) peak = n;
+    history.push(n);
+    if (history.length > 180) history.shift();
+    if (pop === 0 && playing) setPlaying(false);
+  }
+
+  function countPop() {
+    var n = 0;
+    for (var i = 0; i < cur.length; i++) n += cur[i];
+    pop = n;
+    if (n > peak) peak = n;
+    return n;
+  }
+
+  /* ------------------------------------------------------------------ drawing */
+  function sizeCanvas(c, cx) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return false;
+    var W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+
+  function render() {
+    if (!sizeCanvas(field, ctx)) return;
+    var w = field.clientWidth, h = field.clientHeight;
+    var cs = w / N;
+
+    ctx.clearRect(0, 0, w, h);
+    var g = ctx.createRadialGradient(w * 0.42, h * 0.36, w * 0.05, w * 0.5, h * 0.5, w * 0.62);
+    g.addColorStop(0, '#fdfffd');
+    g.addColorStop(0.65, '#f1faf4');
+    g.addColorStop(1, '#dcece2');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    /* reticle */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(13,59,48,.13)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.36, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.22, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(w / 2, h * 0.02); ctx.lineTo(w / 2, h * 0.98);
+    ctx.moveTo(w * 0.02, h / 2); ctx.lineTo(w * 0.98, h / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    /* organisms */
+    var r1 = cs * 0.46, r2 = cs * 0.19;
+    ctx.fillStyle = 'rgba(15,143,122,.88)';
+    for (var y = 0; y < N; y++) {
+      for (var x = 0; x < N; x++) {
+        if (!cur[y * N + x]) continue;
+        var px = (x + 0.5) * cs, py = (y + 0.5) * cs;
+        ctx.beginPath(); ctx.arc(px, py, r1, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.fillStyle = 'rgba(214,246,233,.92)';
+    for (y = 0; y < N; y++) {
+      for (x = 0; x < N; x++) {
+        if (!cur[y * N + x]) continue;
+        px = (x + 0.5) * cs; py = (y + 0.5) * cs;
+        ctx.beginPath(); ctx.arc(px, py, r2, 0, 6.2832); ctx.fill();
+      }
+    }
+
+    /* hover + caret */
+    if (hover) {
+      ctx.strokeStyle = 'rgba(13,59,48,.45)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(hover.x * cs + 0.5, hover.y * cs + 0.5, cs - 1, cs - 1);
+    }
+    ctx.strokeStyle = 'rgba(240,166,60,.95)';
+    ctx.lineWidth = 2;
+    var cx0 = caret.x * cs, cy0 = caret.y * cs;
+    ctx.beginPath();
+    ctx.moveTo(cx0, cy0 + cs * 0.5); ctx.lineTo(cx0, cy0); ctx.lineTo(cx0 + cs * 0.5, cy0);
+    ctx.moveTo(cx0 + cs, cy0 + cs * 0.5); ctx.lineTo(cx0 + cs, cy0 + cs); ctx.lineTo(cx0 + cs * 0.5, cy0 + cs);
+    ctx.stroke();
+
+    drawSpark();
+    updateText();
+  }
+
+  function drawSpark() {
+    if (!sizeCanvas(spark, sctx)) return;
+    var w = spark.clientWidth, h = spark.clientHeight;
+    sctx.clearRect(0, 0, w, h);
+    if (history.length < 2) return;
+    var max = 1, i;
+    for (i = 0; i < history.length; i++) if (history[i] > max) max = history[i];
+    sctx.beginPath();
+    for (i = 0; i < history.length; i++) {
+      var px = (i / (history.length - 1)) * (w - 8) + 4;
+      var py = h - 6 - (history[i] / max) * (h - 14);
+      if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+    }
+    sctx.strokeStyle = '#0f8f7a';
+    sctx.lineWidth = 1.6;
+    sctx.lineJoin = 'round';
+    sctx.stroke();
+    sctx.lineTo(w - 4, h - 4); sctx.lineTo(4, h - 4); sctx.closePath();
+    sctx.fillStyle = 'rgba(15,143,122,.13)';
+    sctx.fill();
+  }
+
+  function updateText() {
+    sGen.textContent = gen;
+    sPop.textContent = pop;
+    sPeak.textContent = peak;
+    readout.textContent = 'gen ' + gen + ' \u00b7 ' + pop + ' organism' + (pop === 1 ? '' : 's');
+    specEl.textContent = specName;
+    emptyEl.hidden = pop > 0;
+  }
+
+  /* ------------------------------------------------------------------ loop */
+  function frame(t) {
+    if (playing) {
+      if (!lastStepAt) lastStepAt = t;
+      acc += Math.min(120, t - lastStepAt);
+      var interval = 1000 / speed, guard = 0;
+      while (acc >= interval && guard < 4) { step(); acc -= interval; guard++; }
+      if (guard === 4) acc = 0;
+      if (pop === 0) setPlaying(false);
+    }
+    lastStepAt = t;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    playBtn.innerHTML = on ? '&#10073;&#10073; Pause' : '&#9654; Play';
+    playBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    acc = 0; lastStepAt = 0;
+    if (!on) save();
+  }
+
+  /* ------------------------------------------------------------------ actions */
+  function clearAll() {
+    cur.fill(0);
+    gen = 0; peak = 0; history = []; pop = 0;
+    specName = 'empty slide';
+    setPlaying(false);
+    save(); render();
+  }
+
+  function freshSlide() {
+    cur.fill(0);
+    gen = 0; peak = 0; history = [];
+    stamp('acorn', 24, 24, false);
+    stamp('glider', 13, 14, false);
+    stamp('glider', 35, 34, false);
+    specName = 'acorn';
+    setPlaying(false);
+    countPop(); save(); render();
+  }
+
+  function sprinkle() {
+    var d = parseInt(densIn.value, 10) / 100;
+    for (var i = 0; i < cur.length; i++) {
+      cur[i] = (inside[i] && Math.random() < d) ? 1 : 0;
+    }
+    gen = 0; peak = 0; history = [];
+    specName = 'random soup';
+    countPop(); save(); render();
+  }
+
+  var RULES = ['B3/S23', 'B36/S23', 'B3/S12345', 'B3678/S34678', 'B2/S', 'B1357/S1357', 'B38/S23', 'B3/S012345678'];
+  function surprise() {
+    var r = RULES[Math.floor(Math.random() * RULES.length)];
+    var parts = r.split('/');
+    birthIn.value = parts[0].slice(1);
+    surviveIn.value = parts[1].slice(1);
+    readRule();
+    sprinkle();
+    toast('Surprise: ' + r + ' on fresh soup');
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
+  }
+
+  /* ------------------------------------------------------------------ export */
+  function toRLE() {
+    var minx = N, miny = N, maxx = -1, maxy = -1, x, y;
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      if (cur[y * N + x]) { if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
+    }
+    if (maxx < 0) return 'x = 0, y = 0, rule = B' + birth + '/S' + survive + '\n!';
+    var out = 'x = ' + (maxx - minx + 1) + ', y = ' + (maxy - miny + 1) + ', rule = B' + birth + '/S' + survive + '\n';
+    var line = '', run = 0;
+    for (y = miny; y <= maxy; y++) {
+      for (x = minx; x <= maxx; x++) {
+        var c = cur[y * N + x] ? 'o' : 'b';
+        if (c === 'o') { if (run) { line += (run > 1 ? run : '') + 'b'; run = 0; } line += 'o'; }
+        else run++;
+      }
+      if (run) { line += (run > 1 ? run : '') + 'b'; run = 0; }
+      line += (y === maxy ? '!' : '$');
+    }
+    return out + line;
+  }
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast('RLE copied to the clipboard'); },
+        function () { fallbackCopy(t); });
+    } else fallbackCopy(t);
+  }
+  function fallbackCopy(t) {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? 'RLE copied to the clipboard' : 'Copy blocked — select the text from the console instead');
+  }
+
+  function savePNG() {
+    var S0 = 1080;
+    var c = document.createElement('canvas');
+    c.width = S0; c.height = S0;
+    var g = c.getContext('2d');
+    g.fillStyle = '#e9f0ea';
+    g.fillRect(0, 0, S0, S0);
+    var cx = S0 / 2, cy = S0 * 0.56, rr = S0 * 0.395;
+    g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2);
+    var rg = g.createRadialGradient(cx - rr * 0.25, cy - rr * 0.3, rr * 0.1, cx, cy, rr);
+    rg.addColorStop(0, '#fdfffd'); rg.addColorStop(0.7, '#f1faf4'); rg.addColorStop(1, '#dcece2');
+    g.fillStyle = rg; g.fill();
+    g.lineWidth = S0 * 0.012; g.strokeStyle = '#0d3b30'; g.stroke();
+    var cs = (rr * 2) / N, ox = cx - rr, oy = cy - rr;
+    g.fillStyle = 'rgba(15,143,122,.88)';
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      if (!cur[y * N + x]) continue;
+      g.beginPath(); g.arc(ox + (x + 0.5) * cs, oy + (y + 0.5) * cs, cs * 0.46, 0, 6.2832); g.fill();
+    }
+    g.fillStyle = 'rgba(214,246,233,.92)';
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      if (!cur[y * N + x]) continue;
+      g.beginPath(); g.arc(ox + (x + 0.5) * cs, oy + (y + 0.5) * cs, cs * 0.19, 0, 6.2832); g.fill();
+    }
+    g.textAlign = 'left'; g.fillStyle = '#0d3b30';
+    g.font = '600 76px "Zilla Slab", Georgia, serif';
+    g.fillText('Pondlife', 58, 104);
+    g.font = '26px "Xanh Mono", "Courier New", monospace';
+    g.fillStyle = '#3f6f62';
+    g.fillText('B' + birth + '/S' + survive + '  \u00b7  gen ' + gen + '  \u00b7  ' + pop + ' organisms', 62, 148);
+    g.textAlign = 'right';
+    g.fillText(new Date().toISOString().slice(0, 10), S0 - 58, 104);
+
+    var name = 'pondlife-' + (specName.replace(/[^a-z0-9]+/gi, '-') || 'slide') + '-gen' + gen + '.png';
+    c.toBlob(function (blob) {
+      if (!blob) { toast('Could not make the PNG here'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('Saved ' + name);
+    }, 'image/png');
+  }
+
+  /* ------------------------------------------------------------------ store */
+  var saveTimer = null;
+  function save() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        var s = '';
+        for (var i = 0; i < cur.length; i++) s += String.fromCharCode(cur[i]);
+        localStorage.setItem(STORE, JSON.stringify({
+          cells: btoa(s), gen: gen, peak: peak, speed: speed,
+          birth: birth, survive: survive, spec: specName
+        }));
+      } catch (e) { /* storage off or full: the page still works */ }
+    }, 250);
+  }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORE); } catch (e) { raw = null; }
+    if (!raw) return false;
+    try {
+      var d = JSON.parse(raw);
+      if (!d || typeof d.cells !== 'string') return false;
+      var s = atob(d.cells);
+      if (s.length !== cur.length) return false;
+      for (var i = 0; i < cur.length; i++) cur[i] = s.charCodeAt(i) === 1 ? 1 : 0;
+      gen = d.gen | 0;
+      peak = d.peak | 0;
+      speed = Math.min(30, Math.max(1, d.speed | 0 || 8));
+      birthIn.value = d.birth || '3';
+      surviveIn.value = d.survive || '23';
+      specName = d.spec || 'saved slide';
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ------------------------------------------------------------------ input */
+  function cellFromEvent(e) {
+    var r = field.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / r.width * N);
+    var y = Math.floor((e.clientY - r.top) / r.height * N);
+    if (x < 0 || x >= N || y < 0 || y >= N) return null;
+    return { x: x, y: y };
+  }
+
+  var paintMode = 1, painting = false;
+  field.addEventListener('pointerdown', function (e) {
+    var c = cellFromEvent(e);
+    if (!c) return;
+    e.preventDefault();
+    try { field.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+    painting = true;
+    paintMode = cur[c.y * N + c.x] ? 0 : 1;
+    caret = { x: c.x, y: c.y };
+    if (inside[c.y * N + c.x]) cur[c.y * N + c.x] = paintMode;
+    countPop(); save(); render();
+  });
+  field.addEventListener('pointermove', function (e) {
+    var c = cellFromEvent(e);
+    hover = c;
+    if (!c || !painting) { return; }
+    if (inside[c.y * N + c.x] && cur[c.y * N + c.x] !== paintMode) {
+      cur[c.y * N + c.x] = paintMode;
+      countPop(); save();
+    }
+  });
+  function endPaint() { if (painting) { painting = false; save(); } }
+  field.addEventListener('pointerup', endPaint);
+  field.addEventListener('pointercancel', endPaint);
+  field.addEventListener('pointerleave', function () { hover = null; });
+
+  playBtn.addEventListener('click', function () {
+    if (!playing && pop === 0) { toast('Nothing alive yet — paint a cell or stir the water'); return; }
+    setPlaying(!playing);
+  });
+  document.getElementById('step').addEventListener('click', function () { step(); save(); });
+  document.getElementById('clear').addEventListener('click', clearAll);
+  document.getElementById('fresh').addEventListener('click', freshSlide);
+  document.getElementById('sprinkle').addEventListener('click', sprinkle);
+  document.getElementById('surprise').addEventListener('click', surprise);
+  document.getElementById('png').addEventListener('click', savePNG);
+  document.getElementById('rle').addEventListener('click', function () { copyText(toRLE()); });
+
+  speedIn.addEventListener('input', function () {
+    speed = parseInt(speedIn.value, 10) || 8;
+    speedOut.textContent = speed + ' /s';
+    save();
+  });
+  densIn.addEventListener('input', function () {
+    densOut.textContent = densIn.value + '%';
+  });
+
+  birthIn.addEventListener('input', readRule);
+  surviveIn.addEventListener('input', readRule);
+
+  /* preset buttons */
+  presetsEl.innerHTML = PRESETS.map(function (p) {
+    return '<button class="btn ghost" type="button" data-p="' + p.key + '">' + p.name + '</button>';
+  }).join('');
+  presetsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-p]');
+    if (!b) return;
+    stamp(b.getAttribute('data-p'), caret.x, caret.y, false);
+    countPop(); save(); render();
+    toast('Stamped a ' + b.textContent.toLowerCase() + ' at the caret');
+  });
+
+  /* keyboard */
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    var typing = t && t.tagName && /INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A/.test(t.tagName);
+    if (typing && t.tagName !== 'BUTTON') return;
+
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      if (typing) return;
+      e.preventDefault();
+      if (k === 'ArrowLeft') caret.x = Math.max(0, caret.x - 1);
+      if (k === 'ArrowRight') caret.x = Math.min(N - 1, caret.x + 1);
+      if (k === 'ArrowUp') caret.y = Math.max(0, caret.y - 1);
+      if (k === 'ArrowDown') caret.y = Math.min(N - 1, caret.y + 1);
+      render();
+      return;
+    }
+    if (typing) return;
+    if (k === ' ' || k === 'Spacebar') {
+      e.preventDefault();
+      if (!playing && pop === 0) { toast('Nothing alive yet — paint a cell or stir the water'); return; }
+      setPlaying(!playing);
+      return;
+    }
+    if (k === 'ArrowRight' || k === '.') { step(); save(); return; }
+    var low = String(k || '').toLowerCase();
+    if (low === 'x') {
+      if (inside[caret.y * N + caret.x]) cur[caret.y * N + caret.x] = cur[caret.y * N + caret.x] ? 0 : 1;
+      countPop(); save(); render();
+      return;
+    }
+    if (low === 'c') { clearAll(); return; }
+    if (low === 'r') { sprinkle(); return; }
+  });
+
+  /* secret: three letters, and something fires ---------------------------- */
+  var typed = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (!e.key || e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-6);
+    if (typed.slice(-3) === 'gun') {
+      typed = '';
+      cur.fill(0);
+      gen = 0; peak = 0; history = [];
+      stamp('gun', 24, 24, false);
+      specName = 'glider gun';
+      countPop(); setPlaying(false); save(); render();
+      toast('The pond fires back');
+    }
+  });
+
+  /* ------------------------------------------------------------------ boot */
+  document.getElementById('glyph').addEventListener('dblclick', function () {
+    cur.fill(0);
+    gen = 0; peak = 0; history = [];
+    stamp('pulsar', 24, 24, false);
+    specName = 'pulsar';
+    countPop(); setPlaying(false); save(); render();
+  });
+
+  if (!load()) freshSlide();
+  speedIn.value = speed;
+  speedOut.textContent = speed + ' /s';
+  densOut.textContent = densIn.value + '%';
+  readRule();
+  countPop();
+  setPlaying(false);
+  render();
+
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { render(); });
+    ro.observe(field); ro.observe(spark);
+  } else {
+    window.addEventListener('resize', render);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
