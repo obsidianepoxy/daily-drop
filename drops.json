@@ -464,5 +464,19 @@
       "Kufam",
       "Inconsolata"
     ]
+  },
+  {
+    "slug": "seedbed",
+    "title": "Seedbed — plant a vegetable bed to scale",
+    "blurb": "Draw your raised bed in centimetres, take a seed packet off the rack and click the soil: every plant lands with the room it needs, and the bed counts itself. Save the plan as PNG, CSV or JSON.",
+    "category": "garden",
+    "theme": "potting-shed-seed-rack",
+    "date": "2026-12-31",
+    "file": "drops/seedbed/index.html",
+    "fonts": [
+      "Cormorant Garamond",
+      "Rubik",
+      "B612 Mono"
+    ]
   }
 ]
