@@ -478,5 +478,19 @@
       "Rubik",
       "B612 Mono"
     ]
+  },
+  {
+    "slug": "waggle",
+    "title": "Waggle — read a honeybee's dance",
+    "blurb": "Drag the waggle run on the comb and the bee's figure of eight turns into a bearing and a distance — or drop the food on the map and watch the dance answer.",
+    "category": "nature",
+    "theme": "amber-comb-on-walnut",
+    "date": "2026-12-31",
+    "file": "drops/waggle/index.html",
+    "fonts": [
+      "Titan One",
+      "Kodchasan",
+      "Kode Mono"
+    ]
   }
 ]
