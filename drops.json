@@ -573,5 +573,19 @@
       "Bowlby One",
       "Fira Mono"
     ]
+  },
+  {
+    "slug": "belfry",
+    "title": "Belfry — ring a change-ringing method on six bells",
+    "blurb": "Pick a method and watch the treble's blue line hunt down the board: hear every bell, step through the changes, ring the next one yourself on the number keys, or write your own method in place notation.",
+    "category": "bells",
+    "theme": "belfry-limewash-and-bell-bronze",
+    "date": "2026-12-31",
+    "file": "drops/belfry/index.html",
+    "fonts": [
+      "Gloock",
+      "Piazzolla",
+      "Lekton"
+    ]
   }
 ]
