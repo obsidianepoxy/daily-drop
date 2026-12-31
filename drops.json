@@ -711,5 +711,19 @@
       "Gowun Batang",
       "Nanum Gothic Coding"
     ]
+  },
+  {
+    "slug": "new-year-2027",
+    "title": "Happy New Year 2027",
+    "blurb": "A midnight sky to set off fireworks in, a clock that counts 2027 in, and a greeting card you can write, save as a PNG and send.",
+    "category": "celebration",
+    "theme": "midnight-gold-leaf",
+    "date": "2027-01-01",
+    "file": "drops/new-year-2027/index.html",
+    "fonts": [
+      "Italiana",
+      "Hanken Grotesk",
+      "Nova Mono"
+    ]
   }
 ]
