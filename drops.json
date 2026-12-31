@@ -642,5 +642,19 @@
       "Figtree",
       "Source Code Pro"
     ]
+  },
+  {
+    "slug": "interference",
+    "title": "Interference — an op-art moiré studio",
+    "blurb": "Lay two gratings over each other and a pattern appears that is in neither: drag and turn them, read the fringe spacing in pixels, and save the plate as a PNG.",
+    "category": "op-art",
+    "theme": "op-art-black-on-white",
+    "date": "2026-12-31",
+    "file": "drops/interference/index.html",
+    "fonts": [
+      "Monoton",
+      "Inter Tight",
+      "Doto"
+    ]
   }
 ]
