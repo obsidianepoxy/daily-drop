@@ -739,5 +739,19 @@
       "Public Sans",
       "Intel One Mono"
     ]
+  },
+  {
+    "slug": "drift",
+    "title": "Drift — the wind triangle on a flight computer",
+    "blurb": "Set a course, an airspeed and a wind on a draggable compass card: Drift returns the heading to fly, the ground speed you will make, the headwind and crosswind, the time and fuel for the leg, and the density altitude at the field.",
+    "category": "aviation",
+    "theme": "hi-vis-airfield-apron",
+    "date": "2027-01-01",
+    "file": "drops/drift/index.html",
+    "fonts": [
+      "Antonio",
+      "Syne Mono",
+      "Barlow"
+    ]
   }
 ]

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift — the wind triangle on a flight computer</title>
+<meta name="description" content="Set a course, an airspeed and a wind. Drift gives the true heading to fly, the ground speed you will make, the headwind and crosswind, the time and fuel for the leg, and the density altitude at the field.">
+<meta name="theme-color" content="#12140f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312140f'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23d6ff2f' stroke-width='4'/%3E%3Cpath d='M16 16V5' stroke='%23ff8a1f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=Syne+Mono&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --asphalt:#12140f;
+    --panel:#191c15;
+    --panel2:#1d2118;
+    --line:#303524;
+    --hivis:#d6ff2f;
+    --hivis-d:#a8cc1c;
+    --ink:#0c0e07;
+    --paper:#eef3df;
+    --muted:#93a07a;
+    --dim:#5f6b48;
+    --amber:#ff8a1f;
+    --red:#ff5a3d;
+    --disp:"Antonio","Arial Narrow",Arial,sans-serif;
+    --mono:"Syne Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  body{
+    background:var(--asphalt);
+    background-image:
+      radial-gradient(1200px 600px at 12% -10%, rgba(214,255,47,.07), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 2px, transparent 2px 4px);
+    color:var(--paper);
+    font-family:var(--body);
+    font-size:15px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:40px;
+  }
+  h1,h2,p,ol,ul{ margin:0; }
+  input,button{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--amber); outline-offset:2px; }
+  ::selection{ background:var(--hivis); color:var(--ink); }
+  [hidden]{ display:none !important; }
+
+  .hazard{ height:10px; background:repeating-linear-gradient(45deg,var(--hivis) 0 14px,var(--asphalt) 14px 28px); }
+  .strip{
+    height:16px;
+    background:linear-gradient(100deg,#8b959e 0%,#eef3f7 14%,#9aa4ad 28%,#f8fbfd 44%,#8e98a1 58%,#e3eaf0 74%,#8b959e 100%);
+    border-top:1px solid #000; border-bottom:1px solid #000;
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 clamp(14px,3vw,28px); }
+
+  /* ---------- mast ---------- */
+  .mast{ padding:18px 0 14px; }
+  .tagrow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tag{
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.18em; font-size:12px;
+    border:1px solid var(--line); padding:3px 9px; color:var(--muted);
+  }
+  .tag.hot{ background:var(--hivis); color:var(--ink); border-color:var(--ink); }
+  h1{
+    font-family:var(--disp); font-weight:700; text-transform:uppercase;
+    font-size:clamp(58px,13vw,148px); line-height:.82; letter-spacing:.005em;
+    color:var(--hivis); margin:14px 0 0;
+  }
+  h1 .deg{
+    font-family:var(--mono); font-size:.16em; letter-spacing:.02em; color:var(--amber);
+    vertical-align:top; margin-left:.3em; display:inline-block; padding-top:.5em;
+  }
+  .about{
+    margin-top:12px; max-width:62ch; color:var(--paper); font-size:clamp(14px,1.5vw,16.5px);
+  }
+  .about b{ color:var(--hivis); font-weight:600; }
+
+  /* ---------- layout ---------- */
+  .grid{
+    display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+    gap:clamp(14px,2vw,26px); align-items:start; margin-top:20px;
+  }
+  @media (max-width:920px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line);
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+    padding:14px;
+  }
+  .scope{ position:sticky; top:14px; }
+  @media (max-width:920px){ .scope{ position:static; } }
+
+  .scopehead{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .scopehead h2{ font-family:var(--disp); text-transform:uppercase; letter-spacing:.16em; font-size:14px; color:var(--hivis); font-weight:600; }
+  .scopehead span{ font-family:var(--mono); font-size:11px; color:var(--muted); }
+
+  svg.rose{ width:100%; height:auto; display:block; max-width:470px; margin:0 auto; touch-action:none; cursor:crosshair; }
+  svg.rose:focus-visible{ outline:3px solid var(--amber); outline-offset:4px; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px;
+    font-family:var(--mono); font-size:11.5px; color:var(--muted);
+  }
+  .legend i{ font-style:normal; display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; }
+  .sw-crs{ background:var(--hivis); }
+  .sw-hdg{ background:var(--amber); }
+  .sw-wind{ background:#f2f5e6; border:1px solid #000; }
+
+  /* ---------- readouts ---------- */
+  .dash{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cell{ background:var(--panel2); border:1px solid var(--line); padding:9px 11px 10px; }
+  .cell.wide{ grid-column:1 / -1; }
+  .cell.big{ background:var(--hivis); border-color:var(--ink); color:var(--ink); }
+  .cell .k{
+    display:block; font-family:var(--disp); text-transform:uppercase; letter-spacing:.14em;
+    font-size:12px; color:var(--muted); font-weight:600;
+  }
+  .cell.big .k{ color:#3d4a10; }
+  .cell .v{ display:block; font-family:var(--mono); font-size:clamp(30px,5.2vw,46px); line-height:1.02; margin-top:2px; }
+  .cell .v .u{ font-family:var(--disp); font-size:.34em; letter-spacing:.08em; text-transform:uppercase; margin-left:.3em; }
+  .cell .v2{ display:block; font-family:var(--mono); font-size:clamp(18px,2.4vw,23px); line-height:1.15; }
+  .cell .s{ display:block; font-size:12.5px; color:var(--muted); margin-top:3px; }
+  .cell.big .s{ color:#3d4a10; }
+
+  .warn{
+    margin-top:10px; padding:10px 12px; background:#2a1109; border:1px solid var(--red);
+    color:#ffd9cf; font-size:13.5px;
+  }
+  .warn b{ font-family:var(--disp); letter-spacing:.12em; text-transform:uppercase; color:var(--red); }
+
+  /* ---------- fields ---------- */
+  fieldset{ border:0; margin:14px 0 0; padding:0; }
+  fieldset legend{
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.18em; font-size:13px;
+    color:var(--ink); background:var(--hivis); padding:3px 9px; font-weight:600;
+  }
+  .fld{
+    display:grid; grid-template-columns:1fr auto; gap:0 10px; align-items:center;
+    padding:6px 0 3px; border-bottom:1px dashed #2b3020;
+  }
+  .fld label{ font-family:var(--disp); text-transform:uppercase; letter-spacing:.1em; font-size:13px; color:#b3c095; }
+  .fld label i{ font-style:normal; color:var(--dim); font-family:var(--mono); letter-spacing:0; font-size:11.5px; margin-left:4px; }
+  .fld input[type=number]{
+    width:88px; text-align:right; font-family:var(--mono); font-size:15.5px;
+    background:#0d1009; color:var(--hivis); border:1px solid var(--line); padding:4px 7px;
+    border-radius:0; -moz-appearance:textfield;
+  }
+  .fld input[type=number]::-webkit-outer-spin-button,
+  .fld input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .fld input[type=range]{ grid-column:1 / -1; width:100%; margin:2px 0 4px; accent-color:var(--hivis); height:20px; }
+
+  /* ---------- actions ---------- */
+  .act{ display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  button{
+    font-family:var(--disp); text-transform:uppercase; letter-spacing:.12em; font-size:14px; font-weight:600;
+    padding:10px 15px; border:2px solid var(--ink); background:var(--hivis); color:var(--ink);
+    cursor:pointer; box-shadow:4px 4px 0 #000; transition:transform .07s linear, box-shadow .07s linear;
+  }
+  button:hover{ transform:translate(-1px,-1px); box-shadow:5px 5px 0 #000; }
+  button:active{ transform:translate(3px,3px); box-shadow:1px 1px 0 #000; }
+  button.ghost{ background:var(--panel); color:var(--hivis); border-color:var(--hivis); }
+  button.ghost:hover{ background:#22271a; }
+
+  .toast{
+    margin-top:10px; font-family:var(--mono); font-size:12.5px; color:var(--hivis); min-height:1.2em;
+  }
+
+  footer{ margin-top:26px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline; }
+  footer p{ font-size:13px; color:var(--muted); max-width:70ch; }
+  footer .who{ font-family:var(--disp); text-transform:uppercase; letter-spacing:.18em; color:var(--hivis); font-size:13px; }
+  footer .glyph{ margin-left:auto; font-family:var(--mono); color:var(--dim); cursor:default; }
+
+  /* ---------- easter egg ---------- */
+  .eggbar{
+    margin-top:10px; padding:10px 12px; border:1px dashed var(--red); background:#1d0f0a;
+    font-family:var(--mono); font-size:12.5px; color:#ffb9a6;
+  }
+  body.egg svg.rose{ animation:spin 2.6s cubic-bezier(.2,.8,.2,1) 1; }
+  @keyframes spin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+  body.egg .mast h1{ color:var(--red); }
+
+  @media (prefers-reduced-motion:reduce){
+    body.egg svg.rose{ animation:none; }
+    button{ transition:none; }
+  }
+  @media (max-width:520px){
+    .dash{ grid-template-columns:1fr; }
+    .cell .v{ font-size:40px; }
+  }
+</style>
+</head>
+<body>
+<div class="hazard" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="tagrow">
+      <span class="tag hot">Daily Drop</span>
+      <span class="tag">wind triangle</span>
+      <span class="tag">heading · groundspeed · fuel</span>
+    </div>
+    <h1>Drift<span class="deg">°T</span></h1>
+    <p class="about">A wind-triangle computer. Set the <b>course</b>, the <b>airspeed</b> and the <b>wind</b>, and it tells you the heading you have to fly to hold that course, the ground speed you will make, the headwind and crosswind, the time and fuel for the leg, and the density altitude at the field.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel scope" aria-labelledby="scopehead">
+      <div class="scopehead">
+        <h2 id="scopehead">Compass card</h2>
+        <span>drag · or focus &amp; use keys</span>
+      </div>
+      <svg class="rose" id="rose" viewBox="0 0 400 400" tabindex="0" role="application"
+           aria-label="Compass rose. Drag the inner card to set the course, drag the outer ring to set the wind direction. Keyboard: left and right change course, up and down change wind direction, square brackets change wind speed.">
+        <circle cx="200" cy="200" r="192" fill="#d6ff2f"/>
+        <circle cx="200" cy="200" r="166" fill="#12140f"/>
+        <g id="ringTicks" stroke="#12140f" stroke-width="1.6"></g>
+        <circle cx="200" cy="200" r="158" fill="#1b1f16" stroke="#303524" stroke-width="1"/>
+        <g id="cardTicks" stroke="#5f6b48" stroke-width="1.4"></g>
+        <g id="cardLabels" fill="#a8b58c" font-family="Antonio, Arial Narrow, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="central"></g>
+        <g id="hdgG">
+          <line x1="200" y1="200" x2="200" y2="112" stroke="#ff8a1f" stroke-width="2.6" stroke-dasharray="6 6"/>
+          <circle cx="200" cy="108" r="6" fill="#ff8a1f"/>
+        </g>
+        <g id="crsG">
+          <line x1="200" y1="200" x2="200" y2="100" stroke="#d6ff2f" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="200,82 191,102 209,102" fill="#d6ff2f"/>
+        </g>
+        <g id="windG">
+          <line id="wHalo" x1="0" y1="0" x2="0" y2="0" stroke="#f2f5e6" stroke-width="9" stroke-linecap="round"/>
+          <line id="wShaft" x1="0" y1="0" x2="0" y2="0" stroke="#0c0e07" stroke-width="4.5" stroke-linecap="round"/>
+          <line id="wF1" x1="0" y1="0" x2="0" y2="0" stroke="#0c0e07" stroke-width="4.5" stroke-linecap="round"/>
+          <line id="wF2" x1="0" y1="0" x2="0" y2="0" stroke="#0c0e07" stroke-width="4.5" stroke-linecap="round"/>
+          <polygon id="wHead" points="0,0 0,0 0,0" fill="#0c0e07" stroke="#f2f5e6" stroke-width="2"/>
+        </g>
+        <circle cx="200" cy="200" r="15" fill="#12140f" stroke="#d6ff2f" stroke-width="2"/>
+        <path d="M200 187v-8M200 213v8M187 200h-8M213 200h8" stroke="#d6ff2f" stroke-width="1.6"/>
+      </svg>
+      <div class="legend">
+        <span><i class="sw-crs"></i>course</span>
+        <span><i class="sw-hdg"></i>heading to fly</span>
+        <span><i class="sw-wind"></i>wind, from that bearing</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="panel">
+        <div class="dash" aria-live="polite">
+          <div class="cell big">
+            <span class="k">Heading to fly</span>
+            <span class="v" id="o-hdg">—</span>
+            <span class="s" id="o-wca">&nbsp;</span>
+          </div>
+          <div class="cell big">
+            <span class="k">Ground speed</span>
+            <span class="v" id="o-gs">—</span>
+            <span class="s" id="o-eta">&nbsp;</span>
+          </div>
+          <div class="cell">
+            <span class="k">Headwind</span>
+            <span class="v2" id="o-hw">—</span>
+          </div>
+          <div class="cell">
+            <span class="k">Crosswind</span>
+            <span class="v2" id="o-xw">—</span>
+          </div>
+          <div class="cell">
+            <span class="k">Time en route</span>
+            <span class="v2" id="o-time">—</span>
+          </div>
+          <div class="cell">
+            <span class="k">Fuel for the leg</span>
+            <span class="v2" id="o-fuel">—</span>
+          </div>
+          <div class="cell wide">
+            <span class="k">Density altitude</span>
+            <span class="v2" id="o-da">—</span>
+            <span class="s" id="o-dasub">&nbsp;</span>
+          </div>
+        </div>
+        <p class="warn" id="warn" hidden></p>
+      </div>
+
+      <form class="panel" id="form" style="margin-top:14px" novalidate>
+        <fieldset id="grpAir">
+          <legend>Air &amp; wind</legend>
+        </fieldset>
+        <fieldset id="grpTrip">
+          <legend>The leg</legend>
+        </fieldset>
+        <fieldset id="grpField">
+          <legend>The field</legend>
+        </fieldset>
+
+        <div class="act">
+          <button type="button" id="surprise">Surprise me</button>
+          <button type="button" id="reset" class="ghost">Reset</button>
+          <button type="button" id="copy" class="ghost">Copy plan</button>
+          <button type="button" id="dl" class="ghost">Download JSON</button>
+        </div>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+
+  <footer>
+    <span class="who">Daily Drop</span>
+    <p>Everything on this page is arithmetic: the wind triangle is solved with the law of sines, the density altitude uses the standard 120 ft per degree-of-ISA rule, and your settings stay on this device between visits.</p>
+    <span class="glyph" title="some words are best not said at altitude">◈</span>
+  </footer>
+</div>
+
+<!-- psst: one six-letter word, typed anywhere off the keyboard, at altitude. -->
+
+<script>
+(function () {
+  'use strict';
+
+  var DEFAULTS = {
+    course: 90, tas: 110, windDir: 210, windSpd: 18,
+    dist: 240, burn: 9, reserve: 45,
+    elev: 540, altim: 29.92, oat: 18
+  };
+  var KEY = 'drift.v1';
+  var S = Object.assign({}, DEFAULTS);
+
+  var FIELDS = [
+    { id: 'course',  label: 'Course',          unit: '°T',   min: 0,     max: 359,  step: 1,    grp: 'grpAir' },
+    { id: 'tas',     label: 'True airspeed',   unit: 'kt',   min: 20,    max: 400,  step: 1,    grp: 'grpAir' },
+    { id: 'windDir', label: 'Wind from',       unit: '°T',   min: 0,     max: 359,  step: 1,    grp: 'grpAir' },
+    { id: 'windSpd', label: 'Wind speed',      unit: 'kt',   min: 0,     max: 120,  step: 1,    grp: 'grpAir' },
+    { id: 'dist',    label: 'Distance',        unit: 'nm',   min: 0,     max: 4000, step: 1,    grp: 'grpTrip' },
+    { id: 'burn',    label: 'Fuel burn',       unit: 'gph',  min: 0,     max: 100,  step: 0.5,  grp: 'grpTrip' },
+    { id: 'reserve', label: 'Reserve',         unit: 'min',  min: 0,     max: 180,  step: 5,    grp: 'grpTrip' },
+    { id: 'elev',    label: 'Field elevation', unit: 'ft',   min: -1000, max: 15000,step: 50,   grp: 'grpField' },
+    { id: 'altim',   label: 'Altimeter',       unit: 'inHg', min: 28,    max: 31,   step: 0.01, grp: 'grpField' },
+    { id: 'oat',     label: 'OAT',             unit: '°C',   min: -40,   max: 50,   step: 1,    grp: 'grpField' }
+  ];
+
+  var ctrls = {};
+
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function norm(d) { return ((d % 360) + 360) % 360; }
+  function pad3(n) { return String(Math.round(norm(n))).padStart(3, '0'); }
+  function sign(n) { var r = Math.round(n); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r); }
+  function num(v, dp) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+  function hm(hours) {
+    var m = Math.round(hours * 60);
+    var h = Math.floor(m / 60); m -= h * 60;
+    return h ? (h + ' h ' + m + ' m') : (m + ' m');
+  }
+
+  /* ---------- build the input rows ---------- */
+  FIELDS.forEach(function (f) {
+    var wrap = document.createElement('div');
+    wrap.className = 'fld';
+
+    var lab = document.createElement('label');
+    lab.htmlFor = f.id;
+    lab.innerHTML = f.label + ' <i>' + f.unit + '</i>';
+
+    var n = document.createElement('input');
+    n.type = 'number'; n.id = f.id;
+    n.min = f.min; n.max = f.max; n.step = f.step;
+    n.setAttribute('inputmode', 'decimal');
+
+    var r = document.createElement('input');
+    r.type = 'range'; r.id = f.id + '-r';
+    r.min = f.min; r.max = f.max; r.step = f.step;
+    r.setAttribute('aria-label', f.label + ' slider, ' + f.unit);
+
+    wrap.appendChild(lab); wrap.appendChild(n); wrap.appendChild(r);
+    $(f.grp).appendChild(wrap);
+    ctrls[f.id] = { num: n, rng: r, cfg: f };
+
+    n.addEventListener('input', function () {
+      var v = parseFloat(n.value);
+      if (isFinite(v)) { S[f.id] = clamp(v, f.min, f.max); r.value = S[f.id]; render(); save(); }
+    });
+    n.addEventListener('blur', function () { n.value = S[f.id]; });
+    r.addEventListener('input', function () {
+      S[f.id] = parseFloat(r.value); n.value = S[f.id]; render(); save();
+    });
+  });
+
+  function syncAll() {
+    FIELDS.forEach(function (f) {
+      var c = ctrls[f.id];
+      c.rng.value = S[f.id];
+      c.num.value = (f.id === 'altim') ? S[f.id].toFixed(2) : S[f.id];
+    });
+  }
+
+  /* ---------- storage ---------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      FIELDS.forEach(function (f) {
+        var v = parseFloat(o[f.id]);
+        if (isFinite(v)) S[f.id] = clamp(v, f.min, f.max);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- maths ---------- */
+  function solve() {
+    var c = S.course, V = S.tas, wd = S.windDir, W = S.windSpd;
+    var a = (wd - c) * Math.PI / 180;
+    var out = { ok: false, why: '' };
+    if (!(V > 0)) { out.why = 'airspeed'; return out; }
+    var s = W * Math.sin(a) / V;
+    if (Math.abs(s) > 1) { out.why = 'crosswind'; return out; }
+    out.wca = Math.asin(s) * 180 / Math.PI;
+    out.hdg = norm(c + out.wca);
+    out.gs = V * Math.cos(out.wca * Math.PI / 180) - W * Math.cos(a);
+    out.hw = W * Math.cos(a);   // + = headwind
+    out.xw = W * Math.sin(a);   // + = from the right
+    if (!(out.gs > 0.5)) { out.why = 'groundspeed'; return out; }
+    out.ok = true;
+    return out;
+  }
+
+  function density() {
+    var pa = S.elev + (29.92 - S.altim) * 1000;
+    var isa = 15 - 1.98 * pa / 1000;
+    var dev = S.oat - isa;
+    return { pa: pa, isa: isa, dev: dev, da: pa + 120 * dev };
+  }
+
+  function whyText(w) {
+    if (w === 'airspeed') return 'True airspeed has to be above zero before a heading can be worked out.';
+    if (w === 'crosswind') return 'The wind is stronger than your airspeed at this angle, so no heading can hold this course. Lower the wind or raise the airspeed.';
+    if (w === 'groundspeed') return 'Against this wind your ground speed falls to zero: you cannot make good this course.';
+    return 'No solution for these numbers.';
+  }
+
+  /* ---------- the rose ---------- */
+  var NS = 'http://www.w3.org/2000/svg';
+  var CX = 200, CY = 200;
+  var svg = $('rose');
+  var crsG = $('crsG'), hdgG = $('hdgG'), windG = $('windG');
+
+  function mk(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function pt(bearing, r) {
+    var a = bearing * Math.PI / 180;
+    return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+  }
+
+  (function buildRose() {
+    var ringT = $('ringTicks'), cardT = $('cardTicks'), cardL = $('cardLabels');
+    var b, p1, p2;
+    for (b = 0; b < 360; b += 10) {
+      p1 = pt(b, 192); p2 = pt(b, b % 30 === 0 ? 173 : 182);
+      ringT.appendChild(mk('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] }));
+    }
+    for (b = 0; b < 360; b += 10) {
+      p1 = pt(b, 158); p2 = pt(b, b % 30 === 0 ? 141 : 150);
+      cardT.appendChild(mk('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] }));
+    }
+    var CARD = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+    for (b = 0; b < 360; b += 30) {
+      var p = pt(b, 127);
+      var t = mk('text', { x: p[0], y: p[1] });
+      if (CARD[b]) {
+        t.setAttribute('fill', '#d6ff2f');
+        t.setAttribute('font-size', '17');
+        t.setAttribute('font-weight', '700');
+        t.textContent = CARD[b];
+      } else {
+        t.textContent = String(b);
+      }
+      cardL.appendChild(t);
+    }
+  })();
+
+  function drawWind(wd, W) {
+    if (!(W > 0)) { windG.setAttribute('visibility', 'hidden'); return; }
+    windG.setAttribute('visibility', 'visible');
+    var a = wd * Math.PI / 180;
+    var ux = Math.sin(a), uy = -Math.cos(a);       // outward along the bearing
+    var vx = Math.cos(a), vy = Math.sin(a);        // across it
+    var r0 = 178, L = Math.min(132, 34 + W * 2.1), r1 = r0 - L;
+    var tx = CX + r0 * ux, ty = CY + r0 * uy;
+    var hx = CX + r1 * ux, hy = CY + r1 * uy;
+    var bx = hx + ux * 17, by = hy + uy * 17;      // arrowhead base centre
+
+    $('wHalo').setAttribute('x1', tx); $('wHalo').setAttribute('y1', ty);
+    $('wHalo').setAttribute('x2', hx); $('wHalo').setAttribute('y2', hy);
+    $('wShaft').setAttribute('x1', tx); $('wShaft').setAttribute('y1', ty);
+    $('wShaft').setAttribute('x2', hx); $('wShaft').setAttribute('y2', hy);
+    $('wHead').setAttribute('points',
+      hx + ',' + hy + ' ' + (bx + vx * 9) + ',' + (by + vy * 9) + ' ' + (bx - vx * 9) + ',' + (by - vy * 9));
+    $('wF1').setAttribute('x1', tx); $('wF1').setAttribute('y1', ty);
+    $('wF1').setAttribute('x2', tx - ux * 16 + vx * 11); $('wF1').setAttribute('y2', ty - uy * 16 + vy * 11);
+    $('wF2').setAttribute('x1', tx); $('wF2').setAttribute('y1', ty);
+    $('wF2').setAttribute('x2', tx - ux * 16 - vx * 11); $('wF2').setAttribute('y2', ty - uy * 16 - vy * 11);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var r = solve();
+    var d = density();
+
+    crsG.setAttribute('transform', 'rotate(' + S.course + ' ' + CX + ' ' + CY + ')');
+    drawWind(S.windDir, S.windSpd);
+
+    var warnEl = $('warn');
+
+    if (r.ok) {
+      hdgG.setAttribute('visibility', 'visible');
+      hdgG.setAttribute('transform', 'rotate(' + r.hdg.toFixed(1) + ' ' + CX + ' ' + CY + ')');
+      warnEl.hidden = true;
+
+      $('o-hdg').textContent = pad3(r.hdg) + '°';
+      $('o-wca').textContent = Math.abs(r.wca) < 0.5
+        ? 'on course, no correction needed'
+        : 'turn ' + (r.wca > 0 ? 'right' : 'left') + ' ' + Math.abs(r.wca).toFixed(0) + '° from the course';
+      $('o-gs').innerHTML = Math.round(r.gs) + '<span class="u">kt</span>';
+      $('o-eta').textContent = 'flying at ' + S.tas + ' kt in still air';
+
+      var hw = Math.round(Math.abs(r.hw));
+      $('o-hw').textContent = hw === 0 ? 'none' : hw + ' kt ' + (r.hw > 0 ? 'head' : 'tail');
+      var xw = Math.round(Math.abs(r.xw));
+      $('o-xw').textContent = xw === 0 ? 'none' : xw + ' kt from ' + (r.xw > 0 ? 'right' : 'left');
+
+      if (S.dist > 0) {
+        var hrs = S.dist / r.gs;
+        $('o-time').textContent = hm(hrs);
+        var trip = hrs * S.burn, res = S.reserve / 60 * S.burn;
+        $('o-fuel').textContent = trip.toFixed(1) + ' gal + ' + res.toFixed(1) + ' res';
+      } else {
+        $('o-time').textContent = '—';
+        $('o-fuel').textContent = '—';
+      }
+    } else {
+      hdgG.setAttribute('visibility', 'hidden');
+      ['o-hdg', 'o-gs', 'o-hw', 'o-xw', 'o-time', 'o-fuel'].forEach(function (id) { $(id).textContent = '—'; });
+      $('o-wca').textContent = 'no solution';
+      $('o-eta').textContent = '';
+      warnEl.hidden = false;
+      warnEl.innerHTML = '<b>No heading</b> — ' + whyText(r.why);
+    }
+
+    $('o-da').textContent = num(Math.round(d.da)) + ' ft';
+    $('o-dasub').textContent = 'pressure altitude ' + num(Math.round(d.pa)) + ' ft · ISA ' +
+      sign(d.dev) + '°C' + (d.da > 8000 ? ' · thin air, expect a long take-off roll' :
+      d.da < 0 ? ' · dense air, performance is on your side' : '');
+  }
+
+  /* ---------- dragging on the rose ---------- */
+  var dragMode = null;
+
+  function geom(ev) {
+    var rect = svg.getBoundingClientRect();
+    if (!rect.width) return null;
+    var k = 400 / rect.width;
+    var x = (ev.clientX - rect.left) * k;
+    var y = (ev.clientY - rect.top) * k;
+    var dx = x - CX, dy = y - CY;
+    var b = Math.atan2(dx, -dy) * 180 / Math.PI;
+    if (b < 0) b += 360;
+    return { b: b, d: Math.sqrt(dx * dx + dy * dy) };
+  }
+
+  function applyDrag(g) {
+    var b = Math.round(g.b) % 360;
+    if (dragMode === 'wind') S.windDir = b;
+    else S.course = b;
+    syncAll(); render(); save();
+  }
+
+  svg.addEventListener('pointerdown', function (ev) {
+    var g = geom(ev);
+    if (!g) return;
+    dragMode = g.d > 163 ? 'wind' : 'course';
+    try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+    applyDrag(g);
+    svg.focus();
+    ev.preventDefault();
+  });
+  svg.addEventListener('pointermove', function (ev) {
+    if (!dragMode) return;
+    var g = geom(ev);
+    if (g) applyDrag(g);
+  });
+  function endDrag() { dragMode = null; }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  svg.addEventListener('keydown', function (ev) {
+    var step = ev.shiftKey ? 10 : 1, k = ev.key, hit = true;
+    if (k === 'ArrowRight') S.course = norm(S.course + step);
+    else if (k === 'ArrowLeft') S.course = norm(S.course - step);
+    else if (k === 'ArrowUp') S.windDir = norm(S.windDir + 5);
+    else if (k === 'ArrowDown') S.windDir = norm(S.windDir - 5);
+    else if (k === ']') S.windSpd = clamp(S.windSpd + 1, 0, 120);
+    else if (k === '[') S.windSpd = clamp(S.windSpd - 1, 0, 120);
+    else hit = false;
+    if (!hit) return;
+    ev.preventDefault();
+    syncAll(); render(); save();
+  });
+
+  /* ---------- actions ---------- */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.textContent = ''; }, 4200);
+  }
+
+  function planText() {
+    var r = solve(), d = density();
+    var L = [];
+    L.push('DRIFT — flight plan');
+    L.push('Course ' + pad3(S.course) + '°T · TAS ' + S.tas + ' kt');
+    L.push('Wind ' + pad3(S.windDir) + '°T at ' + S.windSpd + ' kt');
+    if (r.ok) {
+      L.push('Heading ' + pad3(r.hdg) + '°T (WCA ' + sign(r.wca) + '°) · ground speed ' + Math.round(r.gs) + ' kt');
+      L.push('Headwind ' + Math.round(Math.abs(r.hw)) + ' kt · crosswind ' + Math.round(Math.abs(r.xw)) + ' kt');
+      if (S.dist > 0) {
+        var hrs = S.dist / r.gs;
+        L.push('Leg ' + S.dist + ' nm → ' + hm(hrs) + ' · fuel ' + (hrs * S.burn).toFixed(1) + ' gal at ' + S.burn + ' gph, plus ' + (S.reserve / 60 * S.burn).toFixed(1) + ' gal reserve (' + S.reserve + ' min)');
+      }
+    } else {
+      L.push('No solution: ' + whyText(r.why));
+    }
+    L.push('Density altitude ' + num(Math.round(d.da)) + ' ft · pressure altitude ' + num(Math.round(d.pa)) + ' ft · ISA ' + sign(d.dev) + '°C');
+    return L.join('\n');
+  }
+
+  $('copy').addEventListener('click', function () {
+    var text = planText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Plan copied to the clipboard.'); }
+      catch (e) { toast('Could not reach the clipboard — the plan is in the page source.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Plan copied to the clipboard.'); }, fallback);
+    } else fallback();
+  });
+
+  $('dl').addEventListener('click', function () {
+    var r = solve(), d = density();
+    var payload = {
+      inputs: S,
+      result: r.ok ? {
+        heading: Math.round(r.hdg), wca: +r.wca.toFixed(1), groundSpeed: +r.gs.toFixed(1),
+        headwind: Math.round(r.hw), crosswind: Math.round(r.xw),
+        timeHours: S.dist > 0 ? +(S.dist / r.gs).toFixed(3) : null,
+        fuelGal: S.dist > 0 ? +((S.dist / r.gs) * S.burn).toFixed(2) : null
+      } : { solved: false, reason: r.why },
+      field: { pressureAltitude: Math.round(d.pa), isaDeviation: +d.dev.toFixed(1), densityAltitude: Math.round(d.da) },
+      exported: new Date().toISOString()
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'drift-flight-plan.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('Saved drift-flight-plan.json');
+  });
+
+  $('surprise').addEventListener('click', function () {
+    var tas = 70 + Math.round(Math.random() * 110);
+    S.course = Math.round(Math.random() * 359);
+    S.tas = tas;
+    S.windDir = Math.round(Math.random() * 359);
+    S.windSpd = Math.round(Math.random() * Math.min(45, tas * 0.55));
+    S.dist = 40 + Math.round(Math.random() * 40) * 15;
+    S.burn = Math.round((5 + Math.random() * 14) * 2) / 2;
+    S.reserve = 30 + Math.round(Math.random() * 4) * 15;
+    S.elev = Math.round(Math.random() * 60) * 100;
+    S.altim = Math.round((29.3 + Math.random() * 1.2) * 100) / 100;
+    S.oat = Math.round(-5 + Math.random() * 40);
+    syncAll(); render(); save();
+    toast('New leg rolled: ' + pad3(S.course) + '° at ' + S.tas + ' kt.');
+  });
+
+  $('reset').addEventListener('click', function () {
+    S = Object.assign({}, DEFAULTS);
+    syncAll(); render(); save();
+    toast('Back to the standard leg.');
+  });
+
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); });
+
+  /* ---------- easter egg ---------- */
+  var buf = '';
+  var eggBar = null;
+  function egg() {
+    document.body.classList.add('egg');
+    if (!eggBar) {
+      eggBar = document.createElement('p');
+      eggBar.className = 'eggbar';
+      eggBar.setAttribute('role', 'status');
+      eggBar.textContent = 'SQUAWK 7700 — mayday noted. The wind is where you left it.';
+      svg.parentNode.appendChild(eggBar);
+    }
+    setTimeout(function () { document.body.classList.remove('egg'); }, 3200);
+  }
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (ev.key && ev.key.length === 1) {
+      buf = (buf + ev.key.toLowerCase()).slice(-12);
+      if (buf.indexOf('mayday') !== -1) { buf = ''; egg(); }
+    }
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  syncAll();
+  render();
+})();
+</script>
+</body>
+</html>
