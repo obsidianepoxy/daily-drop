@@ -917,5 +917,18 @@
       "Shippori Mincho B1",
       "Noto Sans JP"
     ]
+  },
+  {
+    "slug": "calico-cut",
+    "title": "Calico Cut — a quilt block and its cutting list",
+    "blurb": "Pick a patchwork block, a finished size, a layout and a few fabrics: Calico Cut draws the quilt on the cutting mat and writes out every piece to cut, with finished size, cut size and count for the whole quilt.",
+    "category": "textiles",
+    "theme": "cutting-mat-green-and-calico",
+    "date": "2027-01-01",
+    "file": "drops/calico-cut/index.html",
+    "fonts": [
+      "Calistoga",
+      "Mulish"
+    ]
   }
 ]

@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calico Cut — a quilt block and its cutting list</title>
+<meta name="description" content="Pick a patchwork block, a finished size, a layout and a few fabrics: Calico Cut draws the quilt and writes out every piece to cut.">
+<meta name="theme-color" content="#1f4d46">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f4d46'/%3E%3Crect x='5' y='5' width='10' height='10' fill='%23dfa73e'/%3E%3Crect x='17' y='5' width='10' height='10' fill='%23f4ecd8'/%3E%3Crect x='5' y='17' width='10' height='10' fill='%23f4ecd8'/%3E%3Crect x='17' y='17' width='10' height='10' fill='%23cf5a41'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Calistoga&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --mat:#1f4d46;
+    --grid:rgba(240,232,210,.14);
+    --cream:#f4ecd8;
+    --cream-2:#e7dcc0;
+    --ink:#23211f;
+    --ink-2:#6a6152;
+    --coral:#cf5a41;
+    --mustard:#dfa73e;
+    --teal:#3f8b80;
+    --disp:"Calistoga",Georgia,"Times New Roman",serif;
+    --body:"Mulish",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    min-height:100vh;
+    background-color:var(--mat);
+    background-image:
+      repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(0deg, rgba(240,232,210,.055) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(90deg, rgba(240,232,210,.055) 0 1px, transparent 1px 12px);
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+  }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---------- shop sign ---------- */
+  .mast{ padding:20px clamp(14px,3vw,30px) 12px; }
+  .mast-in{ max-width:1180px; margin:0 auto; display:flex; align-items:flex-end; gap:12px 18px; flex-wrap:wrap; }
+  .mast h1{ font-family:var(--disp); font-weight:400; font-size:clamp(34px,7vw,58px); margin:0; line-height:.94; letter-spacing:-.015em; color:var(--cream); }
+  .mast h1 b{ font-weight:400; color:var(--mustard); }
+  .mast-sub{ margin:0 0 5px; max-width:42ch; font-size:14.5px; color:#c6dad1; }
+  .cutter{
+    margin-left:auto; width:48px; height:48px; flex:0 0 auto; font-size:24px; line-height:1;
+    background:rgba(0,0,0,.16); color:var(--cream); border:2px dashed rgba(244,236,216,.5);
+    border-radius:50%; cursor:pointer;
+  }
+  .cutter:focus-visible{ outline:3px solid var(--mustard); outline-offset:2px; }
+  .cutter:hover{ background:rgba(0,0,0,.3); }
+
+  /* ---------- the bench ---------- */
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 clamp(12px,3vw,30px) 40px; }
+  .cols{ display:grid; grid-template-columns:326px minmax(0,1fr); gap:20px; align-items:start; }
+  @media (max-width:880px){ .cols{ grid-template-columns:1fr; } }
+
+  .rail{
+    background:var(--cream); color:var(--ink);
+    border:2px solid #101f1c; border-radius:5px; padding:16px 15px 14px;
+    box-shadow:0 7px 0 #102c27;
+  }
+  .rail-h{ font-family:var(--disp); font-weight:400; font-size:17px; margin:0 0 12px; letter-spacing:.01em; }
+  .grp{ border:0; margin:0 0 16px; padding:0; }
+  .grp legend{ font-family:var(--disp); font-size:14px; padding:0; margin-bottom:7px; color:var(--ink); }
+  .grp legend span{ color:var(--coral); font-family:var(--body); font-weight:800; font-size:11px; letter-spacing:.08em; margin-right:6px; }
+
+  .blocks{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .blk{
+    display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0;
+    background:var(--cream-2); border:2px solid transparent; border-radius:4px;
+    padding:6px 3px 5px; cursor:pointer; font:inherit; font-size:11px; line-height:1.15;
+    color:var(--ink); text-align:center;
+  }
+  .blk svg{ width:100%; max-width:52px; aspect-ratio:1/1; display:block; border-radius:2px; }
+  .blk:hover{ background:#fff8e6; }
+  .blk[aria-checked="true"]{ border-color:var(--ink); background:#fff9e9; box-shadow:inset 0 0 0 2px var(--mustard); }
+  .blk:focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+  .hint{ margin:8px 0 0; font-size:12.5px; color:var(--ink-2); }
+
+  .sliderow{ display:flex; align-items:center; gap:10px; }
+  .sliderow input[type=range]{ flex:1 1 auto; min-width:0; accent-color:var(--coral); height:30px; }
+  output{ font-variant-numeric:tabular-nums; }
+  .sizeout{ font-family:var(--disp); font-size:17px; min-width:62px; text-align:right; }
+
+  .steps{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .step{ display:flex; align-items:center; gap:6px; background:var(--cream-2); border-radius:4px; padding:4px 6px; }
+  .step .nm{ font-size:12.5px; color:var(--ink-2); flex:1 1 auto; }
+  .step button{
+    width:28px; height:28px; font:inherit; font-size:17px; line-height:1; font-weight:800;
+    background:var(--cream); border:2px solid var(--ink); border-radius:3px; color:var(--ink); cursor:pointer;
+  }
+  .step button:hover{ background:var(--mustard); }
+  .step button:focus-visible{ outline:3px solid var(--coral); outline-offset:1px; }
+  .step output{ font-family:var(--disp); font-size:16px; width:18px; text-align:center; }
+
+  .fabrow{ display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+  .fabrow .lbl{ flex:0 0 46px; font-family:var(--disp); font-size:12.5px; white-space:nowrap; }
+  .chips{ display:flex; flex-wrap:wrap; gap:4px; }
+  .chip{ width:19px; height:19px; padding:0; border:2px solid rgba(35,33,31,.25); border-radius:3px; cursor:pointer; }
+  .chip[aria-pressed="true"]{ border-color:var(--ink); box-shadow:0 0 0 2px #fff9e9, 0 0 0 4px var(--coral); }
+  .chip:focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    font:inherit; font-weight:800; font-size:13.5px; padding:9px 12px; border-radius:4px;
+    border:2px solid var(--ink); background:var(--cream-2); color:var(--ink); cursor:pointer;
+  }
+  .btn.primary{ background:var(--mustard); }
+  .btn:hover{ background:#fff8e6; }
+  .btn.primary:hover{ background:#e8b24c; }
+  .btn:active{ transform:translateY(1px); }
+  .btn:focus-visible{ outline:3px solid var(--coral); outline-offset:2px; }
+
+  /* ---------- the mat ---------- */
+  .stage{ min-width:0; }
+  .ruler{
+    height:20px; margin-bottom:10px;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(244,236,216,.6) 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, rgba(244,236,216,.28) 0 1px, transparent 1px 8px);
+    background-size:100% 20px, 100% 9px;
+    background-position:left bottom, left bottom;
+    background-repeat:repeat-x, repeat-x;
+  }
+  .quilt-wrap{ background:rgba(0,0,0,.22); padding:12px; border-radius:6px; border:1px solid rgba(244,236,216,.16); }
+  #quilt{ display:flex; justify-content:center; }
+  #quilt svg{ display:block; width:auto; height:auto; max-width:100%; max-height:64vh; border-radius:2px; box-shadow:0 12px 26px rgba(0,0,0,.4); }
+  .cap{ margin:10px 2px 0; font-size:13.5px; color:#c6dad1; font-variant-numeric:tabular-nums; }
+
+  /* ---------- the ticket ---------- */
+  .ticket{
+    margin-top:22px; background:var(--cream); color:var(--ink);
+    border:2px solid #101f1c; border-radius:5px; padding:16px 15px 12px; box-shadow:0 7px 0 #102c27;
+  }
+  .ticket-head{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; margin-bottom:10px; }
+  .ticket-head h2{ font-family:var(--disp); font-weight:400; font-size:21px; margin:0; }
+  .totals{ margin:0; font-size:13.5px; color:var(--ink-2); }
+  .ticket-acts{ margin-left:auto; display:flex; flex-wrap:wrap; gap:7px; }
+  .tablewrap{ max-height:50vh; overflow:auto; padding:2px 6px 8px; border-top:2px dashed rgba(35,33,31,.35); scrollbar-width:thin; scrollbar-color:#b3a887 var(--cream-2); }
+  .tablewrap:focus-visible{ outline:3px solid var(--coral); outline-offset:-3px; }
+  .tablewrap::-webkit-scrollbar{ width:10px; height:10px; }
+  .tablewrap::-webkit-scrollbar-thumb{ background:#b3a887; border-radius:6px; }
+  table{ border-collapse:collapse; width:100%; font-size:13.5px; }
+  th{ position:sticky; top:0; background:var(--cream); text-align:left; font-family:var(--disp); font-weight:400; font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-2); padding:7px 8px 5px; border-bottom:2px solid var(--ink); }
+  td{ padding:5px 8px; border-bottom:1px dotted rgba(35,33,31,.3); vertical-align:middle; }
+  td.num{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.qty{ text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
+  .sw{ display:inline-block; width:20px; height:20px; border-radius:3px; border:1px solid rgba(0,0,0,.3); vertical-align:-5px; margin-right:7px; }
+  .fabname{ font-weight:600; }
+  .none{ margin:16px 4px; font-size:14px; color:var(--ink-2); }
+
+  .foot{ max-width:1180px; margin:0 auto; padding:0 clamp(12px,3vw,30px) 30px; color:#a9c4ba; font-size:12.5px; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .foot kbd{ font:inherit; font-size:11px; border:1px solid rgba(244,236,216,.5); border-bottom-width:2px; border-radius:3px; padding:0 4px; color:var(--cream); }
+  .foot .egg{ margin-left:auto; cursor:default; }
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,18px);
+    background:var(--cream); color:var(--ink); border:2px solid var(--ink); border-radius:4px;
+    padding:8px 14px; font-size:13.5px; font-weight:600; opacity:0; pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease; z-index:70; box-shadow:0 5px 0 #102c27;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  .blade{ position:fixed; left:0; right:0; top:-6px; height:6px; opacity:0; pointer-events:none; z-index:60;
+    background:linear-gradient(90deg,transparent,#fff8e0 15%,#fff8e0 85%,transparent); }
+  body.cutting .blade{ animation:sweep .7s ease-in forwards; }
+  @keyframes sweep{ 0%{ opacity:.95; top:0; } 100%{ opacity:0; top:100vh; } }
+
+  @media (max-width:520px){
+    .mast-sub{ font-size:13px; }
+    .ticket-acts{ margin-left:0; }
+    table{ font-size:12.5px; }
+    th,td{ padding-left:5px; padding-right:5px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    body.cutting .blade{ animation:none; }
+    .toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="mast-in">
+    <h1>Calico <b>Cut</b></h1>
+    <p class="mast-sub">Set a block, a finished size, a layout and a few fabrics — get the quilt drawn and every piece listed out to cut.</p>
+    <button class="cutter" id="cutter" type="button" title="the cutter answers to its name" aria-label="Rotary cutter">✂</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cols">
+
+    <section class="rail" aria-label="Pattern settings">
+      <h2 class="rail-h">Pattern card</h2>
+
+      <fieldset class="grp">
+        <legend><span>1</span>Block</legend>
+        <div class="blocks" id="blocks" role="radiogroup" aria-label="Patchwork block"></div>
+        <p class="hint" id="blockHint"></p>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend><span>2</span>Finished block size</legend>
+        <div class="sliderow">
+          <input type="range" id="size" min="4" max="18" step="0.5" value="9" aria-label="Finished block size in inches">
+          <output class="sizeout" id="sizeOut" for="size">9 in</output>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend><span>3</span>Layout</legend>
+        <div class="steps">
+          <div class="step">
+            <span class="nm">Across</span>
+            <button type="button" data-step="cols" data-d="-1" aria-label="One fewer block across">−</button>
+            <output id="colsOut">3</output>
+            <button type="button" data-step="cols" data-d="1" aria-label="One more block across">+</button>
+          </div>
+          <div class="step">
+            <span class="nm">Down</span>
+            <button type="button" data-step="rows" data-d="-1" aria-label="One fewer block down">−</button>
+            <output id="rowsOut">4</output>
+            <button type="button" data-step="rows" data-d="1" aria-label="One more block down">+</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend><span>4</span>Fabric</legend>
+        <div id="fabricRows"></div>
+      </fieldset>
+
+      <div class="acts">
+        <button class="btn primary" id="shake" type="button">Shake the scrap bag</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Quilt preview">
+      <div class="ruler" aria-hidden="true"></div>
+      <div class="quilt-wrap"><div id="quilt"></div></div>
+      <p class="cap" id="cap" aria-live="polite"></p>
+    </section>
+
+  </div>
+
+  <section class="ticket" aria-label="Cutting list">
+    <div class="ticket-head">
+      <h2>Cutting list</h2>
+      <p class="totals" id="totals"></p>
+      <div class="ticket-acts">
+        <button class="btn" id="copyBtn" type="button">Copy list</button>
+        <button class="btn" id="svgBtn" type="button">Save SVG</button>
+        <button class="btn" id="pngBtn" type="button">Save PNG</button>
+      </div>
+    </div>
+    <div class="tablewrap" id="tablewrap" tabindex="0" role="region" aria-label="Cutting list table, scrollable">
+      <table>
+        <thead>
+          <tr><th scope="col">Fabric</th><th scope="col">Piece</th><th scope="col">Finished</th><th scope="col">Cut (adds ½ in)</th><th scope="col" style="text-align:right">Qty</th></tr>
+        </thead>
+        <tbody id="cutBody"></tbody>
+      </table>
+      <p class="none" id="cutNone" hidden></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span><kbd>1</kbd>–<kbd>6</kbd> block · <kbd>S</kbd> shake · <kbd>C</kbd> copy list</span>
+  <span>Seam allowance ½ in on every cut piece. Cut sizes round to the nearest ⅛ in.</span>
+  <span class="egg" title="the cutter answers to its name">✂</span>
+</footer>
+
+<div class="blade" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- fabrics ---------------- */
+  var FABRICS = [
+    { id:'calico',    name:'Calico dot',     base:'#f2e8d2', ink:'#c2472f', type:'dots',
+      css:'radial-gradient(circle at 3px 3px,#c2472f 0 1.5px,transparent 2px) 0 0/9px 9px,#f2e8d2' },
+    { id:'gingham',   name:'Pink gingham',   base:'#efd7cd', ink:'#c97e6f', type:'check',
+      css:'repeating-linear-gradient(0deg,rgba(201,126,111,.55) 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,rgba(201,126,111,.55) 0 4px,transparent 4px 8px),#efd7cd' },
+    { id:'mustard',   name:'Mustard seed',   base:'#e0aa3c', ink:'#f7e7b8', type:'dots',
+      css:'radial-gradient(circle at 4px 4px,#f7e7b8 0 2px,transparent 2.5px) 0 0/10px 10px,#e0aa3c' },
+    { id:'teal',      name:'Sea stripe',     base:'#3f8b80', ink:'#e9e2cb', type:'stripes',
+      css:'repeating-linear-gradient(45deg,#e9e2cb 0 2px,transparent 2px 8px),#3f8b80' },
+    { id:'navy',      name:'Night plaid',    base:'#2f3d63', ink:'#8fa2cf', type:'plaid',
+      css:'repeating-linear-gradient(0deg,rgba(143,162,207,.6) 0 2px,transparent 2px 12px),repeating-linear-gradient(90deg,rgba(143,162,207,.6) 0 2px,transparent 2px 12px),#2f3d63' },
+    { id:'butter',    name:'Butter tick',    base:'#f5eeda', ink:'#e0d2ae', type:'stripes',
+      css:'repeating-linear-gradient(90deg,#e0d2ae 0 1.5px,transparent 1.5px 6px),#f5eeda' },
+    { id:'tomato',    name:'Tomato dot',     base:'#cf5a41', ink:'#f0b3a4', type:'dots',
+      css:'radial-gradient(circle at 4px 4px,#f0b3a4 0 2px,transparent 2.5px) 0 0/12px 12px,#cf5a41' },
+    { id:'sage',      name:'Sage stripe',    base:'#8ea98c', ink:'#e4ecdd', type:'stripes',
+      css:'repeating-linear-gradient(45deg,rgba(228,236,221,.75) 0 3px,transparent 3px 9px),#8ea98c' },
+    { id:'aubergine', name:'Aubergine',      base:'#5b3550', ink:'#b98aa9', type:'check',
+      css:'repeating-linear-gradient(0deg,rgba(185,138,169,.4) 0 3px,transparent 3px 9px),repeating-linear-gradient(90deg,rgba(185,138,169,.4) 0 3px,transparent 3px 9px),#5b3550' },
+    { id:'charcoal',  name:'Charcoal print', base:'#2c2a30', ink:'#d9c9a8', type:'dots',
+      css:'radial-gradient(circle at 3px 3px,#d9c9a8 0 1.5px,transparent 2px) 0 0/10px 10px,#2c2a30' }
+  ];
+  var FB = {};
+  FABRICS.forEach(function (f) { FB[f.id] = f; });
+
+  /* ---------------- geometry helpers ---------------- */
+  function rect(x, y, w, h, f) { return { t:'r', x:x, y:y, w:w, h:h, f:f }; }
+  function tri(pts, f) { return { t:'p', pts:pts, f:f }; }
+  function rotPts(pts, cx, cy, deg) {
+    if (!deg) return pts;
+    var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return pts.map(function (p) {
+      var dx = p[0] - cx, dy = p[1] - cy;
+      return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+    });
+  }
+  function gooseAt(cx, cy, w, h, deg, fG, fS) {
+    var x = cx - w / 2, y = cy - h / 2;
+    var g  = [[x, y + h], [x + w, y + h], [x + w / 2, y]];
+    var s1 = [[x, y], [x + w / 2, y], [x, y + h]];
+    var s2 = [[x + w / 2, y], [x + w, y], [x, y + h]];
+    return [ tri(rotPts(g, cx, cy, deg), fG), tri(rotPts(s1, cx, cy, deg), fS), tri(rotPts(s2, cx, cy, deg), fS) ];
+  }
+
+  /* ---------------- blocks ---------------- */
+  var BLOCKS = [
+    {
+      id:'nine-patch', name:'Nine Patch', roles:['A', 'B'],
+      hint:'A 3 × 3 checkerboard of squares — the first block most people sew.',
+      build: function (u) {
+        var c = u / 3, out = [];
+        for (var r = 0; r < 3; r++) for (var k = 0; k < 3; k++)
+          out.push(rect(k * c, r * c, c, c, (r + k) % 2 ? 'B' : 'A'));
+        return out;
+      },
+      cuts: function (u) {
+        var c = u / 3;
+        return [ { f:'A', label:'square', w:c, h:c, count:5 },
+                 { f:'B', label:'square', w:c, h:c, count:4 } ];
+      }
+    },
+    {
+      id:'hst', name:'Half-square pinwheel', roles:['A', 'B'],
+      hint:'Sixteen half-square triangles, each one cut from a single square.',
+      build: function (u) {
+        var c = u / 4, out = [];
+        for (var r = 0; r < 4; r++) for (var k = 0; k < 4; k++) {
+          var x = k * c, y = r * c;
+          if ((r + k) % 2 === 0) {
+            out.push(tri([[x, y], [x + c, y], [x + c, y + c]], 'A'));
+            out.push(tri([[x, y], [x + c, y + c], [x, y + c]], 'B'));
+          } else {
+            out.push(tri([[x, y], [x + c, y], [x, y + c]], 'A'));
+            out.push(tri([[x + c, y], [x + c, y + c], [x, y + c]], 'B'));
+          }
+        }
+        return out;
+      },
+      cuts: function (u) {
+        var c = u / 4;
+        return [ { f:'A', label:'square, cut on the diagonal', w:c, h:c, count:8 },
+                 { f:'B', label:'square, cut on the diagonal', w:c, h:c, count:8 } ];
+      }
+    },
+    {
+      id:'log-cabin', name:'Log Cabin', roles:['C', 'A', 'B'],
+      hint:'One centre square and sixteen strips spiralling out, light on two sides.',
+      build: function (u) {
+        var c = u / 3, w = (u - c) / 8, out = [];
+        var bx = (u - c) / 2, by = (u - c) / 2, bs = c;
+        out.push(rect(bx, by, c, c, 'C'));
+        for (var k = 0; k < 4; k++) {
+          out.push(rect(bx + bs, by, w, bs, 'A'));
+          out.push(rect(bx, by - w, bs + w, w, 'A'));
+          out.push(rect(bx - w, by - w, w, bs + w, 'B'));
+          out.push(rect(bx - w, by + bs, bs + 2 * w, w, 'B'));
+          bx -= w; by -= w; bs += 2 * w;
+        }
+        return out;
+      },
+      cuts: function (u) {
+        var c = u / 3, w = (u - c) / 8, out = [ { f:'C', label:'square (centre)', w:c, h:c, count:1 } ];
+        for (var k = 0; k < 4; k++) {
+          var bs = c + 2 * k * w;
+          out.push({ f:'A', label:'strip', w:bs, h:w, count:1 });
+          out.push({ f:'A', label:'strip', w:bs + w, h:w, count:1 });
+          out.push({ f:'B', label:'strip', w:bs + w, h:w, count:1 });
+          out.push({ f:'B', label:'strip', w:bs + 2 * w, h:w, count:1 });
+        }
+        return out;
+      }
+    },
+    {
+      id:'geese', name:'Flying Geese', roles:['A', 'B'],
+      hint:'Four geese stacked, each a 2 : 1 rectangle with sky at the corners.',
+      build: function (u) {
+        var h = u / 4, out = [];
+        for (var k = 0; k < 4; k++) {
+          var y = k * h;
+          out.push(tri([[0, y + h], [u, y + h], [u / 2, y]], 'A'));
+          out.push(tri([[0, y], [u / 2, y], [0, y + h]], 'B'));
+          out.push(tri([[u / 2, y], [u, y], [u, y + h]], 'B'));
+        }
+        return out;
+      },
+      cuts: function (u) {
+        var h = u / 4;
+        return [ { f:'A', label:'rectangle, cut on the diagonal', w:u, h:h, count:2 },
+                 { f:'B', label:'square, cut on the diagonal', w:h, h:h, count:4 } ];
+      }
+    },
+    {
+      id:'star', name:'Sawtooth Star', roles:['A', 'B'],
+      hint:'A centre square, four corner squares and four flying geese as the star points.',
+      build: function (u) {
+        var c = u / 4, out = [];
+        out.push(rect(c, c, 2 * c, 2 * c, 'A'));
+        [[0, 0], [3 * c, 0], [0, 3 * c], [3 * c, 3 * c]].forEach(function (p) {
+          out.push(rect(p[0], p[1], c, c, 'B'));
+        });
+        out.push.apply(out, gooseAt(u / 2, c / 2, 2 * c, c, 0, 'A', 'B'));
+        out.push.apply(out, gooseAt(u / 2, u - c / 2, 2 * c, c, 180, 'A', 'B'));
+        out.push.apply(out, gooseAt(c / 2, u / 2, 2 * c, c, 270, 'A', 'B'));
+        out.push.apply(out, gooseAt(u - c / 2, u / 2, 2 * c, c, 90, 'A', 'B'));
+        return out;
+      },
+      cuts: function (u) {
+        var c = u / 4;
+        return [ { f:'A', label:'square (centre)', w:2 * c, h:2 * c, count:1 },
+                 { f:'A', label:'rectangle, cut on the diagonal', w:2 * c, h:c, count:2 },
+                 { f:'B', label:'square', w:c, h:c, count:4 },
+                 { f:'B', label:'square, cut on the diagonal', w:c, h:c, count:4 } ];
+      }
+    },
+    {
+      id:'rail-fence', name:'Rail Fence', roles:['A', 'B', 'C'],
+      hint:'Four long strips side by side — the quickest block on the bench.',
+      build: function (u) {
+        var w = u / 4, f = ['A', 'B', 'C', 'B'], out = [];
+        for (var i = 0; i < 4; i++) out.push(rect(i * w, 0, w, u, f[i]));
+        return out;
+      },
+      cuts: function (u) {
+        var w = u / 4;
+        return [ { f:'A', label:'strip', w:w, h:u, count:1 },
+                 { f:'B', label:'strip', w:w, h:u, count:2 },
+                 { f:'C', label:'strip', w:w, h:u, count:1 } ];
+      }
+    }
+  ];
+  var BL = {};
+  BLOCKS.forEach(function (b) { BL[b.id] = b; });
+
+  /* ---------------- state ---------------- */
+  var KEY = 'calico-cut-v1';
+  var DEFAULT = { block:'nine-patch', size:9, cols:3, rows:4,
+                  fab:{ A:'calico', B:'teal', C:'mustard', D:'coral' } };
+  var state = load();
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return clone(DEFAULT);
+      return clean(JSON.parse(raw));
+    } catch (e) { return clone(DEFAULT); }
+  }
+  function clean(o) {
+    var s = clone(DEFAULT);
+    if (o && typeof o === 'object') {
+      if (BL[o.block]) s.block = o.block;
+      var sz = Number(o.size);
+      if (isFinite(sz)) s.size = Math.min(18, Math.max(4, Math.round(sz * 2) / 2));
+      var c = Math.round(Number(o.cols)), r = Math.round(Number(o.rows));
+      if (isFinite(c)) s.cols = Math.min(6, Math.max(1, c));
+      if (isFinite(r)) s.rows = Math.min(6, Math.max(1, r));
+      if (o.fab && typeof o.fab === 'object') {
+        ['A', 'B', 'C', 'D'].forEach(function (k) {
+          if (FB[o.fab[k]]) s.fab[k] = o.fab[k];
+        });
+      }
+    }
+    return s;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------------- helpers ---------------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  var FR = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+  function fmt(n) {
+    var e = Math.round(n * 8), whole = Math.floor(e / 8), rem = e - whole * 8;
+    if (!whole) return rem ? FR[rem] : '0';
+    return whole + FR[rem];
+  }
+  function pad(s, n) { s = String(s); while (s.length < n) s += ' '; return s; }
+
+  /* ---------------- svg ---------------- */
+  function patternSVG(f) {
+    var id = 'f-' + f.id, s = 0.4;
+    if (f.type === 'dots') {
+      s = 0.34;
+      return '<pattern id="' + id + '" width="' + s + '" height="' + s + '" patternUnits="userSpaceOnUse">' +
+        '<rect width="' + s + '" height="' + s + '" fill="' + f.base + '"/>' +
+        '<circle cx="' + (s / 2) + '" cy="' + (s / 2) + '" r="' + (s * 0.2) + '" fill="' + f.ink + '"/></pattern>';
+    }
+    if (f.type === 'check') {
+      s = 0.36;
+      return '<pattern id="' + id + '" width="' + s + '" height="' + s + '" patternUnits="userSpaceOnUse">' +
+        '<rect width="' + s + '" height="' + s + '" fill="' + f.base + '"/>' +
+        '<rect x="0" y="0" width="' + (s / 2) + '" height="' + s + '" fill="' + f.ink + '" opacity=".55"/>' +
+        '<rect x="0" y="0" width="' + s + '" height="' + (s / 2) + '" fill="' + f.ink + '" opacity=".55"/></pattern>';
+    }
+    if (f.type === 'stripes') {
+      s = 0.3;
+      return '<pattern id="' + id + '" width="' + s + '" height="' + s + '" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+        '<rect width="' + s + '" height="' + s + '" fill="' + f.base + '"/>' +
+        '<rect x="0" y="0" width="' + (s * 0.3) + '" height="' + s + '" fill="' + f.ink + '"/></pattern>';
+    }
+    s = 0.5;
+    return '<pattern id="' + id + '" width="' + s + '" height="' + s + '" patternUnits="userSpaceOnUse">' +
+      '<rect width="' + s + '" height="' + s + '" fill="' + f.base + '"/>' +
+      '<rect x="0" y="0" width="' + (s * 0.16) + '" height="' + s + '" fill="' + f.ink + '" opacity=".8"/>' +
+      '<rect x="0" y="0" width="' + s + '" height="' + (s * 0.16) + '" fill="' + f.ink + '" opacity=".8"/>' +
+      '<rect x="' + (s * 0.55) + '" y="0" width="' + (s * 0.08) + '" height="' + s + '" fill="' + f.ink + '" opacity=".4"/>' +
+      '<rect x="0" y="' + (s * 0.55) + '" width="' + s + '" height="' + (s * 0.08) + '" fill="' + f.ink + '" opacity=".4"/></pattern>';
+  }
+
+  function piecesSVG(pieces, sw, solid) {
+    var out = '';
+    for (var i = 0; i < pieces.length; i++) {
+      var p = pieces[i];
+      var fill = solid ? (solid[p.f] || '#888') : ('url(#f-' + state.fab[p.f] + ')');
+      if (p.t === 'r') {
+        out += '<rect x="' + p.x.toFixed(4) + '" y="' + p.y.toFixed(4) + '" width="' + p.w.toFixed(4) +
+          '" height="' + p.h.toFixed(4) + '" fill="' + fill + '" stroke="#16231f" stroke-opacity=".38" stroke-width="' + sw + '"/>';
+      } else {
+        var pts = p.pts.map(function (q) { return q[0].toFixed(4) + ',' + q[1].toFixed(4); }).join(' ');
+        out += '<polygon points="' + pts + '" fill="' + fill + '" stroke="#16231f" stroke-opacity=".38" stroke-width="' + sw + '"/>';
+      }
+    }
+    return out;
+  }
+
+  function miniSVG(b) {
+    var solid = { A:'#dfa73e', B:'#f4ecd8', C:'#3f8b80', D:'#cf5a41' };
+    return '<svg viewBox="0 0 1 1" aria-hidden="true" focusable="false">' +
+      piecesSVG(b.build(1), 0.025, solid) + '</svg>';
+  }
+
+  function renderQuilt() {
+    var b = BL[state.block], u = state.size;
+    var W = state.cols * u, H = state.rows * u;
+    var used = [], i;
+    for (i = 0; i < b.roles.length; i++) {
+      var fid = state.fab[b.roles[i]];
+      if (used.indexOf(fid) < 0) used.push(fid);
+    }
+    var defs = used.map(function (id) { return patternSVG(FB[id]); }).join('');
+    var sw = Math.max(W, H) / 320;
+    var g = '';
+    for (var r = 0; r < state.rows; r++) for (var c = 0; c < state.cols; c++) {
+      g += '<g transform="translate(' + (c * u) + ' ' + (r * u) + ')">' + piecesSVG(b.build(u), sw) + '</g>';
+    }
+    var frame = '<rect x="' + (sw * 1.5) + '" y="' + (sw * 1.5) + '" width="' + (W - sw * 3) + '" height="' + (H - sw * 3) +
+      '" fill="none" stroke="#f4ecd8" stroke-width="' + (sw * 2) + '" stroke-dasharray="' + (sw * 10) + ' ' + (sw * 6) + '" opacity=".95"/>';
+    var k = 900 / Math.max(W, H);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(W * k) + '" height="' + Math.round(H * k) + '" viewBox="0 0 ' + W + ' ' + H +
+      '" role="img" aria-label="Quilt preview: ' + state.cols + ' by ' + state.rows + ' blocks of ' + esc(b.name) + '">' +
+      '<defs>' + defs + '</defs>' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#f4ecd8"/>' + g + frame + '</svg>';
+    document.getElementById('quilt').innerHTML = svg;
+  }
+
+  /* ---------------- cut list ---------------- */
+  function cutRows() {
+    var b = BL[state.block], u = state.size, n = state.cols * state.rows;
+    var map = {}, order = [];
+    b.cuts(u).forEach(function (c) {
+      var key = c.f + '|' + c.label + '|' + c.w.toFixed(3) + '|' + c.h.toFixed(3);
+      if (!map[key]) { map[key] = { f:c.f, label:c.label, w:c.w, h:c.h, count:0 }; order.push(key); }
+      map[key].count += c.count * n;
+    });
+    return order.map(function (k) { return map[k]; }).sort(function (a, b2) {
+      var d = b.roles.indexOf(a.f) - b.roles.indexOf(b2.f);
+      if (d) return d;
+      return (b2.w * b2.h) - (a.w * a.h);
+    });
+  }
+
+  function totals() {
+    var rows = cutRows();
+    var pieces = 0, area = 0;
+    rows.forEach(function (r) {
+      pieces += r.count;
+      area += (r.w + 0.5) * (r.h + 0.5) * r.count;
+    });
+    var yd = area * 1.2 / (44 * 36);
+    return { pieces: pieces, yd: yd, rows: rows };
+  }
+
+  function renderCuts() {
+    var b = BL[state.block];
+    var t = totals(), rows = t.rows;
+    var body = document.getElementById('cutBody');
+    var noneEl = document.getElementById('cutNone');
+    if (!rows.length) {
+      body.innerHTML = '';
+      noneEl.hidden = false;
+      noneEl.textContent = 'Nothing to cut yet — pick a block on the pattern card.';
+      return;
+    }
+    noneEl.hidden = true;
+    var lastF = null, html = '';
+    rows.forEach(function (r) {
+      var f = FB[state.fab[r.f]];
+      html += '<tr>' +
+        '<td><span class="sw" style="background:' + f.css + '"></span>' +
+          (lastF === r.f ? '' : '<span class="fabname">' + esc(f.name) + '</span>') + '</td>' +
+        '<td>' + esc(r.label) + '</td>' +
+        '<td class="num">' + fmt(r.w) + ' × ' + fmt(r.h) + ' in</td>' +
+        '<td class="num">' + fmt(r.w + 0.5) + ' × ' + fmt(r.h + 0.5) + ' in</td>' +
+        '<td class="qty">' + r.count + '</td></tr>';
+      lastF = r.f;
+    });
+    body.innerHTML = html;
+    document.getElementById('totals').textContent =
+      rows.length + ' lines · ' + t.pieces + ' pieces · about ' + (t.yd < 0.1 ? '< 0.1' : t.yd.toFixed(1)) + ' yd of 44 in cloth';
+  }
+
+  function listText() {
+    var b = BL[state.block], rows = cutRows(), out = '';
+    out += 'CALICO CUT — ' + b.name + '\n';
+    out += state.cols + ' × ' + state.rows + ' blocks of ' + fmt(state.size) + ' in finished (' +
+      fmt(state.cols * state.size) + ' × ' + fmt(state.rows * state.size) + ' in). Cut sizes add ½ in seam allowance.\n\n';
+    var cur = null;
+    rows.forEach(function (r) {
+      if (r.f !== cur) {
+        cur = r.f;
+        out += 'FABRIC ' + cur + ' — ' + FB[state.fab[cur]].name + '\n';
+      }
+      out += '  ' + pad(fmt(r.w) + ' × ' + fmt(r.h) + ' in', 20) + pad(r.label, 32) + '× ' + r.count + '\n';
+    });
+    var t = totals();
+    out += '\n' + t.pieces + ' pieces · about ' + t.yd.toFixed(1) + ' yd of 44 in cloth.\n';
+    return out;
+  }
+
+  /* ---------------- controls ---------------- */
+  var blocksEl = document.getElementById('blocks');
+  var fabEl = document.getElementById('fabricRows');
+  var sizeEl = document.getElementById('size');
+
+  function renderBlocks() {
+    blocksEl.innerHTML = BLOCKS.map(function (b) {
+      var on = b.id === state.block;
+      return '<button type="button" class="blk" role="radio" aria-checked="' + (on ? 'true' : 'false') +
+        '" data-id="' + b.id + '" tabindex="' + (on ? '0' : '-1') + '">' + miniSVG(b) +
+        '<span>' + esc(b.name) + '</span></button>';
+    }).join('');
+    document.getElementById('blockHint').textContent = BL[state.block].hint;
+  }
+
+  function renderFabricRows() {
+    var b = BL[state.block];
+    fabEl.innerHTML = b.roles.map(function (role) {
+      var chips = FABRICS.map(function (f) {
+        return '<button type="button" class="chip" data-role="' + role + '" data-fab="' + f.id +
+          '" aria-pressed="' + (state.fab[role] === f.id ? 'true' : 'false') + '" aria-label="' +
+          esc(f.name) + ' for fabric ' + role + '" title="' + esc(f.name) + '" style="background:' + f.css + '"></button>';
+      }).join('');
+      return '<div class="fabrow"><span class="lbl">Fabric ' + role + '</span><span class="chips">' + chips + '</span></div>';
+    }).join('');
+  }
+
+  function syncOut() {
+    sizeEl.value = state.size;
+    document.getElementById('sizeOut').textContent = fmt(state.size) + ' in';
+    document.getElementById('colsOut').textContent = state.cols;
+    document.getElementById('rowsOut').textContent = state.rows;
+    var b = BL[state.block];
+    document.getElementById('cap').textContent =
+      state.cols + ' × ' + state.rows + ' blocks of ' + fmt(state.size) + ' in — finished quilt ' +
+      fmt(state.cols * state.size) + ' × ' + fmt(state.rows * state.size) + ' in · ' + b.name;
+  }
+
+  function render() {
+    renderQuilt();
+    renderCuts();
+    syncOut();
+    save();
+  }
+  function rebuild() {
+    renderBlocks();
+    renderFabricRows();
+    render();
+  }
+
+  function setBlock(id) {
+    if (!BL[id] || id === state.block) return;
+    state.block = id;
+    rebuild();
+  }
+
+  blocksEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.blk') : null;
+    if (el) setBlock(el.getAttribute('data-id'));
+  });
+  blocksEl.addEventListener('keydown', function (e) {
+    var keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+    if (keys.indexOf(e.key) < 0) return;
+    e.preventDefault();
+    var idx = 0;
+    for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].id === state.block) idx = i;
+    var dir = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+    idx = (idx + dir + BLOCKS.length) % BLOCKS.length;
+    setBlock(BLOCKS[idx].id);
+    var el = blocksEl.querySelector('[data-id="' + state.block + '"]');
+    if (el) el.focus();
+  });
+
+  fabEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.chip') : null;
+    if (!el) return;
+    var role = el.getAttribute('data-role'), id = el.getAttribute('data-fab');
+    state.fab[role] = id;
+    renderFabricRows();
+    render();
+    var again = fabEl.querySelector('.chip[data-role="' + role + '"][data-fab="' + id + '"]');
+    if (again) again.focus();
+  });
+
+  sizeEl.addEventListener('input', function () {
+    var v = Number(sizeEl.value);
+    if (!isFinite(v)) return;
+    state.size = Math.min(18, Math.max(4, Math.round(v * 2) / 2));
+    render();
+  });
+
+  document.querySelectorAll('[data-step]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var k = btn.getAttribute('data-step'), d = Number(btn.getAttribute('data-d'));
+      state[k] = Math.min(6, Math.max(1, state[k] + d));
+      render();
+    });
+  });
+
+  /* ---------------- actions ---------------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
+  }
+
+  function shuffle() {
+    var b = BLOCKS[Math.floor(Math.random() * BLOCKS.length)];
+    var sizes = [6, 7, 8, 9, 10, 12, 14];
+    var pool = FABRICS.slice();
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    state.block = b.id;
+    state.size = sizes[Math.floor(Math.random() * sizes.length)];
+    state.cols = 1 + Math.floor(Math.random() * 4);
+    state.rows = 1 + Math.floor(Math.random() * 4);
+    b.roles.forEach(function (role, k) { state.fab[role] = pool[k % pool.length].id; });
+    rebuild();
+    toast('Shaken — ' + b.name + ', ' + fmt(state.size) + ' in, ' + state.cols + ' × ' + state.rows);
+  }
+
+  function reset() {
+    state = clone(DEFAULT);
+    rebuild();
+    toast('Back to the pattern card as printed');
+  }
+
+  document.getElementById('shake').addEventListener('click', shuffle);
+  document.getElementById('reset').addEventListener('click', reset);
+
+  function copyList() {
+    var txt = listText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast(ok ? 'Cut list copied' : 'Copy failed — select the table instead');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('Cut list copied'); }, fallback);
+    } else fallback();
+  }
+  document.getElementById('copyBtn').addEventListener('click', copyList);
+
+  function download(name, blob) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+  }
+  function fileStem() {
+    return 'calico-cut-' + state.block + '-' + String(state.size).replace('.', '_') + 'in';
+  }
+
+  function saveSVG() {
+    var svgEl = document.querySelector('#quilt svg');
+    if (!svgEl) return;
+    var xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
+    download(fileStem() + '.svg', new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+    toast('SVG saved');
+  }
+  document.getElementById('svgBtn').addEventListener('click', saveSVG);
+
+  function savePNG() {
+    var svgEl = document.querySelector('#quilt svg');
+    if (!svgEl) return;
+    var xml = new XMLSerializer().serializeToString(svgEl);
+    var url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var target = 1800;
+      var scale = target / (img.width || 1);
+      var cv = document.createElement('canvas');
+      cv.width = Math.round((img.width || 1) * scale);
+      cv.height = Math.round((img.height || 1) * scale);
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f4ecd8';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (blob) {
+        if (blob) { download(fileStem() + '.png', blob); toast('PNG saved'); }
+        else toast('Could not save the PNG');
+      }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('Could not render the PNG'); };
+    img.src = url;
+  }
+  document.getElementById('pngBtn').addEventListener('click', savePNG);
+
+  /* ---------------- easter egg: the word the cutter answers to ---------------- */
+  var rotaryOn = false, savedFab = null;
+  var eggPalette = { A:'aubergine', B:'charcoal', C:'tomato', D:'butter' };
+
+  function rotary() {
+    rotaryOn = !rotaryOn;
+    if (rotaryOn) {
+      savedFab = clone(state.fab);
+      Object.keys(eggPalette).forEach(function (k) { state.fab[k] = eggPalette[k]; });
+      document.body.classList.add('cutting');
+      setTimeout(function () { document.body.classList.remove('cutting'); }, 800);
+      toast('✂ a fresh bolt of night cloth');
+    } else {
+      if (savedFab) state.fab = savedFab;
+      toast('✂ back to the first bolt');
+    }
+    rebuild();
+  }
+  document.getElementById('cutter').addEventListener('click', rotary);
+
+  /* ---------------- keyboard ---------------- */
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = e.target && e.target.tagName ? e.target.tagName : '';
+    var typing = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+    if (e.key && e.key.length === 1) {
+      buf = (buf + e.key.toLowerCase()).slice(-12);
+      if (buf.slice(-6) === 'rotary') { buf = ''; rotary(); return; }
+      if (!typing) {
+        var k = e.key.toLowerCase();
+        if (k >= '1' && k <= '6') {
+          var b = BLOCKS[Number(k) - 1];
+          if (b) setBlock(b.id);
+          return;
+        }
+        if (k === 's') { shuffle(); return; }
+        if (k === 'c') { copyList(); return; }
+      }
+    }
+  });
+
+  /* ---------------- go ---------------- */
+  renderBlocks();
+  renderFabricRows();
+  render();
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Calistoga"').catch(function () {});
+    document.fonts.load('600 16px "Mulish"').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
