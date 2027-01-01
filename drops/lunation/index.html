@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunation — the Moon on any date</title>
+<meta name="description" content="Name a date and see the Moon as it looks that night: its age, how much of it is lit, when the next full and new moons fall, and every full moon of the year.">
+<meta name="theme-color" content="#e7e8e3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%231a2432'/%3E%3Cpath d='M16 3a13 13 0 0 1 0 26 8 13 0 0 0 0-26z' fill='%23f7f0da'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=Faustina:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#e7e8e3;
+    --sheet:#f4f3ee;
+    --ink:#121a24;
+    --muted:#5c6874;
+    --rule:rgba(18,26,36,.17);
+    --red:#b93a2b;
+    --cream:#f7f0da;
+    --dark:#1a2432;
+    --disp:"Bellefair",Georgia,"Times New Roman",serif;
+    --body:"Faustina",Georgia,"Times New Roman",serif;
+  }
+  body{
+    font-family:var(--body);
+    font-size:16px; line-height:1.5;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(18,26,36,0) 0 31px, rgba(18,26,36,.045) 31px 32px),
+      radial-gradient(1100px 520px at 12% -8%, #f6f6f1 0%, rgba(246,246,241,0) 62%);
+    min-height:100vh;
+  }
+  .sheet{ max-width:1060px; margin:0 auto; padding:clamp(16px,3vw,34px) clamp(14px,3vw,30px) 34px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ border-bottom:1px solid var(--ink); padding-bottom:12px; position:relative; }
+  .mast::after{ content:""; position:absolute; left:0; right:0; bottom:-5px; border-bottom:1px solid var(--ink); }
+  .kicker{ display:flex; justify-content:space-between; gap:12px; margin:0 0 12px;
+    font-size:11px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:var(--muted); }
+  h1{ font-family:var(--disp); font-weight:400; font-size:clamp(3rem,8.4vw,5.4rem);
+    line-height:.88; letter-spacing:.005em; margin:0; }
+  .sub{ margin:10px 0 0; font-style:italic; font-size:clamp(15px,1.7vw,18px); color:var(--muted); }
+
+  main{ display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);
+    gap:clamp(22px,3.6vw,48px); padding-top:clamp(18px,2.6vw,30px); align-items:start; }
+  @media (max-width:840px){ main{ grid-template-columns:1fr; } }
+
+  /* ---------- moon stage ---------- */
+  .stage{ min-width:0; }
+  .discwrap{ width:min(100%,392px); margin:0 auto; position:relative; }
+  #moon{ display:block; width:100%; height:auto; cursor:ew-resize; touch-action:pan-y;
+    user-select:none; -webkit-user-select:none; filter:drop-shadow(0 16px 26px rgba(18,26,36,.18)); }
+  #moon:focus-visible{ outline:2px solid var(--red); outline-offset:6px; border-radius:50%; }
+  .disc{ fill:var(--dark); }
+  .lit{ fill:var(--cream); }
+  .crater{ fill:rgba(18,26,36,.11); }
+  .rim{ fill:none; stroke:rgba(247,240,218,.16); stroke-width:2; }
+  .face{ opacity:0; transition:opacity .5s ease; }
+  .face.on{ opacity:1; }
+  body.blue .lit{ fill:#bcd9f2; }
+  .lit, .crater{ transition:fill .35s ease; }
+
+  .caption{ text-align:center; margin-top:10px; }
+  .phase{ font-family:var(--disp); font-weight:400; margin:0; line-height:1.02;
+    font-size:clamp(2.05rem,4.8vw,3.1rem); }
+  .dayline{ margin:8px 0 0; font-size:12.5px; font-weight:600; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted); }
+  .illumline{ margin:5px 0 0; font-size:15.5px; }
+  .dragnote{ margin:14px 0 0; text-align:center; font-size:12.5px; font-style:italic; color:var(--muted); }
+  .flipwrap{ margin:12px 0 0; display:flex; justify-content:center; }
+  .flip{ display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--muted);
+    cursor:pointer; user-select:none; }
+  .flip input{ accent-color:var(--ink); width:15px; height:15px; }
+
+  /* ---------- readout ---------- */
+  .facts{ display:grid; grid-template-columns:1fr 1fr; gap:0 24px; margin:0 0 18px; }
+  .fact{ display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+    padding:8px 0 7px; border-bottom:1px dotted var(--rule); min-width:0; }
+  .fact span{ font-size:11px; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--muted); white-space:nowrap; }
+  .fact b{ font-family:var(--disp); font-weight:400; font-size:19px; line-height:1.15; text-align:right; }
+  .fact.wide{ grid-column:1/-1; }
+  .fact.wide b{ font-size:18px; }
+  @media (max-width:430px){ .facts{ grid-template-columns:1fr; } .fact.wide{ grid-column:auto; } }
+
+  /* ---------- controls ---------- */
+  .bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin:0 0 10px; }
+  .bar input[type=date]{ flex:1 1 160px; width:auto; }
+  .btn{ font-family:var(--body); font-size:14px; font-weight:600; color:var(--ink);
+    background:var(--sheet); border:1px solid var(--ink); border-radius:2px;
+    padding:8px 12px; cursor:pointer; line-height:1.2; white-space:nowrap;
+    transition:background .12s ease,color .12s ease,border-color .12s ease; }
+  .btn:hover{ background:var(--ink); color:var(--sheet); }
+  .btn:active{ background:var(--red); border-color:var(--red); color:var(--sheet); }
+  .btn:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+  .btn.solid{ background:var(--ink); color:var(--sheet); }
+  .btn.solid:hover{ background:var(--red); border-color:var(--red); }
+  .btn.arrow{ font-family:var(--disp); font-size:20px; padding:4px 13px 6px; line-height:1; }
+  input[type=date]{ font-family:var(--body); font-size:15px; font-weight:500; color:var(--ink);
+    background:var(--sheet); border:1px solid var(--ink); border-radius:2px;
+    padding:7px 9px; min-width:0; width:auto; }
+  input[type=date]:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+  .tools{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
+  .tools .btn{ flex:1 1 auto; }
+
+  /* ---------- month strip ---------- */
+  .blockhead{ display:flex; align-items:baseline; gap:10px; margin:0 0 8px; }
+  .blockhead h2{ font-family:var(--disp); font-weight:400; font-size:23px; margin:0; line-height:1; }
+  .blockhead .spacer{ flex:1; }
+  .blockhead .btn.arrow{ padding:2px 11px 4px; font-size:17px; }
+  .strip{ display:grid; grid-template-columns:repeat(auto-fill,minmax(38px,1fr)); gap:4px; margin-bottom:22px; }
+  .day{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 0 3px;
+    border:1px solid transparent; border-radius:3px; background:transparent; cursor:pointer;
+    font-family:var(--body); font-size:11px; font-weight:500; color:var(--muted); }
+  .day svg{ width:25px; height:25px; display:block; }
+  .day .n{ line-height:1.1; font-variant-numeric:tabular-nums; }
+  .day:hover{ background:#fff; border-color:var(--rule); }
+  .day:focus-visible{ outline:2px solid var(--red); outline-offset:1px; }
+  .day.sel{ background:var(--ink); color:var(--cream); border-color:var(--ink); }
+  .day.today .n{ text-decoration:underline; text-underline-offset:2px; }
+
+  /* ---------- full moons ---------- */
+  .fulls{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:0 22px; }
+  @media (max-width:520px){ .fulls{ grid-template-columns:1fr; } }
+  .full{ display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left;
+    background:none; border:0; border-bottom:1px dotted var(--rule); padding:7px 2px 6px;
+    font-family:var(--body); font-size:14px; color:var(--ink); cursor:pointer; }
+  .full:hover{ background:var(--ink); color:var(--sheet); }
+  .full:focus-visible{ outline:2px solid var(--red); outline-offset:-2px; }
+  .full .fname{ font-family:var(--disp); font-size:16px; white-space:nowrap; }
+
+  /* ---------- about & foot ---------- */
+  .about{ margin:26px 0 0; padding-top:12px; border-top:1px solid var(--ink);
+    font-size:14.5px; color:var(--muted); max-width:70ch; }
+  .about b{ color:var(--ink); font-weight:600; }
+  .foot{ display:flex; flex-wrap:wrap; gap:6px 22px; align-items:baseline; margin-top:12px;
+    font-size:12.5px; color:var(--muted); }
+  .foot .keys{ margin-left:auto; }
+  .foot .egg{ cursor:default; font-size:15px; color:var(--muted); }
+  @media (max-width:700px){ .foot .keys{ margin-left:0; } }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px);
+    background:var(--ink); color:var(--sheet); padding:10px 16px; border-radius:2px;
+    font-size:14px; max-width:min(90vw,460px); text-align:center; opacity:0;
+    pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:20; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="mast">
+    <p class="kicker"><span>Daily Drop</span><span>astronomy</span></p>
+    <h1>Lunation</h1>
+    <p class="sub">The Moon, drawn for any date you name.</p>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="The Moon">
+      <div class="discwrap">
+        <svg id="moon" viewBox="0 0 400 400" role="img" aria-labelledby="moonTitle" tabindex="0" title="…knock seven times">
+          <title id="moonTitle">Moon phase</title>
+          <defs>
+            <clipPath id="litClip"><path id="litClipPath" d=""/></clipPath>
+          </defs>
+          <circle class="disc" cx="200" cy="200" r="130"/>
+          <circle class="rim" cx="200" cy="200" r="130"/>
+          <g id="flip">
+            <path id="lit" class="lit" d=""/>
+            <g clip-path="url(#litClip)">
+              <g id="craters"></g>
+            </g>
+          </g>
+          <g id="face" class="face" aria-hidden="true">
+            <circle cx="166" cy="176" r="8" fill="#f7f0da"/>
+            <path d="M 226 170 q 13 13 26 0" stroke="#f7f0da" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M 166 236 q 34 30 68 0" stroke="#f7f0da" stroke-width="7" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="caption">
+        <p class="phase" id="phaseName">—</p>
+        <p class="dayline" id="dateLine">—</p>
+        <p class="illumline" id="illumLine">—</p>
+      </div>
+      <p class="dragnote">drag across the moon to travel through the days</p>
+      <div class="flipwrap">
+        <label class="flip"><input type="checkbox" id="flipBox"> Southern-hemisphere view</label>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Readout and controls">
+      <div class="facts">
+        <div class="fact"><span>Age</span><b id="fAge">—</b></div>
+        <div class="fact"><span>Lit</span><b id="fLit">—</b></div>
+        <div class="fact wide"><span>Next full moon</span><b id="fNextFull">—</b></div>
+        <div class="fact wide"><span>Next new moon</span><b id="fNextNew">—</b></div>
+        <div class="fact"><span>Next full is</span><b id="fName">—</b></div>
+        <div class="fact"><span>Days to full</span><b id="fDays">—</b></div>
+        <div class="fact"><span>This lunation</span><b id="fLen">—</b></div>
+        <div class="fact"><span>Last new moon</span><b id="fLastNew">—</b></div>
+      </div>
+
+      <div class="bar">
+        <button type="button" class="btn arrow" id="prevDay" aria-label="Previous day">‹</button>
+        <input type="date" id="dateInput" min="1900-01-01" max="2100-12-31" aria-label="Date">
+        <button type="button" class="btn arrow" id="nextDay" aria-label="Next day">›</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="btn solid" id="btnFull">Next full moon</button>
+        <button type="button" class="btn" id="btnNew">Next new moon</button>
+        <button type="button" class="btn" id="btnRandom">Surprise me</button>
+        <button type="button" class="btn" id="btnPng">Save PNG</button>
+        <button type="button" class="btn" id="btnCopy">Copy reading</button>
+        <button type="button" class="btn" id="btnReset">Reset</button>
+      </div>
+
+      <div class="blockhead">
+        <h2 id="monthLabel">—</h2>
+        <span class="spacer"></span>
+        <button type="button" class="btn arrow" id="prevMonth" aria-label="Previous month">‹</button>
+        <button type="button" class="btn arrow" id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <div class="strip" id="strip" role="group" aria-label="Days of the month"></div>
+
+      <div class="blockhead"><h2 id="yearLabel">Full moons</h2></div>
+      <ul class="fulls" id="fullList"></ul>
+    </section>
+  </main>
+
+  <p class="about"><b>What this is:</b> a day-by-day almanac of the Moon. Pick a date, drag the disc or step through the month and read the phase, the Moon's age and the share of it lit; the next full and new moons are computed from the true phase (Meeus, Astronomical Algorithms) and shown in your own timezone. Full-moon names are the traditional North American ones. Keys: ← → a day, Shift + ← → a week, Page Up / Page Down a month, T today, F next full, N next new, R surprise, S save PNG, C copy.</p>
+
+  <footer class="foot">
+    <span>Lunation · a page in Daily Drop</span>
+    <span class="keys">state stays in this browser</span>
+    <span class="egg" id="egg" title="Once in a blue moon — say the words." aria-hidden="true">☾</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px">Lunation needs JavaScript to draw the Moon.</p></noscript>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   *  astronomy: true phase times (Meeus, Astronomical Algorithms ch.49)
+   * ------------------------------------------------------------------ */
+  var RAD = Math.PI / 180;
+  function norm(x){ x %= 360; if(x < 0) x += 360; return x; }
+
+  function phaseJDE(k){
+    var T = k / 1236.85, T2 = T*T, T3 = T2*T, T4 = T3*T;
+    var JDE = 2451550.09766 + 29.530588861*k + 0.00015437*T2 - 0.000000150*T3 + 0.00000000073*T4;
+    var E  = 1 - 0.002516*T - 0.0000074*T2;
+    var M  = norm(2.5534 + 29.10535670*k - 0.0000014*T2 - 0.00000011*T3);
+    var Mp = norm(201.5643 + 385.81693528*k + 0.0107582*T2 + 0.00001238*T3 - 0.000000058*T4);
+    var F  = norm(160.7108 + 390.67050284*k - 0.0016118*T2 - 0.00000227*T3 + 0.000000011*T4);
+    var Om = norm(124.7746 - 1.56375588*k + 0.0020672*T2 + 0.00000215*T3);
+    var s = Math.sin, full = Math.abs(k - Math.round(k)) > 0.25, c;
+    if(full){
+      c = -0.40614*s(Mp*RAD) + 0.17302*E*s(M*RAD) + 0.01614*s(2*Mp*RAD) + 0.01043*s(2*F*RAD)
+        + 0.00734*E*s((Mp-M)*RAD) - 0.00515*E*s((Mp+M)*RAD) + 0.00209*E*E*s(2*M*RAD)
+        - 0.00111*s((Mp-2*F)*RAD) - 0.00057*s((Mp+2*F)*RAD) + 0.00056*E*s((2*Mp+M)*RAD)
+        - 0.00042*s(3*Mp*RAD) + 0.00042*E*s((M+2*F)*RAD) + 0.00038*E*s((M-2*F)*RAD)
+        - 0.00024*E*s((2*Mp-M)*RAD) - 0.00017*s(Om*RAD) - 0.00007*s((Mp+2*M)*RAD)
+        + 0.00004*s((2*Mp-2*F)*RAD) + 0.00004*s(3*M*RAD) + 0.00003*s((Mp+M-2*F)*RAD)
+        + 0.00003*s((2*Mp+2*F)*RAD) - 0.00003*s((Mp+M+2*F)*RAD) + 0.00003*s((Mp-M+2*F)*RAD)
+        - 0.00002*s((Mp-M-2*F)*RAD) - 0.00002*s((3*Mp+M)*RAD) + 0.00002*s(4*Mp*RAD);
+    } else {
+      c = -0.40720*s(Mp*RAD) + 0.17241*E*s(M*RAD) + 0.01608*s(2*Mp*RAD) + 0.01039*s(2*F*RAD)
+        + 0.00739*E*s((Mp-M)*RAD) - 0.00514*E*s((Mp+M)*RAD) + 0.00208*E*E*s(2*M*RAD)
+        - 0.00111*s((Mp-2*F)*RAD) - 0.00057*s((Mp+2*F)*RAD) + 0.00056*E*s((2*Mp+M)*RAD)
+        - 0.00042*s(3*Mp*RAD) + 0.00042*E*s((M+2*F)*RAD) + 0.00038*E*s((M-2*F)*RAD)
+        - 0.00024*E*s((2*Mp-M)*RAD) - 0.00017*s(Om*RAD) - 0.00007*s((Mp+2*M)*RAD)
+        + 0.00004*s((2*Mp-2*F)*RAD) + 0.00004*s(3*M*RAD) + 0.00003*s((Mp+M-2*F)*RAD)
+        + 0.00003*s((2*Mp+2*F)*RAD) - 0.00003*s((Mp+M+2*F)*RAD) + 0.00003*s((Mp-M+2*F)*RAD)
+        - 0.00002*s((Mp-M-2*F)*RAD) - 0.00002*s((3*Mp+M)*RAD) + 0.00002*s(4*Mp*RAD);
+    }
+    return JDE + c;
+  }
+  function jdToDate(jd){ return new Date((jd - 2440587.5) * 86400000); }
+  function dateToJD(d){ return d.getTime() / 86400000 + 2440587.5; }
+
+  function lunation(jd){
+    var kk = (jd - 2451550.09766) / 29.530588861;
+    var kNew = Math.floor(kk);
+    var lastNew = phaseJDE(kNew), nextNew = phaseJDE(kNew + 1);
+    var guard = 0;
+    while(nextNew <= jd && guard++ < 10){ kNew++; lastNew = nextNew; nextNew = phaseJDE(kNew + 1); }
+    guard = 0;
+    while(lastNew > jd && guard++ < 10){ kNew--; nextNew = lastNew; lastNew = phaseJDE(kNew); }
+    return { frac:(jd - lastNew)/(nextNew - lastNew), age:jd - lastNew, lastNew:lastNew, nextNew:nextNew, length:nextNew - lastNew };
+  }
+  function nextPhase(jd, full){
+    var kk = (jd - 2451550.09766) / 29.530588861;
+    var k = full ? Math.ceil(kk - 0.5) + 0.5 : Math.ceil(kk);
+    var j = phaseJDE(k), guard = 0;
+    while(j <= jd && guard++ < 5){ k += 1; j = phaseJDE(k); }
+    return { jd:j, k:k };
+  }
+  function fullMoonsInYear(y){
+    var start = dateToJD(new Date(y, 0, 1)), end = dateToJD(new Date(y + 1, 0, 1));
+    var k = Math.ceil((start - 2451550.09766) / 29.530588861 - 0.5) + 0.5;
+    var out = [], j, d;
+    for(var i = 0; i < 20; i++){
+      j = phaseJDE(k);
+      if(j >= end) break;
+      if(j >= start){ d = jdToDate(j); if(d.getFullYear() === y) out.push(j); }
+      k += 1;
+    }
+    return out;
+  }
+  function findNextBlueMoon(fromDate){
+    var y0 = fromDate.getFullYear();
+    var start = dateToJD(new Date(y0, 0, 1)), end = dateToJD(new Date(y0 + 9, 0, 1));
+    var k = Math.ceil((start - 2451550.09766) / 29.530588861 - 0.5) + 0.5;
+    var groups = {}, order = [], j, d, key;
+    for(var i = 0; i < 130; i++){
+      j = phaseJDE(k);
+      if(j >= end) break;
+      d = jdToDate(j);
+      key = d.getFullYear() * 12 + d.getMonth();
+      if(!groups[key]){ groups[key] = []; order.push(key); }
+      groups[key].push(j);
+      k += 1;
+    }
+    order.sort(function(a, b){ return a - b; });
+    for(var g = 0; g < order.length; g++){
+      var arr = groups[order[g]];
+      if(arr.length >= 2 && arr[1] > dateToJD(fromDate)) return arr[1];
+    }
+    return null;
+  }
+  function phaseName(f){
+    if(f < 0.03 || f >= 0.97) return 'New Moon';
+    if(f < 0.22) return 'Waxing Crescent';
+    if(f < 0.28) return 'First Quarter';
+    if(f < 0.47) return 'Waxing Gibbous';
+    if(f < 0.53) return 'Full Moon';
+    if(f < 0.72) return 'Waning Gibbous';
+    if(f < 0.78) return 'Last Quarter';
+    return 'Waning Crescent';
+  }
+  var MOON_NAMES = ['Wolf Moon','Snow Moon','Worm Moon','Pink Moon','Flower Moon','Strawberry Moon',
+    'Buck Moon','Sturgeon Moon','Corn Moon','Hunter\u2019s Moon','Beaver Moon','Cold Moon'];
+
+  /* ------------------------------------------------------------------ *
+   *  drawing: the lit part of the disc
+   * ------------------------------------------------------------------ */
+  function litPathFor(f, R, cx, cy){
+    var theta = 2 * Math.PI * f;
+    var rx = R * Math.abs(Math.cos(theta));
+    var waxing = f < 0.5;
+    var limbSweep = waxing ? 1 : 0;
+    var termSweep = waxing ? (f < 0.25 ? 0 : 1) : (f < 0.75 ? 0 : 1);
+    return 'M ' + cx + ' ' + (cy - R) +
+      ' A ' + R + ' ' + R + ' 0 0 ' + limbSweep + ' ' + cx + ' ' + (cy + R) +
+      ' A ' + rx.toFixed(2) + ' ' + R + ' 0 0 ' + termSweep + ' ' + cx + ' ' + (cy - R) + ' Z';
+  }
+  var CRATERS = [[186,158,26],[232,180,15],[214,242,28],[162,214,13],[250,232,8],[196,206,32],
+    [150,170,7],[244,150,6],[206,120,9],[170,268,6],[262,196,4],[140,246,4],[224,286,4],[118,196,4]];
+
+  /* ------------------------------------------------------------------ *
+   *  state
+   * ------------------------------------------------------------------ */
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY_DATE = 'lunation-date', KEY_HEMI = 'lunation-hemi';
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseISO(s){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if(!m) return null;
+    var y = +m[1], mo = +m[2] - 1, da = +m[3];
+    var d = new Date(y, mo, da);
+    if(d.getFullYear() !== y || d.getMonth() !== mo || d.getDate() !== da) return null;
+    return d;
+  }
+  function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function todayMidnight(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function noonJD(d){ return dateToJD(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)); }
+
+  function loadDate(){
+    try{
+      var s = localStorage.getItem(KEY_DATE);
+      var d = parseISO(s);
+      if(d && d.getFullYear() >= 1900 && d.getFullYear() <= 2100) return d;
+    }catch(e){}
+    return todayMidnight();
+  }
+  var sel = loadDate();
+  var today = todayMidnight();
+  var flipped = false;
+  try{ flipped = localStorage.getItem(KEY_HEMI) === '1'; }catch(e){}
+  var stripKey = '', yearKey = '';
+
+  var toastEl = $('toast'), toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- craters (once) ---------- */
+  (function(){
+    var html = '';
+    for(var i = 0; i < CRATERS.length; i++){
+      var c = CRATERS[i];
+      html += '<circle class="crater" cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"/>';
+    }
+    $('craters').innerHTML = html;
+  })();
+
+  function fmtEv(d){
+    return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' }) +
+      ' · ' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  }
+  function fmtDay(d){
+    return d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  }
+
+  /* ---------- the render ---------- */
+  function render(){
+    var jd = noonJD(sel);
+    var L = lunation(jd);
+    var f = L.frac;
+    var lit = (1 - Math.cos(2 * Math.PI * f)) / 2;
+    var pn = phaseName(f);
+    var path = litPathFor(f, 130, 200, 200);
+
+    $('lit').setAttribute('d', path);
+    $('litClipPath').setAttribute('d', path);
+    $('flip').setAttribute('transform', flipped ? 'translate(400,0) scale(-1,1)' : '');
+    $('moonTitle').textContent = pn + ', ' + Math.round(lit * 100) + '% lit';
+
+    $('phaseName').textContent = pn;
+    $('dateLine').textContent = fmtDay(sel);
+    $('illumLine').textContent = Math.round(lit * 100) + '% lit · ' + L.age.toFixed(1) + ' days since the new moon';
+
+    var nf = nextPhase(jd, true), nn = nextPhase(jd, false);
+    var nfD = jdToDate(nf.jd), nnD = jdToDate(nn.jd);
+    $('fAge').textContent = L.age.toFixed(1) + ' days';
+    $('fLit').textContent = Math.round(lit * 100) + '%';
+    $('fNextFull').textContent = fmtEv(nfD);
+    $('fNextNew').textContent = fmtEv(nnD);
+    $('fName').textContent = MOON_NAMES[nfD.getMonth()];
+    $('fDays').textContent = Math.max(0, Math.round(nf.jd - jd)) + ' days';
+    $('fLen').textContent = Math.floor(L.length) + ' d ' + Math.round((L.length % 1) * 24) + ' h';
+    $('fLastNew').textContent = jdToDate(L.lastNew).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+
+    if($('dateInput').value !== iso(sel)) $('dateInput').value = iso(sel);
+
+    renderStrip();
+    renderYear();
+    try{ localStorage.setItem(KEY_DATE, iso(sel)); }catch(e){}
+  }
+
+  function miniMoon(f, flip){
+    var p = litPathFor(f, 15, 20, 20);
+    return '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+      '<circle cx="20" cy="20" r="15" fill="#1a2432"/>' +
+      '<path d="' + p + '" fill="#f7f0da"' + (flip ? ' transform="translate(40,0) scale(-1,1)"' : '') + '/>' +
+      '</svg>';
+  }
+
+  function renderStrip(){
+    var y = sel.getFullYear(), m = sel.getMonth();
+    var key = y * 12 + m;
+    if(key !== stripKey){
+      var days = new Date(y, m + 1, 0).getDate();
+      var html = [];
+      for(var d = 1; d <= days; d++){
+        var dd = new Date(y, m, d);
+        var f = lunation(dateToJD(new Date(y, m, d, 12))).frac;
+        var dt = iso(dd);
+        html.push('<button type="button" class="day" data-date="' + dt + '" aria-label="' +
+          d + ' ' + dd.toLocaleDateString('en-GB', { month:'long' }) + ', ' + phaseName(f) + '">' +
+          miniMoon(f, flipped) + '<span class="n">' + d + '</span></button>');
+      }
+      $('strip').innerHTML = html.join('');
+      $('monthLabel').textContent = sel.toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+      stripKey = key;
+    }
+    var cells = $('strip').children;
+    var target = iso(sel), todayStr = iso(today);
+    for(var i = 0; i < cells.length; i++){
+      var c = cells[i], dt = c.getAttribute('data-date');
+      c.classList.toggle('sel', dt === target);
+      c.classList.toggle('today', dt === todayStr);
+      c.setAttribute('aria-pressed', dt === target ? 'true' : 'false');
+    }
+  }
+
+  function renderYear(){
+    var y = sel.getFullYear();
+    if(y === yearKey) return;
+    var fms = fullMoonsInYear(y);
+    $('yearLabel').textContent = 'Full moons of ' + y;
+    var html = [];
+    for(var i = 0; i < fms.length; i++){
+      var d = jdToDate(fms[i]);
+      html.push('<li><button type="button" class="full" data-date="' + iso(d) + '"><span>' +
+        d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }) +
+        '</span><span class="fname">' + MOON_NAMES[d.getMonth()] + '</span></button></li>');
+    }
+    $('fullList').innerHTML = html.join('');
+    yearKey = y;
+  }
+
+  function setSel(d, quiet){
+    var y = d.getFullYear();
+    if(y < 1900) d = new Date(1900, 0, 1);
+    if(y > 2100) d = new Date(2100, 11, 31);
+    sel = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if(sel.getFullYear() !== y) toast('Lunation is kept between 1900 and 2100.');
+    render();
+  }
+
+  /* ---------- controls ---------- */
+  $('prevDay').addEventListener('click', function(){ setSel(addDays(sel, -1)); });
+  $('nextDay').addEventListener('click', function(){ setSel(addDays(sel, 1)); });
+  $('prevMonth').addEventListener('click', function(){
+    setSel(new Date(sel.getFullYear(), sel.getMonth() - 1, Math.min(sel.getDate(), new Date(sel.getFullYear(), sel.getMonth(), 0).getDate())));
+  });
+  $('nextMonth').addEventListener('click', function(){
+    setSel(new Date(sel.getFullYear(), sel.getMonth() + 1, Math.min(sel.getDate(), new Date(sel.getFullYear(), sel.getMonth() + 2, 0).getDate())));
+  });
+  $('dateInput').addEventListener('change', function(){
+    var d = parseISO(this.value);
+    if(!d){ toast('That date did not read — try the picker.'); this.value = iso(sel); return; }
+    if(d.getFullYear() < 1900 || d.getFullYear() > 2100){ toast('Lunation is kept between 1900 and 2100.'); this.value = iso(sel); return; }
+    setSel(d);
+  });
+  $('btnFull').addEventListener('click', function(){
+    var nf = nextPhase(noonJD(sel), true);
+    var d = jdToDate(nf.jd);
+    setSel(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    toast('Next full moon: ' + fmtEv(d) + ' — the ' + MOON_NAMES[d.getMonth()] + '.');
+  });
+  $('btnNew').addEventListener('click', function(){
+    var nn = nextPhase(noonJD(sel), false);
+    var d = jdToDate(nn.jd);
+    setSel(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    toast('Next new moon: ' + fmtEv(d) + '.');
+  });
+  $('btnRandom').addEventListener('click', function(){
+    var from = new Date(1950, 0, 1).getTime(), to = new Date(2050, 11, 31).getTime();
+    setSel(new Date(from + Math.random() * (to - from)));
+    toast('A date picked at random: ' + fmtDay(sel) + '.');
+  });
+  $('btnReset').addEventListener('click', function(){
+    try{ localStorage.removeItem(KEY_DATE); localStorage.removeItem(KEY_HEMI); }catch(e){}
+    flipped = false; $('flipBox').checked = false;
+    document.body.classList.remove('blue');
+    setSel(todayMidnight());
+    toast('Back to today.');
+  });
+
+  $('strip').addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('[data-date]') : null;
+    if(!el) return;
+    var d = parseISO(el.getAttribute('data-date'));
+    if(d) setSel(d);
+  });
+  $('fullList').addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('[data-date]') : null;
+    if(!el) return;
+    var d = parseISO(el.getAttribute('data-date'));
+    if(d){ setSel(d); toast('Full moon on ' + fmtDay(d) + ' — the ' + MOON_NAMES[d.getMonth()] + '.'); }
+  });
+
+  $('flipBox').addEventListener('change', function(){
+    flipped = this.checked;
+    try{ localStorage.setItem(KEY_HEMI, flipped ? '1' : '0'); }catch(e){}
+    stripKey = '';
+    render();
+  });
+
+  /* ---------- drag across the moon ---------- */
+  var moon = $('moon');
+  var dragging = false, startX = 0, startSel = null, moved = 0, clicks = 0;
+
+  moon.addEventListener('pointerdown', function(e){
+    dragging = true; startX = e.clientX; startSel = sel; moved = 0;
+    try{ moon.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  moon.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var dx = e.clientX - startX;
+    if(Math.abs(dx) > moved) moved = Math.abs(dx);
+    if(moved < 5) return;
+    var days = Math.round(-dx / 12);
+    var d = addDays(startSel, days);
+    if(d.getTime() !== sel.getTime()) setSel(d);
+  });
+  function endDrag(e){
+    if(!dragging) return;
+    dragging = false;
+    try{ moon.releasePointerCapture(e.pointerId); }catch(err){}
+    if(moved < 5) knock();
+  }
+  moon.addEventListener('pointerup', endDrag);
+  moon.addEventListener('pointercancel', function(){ dragging = false; });
+
+  /* ---------- a small surprise, seven knocks ---------- */
+  function knock(){
+    clicks++;
+    if(clicks >= 7){
+      clicks = 0;
+      var face = $('face');
+      face.classList.toggle('on');
+      toast(face.classList.contains('on') ? 'The man in the moon tips his hat.' : 'He settles back into the maria.');
+    }
+  }
+
+  /* ---------- blue moon ---------- */
+  function blueMoon(){
+    var bm = findNextBlueMoon(sel);
+    if(!bm){ toast('No blue moon turns up for a long while from here.'); return; }
+    var d = jdToDate(bm);
+    setSel(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    document.body.classList.add('blue');
+    setTimeout(function(){ document.body.classList.remove('blue'); }, 3200);
+    toast('Once in a blue moon — ' + fmtDay(sel) + ' is the second full moon of its month.');
+  }
+
+  /* ---------- copy / save ---------- */
+  function readingText(){
+    var jd = noonJD(sel), L = lunation(jd), f = L.frac;
+    var lit = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+    var nfD = jdToDate(nextPhase(jd, true).jd), nnD = jdToDate(nextPhase(jd, false).jd);
+    return 'Lunation — the Moon on ' + fmtDay(sel) + '\n' +
+      phaseName(f) + ' · ' + lit + '% lit · ' + L.age.toFixed(1) + ' days old\n' +
+      'Next full moon: ' + fmtEv(nfD) + ' (' + MOON_NAMES[nfD.getMonth()] + ')\n' +
+      'Next new moon: ' + fmtEv(nnD) + '\n' +
+      'https://obsidianepoxy.github.io/daily-drop/drops/lunation/';
+  }
+  $('btnCopy').addEventListener('click', function(){
+    var text = readingText();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      ta.remove();
+      toast(ok ? 'Reading copied to the clipboard.' : 'Copy blocked — select the text instead.');
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('Reading copied to the clipboard.'); }, fallback);
+    } else fallback();
+  });
+
+  function drawMoon(g, f, cx, cy, R, flip){
+    var s = R / 130;
+    g.save();
+    g.translate(cx, cy);
+    if(flip) g.scale(-1, 1);
+    g.scale(s, s);
+    g.translate(-200, -200);
+    g.beginPath(); g.arc(200, 200, 130, 0, Math.PI * 2); g.fillStyle = '#1a2432'; g.fill();
+    var p = new Path2D(litPathFor(f, 130, 200, 200));
+    g.fillStyle = '#f7f0da'; g.fill(p);
+    g.save(); g.clip(p);
+    g.fillStyle = 'rgba(18,26,36,.11)';
+    for(var i = 0; i < CRATERS.length; i++){
+      g.beginPath(); g.arc(CRATERS[i][0], CRATERS[i][1], CRATERS[i][2], 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    g.restore();
+  }
+
+  $('btnPng').addEventListener('click', function(){
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    ready.then(function(){
+      return Promise.all([
+        document.fonts.load('400 112px Bellefair'),
+        document.fonts.load('400 40px Faustina'),
+        document.fonts.load('600 30px Faustina')
+      ]);
+    }).catch(function(){}).then(function(){
+      var W = 1080, H = 1350;
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var g = cv.getContext('2d');
+      var jd = noonJD(sel), L = lunation(jd), f = L.frac;
+      var lit = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+      var pn = phaseName(f);
+
+      g.fillStyle = '#e7e8e3'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(18,26,36,.05)'; g.lineWidth = 1;
+      for(var y = 64; y < H; y += 32){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      g.strokeStyle = '#121a24'; g.lineWidth = 3; g.strokeRect(44, 44, W - 88, H - 88);
+      g.lineWidth = 1; g.strokeRect(58, 58, W - 116, H - 116);
+
+      g.textAlign = 'center';
+      g.fillStyle = '#5c6874'; g.font = '600 24px Faustina';
+      g.fillText('L U N A T I O N', W / 2, 130);
+
+      drawMoon(g, f, W / 2, 450, 232, flipped);
+
+      g.fillStyle = '#121a24'; g.font = '400 118px Bellefair';
+      g.fillText(pn, W / 2, 840);
+      g.font = '400 40px Faustina';
+      g.fillText(fmtDay(sel), W / 2, 910);
+      g.fillStyle = '#5c6874'; g.font = '400 32px Faustina';
+      g.fillText(lit + '% lit  ·  ' + L.age.toFixed(1) + ' days old', W / 2, 962);
+
+      var nfD = jdToDate(nextPhase(jd, true).jd);
+      g.strokeStyle = 'rgba(18,26,36,.2)'; g.beginPath(); g.moveTo(150, 1010); g.lineTo(W - 150, 1010); g.stroke();
+      g.fillStyle = '#121a24'; g.font = '600 30px Faustina';
+      g.fillText('Next full moon  ·  ' + fmtEv(nfD), W / 2, 1064);
+      g.fillStyle = '#5c6874'; g.font = '400 24px Faustina';
+      g.fillText('the ' + MOON_NAMES[nfD.getMonth()], W / 2, 1104);
+      g.font = '400 24px Faustina';
+      g.fillText('obsidianepoxy.github.io/daily-drop', W / 2, 1246);
+
+      var a = document.createElement('a');
+      a.download = 'lunation-' + iso(sel) + '.png';
+      a.href = cv.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('Card saved as lunation-' + iso(sel) + '.png');
+    });
+  });
+
+  /* ---------- keyboard ---------- */
+  var buf = '';
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target && e.target.tagName) || '';
+    var typing = /INPUT|TEXTAREA|SELECT/.test(tag);
+    if(e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){
+      buf = (buf + e.key.toLowerCase()).slice(-24);
+      if(buf.indexOf('blue moon') !== -1){ buf = ''; blueMoon(); return; }
+    }
+    if(typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if(k === 'ArrowLeft'){ e.preventDefault(); setSel(addDays(sel, e.shiftKey ? -7 : -1)); }
+    else if(k === 'ArrowRight'){ e.preventDefault(); setSel(addDays(sel, e.shiftKey ? 7 : 1)); }
+    else if(k === 'PageUp'){ e.preventDefault(); $('prevMonth').click(); }
+    else if(k === 'PageDown'){ e.preventDefault(); $('nextMonth').click(); }
+    else if(k === 't' || k === 'T'){ setSel(todayMidnight()); toast('Today.'); }
+    else if(k === 'f' || k === 'F'){ $('btnFull').click(); }
+    else if(k === 'n' || k === 'N'){ $('btnNew').click(); }
+    else if(k === 'r' || k === 'R'){ $('btnRandom').click(); }
+    else if(k === 's' || k === 'S'){ $('btnPng').click(); }
+    else if(k === 'c' || k === 'C'){ $('btnCopy').click(); }
+  });
+
+  /* ---------- go ---------- */
+  $('flipBox').checked = flipped;
+  render();
+})();
+</script>
+</body>
+</html>

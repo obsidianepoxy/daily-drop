@@ -1065,5 +1065,18 @@
       "Ibarra Real Nova",
       "Golos Text"
     ]
+  },
+  {
+    "slug": "lunation",
+    "title": "Lunation — the Moon on any date",
+    "blurb": "Name any date and the Moon is drawn as it looks that night: its age, how much of it is lit, the next full and new moons with their times, and every full moon of the year — drag the disc or step through the month.",
+    "category": "astronomy",
+    "date": "2027-01-02",
+    "file": "drops/lunation/index.html",
+    "theme": "observatory-almanac-silver-ink",
+    "fonts": [
+      "Bellefair",
+      "Faustina"
+    ]
   }
 ]
