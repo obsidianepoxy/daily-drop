@@ -904,5 +904,18 @@
       "League Spartan",
       "Electrolize"
     ]
+  },
+  {
+    "slug": "yumi",
+    "title": "Yumi — the 28-metre drop",
+    "blurb": "Set the draw weight, draw length and arrow of a Japanese bow: Yumi models the shot with gravity and air drag and gives the launch speed, the flight time, where a level shot lands on the 36 cm mato, and how far above the centre to hold at 28 metres.",
+    "category": "archery",
+    "theme": "kyudo-hanging-scroll-washi-and-indigo",
+    "date": "2027-01-01",
+    "file": "drops/yumi/index.html",
+    "fonts": [
+      "Shippori Mincho B1",
+      "Noto Sans JP"
+    ]
   }
 ]

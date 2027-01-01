@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yumi — the 28-metre drop</title>
+<meta name="description" content="Set a Japanese bow's draw weight, draw length and arrow: Yumi models the shot with gravity and air drag, then gives the launch speed, the flight time, where a level shot lands on the 36 cm mato, and how far above the centre you must hold at 28 metres.">
+<meta name="theme-color" content="#1d3257">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231d3257'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f3ead4' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23b8371f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --washi:#f3ead4;
+    --washi-2:#fbf5e4;
+    --ink:#1a1712;
+    --ink-2:#57503f;
+    --indigo:#1d3257;
+    --indigo-2:#2b4a80;
+    --shu:#b8371f;
+    --shu-2:#e0562f;
+    --rule:rgba(26,23,18,.2);
+    --disp:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",Georgia,"Times New Roman",serif;
+    --body:"Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    background:#16233c;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.11) 0 2px, transparent 2px 7px);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px; line-height:1.5;
+    padding:clamp(0px,3vw,40px) clamp(0px,2.5vw,26px) clamp(0px,3vw,40px);
+    min-height:100vh;
+  }
+
+  /* ---------- the hanging scroll ---------- */
+  .cord{ position:relative; max-width:1060px; margin:0 auto; height:clamp(0px,3vw,34px); }
+  .cord::before{ content:""; position:absolute; left:50%; top:0; width:2px; height:100%;
+    background:linear-gradient(rgba(226,206,160,.75),rgba(226,206,160,.25)); }
+  .cord::after{ content:""; position:absolute; left:50%; top:-4px; width:9px; height:9px; margin-left:-4.5px;
+    border-radius:50%; background:#d9c48f; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
+  @media (max-width:640px){ .cord{ height:0; } .cord::before,.cord::after{ display:none; } }
+
+  .scroll{ max-width:1060px; margin:0 auto; background:var(--washi);
+    background-image:
+      repeating-linear-gradient(91deg, rgba(96,72,36,.05) 0 1px, transparent 1px 11px),
+      repeating-linear-gradient(0deg, rgba(96,72,36,.04) 0 1px, transparent 1px 6px);
+    box-shadow:0 26px 70px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.35);
+    position:relative; overflow:hidden; }
+  .brocade{ height:clamp(13px,2.2vw,24px);
+    background-color:var(--indigo);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(243,234,212,.26) 0 2px, transparent 2px 15px),
+      repeating-linear-gradient(0deg, rgba(243,234,212,.13) 0 1px, transparent 1px 7px);
+    border-top:1px solid rgba(0,0,0,.45); border-bottom:1px solid rgba(0,0,0,.45); }
+
+  /* ---------- head ---------- */
+  .head{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 22px; align-items:start;
+    padding:clamp(20px,3.6vw,44px) clamp(16px,4.4vw,52px) clamp(12px,2vw,22px); }
+  .kicker{ margin:0; display:flex; align-items:center; gap:10px;
+    font-family:var(--disp); font-weight:500; font-size:12.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--indigo); }
+  .seal{ width:38px; height:38px; flex:0 0 auto; display:grid; place-items:center;
+    background:var(--shu); color:#f9f0d8; font-family:var(--disp); font-weight:800; font-size:24px; line-height:1;
+    border-radius:3px; box-shadow:inset 0 0 0 2px rgba(249,240,216,.4); }
+  h1{ font-family:var(--disp); font-weight:800; font-size:clamp(54px,11.5vw,116px); line-height:.84;
+    letter-spacing:-.01em; margin:.08em 0 0; }
+  h1 small{ display:block; font-size:clamp(14px,2vw,21px); font-weight:500; letter-spacing:.03em;
+    color:var(--ink-2); margin-top:.5em; line-height:1.3; }
+  .vert{ margin:0; writing-mode:vertical-rl; font-family:var(--disp); font-weight:500;
+    font-size:clamp(13px,1.5vw,17px); letter-spacing:.2em; color:var(--indigo);
+    border-right:1px solid var(--rule); padding-right:10px; max-height:clamp(140px,22vw,210px); }
+  @media (max-width:720px){ .head{ grid-template-columns:1fr; } .vert{ display:none; } }
+
+  .rule{ height:1px; background:var(--rule); margin:0 clamp(16px,4.4vw,52px); position:relative; }
+  .rule::after{ content:""; position:absolute; left:0; top:-1px; width:56px; height:3px; background:var(--shu); }
+
+  /* ---------- bench ---------- */
+  .bench{ display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:clamp(18px,3vw,44px);
+    padding:clamp(18px,3vw,32px) clamp(16px,4.4vw,52px) clamp(8px,1.6vw,16px); }
+  @media (max-width:880px){ .bench{ grid-template-columns:1fr; } }
+
+  .h{ font-family:var(--disp); font-weight:800; font-size:19px; letter-spacing:.02em; margin:0 0 12px;
+    display:flex; align-items:center; gap:9px; }
+  .h::before{ content:""; width:3px; height:17px; background:var(--shu); display:block; }
+  .h + .h{ margin-top:18px; }
+
+  .knob{ display:block; margin:0 0 15px; }
+  .kn-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .kn-name{ font-family:var(--disp); font-weight:500; font-size:15.5px; letter-spacing:.01em; }
+  .kn-val{ font-family:var(--disp); font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .kn-sub{ display:block; font-size:11.5px; color:var(--ink-2); line-height:1.35; margin:0 0 1px; }
+  input[type=range]{ width:100%; height:26px; margin:0; background:transparent; cursor:pointer;
+    -webkit-appearance:none; appearance:none; }
+  input[type=range]::-webkit-slider-runnable-track{ height:2px; background:var(--ink); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:20px; height:20px; margin-top:-9px;
+    border-radius:50%; background:var(--shu); border:2px solid var(--washi); box-shadow:0 0 0 1px var(--ink); }
+  input[type=range]::-moz-range-track{ height:2px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%; background:var(--shu);
+    border:2px solid var(--washi); box-shadow:0 0 0 1px var(--ink); }
+  input[type=range]:focus-visible{ outline:2px solid var(--indigo); outline-offset:2px; }
+
+  .seg{ display:flex; border:1px solid var(--ink); border-radius:2px; overflow:hidden; margin:2px 0 4px; }
+  .seg button{ flex:1 1 0; font-family:var(--disp); font-weight:500; font-size:12.5px; padding:8px 4px;
+    background:transparent; color:var(--ink); border:0; border-left:1px solid var(--ink); cursor:pointer; }
+  .seg button:first-child{ border-left:0; }
+  .seg button[aria-pressed=true]{ background:var(--ink); color:var(--washi); }
+  .seg button:focus-visible{ outline:2px solid var(--indigo); outline-offset:-3px; }
+
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .btn{ font-family:var(--disp); font-weight:500; font-size:13.5px; letter-spacing:.05em;
+    padding:9px 13px; border:1px solid var(--ink); border-radius:2px; background:transparent; color:var(--ink); cursor:pointer; }
+  .btn:hover{ background:rgba(26,23,18,.08); }
+  .btn.prime{ background:var(--shu); border-color:var(--shu); color:#fdf3dd; }
+  .btn.prime:hover{ background:#a12d17; }
+  .btn:focus-visible{ outline:2px solid var(--indigo); outline-offset:2px; }
+
+  /* ---------- view ---------- */
+  .plot{ margin:0; border:1px solid var(--rule); background:rgba(255,250,235,.45); }
+  #plot{ display:block; width:100%; height:auto; }
+  .plot figcaption{ font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2);
+    padding:6px 10px; border-top:1px solid var(--rule); }
+
+  .readout{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px 26px; align-items:center; margin-top:16px; }
+  @media (max-width:560px){ .readout{ grid-template-columns:1fr; } }
+  .hero .lbl{ display:block; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); }
+  .hero .big{ font-family:var(--disp); font-weight:800; font-size:clamp(42px,7.4vw,66px); line-height:1.02;
+    letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
+  .hero .big i{ font-style:normal; font-size:.36em; font-weight:500; margin-left:5px; color:var(--ink-2); letter-spacing:.04em; }
+  .hero .sub{ display:block; font-size:12.5px; color:var(--ink-2); margin-top:2px; }
+
+  .figs{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; margin:0; }
+  .figs div{ border-top:1px solid var(--rule); padding-top:6px; }
+  .figs dt{ font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-2); }
+  .figs dd{ margin:1px 0 0; font-family:var(--disp); font-weight:800; font-size:20px; font-variant-numeric:tabular-nums; }
+  .figs dd i{ font-style:normal; font-size:11px; font-weight:500; color:var(--ink-2); margin-left:3px; letter-spacing:.03em; }
+
+  .mato{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; align-items:center;
+    margin-top:16px; border-top:1px solid var(--rule); padding-top:14px; }
+  #face{ width:142px; height:142px; display:block; flex:0 0 auto; }
+  .verdict{ font-size:14.5px; line-height:1.5; }
+  .verdict p{ margin:0 0 6px; }
+  .verdict b{ font-family:var(--disp); font-weight:800; }
+  .chip{ display:inline-block; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+    padding:2px 8px; border:1px solid currentColor; border-radius:2px; margin-bottom:6px; }
+  .chip.in{ color:var(--indigo); }
+  .chip.out{ color:var(--shu); }
+  .eggline{ margin:6px 0 0; font-family:var(--disp); font-weight:500; color:var(--shu); font-size:14px; }
+
+  /* ---------- foot ---------- */
+  .foot{ border-top:1px solid var(--rule); margin:clamp(14px,2vw,26px) clamp(16px,4.4vw,52px) 0;
+    padding:14px 0 clamp(20px,3.4vw,34px); display:flex; flex-wrap:wrap; gap:8px 26px;
+    justify-content:space-between; align-items:flex-start; font-size:12.5px; color:var(--ink-2); }
+  .foot p{ margin:0; max-width:58ch; }
+  .foot b{ color:var(--ink); font-weight:700; }
+  .keys{ display:block; margin-top:8px; font-size:11.5px; }
+  kbd{ font-family:var(--body); font-size:10.5px; border:1px solid var(--rule); border-bottom-width:2px;
+    padding:0 4px; border-radius:3px; background:rgba(255,255,255,.45); color:var(--ink); }
+  .egg{ font-family:var(--disp); font-weight:800; font-size:20px; color:rgba(26,23,18,.28); cursor:help;
+    align-self:flex-end; line-height:1; user-select:none; }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px); opacity:0; pointer-events:none;
+    background:var(--ink); color:var(--washi); font-size:13px; padding:8px 14px; border-radius:2px;
+    transition:opacity .18s, transform .18s; z-index:9; max-width:90vw; }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  @media (prefers-reduced-motion:reduce){ .toast{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="cord" aria-hidden="true"></div>
+<div class="scroll">
+  <div class="brocade" aria-hidden="true"></div>
+
+  <header class="head">
+    <div>
+      <p class="kicker"><span class="seal" aria-hidden="true">弓</span>Kyūdō · 28 m line</p>
+      <h1>Yumi<small>the 28-metre drop</small></h1>
+    </div>
+    <p class="vert" lang="ja" aria-hidden="true">弓道 · 二十八米 · 的の中心</p>
+  </header>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <main class="bench">
+    <section class="side" aria-label="Bow and arrow settings">
+      <h2 class="h">The bow</h2>
+
+      <label class="knob" for="rWeight">
+        <span class="kn-top"><span class="kn-name">Draw weight</span><output class="kn-val" id="oWeight" for="rWeight">14.0 kg</output></span>
+        <span class="kn-sub">The pull at your full draw — yumi are rated in kilograms.</span>
+        <input type="range" id="rWeight" min="8" max="25" step="0.5" value="14">
+      </label>
+
+      <label class="knob" for="rDraw">
+        <span class="kn-top"><span class="kn-name">Draw length</span><output class="kn-val" id="oDraw" for="rDraw">85 cm</output></span>
+        <span class="kn-sub">Yazuka: from the nock to the grip.</span>
+        <input type="range" id="rDraw" min="70" max="100" step="1" value="85">
+      </label>
+
+      <label class="knob" for="rEff">
+        <span class="kn-top"><span class="kn-name">Bow efficiency</span><output class="kn-val" id="oEff" for="rEff">55%</output></span>
+        <span class="kn-sub">Share of the stored energy that ends up in the arrow.</span>
+        <input type="range" id="rEff" min="0.3" max="0.8" step="0.01" value="0.55">
+      </label>
+
+      <h2 class="h">The arrow</h2>
+
+      <label class="knob" for="rMass">
+        <span class="kn-top"><span class="kn-name">Arrow mass</span><output class="kn-val" id="oMass" for="rMass">22 g</output></span>
+        <span class="kn-sub">Shaft, point and fletching together.</span>
+        <input type="range" id="rMass" min="10" max="45" step="1" value="22">
+      </label>
+
+      <div class="knob">
+        <span class="kn-top"><span class="kn-name">Fletching drag</span></span>
+        <span class="kn-sub">Three vanes slow the arrow more than a bare shaft.</span>
+        <div class="seg" role="group" aria-label="Fletching drag">
+          <button type="button" data-fletch="bare" aria-pressed="false">bare</button>
+          <button type="button" data-fletch="std" aria-pressed="true">standard</button>
+          <button type="button" data-fletch="heavy" aria-pressed="false">heavy</button>
+        </div>
+      </div>
+
+      <label class="knob" for="rDist">
+        <span class="kn-top"><span class="kn-name">Distance</span><output class="kn-val" id="oDist" for="rDist">28 m</output></span>
+        <span class="kn-sub">The mato stands 28 m away on the kyūdō line.</span>
+        <input type="range" id="rDist" min="10" max="60" step="1" value="28">
+      </label>
+
+      <div class="acts">
+        <button type="button" class="btn prime" id="bLoose">Loose</button>
+        <button type="button" class="btn" id="bRandom">Surprise me</button>
+        <button type="button" class="btn" id="bReset">Reset</button>
+        <button type="button" class="btn" id="bCopy">Copy</button>
+        <button type="button" class="btn" id="bPng">Save PNG</button>
+      </div>
+    </section>
+
+    <section class="view" aria-label="The shot">
+      <figure class="plot">
+        <canvas id="plot" role="img" aria-label="Side view of the arrow's flight from the bow to the target."></canvas>
+        <figcaption>Side view · heights exaggerated</figcaption>
+      </figure>
+
+      <div class="readout">
+        <div class="hero">
+          <span class="lbl">hold above the centre</span>
+          <span class="big"><span id="aim">135</span><i>cm</i></span>
+          <span class="sub" id="aimsub">a launch angle of 2.15° · 0.53 s in the air</span>
+        </div>
+        <dl class="figs">
+          <div><dt>leaves the bow</dt><dd id="v0">54.0<i>m/s</i></dd></div>
+          <div><dt>reaches the mato</dt><dd id="vImp">52.2<i>m/s</i></dd></div>
+          <div><dt>energy at the mato</dt><dd id="ke">30<i>J</i></dd></div>
+          <div><dt>stored in the bow</dt><dd id="estore">58<i>J</i></dd></div>
+        </dl>
+      </div>
+
+      <div class="mato">
+        <canvas id="face" role="img" aria-label="Front view of the 36 cm mato showing where a level shot lands."></canvas>
+        <div class="verdict" aria-live="polite">
+          <span class="chip in" id="chip">on the mato</span>
+          <p id="vline">A level shot meets the mato 13 cm high of the centre.</p>
+          <p id="vline2">Lift the aim point 17 cm above the centre and the arrow arrives at the middle.</p>
+          <p class="eggline" id="eggline" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <p><b>What it is for.</b> Standing on the 28 m line with a yumi: it models the shot with gravity and air drag so you can see where the arrow goes and how high to hold. Still air, a linear force–draw curve, a 36 cm mato whose centre sits 1.15 m up.</p>
+      <span class="keys"><kbd>Space</kbd> loose · <kbd>R</kbd> surprise · <kbd>C</kbd> copy · <kbd>S</kbd> PNG · arrow keys nudge a focused slider</span>
+    </div>
+    <span class="egg" title="the word an arrow leaves on — six letters, romanised" aria-hidden="true">離</span>
+  </footer>
+
+  <div class="brocade" aria-hidden="true"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* An arrow leaves on a word. Six letters, romanised, typed anywhere on the page. */
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var DEF = { weight: 14, draw: 85, mass: 22, eff: 0.55, fletch: 'std', dist: 28 };
+  var CD = { bare: 3.0e-5, std: 4.5e-5, heavy: 7.0e-5 };
+  var RANGES = { weight: [8, 25], draw: [70, 100], mass: [10, 45], eff: [0.30, 0.80], dist: [10, 60] };
+  var H0 = 1.45, HC = 1.15, G = 9.80665, RHO = 1.2, MATO = 0.18;
+
+  var state = { weight: DEF.weight, draw: DEF.draw, mass: DEF.mass, eff: DEF.eff, fletch: DEF.fletch, dist: DEF.dist };
+  try {
+    var raw = JSON.parse(localStorage.getItem('dd-yumi-v1') || 'null');
+    if (raw && typeof raw === 'object') {
+      Object.keys(RANGES).forEach(function (k) {
+        var v = Number(raw[k]);
+        if (isFinite(v)) state[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], v));
+      });
+      if (CD[raw.fletch]) state.fletch = raw.fletch;
+    }
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem('dd-yumi-v1', JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- the model ---------- */
+
+  function model(s) {
+    var m = s.mass / 1000;
+    var F = s.weight * G;
+    var estore = 0.5 * F * (s.draw / 100);
+    var ke = estore * s.eff;
+    if (!(m > 0) || !(ke > 0) || !(s.dist > 0)) return null;
+    return {
+      m: m, cda: CD[s.fletch] || CD.std, d: s.dist, h0: H0, hc: HC,
+      v0: Math.sqrt(2 * ke / m), estore: estore, ke: ke
+    };
+  }
+
+  function fly(p, theta, keep) {
+    var k = 0.5 * RHO * p.cda / p.m;
+    var x = 0, y = p.h0, vx = p.v0 * Math.cos(theta), vy = p.v0 * Math.sin(theta), t = 0;
+    var dt = 0.001, pts = [[0, y]], nextS = p.d / 120;
+    function acc(vx, vy) { var sp = Math.sqrt(vx * vx + vy * vy) || 1e-9; return [-k * sp * vx, -G - k * sp * vy]; }
+    for (var i = 0; i < 40000 && x < p.d; i++) {
+      var a = acc(vx, vy);
+      var b = acc(vx + a[0] * dt / 2, vy + a[1] * dt / 2);
+      var c = acc(vx + b[0] * dt / 2, vy + b[1] * dt / 2);
+      var d2 = acc(vx + c[0] * dt, vy + c[1] * dt);
+      var nx = x + dt * (vx + 2 * (vx + a[0] * dt / 2) + 2 * (vx + b[0] * dt / 2) + (vx + c[0] * dt)) / 6;
+      var ny = y + dt * (vy + 2 * (vy + a[1] * dt / 2) + 2 * (vy + b[1] * dt / 2) + (vy + c[1] * dt)) / 6;
+      var nvx = vx + dt * (a[0] + 2 * b[0] + 2 * c[0] + d2[0]) / 6;
+      var nvy = vy + dt * (a[1] + 2 * b[1] + 2 * c[1] + d2[1]) / 6;
+      t += dt;
+      if (nx >= p.d) {
+        var f = (p.d - x) / (nx - x);
+        x = p.d; y = y + (ny - y) * f; vx = vx + (nvx - vx) * f; vy = vy + (nvy - vy) * f;
+        if (keep) pts.push([x, y]);
+        return { pts: pts, y: y, t: t, vx: vx, vy: vy };
+      }
+      x = nx; y = ny; vx = nvx; vy = nvy;
+      if (keep && x >= nextS) { pts.push([x, y]); nextS += p.d / 120; }
+    }
+    if (keep) pts.push([x, y]);
+    return { pts: pts, y: y, t: t, vx: vx, vy: vy };
+  }
+
+  function solve(p) {
+    var lo = -0.35, hi = 0.9;
+    if (!(fly(p, lo).y < p.hc && fly(p, hi).y > p.hc)) return null;
+    for (var i = 0; i < 40; i++) {
+      var mid = (lo + hi) / 2;
+      if (fly(p, mid).y < p.hc) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function compute() {
+    var p = model(state);
+    if (!p) return null;
+    var level = fly(p, 0, true);
+    var th = solve(p);
+    if (th === null) return { p: p, level: level, theta: null, aimed: null, aimAbove: null, hitLow: level.y - p.hc };
+    var aimed = fly(p, th, true);
+    return {
+      p: p, level: level, theta: th, aimed: aimed,
+      aimAbove: p.h0 + p.d * Math.tan(th) - p.hc,
+      hitLow: level.y - p.hc
+    };
+  }
+
+  /* ---------- drawing ---------- */
+
+  function num(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); }
+  function cm(v) { var a = Math.abs(v) * 100; return a >= 100 ? Math.round(a).toString() : (a >= 10 ? num(a, 0) : num(a, 1)); }
+
+  function drawPlot(c, W, H, res, k, ox, oy) {
+    if (!res) return;
+    ox = ox || 0; oy = oy || 0;
+    var p = res.p;
+    var pts = res.aimed ? res.aimed.pts : res.level.pts;
+    var padL = 30, padR = 18, padT = 22, padB = 30;
+    var ymax = 2.2, i;
+    for (i = 0; i < pts.length; i++) if (pts[i][1] > ymax) ymax = pts[i][1];
+    ymax = Math.min(ymax * 1.08 + 0.15, 80);
+    var ymin = -0.28;
+    var x0 = -1.2, x1 = p.d + 1.6;
+    var X = function (x) { return padL + (x - x0) / (x1 - x0) * (W - padL - padR); };
+    var Y = function (y) { return H - padB - (y - ymin) / (ymax - ymin) * (H - padT - padB); };
+
+    c.save();
+    c.translate(ox, oy);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+
+    /* ground */
+    c.strokeStyle = 'rgba(26,23,18,.45)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(X(x0), Y(0)); c.lineTo(X(x1), Y(0)); c.stroke();
+    c.beginPath();
+    for (var gx = x0 + 0.4; gx < x1; gx += 1.2) { c.moveTo(X(gx), Y(0) + 2); c.lineTo(X(gx) - 5, Y(0) + 8); }
+    c.stroke();
+
+    /* the shooter's line */
+    c.setLineDash([3, 4]);
+    c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(0), Y(ymax * 0.95)); c.stroke();
+    c.setLineDash([]);
+
+    /* the bow */
+    var bx = X(0), top = Y(Math.min(ymax * 0.88, 2.55)), bot = Y(0.25);
+    c.strokeStyle = '#1a1712'; c.lineWidth = Math.max(2.4, W * 0.0045);
+    c.beginPath(); c.moveTo(bx, bot);
+    c.quadraticCurveTo(bx + Math.max(20, W * 0.032), (top + bot) / 2, bx, top);
+    c.stroke();
+
+    /* line of departure */
+    if (res.theta != null) {
+      var yEnd = p.h0 + p.d * Math.tan(res.theta);
+      c.setLineDash([6, 5]); c.strokeStyle = 'rgba(29,50,87,.7)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(X(0), Y(p.h0)); c.lineTo(X(p.d), Y(yEnd)); c.stroke();
+      c.setLineDash([]);
+    }
+
+    /* the flight */
+    var n = pts.length;
+    var upto = (k == null) ? n : Math.max(2, Math.round(k * (n - 1)) + 1);
+    c.strokeStyle = '#b8371f'; c.lineWidth = 2.2;
+    c.beginPath();
+    for (i = 0; i < upto; i++) {
+      if (i === 0) c.moveTo(X(pts[i][0]), Y(pts[i][1]));
+      else c.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    }
+    c.stroke();
+
+    if (k != null && k < 1) {
+      var hp = pts[Math.min(upto - 1, n - 1)];
+      c.fillStyle = '#1a1712';
+      c.beginPath(); c.arc(X(hp[0]), Y(hp[1]), 3.4, 0, 6.2832); c.fill();
+    }
+
+    /* the mato, seen edge-on */
+    c.strokeStyle = '#1a1712'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(X(p.d), Y(p.hc + MATO)); c.lineTo(X(p.d), Y(p.hc - MATO)); c.stroke();
+    c.beginPath(); c.moveTo(X(p.d) - 6, Y(p.hc + MATO)); c.lineTo(X(p.d) + 6, Y(p.hc + MATO)); c.stroke();
+    c.beginPath(); c.moveTo(X(p.d) - 6, Y(p.hc - MATO)); c.lineTo(X(p.d) + 6, Y(p.hc - MATO)); c.stroke();
+    c.fillStyle = '#b8371f';
+    c.beginPath(); c.arc(X(p.d), Y(p.hc), 3.2, 0, 6.2832); c.fill();
+
+    /* where a level shot lands */
+    var ly = res.level.y;
+    if (ly > ymin + 0.05 && ly < ymax) {
+      c.setLineDash([2, 3]); c.strokeStyle = 'rgba(184,55,31,.8)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(X(p.d), Y(p.hc)); c.lineTo(X(p.d), Y(ly)); c.stroke();
+      c.setLineDash([]);
+      c.strokeStyle = '#b8371f'; c.lineWidth = 1.8;
+      c.beginPath(); c.arc(X(p.d), Y(ly), 5.5, 0, 6.2832); c.stroke();
+    }
+
+    /* labels */
+    c.fillStyle = '#57503f'; c.font = '600 11px "Noto Sans JP", system-ui, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillText('0', X(0), H - 9);
+    c.fillText(num(p.d, 0) + ' m', X(p.d), H - 9);
+    c.textAlign = 'right';
+    if (res.aimAbove != null) {
+      c.fillStyle = '#1d3257';
+      c.fillText('hold +' + cm(res.aimAbove) + ' cm', X(p.d) - 8, Y(p.h0 + p.d * Math.tan(res.theta)) - 9);
+    }
+    c.textAlign = 'left'; c.fillStyle = 'rgba(87,80,63,.85)'; c.font = '500 10px "Noto Sans JP", system-ui, sans-serif';
+    c.fillText('1.45 m', 4, Y(p.h0) - 5);
+    c.restore();
+  }
+
+  var volleyHits = null;
+
+  function drawFace(res) {
+    var cvs = $('face');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var size = cvs.clientWidth || 142;
+    if (cvs.width !== Math.round(size * dpr)) { cvs.width = Math.round(size * dpr); cvs.height = Math.round(size * dpr); }
+    var c = cvs.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, size, size);
+    if (!res) return;
+
+    var cx = size / 2, cy = size / 2, R = size * 0.45, sc = R / MATO;
+
+    c.fillStyle = '#fbf5e4';
+    c.beginPath(); c.arc(cx, cy, R, 0, 6.2832); c.fill();
+    c.strokeStyle = '#1a1712'; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(cx, cy, R, 0, 6.2832); c.stroke();
+    [0.12, 0.06, 0.03].forEach(function (r) {
+      c.strokeStyle = 'rgba(26,23,18,.5)'; c.lineWidth = 1;
+      c.beginPath(); c.arc(cx, cy, R * r / MATO, 0, 6.2832); c.stroke();
+    });
+    c.fillStyle = '#b8371f';
+    c.beginPath(); c.arc(cx, cy, Math.max(3, R * 0.075), 0, 6.2832); c.fill();
+
+    /* a level shot: the hit sits hitLow metres below the centre */
+    var dy = res.level.y - HC;
+    var py = cy - dy * sc;
+    if (Math.abs(dy) <= MATO) {
+      c.strokeStyle = '#1d3257'; c.lineWidth = 2;
+      c.beginPath(); c.arc(cx, py, 6, 0, 6.2832); c.stroke();
+      c.beginPath(); c.moveTo(cx - 9, py); c.lineTo(cx + 9, py); c.stroke();
+      c.beginPath(); c.moveTo(cx, py - 9); c.lineTo(cx, py + 9); c.stroke();
+    } else if (dy < 0) {
+      c.fillStyle = '#b8371f';
+      c.beginPath(); c.moveTo(cx - 7, size - 12); c.lineTo(cx + 7, size - 12); c.lineTo(cx, size - 3); c.closePath(); c.fill();
+    } else {
+      c.fillStyle = '#b8371f';
+      c.beginPath(); c.moveTo(cx - 7, 12); c.lineTo(cx + 7, 12); c.lineTo(cx, 3); c.closePath(); c.fill();
+    }
+
+    if (volleyHits) {
+      volleyHits.forEach(function (h) {
+        c.fillStyle = '#1d3257';
+        c.beginPath(); c.arc(cx + h[0] * sc, cy + h[1] * sc, 3.2, 0, 6.2832); c.fill();
+      });
+    }
+  }
+
+  /* ---------- page wiring ---------- */
+
+  var cur = null;
+  var anim = 0, animK = null;
+
+  function syncUI() {
+    $('rWeight').value = state.weight;
+    $('rDraw').value = state.draw;
+    $('rMass').value = state.mass;
+    $('rEff').value = state.eff;
+    $('rDist').value = state.dist;
+    $('oWeight').textContent = Number(state.weight).toFixed(1) + ' kg';
+    $('oDraw').textContent = Math.round(state.draw) + ' cm';
+    $('oMass').textContent = Math.round(state.mass) + ' g';
+    $('oEff').textContent = Math.round(state.eff * 100) + '%';
+    $('oDist').textContent = Math.round(state.dist) + ' m';
+    var segs = document.querySelectorAll('.seg button');
+    for (var i = 0; i < segs.length; i++) {
+      segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-fletch') === state.fletch ? 'true' : 'false');
+    }
+  }
+
+  function paintPlot() {
+    var cvs = $('plot');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cvs.clientWidth || 600;
+    var h = Math.round(Math.max(170, Math.min(330, w * 0.5)));
+    if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
+      cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr);
+    }
+    var c = cvs.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    if (cur) drawPlot(c, w, h, cur, animK);
+  }
+
+  function render() {
+    cur = compute();
+    syncUI();
+    save();
+    if (!cur) {
+      $('aim').textContent = '—';
+      $('aimsub').textContent = 'That setup cannot be solved — reset and try again.';
+      $('vline').textContent = '';
+      $('vline2').textContent = '';
+      paintPlot(); drawFace(null);
+      return;
+    }
+    var p = cur.p;
+    var aimCm = cur.aimAbove == null ? null : cur.aimAbove * 100;
+    var vImp = cur.aimed ? Math.sqrt(cur.aimed.vx * cur.aimed.vx + cur.aimed.vy * cur.aimed.vy) : 0;
+    var keImp = 0.5 * p.m * vImp * vImp;
+    var hitCm = cur.hitLow * 100;
+
+    $('aim').textContent = aimCm == null ? '—' : cm(cur.aimAbove);
+    $('aimsub').textContent = cur.theta == null
+      ? 'Out of reach — this bow falls short at ' + Math.round(p.d) + ' m.'
+      : 'a launch angle of ' + num(cur.theta * 180 / Math.PI, 2) + '° · ' + num(cur.aimed.t, 2) + ' s in the air';
+    $('v0').innerHTML = num(p.v0, 1) + '<i>m/s</i>';
+    $('vImp').innerHTML = num(vImp, 1) + '<i>m/s</i>';
+    $('ke').innerHTML = num(keImp, 0) + '<i>J</i>';
+    $('estore').innerHTML = num(p.estore, 0) + '<i>J</i>';
+
+    var chip = $('chip'), v1 = $('vline'), v2 = $('vline2');
+    if (Math.abs(cur.hitLow) <= MATO) {
+      chip.className = 'chip in';
+      chip.textContent = 'on the mato';
+      v1.innerHTML = 'A level shot meets the mato <b>' + cm(cur.hitLow) + ' cm</b> ' + (hitCm < 0 ? 'low' : 'high') + ' of the centre.';
+    } else {
+      chip.className = 'chip out';
+      chip.textContent = 'off the mato';
+      var over = Math.abs(cur.hitLow) - MATO;
+      v1.innerHTML = 'A level shot lands <b>' + cm(cur.hitLow) + ' cm</b> ' + (hitCm < 0 ? 'low' : 'high') +
+        ' — ' + cm(over) + ' cm ' + (hitCm < 0 ? 'under the lower edge' : 'over the upper edge') + '.';
+    }
+    if (aimCm == null) {
+      v2.textContent = 'At this distance the arrow cannot be lifted enough to reach the centre.';
+    } else {
+      v2.innerHTML = 'Hold <b>' + cm(cur.aimAbove) + ' cm</b> above the centre and the arrow arrives in the middle.';
+    }
+
+    paintPlot();
+    drawFace(cur);
+  }
+
+  /* ---------- actions ---------- */
+
+  function loose() {
+    if (!cur || !cur.aimed) { toast('Nothing to loose — reset the bow.'); return; }
+    if (anim) cancelAnimationFrame(anim);
+    var t0 = null, dur = 950;
+    function step(now) {
+      if (t0 === null) t0 = now;
+      var k = Math.min(1, (now - t0) / dur);
+      animK = k;
+      paintPlot();
+      if (k < 1) anim = requestAnimationFrame(step);
+      else { anim = 0; animK = null; paintPlot(); }
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  function randomise() {
+    var w = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20];
+    var d = [10, 15, 20, 28, 28, 30, 40, 50];
+    var f = ['bare', 'std', 'std', 'heavy'];
+    state.weight = w[Math.floor(Math.random() * w.length)];
+    state.draw = 75 + Math.floor(Math.random() * 5) * 5;
+    state.mass = 14 + Math.floor(Math.random() * 10) * 2;
+    state.eff = 0.40 + Math.floor(Math.random() * 8) * 0.05;
+    state.fletch = f[Math.floor(Math.random() * f.length)];
+    state.dist = d[Math.floor(Math.random() * d.length)];
+    volleyHits = null; $('eggline').hidden = true;
+    render();
+  }
+
+  function reset() {
+    state = { weight: DEF.weight, draw: DEF.draw, mass: DEF.mass, eff: DEF.eff, fletch: DEF.fletch, dist: DEF.dist };
+    volleyHits = null; $('eggline').hidden = true;
+    animK = null;
+    render();
+    toast('Back to the starting bow.');
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); }, 2100);
+  }
+
+  function summaryText() {
+    if (!cur) return 'Yumi — the 28-metre drop (no solution)';
+    var p = cur.p;
+    var vImp = cur.aimed ? Math.sqrt(cur.aimed.vx * cur.aimed.vx + cur.aimed.vy * cur.aimed.vy) : 0;
+    var L = [];
+    L.push('Yumi — the 28-metre drop');
+    L.push('draw ' + Number(state.weight).toFixed(1) + ' kg · draw length ' + Math.round(state.draw) + ' cm · arrow ' +
+      Math.round(state.mass) + ' g · ' + state.fletch + ' fletching · ' + Math.round(state.dist) + ' m');
+    L.push('leaves the bow ' + num(p.v0, 1) + ' m/s · in the air ' + num(cur.aimed ? cur.aimed.t : 0, 2) + ' s · arrives ' +
+      num(vImp, 1) + ' m/s · ' + num(0.5 * p.m * vImp * vImp, 0) + ' J');
+    L.push('hold ' + cm(cur.aimAbove || 0) + ' cm above the centre' +
+      (cur.theta == null ? '' : ' (' + num(cur.theta * 180 / Math.PI, 2) + '°)'));
+    L.push('a level shot lands ' + cm(cur.hitLow) + ' cm ' + (cur.hitLow < 0 ? 'low' : 'high') + ' — ' +
+      (Math.abs(cur.hitLow) <= MATO ? 'on the mato' : 'off the mato'));
+    return L.join('\n');
+  }
+
+  function fallbackCopy(t, done) {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    done(ok);
+  }
+
+  function copyText() {
+    var t = summaryText();
+    var done = function (ok) { toast(ok ? 'Copied to the clipboard.' : 'Copy blocked — your browser said no.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { done(true); }, function () { fallbackCopy(t, done); });
+    } else fallbackCopy(t, done);
+  }
+
+  function savePNG() {
+    if (!cur) return;
+    var go = function () {
+      var W = 1200, H = 630;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d');
+      x.fillStyle = '#f3ead4'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#1d3257'; x.fillRect(0, 0, W, 16); x.fillRect(0, H - 16, W, 16);
+      x.textBaseline = 'alphabetic';
+
+      x.fillStyle = '#1a1712'; x.font = '800 86px "Shippori Mincho B1", Georgia, serif';
+      x.fillText('Yumi', 56, 118);
+      x.fillStyle = '#57503f'; x.font = '500 19px "Noto Sans JP", system-ui, sans-serif';
+      x.fillText('the 28-metre drop  ·  ' + Number(state.weight).toFixed(1) + ' kg bow · ' + Math.round(state.draw) +
+        ' cm draw · ' + Math.round(state.mass) + ' g arrow · ' + state.fletch + ' fletching · ' + Math.round(state.dist) + ' m', 58, 152);
+
+      x.textAlign = 'right';
+      x.fillStyle = '#1a1712'; x.font = '800 60px "Shippori Mincho B1", Georgia, serif';
+      x.fillText(cm(cur.aimAbove || 0) + ' cm', W - 56, 110);
+      x.fillStyle = '#57503f'; x.font = '500 16px "Noto Sans JP", system-ui, sans-serif';
+      x.fillText('hold above the centre', W - 56, 138);
+      x.textAlign = 'left';
+
+      drawPlot(x, W - 112, 356, cur, null, 56, 182);
+
+      x.fillStyle = '#57503f'; x.font = '500 16px "Noto Sans JP", system-ui, sans-serif';
+      x.fillText('leaves the bow ' + num(cur.p.v0, 1) + ' m/s  ·  in the air ' + num(cur.aimed ? cur.aimed.t : 0, 2) +
+        ' s  ·  level shot ' + cm(cur.hitLow) + ' cm ' + (cur.hitLow < 0 ? 'low' : 'high') + '  ·  ' +
+        (Math.abs(cur.hitLow) <= MATO ? 'on the mato' : 'off the mato'), 58, 588);
+      x.textAlign = 'right';
+      x.fillText('Daily Drop', W - 56, 588);
+
+      c.toBlob(function (b) {
+        if (!b) { toast('Could not build the image.'); return; }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = 'yumi-28m.png';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        toast('Saved yumi-28m.png');
+      }, 'image/png');
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go();
+  }
+
+  function volley() {
+    volleyHits = [];
+    for (var i = 0; i < 5; i++) {
+      var a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 0.11;
+      volleyHits.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    var el = $('eggline');
+    el.textContent = 'はなれ — five arrows, all in the ring.';
+    el.hidden = false;
+    if (cur) drawFace(cur);
+    toast('The arrow is gone.');
+  }
+
+  /* ---------- events ---------- */
+
+  [['rWeight', 'weight'], ['rDraw', 'draw'], ['rMass', 'mass'], ['rEff', 'eff'], ['rDist', 'dist']].forEach(function (pair) {
+    $(pair[0]).addEventListener('input', function () {
+      state[pair[1]] = Number(this.value);
+      volleyHits = null; $('eggline').hidden = true;
+      render();
+    });
+  });
+
+  document.querySelector('.seg').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-fletch]') : null;
+    if (!b) return;
+    state.fletch = b.getAttribute('data-fletch');
+    volleyHits = null; $('eggline').hidden = true;
+    render();
+  });
+
+  $('bLoose').addEventListener('click', loose);
+  $('bRandom').addEventListener('click', randomise);
+  $('bReset').addEventListener('click', reset);
+  $('bCopy').addEventListener('click', copyText);
+  $('bPng').addEventListener('click', savePNG);
+
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    var t = e.target || {};
+    var tag = (t.tagName || '').toUpperCase();
+    var inField = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' || e.key === 'Spacebar') {
+      if (inField || tag === 'BUTTON') return;
+      e.preventDefault(); loose(); return;
+    }
+    if (inField) return;
+    var k = (e.key || '').toLowerCase();
+    if (/^[a-z]$/.test(k)) {
+      buf = (buf + k).slice(-12);
+      if (buf.slice(-6) === 'hanare') { volley(); buf = ''; return; }
+      if ('hanare'.lastIndexOf(buf.slice(-6)) === 0) return;
+    }
+    if (k === 'r') { randomise(); return; }
+    if (k === 'c') { copyText(); return; }
+    if (k === 's') { e.preventDefault(); savePNG(); return; }
+  });
+
+  var rsz = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rsz);
+    rsz = setTimeout(function () { paintPlot(); if (cur) drawFace(cur); }, 120);
+  });
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('800 16px "Shippori Mincho B1"').catch(function () {});
+    document.fonts.load('500 16px "Shippori Mincho B1"').catch(function () {});
+    document.fonts.load('400 16px "Noto Sans JP"').catch(function () {});
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
