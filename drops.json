@@ -971,5 +971,19 @@
       "Khand",
       "Cascadia Code"
     ]
+  },
+  {
+    "slug": "fall-line",
+    "title": "Fall Line — a slalom down the piste",
+    "blurb": "Set the slope, the gate spacing and the snow, then ski the gates with the arrow keys — a timed slalom that prices every clipped pole in seconds.",
+    "category": "game",
+    "theme": "ski-piste-map",
+    "date": "2027-01-01",
+    "file": "drops/fall-line/index.html",
+    "fonts": [
+      "Baloo 2",
+      "Albert Sans",
+      "Handjet"
+    ]
   }
 ]

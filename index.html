@@ -4,160 +4,167 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Drop</title>
-<meta name="description" content="Daily Drop — an index of small browser tools. Search the list, open one.">
-<meta name="theme-color" content="#f2ecdc">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ecdc'/%3E%3Ccircle cx='16' cy='15' r='8' fill='%231f5f4b'/%3E%3Crect x='14.6' y='9' width='2.8' height='13' fill='%23f2ecdc'/%3E%3Crect x='4' y='25' width='24' height='2' fill='%2317160f'/%3E%3C/svg%3E">
+<meta name="description" content="Daily Drop — an index of small browser tools. Search the list and open one.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c0e'/%3E%3Cpath d='M16 5c5 5 7 9 7 13a7 7 0 0 1-14 0c0-4 2-8 7-13z' fill='%23c8ff3d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Sen:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kumbh+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --paper:#f2ecdc;
-    --sheet:#fbf6ea;
-    --ink:#17160f;
-    --dim:#6d6858;
-    --pine:#1f5f4b;
-    --coral:#d8613c;
-    --rule:#cdc3a8;
-    --disp:"Krona One",Georgia,"Times New Roman",serif;
-    --body:"Sen",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --bg:#0b0c0e;
+    --panel:#131519;
+    --panel2:#191c21;
+    --line:#262a31;
+    --text:#f2f4f2;
+    --dim:#8b929d;
+    --lime:#c8ff3d;
+    --disp:"Dela Gothic One","Arial Black",Impact,sans-serif;
+    --body:"Kumbh Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   body{
     min-height:100vh;
-    background-color:var(--paper);
-    background-image:repeating-linear-gradient(0deg, rgba(23,22,15,.035) 0 1px, transparent 1px 28px);
-    color:var(--ink);
+    background-color:var(--bg);
+    background-image:radial-gradient(70% 40% at 15% -5%, rgba(200,255,61,.13), transparent 70%);
+    color:var(--text);
     font-family:var(--body);
     font-size:16px;
-    line-height:1.5;
+    line-height:1.45;
   }
+  .shell{ max-width:1080px; margin:0 auto; padding:clamp(18px,3vw,36px) clamp(14px,3vw,30px) 24px; }
   .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
-  .sheet{ max-width:1120px; margin:0 auto; padding:clamp(16px,3vw,34px) clamp(14px,3vw,30px) 26px; }
-
-  /* ---------- masthead ---------- */
-  .mast{ border-top:5px solid var(--ink); border-bottom:1.5px solid var(--ink); padding:12px 0 12px; }
-  .mast .kicker{
-    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    font-family:var(--body); font-weight:600; font-size:11px; letter-spacing:.24em; text-transform:uppercase;
-    color:var(--dim);
+  /* ---------- header ---------- */
+  .head{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 24px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .head .hgroup{ min-width:0; }
+  .head .mark{
+    font-size:11px; letter-spacing:.3em; text-transform:uppercase; font-weight:700; color:var(--lime);
   }
-  .mast h1{
-    margin:8px 0 0; font-family:var(--disp); font-weight:400;
-    font-size:clamp(32px,7.4vw,74px); line-height:.98; letter-spacing:-.01em; text-transform:uppercase;
+  .head h1{
+    margin:2px 0 0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(38px,8vw,86px); line-height:.88; letter-spacing:-.02em; text-transform:uppercase;
   }
-  .mast h1 em{ font-style:normal; color:var(--pine); }
-  .mast .line{
-    margin:10px 0 0; max-width:56ch; font-size:15px; color:var(--dim);
-  }
+  .head h1 span{ color:transparent; -webkit-text-stroke:2px var(--lime); text-stroke:2px var(--lime); }
+  .head .line{ flex:1 1 260px; margin:0 0 6px auto; max-width:40ch; font-size:14.5px; color:var(--dim); text-align:right; }
 
   /* ---------- search ---------- */
-  .find{ margin-top:14px; display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
-  .find .field{ flex:1 1 320px; display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--ink); padding-bottom:5px; }
-  .find .field .mag{ font-size:16px; color:var(--pine); line-height:1; }
-  .find input{
-    flex:1; min-width:0; border:0; background:transparent; outline:0; padding:6px 0;
-    font-family:var(--body); font-weight:600; font-size:19px; color:var(--ink);
+  .bar{ display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; margin:16px 0 12px; }
+  .search{
+    flex:1 1 300px; display:flex; align-items:center; gap:10px;
+    background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:9px 18px;
+    transition:border-color .15s, box-shadow .15s;
   }
-  .find input::placeholder{ color:#a29a83; font-weight:400; }
-  .find input::-webkit-search-cancel-button{ display:none; }
-  .find .field:focus-within{ border-bottom-color:var(--coral); }
-  .find .tally{ font-family:var(--body); font-weight:600; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); white-space:nowrap; }
-  .find .wipe{
-    font-family:var(--body); font-weight:600; font-size:12.5px; letter-spacing:.06em;
-    background:transparent; border:1.5px solid var(--ink); border-radius:2px; padding:6px 12px; color:var(--ink); cursor:pointer;
+  .search:focus-within{ border-color:var(--lime); box-shadow:0 0 0 3px rgba(200,255,61,.18); }
+  .search .ico{ color:var(--lime); font-size:18px; line-height:1; }
+  .search input{
+    flex:1; min-width:0; border:0; background:transparent; outline:0; padding:2px 0;
+    font-family:var(--body); font-weight:600; font-size:17px; color:var(--text);
   }
-  .find .wipe:hover{ background:var(--ink); color:var(--paper); }
-  .find .wipe:focus-visible, .list:focus-visible, a:focus-visible{ outline:2px solid var(--coral); outline-offset:2px; }
-
-  /* ---------- the index box ---------- */
-  .list{
-    margin-top:14px; max-height:70vh; overflow-y:auto; overflow-x:hidden;
-    border:2px solid var(--ink); border-radius:4px; background:var(--sheet);
-    padding:4px 6px 8px;
-    scrollbar-width:thin; scrollbar-color:var(--pine) #e8dfc7;
+  .search input::placeholder{ color:#5e646e; font-weight:400; }
+  .search input::-webkit-search-cancel-button{ display:none; }
+  .count{ font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); white-space:nowrap; }
+  .wipe{
+    font-family:var(--body); font-weight:700; font-size:12.5px; letter-spacing:.04em;
+    background:transparent; border:1px solid var(--line); border-radius:999px; padding:7px 14px; color:var(--text); cursor:pointer;
   }
-  .list::-webkit-scrollbar{ width:10px; }
-  .list::-webkit-scrollbar-track{ background:#e8dfc7; }
-  .list::-webkit-scrollbar-thumb{ background:var(--pine); border-radius:0; border:2px solid var(--sheet); }
-  .list::-webkit-scrollbar-thumb:hover{ background:var(--coral); }
+  .wipe:hover{ border-color:var(--lime); color:var(--lime); }
+  .wipe:focus-visible, .box:focus-visible, a:focus-visible{ outline:2px solid var(--lime); outline-offset:2px; }
+  .search input:focus-visible{ outline:none; }
 
-  .row{
-    display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:6px 14px; align-items:start;
-    padding:12px 12px 13px; text-decoration:none; color:var(--ink);
-    border-bottom:1px solid var(--rule); border-left:4px solid transparent;
+  /* ---------- scroll box ---------- */
+  .box{
+    max-height:70vh; overflow-y:auto; overflow-x:hidden;
+    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:12px;
+    scrollbar-width:thin; scrollbar-color:#3a3f48 var(--panel);
   }
-  .row:last-child{ border-bottom:0; }
-  .row:hover, .row:focus-visible{ background:var(--ink); border-left-color:var(--coral); outline:0; }
-  .row:hover .num, .row:focus-visible .num{ color:var(--coral); }
-  .row:hover .nm, .row:focus-visible .nm{ color:var(--paper); }
-  .row:hover .sub, .row:focus-visible .sub{ color:#c9c2ac; }
-  .row:hover .side, .row:focus-visible .side{ color:#a7a08a; }
-  .row .body{ display:block; min-width:0; }
-  .row .num{ font-family:var(--disp); font-size:13px; color:var(--pine); padding-top:5px; letter-spacing:.02em; }
-  .row .nm{ display:block; font-family:var(--body); font-weight:700; font-size:20px; line-height:1.2; letter-spacing:-.01em; }
-  .row .sub{ display:block; margin-top:3px; font-size:14.5px; font-weight:400; color:var(--dim); line-height:1.4; }
-  .row .side{ text-align:right; font-size:10.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); white-space:nowrap; line-height:1.7; }
-  .row .side b{ display:block; color:var(--coral); font-weight:700; }
+  .box::-webkit-scrollbar{ width:10px; }
+  .box::-webkit-scrollbar-track{ background:var(--panel); border-radius:10px; }
+  .box::-webkit-scrollbar-thumb{ background:#333841; border-radius:10px; border:2px solid var(--panel); }
+  .box::-webkit-scrollbar-thumb:hover{ background:var(--lime); }
+  #rows{ display:flex; flex-direction:column; gap:8px; }
 
-  .none{ margin:22px 12px 26px; font-size:15.5px; color:var(--dim); }
-  .none b{ color:var(--ink); font-weight:700; }
+  .card{
+    display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:4px 16px; align-items:center;
+    padding:12px 16px 12px 12px; text-decoration:none; color:var(--text);
+    background:var(--panel2); border:1px solid transparent; border-radius:14px;
+    transition:border-color .12s, background .12s, transform .08s;
+  }
+  .card:hover, .card:focus-visible{ border-color:var(--lime); background:#1e2229; transform:translateX(3px); outline:0; }
+  .card .no{
+    display:flex; align-items:center; justify-content:center; height:38px;
+    font-family:var(--disp); font-size:14px; color:var(--bg); background:var(--lime); border-radius:10px;
+  }
+  .card .txt{ min-width:0; }
+  .card .nm{ display:block; font-weight:700; font-size:19px; line-height:1.2; letter-spacing:-.01em; }
+  .card .bl{ display:block; margin-top:2px; font-size:14px; color:var(--dim); line-height:1.4; }
+  .card .meta{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; text-align:right; }
+  .card .tag{
+    font-size:10.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--lime); border:1px solid rgba(200,255,61,.4); border-radius:999px; padding:2px 9px; white-space:nowrap;
+  }
+  .card .dt{ font-size:11px; font-weight:600; letter-spacing:.08em; color:#6c727c; white-space:nowrap; }
 
-  /* ---------- foot ---------- */
+  .none{ margin:18px 10px 20px; font-size:15px; color:var(--dim); }
+  .none b{ color:var(--text); }
+
+  /* ---------- footer ---------- */
   .foot{
-    margin-top:14px; padding-top:12px; border-top:1.5px solid var(--ink);
+    margin-top:14px; padding-top:12px; border-top:1px solid var(--line);
     display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 20px;
-    font-size:13px; color:var(--dim);
+    font-size:12.5px; color:var(--dim);
   }
-  .foot .keys kbd{
-    font-family:var(--body); font-weight:600; font-size:11px; border:1px solid var(--rule); border-radius:2px;
-    padding:1px 5px; color:var(--ink); background:var(--sheet);
+  .foot kbd{
+    font-family:var(--body); font-weight:700; font-size:11px; border:1px solid var(--line); border-radius:5px;
+    padding:1px 5px; color:var(--text); background:var(--panel);
   }
-  .foot nav{ margin-left:auto; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .foot nav{ margin-left:auto; display:flex; flex-wrap:wrap; gap:8px 20px; }
   .foot nav a{
-    color:var(--ink); font-weight:600; text-decoration:none; border-bottom:1.5px solid var(--pine); padding-bottom:1px;
+    color:var(--text); font-weight:600; text-decoration:none; border-bottom:1px solid var(--lime); padding-bottom:1px;
   }
-  .foot nav a::after{ content:"\2197"; color:var(--pine); font-size:11px; margin-left:4px; }
-  .foot nav a:hover, .foot nav a:focus-visible{ color:var(--coral); border-bottom-color:var(--coral); }
+  .foot nav a::after{ content:"\2197"; color:var(--lime); font-size:11px; margin-left:4px; }
+  .foot nav a:hover, .foot nav a:focus-visible{ color:var(--lime); }
 
-  @media (max-width:600px){
-    .row{ grid-template-columns:40px minmax(0,1fr); }
-    .row .side{ grid-column:2; text-align:left; display:flex; gap:10px; flex-wrap:wrap; }
-    .row .side b{ display:inline; }
-    .row .nm{ font-size:18px; }
+  @media (max-width:620px){
+    .head .line{ text-align:left; margin-left:0; }
+    .card{ grid-template-columns:40px minmax(0,1fr); }
+    .card .meta{ grid-column:2; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; }
+    .card .nm{ font-size:17px; }
     .foot nav{ margin-left:0; }
   }
 </style>
 </head>
 <body>
-<main class="sheet">
+<div class="shell">
 
-  <header class="mast">
-    <div class="kicker"><span>Daily Drop</span><span>small tools, one page each</span></div>
-    <h1>Daily <em>Drop</em></h1>
-    <p class="line">An index of the small browser tools on this site — newest first, searchable, nothing hidden behind a login.</p>
+  <header class="head">
+    <div class="hgroup">
+      <div class="mark">Daily Drop</div>
+      <h1>Daily <span>Drop</span></h1>
+    </div>
+    <p class="line">Small browser tools, one page each — search the list and open one.</p>
   </header>
 
-  <div class="find">
-    <label class="field">
-      <span class="mag" aria-hidden="true">&#8981;</span>
+  <div class="bar">
+    <label class="search">
+      <span class="ico" aria-hidden="true">&#8981;</span>
       <span class="sr">Search the drops</span>
       <input id="q" type="search" placeholder="search a tool, a subject, a word…" autocomplete="off" spellcheck="false">
     </label>
-    <span class="tally" id="tally" aria-live="polite">&nbsp;</span>
+    <span class="count" id="tally" aria-live="polite">&nbsp;</span>
     <button class="wipe" id="wipe" type="button" hidden>clear</button>
   </div>
 
-  <div class="list" id="list" tabindex="0" role="region" aria-label="All drops, newest first, in a scrollable list">
+  <div class="box" id="list" tabindex="0" role="region" aria-label="All drops, newest first, in a scrollable list">
     <div id="rows"></div>
     <p class="none" id="none" hidden></p>
   </div>
 
   <footer class="foot">
-    <span class="keys"><kbd>/</kbd> search &middot; <kbd>Esc</kbd> clear &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll the list</span>
+    <span><kbd>/</kbd> search &middot; <kbd>Esc</kbd> clear &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll the list</span>
     <nav aria-label="Footer links">
       <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
       <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">main site</a>
@@ -165,7 +172,7 @@
     </nav>
   </footer>
 
-</main>
+</div>
 
 <script>
 (function () {
@@ -222,13 +229,14 @@
     rowsEl.innerHTML = shown.map(function (d, i) {
       var p = parts(d.title || d.slug);
       var line = p.sub || d.blurb || '';
-      return '<a class="row" href="' + esc(linkOf(d)) + '">' +
-        '<span class="num">' + String(i + 1).padStart(2, '0') + '</span>' +
-        '<span class="body">' +
+      return '<a class="card" href="' + esc(linkOf(d)) + '">' +
+        '<span class="no">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<span class="txt">' +
           '<span class="nm">' + esc(p.name) + '</span>' +
-          (line ? '<span class="sub">' + esc(line) + '</span>' : '') +
+          (line ? '<span class="bl">' + esc(line) + '</span>' : '') +
         '</span>' +
-        '<span class="side">' + (d.category ? '<b>' + esc(d.category) + '</b>' : '') + esc(dateOf(d.date)) + '</span>' +
+        '<span class="meta">' + (d.category ? '<span class="tag">' + esc(d.category) + '</span>' : '') +
+          '<span class="dt">' + esc(dateOf(d.date)) + '</span></span>' +
       '</a>';
     }).join('');
     list.scrollTop = 0;
@@ -256,8 +264,10 @@
   });
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load('400 16px "Krona One"').catch(function () {});
-    document.fonts.load('400 16px "Sen"').catch(function () {});
+    try {
+      document.fonts.load('400 16px "Dela Gothic One"').catch(function () {});
+      document.fonts.load('400 16px "Kumbh Sans"').catch(function () {});
+    } catch (err) {}
   }
 
   fetch('drops.json', { cache: 'no-store' })

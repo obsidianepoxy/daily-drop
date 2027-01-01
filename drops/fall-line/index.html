@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fall Line — a slalom down the piste</title>
+<meta name="description" content="Fall Line is a top-down slalom. Set the slope, the gate spacing and the snow, then ski the gates with the arrow keys. It times the run, counts clean gates, prices each mistake in seconds and keeps your best on this piste.">
+<meta name="theme-color" content="#eaf3f9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23eaf3f9'/%3E%3Crect x='6' y='10' width='3' height='16' rx='1.5' fill='%23e2404b'/%3E%3Crect x='23' y='10' width='3' height='16' rx='1.5' fill='%231f6fd0'/%3E%3Cpath d='M16 4l4 9h-8z' fill='%230f5c3f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Albert+Sans:wght@400;500;600;700&family=Handjet:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --ink:#12222c;
+    --muted:#5f7c8f;
+    --snow:#f4fafd;
+    --snow2:#dcebf5;
+    --line:#b9d2e2;
+    --pine:#0f5c3f;
+    --glacier:#1f6fd0;
+    --signal:#e2404b;
+    --sun:#ffb703;
+    --disp:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+    --body:"Albert Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --num:"Handjet","Albert Sans",system-ui,sans-serif;
+  }
+  body{
+    min-height:100vh;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+    background-color:#eaf3f9;
+    background-image:radial-gradient(circle, rgba(31,111,208,.09) 1px, transparent 1.6px);
+    background-size:22px 22px;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:18px clamp(12px,3vw,28px) 30px; }
+
+  /* ---------- head ---------- */
+  .top{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px 22px; flex-wrap:wrap; padding-bottom:12px; border-bottom:2px solid var(--ink); }
+  .kick{ font-size:11.5px; letter-spacing:.24em; text-transform:uppercase; font-weight:600; color:var(--pine); }
+  .top h1{ font-family:var(--disp); font-weight:800; font-size:clamp(34px,6.2vw,60px); line-height:.92; margin:4px 0 0; letter-spacing:-.015em; }
+  .top .lede{ margin:6px 0 0; max-width:54ch; color:var(--muted); font-size:15px; }
+  .badge{ border:2px solid var(--ink); border-left-width:10px; border-radius:14px; padding:7px 14px 8px; background:#fff; text-align:right; min-width:148px; }
+  .badge .sm{ display:block; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .badge .big{ display:block; font-family:var(--disp); font-weight:800; font-size:21px; line-height:1.1; }
+
+  /* ---------- layout ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.95fr); gap:18px; margin-top:16px; align-items:start; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
+  .map{ background:#fff; border:2px solid var(--ink); border-radius:18px; padding:10px; box-shadow:0 6px 0 rgba(18,34,44,.14); }
+  .maphead{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 10px; padding:0 6px 8px; font-size:11.5px; letter-spacing:.15em; text-transform:uppercase; font-weight:600; color:var(--muted); }
+  .maphead > span{ white-space:nowrap; }
+  .maphead b{ color:var(--ink); }
+  .stage{ position:relative; border-radius:12px; overflow:hidden; border:1.5px solid var(--line); background:var(--snow); aspect-ratio:16/11; }
+  @media (max-width:640px){ .stage{ aspect-ratio:4/5; } }
+  canvas#cv{ display:block; width:100%; height:100%; touch-action:none; }
+
+  .hud{ position:absolute; left:8px; right:8px; top:8px; display:flex; gap:7px; pointer-events:none; }
+  .hud .cell{ background:rgba(255,255,255,.84); border:1.5px solid var(--ink); border-radius:10px; padding:4px 9px 5px; min-width:62px; }
+  .hud .cell i{ display:block; font-style:normal; font-size:9px; letter-spacing:.18em; text-transform:uppercase; font-weight:600; color:var(--muted); }
+  .hud .cell b{ display:block; font-family:var(--num); font-weight:700; font-size:25px; line-height:.95; letter-spacing:.02em; }
+  .hud .push{ margin-left:auto; }
+
+  .flash{ position:absolute; left:50%; top:42%; transform:translate(-50%,0); padding:4px 14px; border-radius:999px; font-weight:700; font-size:14px; color:#fff; background:var(--glacier); opacity:0; pointer-events:none; white-space:nowrap; }
+  .flash.on{ animation:pop .9s ease-out; }
+  @keyframes pop{ 0%{opacity:0; transform:translate(-50%,10px) scale(.9);} 18%{opacity:1; transform:translate(-50%,0) scale(1);} 72%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-18px);} }
+
+  .ov{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(18,34,44,.42); }
+  .ov[hidden]{ display:none; }
+  .ovcard{ background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px 18px; max-width:430px; width:100%; box-shadow:0 8px 0 rgba(18,34,44,.25); text-align:center; }
+  .ovcard h2{ font-family:var(--disp); font-weight:800; font-size:23px; margin:0 0 6px; line-height:1.05; }
+  .ovcard p{ margin:0 0 10px; font-size:14px; color:var(--muted); }
+  .ovcard p b{ color:var(--ink); }
+  .ovcard .time{ font-family:var(--num); font-weight:700; font-size:64px; line-height:.9; letter-spacing:.01em; margin:2px 0 8px; }
+  .ovcard .time span{ font-size:26px; margin-left:2px; }
+  .ovbtns{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+
+  button{ font-family:var(--body); font-weight:600; font-size:14px; cursor:pointer; border:2px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); padding:8px 14px; transition:background .12s, transform .06s; }
+  button:hover{ background:var(--snow2); }
+  button:active{ transform:translateY(1px); }
+  button.primary{ background:var(--pine); color:#fff; border-color:var(--pine); }
+  button.primary:hover{ background:#0c4a33; }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, a:focus-visible{ outline:3px solid var(--glacier); outline-offset:2px; }
+
+  /* ---------- side panel ---------- */
+  .panel{ display:flex; flex-direction:column; gap:12px; }
+  .block{ background:#fff; border:2px solid var(--ink); border-radius:16px; padding:12px 14px 14px; }
+  .block h2{ font-family:var(--disp); font-weight:800; font-size:16px; margin:0 0 8px; }
+  .sl{ display:block; margin-bottom:11px; }
+  .sl .row{ display:flex; justify-content:space-between; align-items:baseline; font-size:13.5px; font-weight:600; }
+  .sl output{ font-family:var(--num); font-size:21px; font-weight:700; line-height:1; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; }
+  input[type=range]::-webkit-slider-runnable-track{ height:8px; border-radius:6px; border:1.5px solid var(--ink); background:linear-gradient(90deg,var(--snow2),var(--glacier)); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:2.5px solid var(--ink); margin-top:-8px; box-shadow:0 2px 0 rgba(18,34,44,.2); }
+  input[type=range]::-moz-range-track{ height:8px; border-radius:6px; border:1.5px solid var(--ink); background:linear-gradient(90deg,var(--snow2),var(--glacier)); }
+  input[type=range]::-moz-range-thumb{ width:18px; height:18px; border-radius:50%; background:#fff; border:2.5px solid var(--ink); }
+  input[type=range]:disabled{ opacity:.5; }
+
+  .seg{ display:flex; gap:6px; }
+  .seg button{ flex:1; padding:7px 4px; font-size:13px; border-radius:9px; }
+  .seg button.on{ background:var(--ink); color:#fff; }
+  .snownote{ margin:7px 0 0; font-size:12.5px; color:var(--muted); }
+
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:9px 12px; }
+  .stat i{ display:block; font-style:normal; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .stat b{ font-family:var(--num); font-weight:700; font-size:27px; line-height:1; }
+  .stat b small{ font-family:var(--body); font-size:12px; font-weight:600; color:var(--muted); margin-left:2px; }
+
+  .acts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .acts .wide{ grid-column:1 / -1; }
+  .about{ margin:0; font-size:13px; color:var(--muted); line-height:1.5; }
+  .about b{ color:var(--ink); }
+
+  /* ---------- touch ---------- */
+  .touch{ display:none; gap:8px; margin-top:8px; }
+  .touch button{ flex:1; padding:14px 0; font-size:18px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  @media (max-width:820px){ .touch{ display:flex; } }
+
+  /* ---------- foot ---------- */
+  .foot{ margin-top:16px; padding-top:12px; border-top:2px solid var(--ink); display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline; font-size:13px; color:var(--muted); }
+  .foot kbd{ font-family:var(--body); font-weight:600; font-size:11px; border:1.5px solid var(--line); border-radius:4px; padding:1px 5px; color:var(--ink); background:#fff; }
+  .foot nav{ margin-left:auto; display:flex; gap:16px; flex-wrap:wrap; }
+  .foot a{ color:var(--ink); font-weight:600; text-decoration:none; border-bottom:2px solid var(--glacier); }
+  .foot a:hover{ color:var(--glacier); }
+  .flake{ cursor:default; color:var(--glacier); font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="kick">Daily Drop</div>
+      <h1>Fall Line</h1>
+      <p class="lede">A slalom you set yourself: choose the slope, the gate spacing and the snow, then ski the poles with the arrow keys. Every mistake is priced in seconds.</p>
+    </div>
+    <div class="badge" id="badge">
+      <span class="sm">Piste grade</span>
+      <span class="big" id="grade">Blue</span>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <section class="map" aria-label="Slalom course">
+      <div class="maphead">
+        <span><b>Piste</b> &middot; <span id="pisteName">Packed &middot; 18&deg;</span></span>
+        <span id="mapDist">0 / 320 m</span>
+      </div>
+      <div class="stage">
+        <canvas id="cv" role="img" aria-label="Top-down view of a slalom course: pine trees either side, red and blue gate poles ahead of the skier"></canvas>
+        <div class="hud">
+          <div class="cell"><i>Time</i><b id="hTime">0.00</b></div>
+          <div class="cell"><i>Gates</i><b id="hGates">0</b></div>
+          <div class="cell push"><i>Speed</i><b id="hSpeed">0</b></div>
+        </div>
+        <div class="flash" id="flash"></div>
+        <div class="ov" id="ov"></div>
+      </div>
+      <div class="touch" aria-label="Touch steering">
+        <button type="button" id="tLeft" aria-label="Steer left">&#9664;</button>
+        <button type="button" id="tTuck">Tuck</button>
+        <button type="button" id="tRight" aria-label="Steer right">&#9654;</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+
+      <div class="block">
+        <h2>Set the piste</h2>
+        <label class="sl" for="sSlope">
+          <span class="row"><span>Slope</span><output id="oSlope">18&deg;</output></span>
+          <input id="sSlope" type="range" min="8" max="32" step="1" value="18">
+        </label>
+        <label class="sl" for="sGap">
+          <span class="row"><span>Gate spacing</span><output id="oGap">22 m</output></span>
+          <input id="sGap" type="range" min="14" max="40" step="1" value="22">
+        </label>
+        <label class="sl" for="sLen">
+          <span class="row"><span>Course length</span><output id="oLen">320 m</output></span>
+          <input id="sLen" type="range" min="160" max="600" step="20" value="320">
+        </label>
+        <div class="seg" role="group" aria-label="Snow condition">
+          <button type="button" data-snow="powder">Powder</button>
+          <button type="button" data-snow="packed" class="on">Packed</button>
+          <button type="button" data-snow="ice">Ice</button>
+        </div>
+        <p class="snownote" id="snowNote">Packed: the usual groomed piste.</p>
+      </div>
+
+      <div class="block">
+        <h2>The numbers</h2>
+        <div class="stats">
+          <div class="stat"><i>Gradient</i><b id="stGrad">32<small>%</small></b></div>
+          <div class="stat"><i>Vertical drop</i><b id="stDrop">99<small>m</small></b></div>
+          <div class="stat"><i>Gates</i><b id="stGates">13</b></div>
+          <div class="stat"><i>Best here</i><b id="stBest">&mdash;</b></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>Run</h2>
+        <div class="acts">
+          <button type="button" class="primary wide" id="btnGo">Start run &mdash; Space</button>
+          <button type="button" id="btnSurprise">Surprise me</button>
+          <button type="button" id="btnReset">Reset bests</button>
+        </div>
+      </div>
+
+      <p class="about"><b>What it is:</b> a slalom where the maths is real. Gravity along the fall line sets the speed, carving scrubs it off, and the snow decides how much edge you have. A pole you clip costs +2.0 s, a gate you skip +1.0 s. Best times are kept on this device for each piste.</p>
+
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> steer &middot; <kbd>&darr;</kbd> tuck &middot; <kbd>&uarr;</kbd> brake &middot; <kbd>Space</kbd> start / pause &middot; <kbd>R</kbd> restart <span class="flake" id="flake" title="something stirs above the treeline">&#10052;</span></span>
+    <nav aria-label="Footer links">
+      <a href="../../drops.json" target="_blank" rel="noopener">drops.json</a>
+      <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">main site</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- the snow table ---------- */
+  var SNOW = {
+    powder: { label: 'Powder', g: 0.86, grip: 0.80, note: 'Powder: soft, slow, forgiving.' },
+    packed: { label: 'Packed', g: 1.00, grip: 1.00, note: 'Packed: the usual groomed piste.' },
+    ice:    { label: 'Ice',    g: 1.10, grip: 0.66, note: 'Ice: fast, and it will not hold an edge.' }
+  };
+  var DEF = { slope: 18, gap: 22, len: 320, snow: 'packed', yeti: false };
+  var PISTE_W = 20;   // metres across
+  var GATE_W = 5;     // metres between the poles
+  var VIEW = 40;      // metres of slope on screen
+
+  var LS_SET = 'falldrop.settings.v1';
+  var LS_BEST = 'falldrop.best.v1';
+
+  var clamp = function (n, a, b) { return n < a ? a : (n > b ? b : n); };
+  var rnd = function (n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+  /* ---------- storage ---------- */
+  function loadSettings() {
+    var out = { slope: DEF.slope, gap: DEF.gap, len: DEF.len, snow: DEF.snow, yeti: false };
+    try {
+      var raw = localStorage.getItem(LS_SET);
+      if (raw) {
+        var o = JSON.parse(raw);
+        out.slope = clamp(Math.round(+o.slope || DEF.slope), 8, 32);
+        out.gap = clamp(Math.round(+o.gap || DEF.gap), 14, 40);
+        out.len = clamp(Math.round((+o.len || DEF.len) / 20) * 20, 160, 600);
+        out.snow = SNOW[o.snow] ? o.snow : DEF.snow;
+        out.yeti = !!o.yeti;
+      }
+    } catch (e) {}
+    return out;
+  }
+  function saveSettings() { try { localStorage.setItem(LS_SET, JSON.stringify(S)); } catch (e) {} }
+  function loadBests() { try { var r = localStorage.getItem(LS_BEST); var o = r ? JSON.parse(r) : {}; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function saveBests() { try { localStorage.setItem(LS_BEST, JSON.stringify(bests)); } catch (e) {} }
+
+  var S = loadSettings();
+  var bests = loadBests();
+
+  /* ---------- dom ---------- */
+  var cv = $('cv'), ctx = cv.getContext('2d');
+  var ov = $('ov'), flashEl = $('flash');
+  var sSlope = $('sSlope'), sGap = $('sGap'), sLen = $('sLen');
+  var oSlope = $('oSlope'), oGap = $('oGap'), oLen = $('oLen');
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg button'));
+  var hTime = $('hTime'), hGates = $('hGates'), hSpeed = $('hSpeed');
+  var stGrad = $('stGrad'), stDrop = $('stDrop'), stGates = $('stGates'), stBest = $('stBest');
+  var gradeEl = $('grade'), badgeEl = $('badge');
+  var pisteName = $('pisteName'), mapDist = $('mapDist'), snowNote = $('snowNote');
+
+  /* ---------- state ---------- */
+  var G = {
+    state: 'idle',              // idle | run | paused | done
+    x: PISTE_W / 2, d: 0, v: 0, h: 0,
+    t: 0, pen: 0, clean: 0, hits: 0, missed: 0,
+    gates: [], trail: [], yeti: null, newBest: false,
+    lastTs: 0, trailTick: 0
+  };
+  var keys = { left: false, right: false, tuck: false, brake: false };
+  var VW = 0, VH = 0, DPR = 1;
+
+  /* ---------- helpers ---------- */
+  function rr(x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function flash(text, colour) {
+    flashEl.textContent = text;
+    flashEl.style.background = colour || 'var(--glacier)';
+    flashEl.classList.remove('on');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('on');
+  }
+  function pct() { return Math.tan(S.slope * Math.PI / 180) * 100; }
+  function gateCount() { var n = 0, d = 28; while (d < S.len - 12) { n++; d += S.gap; } return n; }
+  function bestKey() { return S.snow + '|' + S.slope + '|' + S.gap + '|' + S.len; }
+
+  function grade() {
+    var g = pct();
+    if (g < 10) return { name: 'Green', colour: '#1a7f37', word: 'easy' };
+    if (g < 18) return { name: 'Blue', colour: '#1f6fd0', word: 'intermediate' };
+    if (g < 26) return { name: 'Red', colour: '#d62828', word: 'advanced' };
+    return { name: 'Black', colour: '#101820', word: 'expert' };
+  }
+
+  /* ---------- course ---------- */
+  function buildCourse() {
+    G.gates = [];
+    var d = 28, i = 0;
+    while (d < S.len - 12) {
+      G.gates.push({ d: d, cx: 4 + Math.random() * (PISTE_W - 8), w: GATE_W, state: 'pending', c: i % 2 });
+      d += S.gap;
+      i++;
+    }
+  }
+  function resetRun() {
+    G.x = PISTE_W / 2; G.d = 0; G.v = 4; G.h = 0;
+    G.t = 0; G.pen = 0; G.clean = 0; G.hits = 0; G.missed = 0;
+    G.trail = []; G.yeti = null; G.newBest = false; G.trailTick = 0;
+    buildCourse();
+    if (S.yeti) spawnYeti();
+  }
+  function spawnYeti() {
+    G.yeti = { x: 3 + Math.random() * (PISTE_W - 6), d: G.d + 16 + Math.random() * 26 };
+  }
+
+  /* ---------- run flow ---------- */
+  function lockSettings(on) {
+    sSlope.disabled = on; sGap.disabled = on; sLen.disabled = on;
+    segBtns.forEach(function (b) { b.disabled = on; });
+  }
+  function startRun() {
+    resetRun();
+    G.state = 'run';
+    ov.hidden = true;
+    lockSettings(true);
+    syncHud();
+  }
+  function pauseRun() {
+    if (G.state !== 'run') return;
+    G.state = 'paused';
+    ov.innerHTML = '<div class="ovcard"><h2>Paused</h2><p>Space to carry on. <b>R</b> starts the piste again.</p>' +
+      '<div class="ovbtns"><button class="primary" type="button" data-act="resume">Carry on</button>' +
+      '<button type="button" data-act="again">Restart</button></div></div>';
+    ov.hidden = false;
+  }
+  function resumeRun() {
+    if (G.state !== 'paused') return;
+    G.state = 'run';
+    ov.hidden = true;
+  }
+  function showIdle() {
+    G.state = 'idle';
+    lockSettings(false);
+    ov.innerHTML = '<div class="ovcard"><h2>Ready on the piste</h2>' +
+      '<p><b>&larr; &rarr;</b> or <b>A D</b> to steer &middot; <b>&darr;</b> tuck &middot; <b>&uarr;</b> brake.<br>' +
+      'Go between the poles. Clip a pole and it is <b>+2.0 s</b>; skip a gate, <b>+1.0 s</b>.</p>' +
+      '<div class="ovbtns"><button class="primary" type="button" data-act="start">Start &mdash; Space</button></div></div>';
+    ov.hidden = false;
+  }
+  function finish() {
+    G.state = 'done';
+    var total = G.t + G.pen;
+    var key = bestKey();
+    var b = bests[key];
+    G.newBest = !b || total < b.t;
+    if (G.newBest) {
+      bests[key] = { t: total, gates: G.gates.length, clean: G.clean, when: Date.now() };
+      saveBests();
+    }
+    lockSettings(false);
+    var bb = bests[key];
+    ov.innerHTML = '<div class="ovcard">' +
+      '<h2>' + (G.newBest ? 'New best on this piste' : 'Run complete') + '</h2>' +
+      '<div class="time">' + total.toFixed(2) + '<span>s</span></div>' +
+      '<p>' + G.clean + ' clean &middot; ' + G.hits + ' pole' + (G.hits === 1 ? '' : 's') + ' &middot; ' + G.missed + ' missed' +
+      (G.pen ? ' &middot; +' + G.pen.toFixed(1) + ' s in penalties' : '') + '</p>' +
+      '<p>Best here: <b>' + bb.t.toFixed(2) + ' s</b></p>' +
+      '<div class="ovbtns">' +
+      '<button class="primary" type="button" data-act="again">Ski again &mdash; R</button>' +
+      '<button type="button" data-act="copy">Copy result</button>' +
+      '<button type="button" data-act="png">Save card</button>' +
+      '</div></div>';
+    ov.hidden = false;
+    syncStats();
+  }
+
+  ov.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'start') startRun();
+    else if (act === 'again') startRun();
+    else if (act === 'resume') resumeRun();
+    else if (act === 'copy') copyResult();
+    else if (act === 'png') saveCard();
+  });
+
+  /* ---------- physics ---------- */
+  function step(dt) {
+    var sn = SNOW[S.snow];
+    var rad = S.slope * Math.PI / 180;
+    var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+
+    var a = 9.81 * Math.sin(rad) * sn.g * 0.62;
+    if (keys.tuck) a *= 1.45;
+    if (keys.brake) a *= 0.15;
+    G.v += (a - 0.008 * G.v * G.v) * dt;
+    if (keys.brake) G.v -= 3.4 * dt;
+    G.v = clamp(G.v, 2.2, 32);
+
+    var turnMax = 2.5 * sn.grip / (1 + G.v / 13);
+    if (keys.tuck) turnMax *= 0.6;
+    if (steer) G.h += steer * turnMax * dt;
+    else G.h *= Math.exp(-2.2 * dt);
+    G.h = clamp(G.h, -1.05, 1.05);
+
+    G.v -= Math.abs(steer) * G.v * 0.30 * dt;   // carving scrubs speed
+
+    var prevD = G.d;
+    G.d += G.v * Math.cos(G.h) * dt;
+    G.x += G.v * Math.sin(G.h) * dt;
+
+    if (G.x < 0.9) { G.x = 0.9; if (G.h < 0) { G.h = -G.h * 0.5; G.v *= 0.7; } }
+    if (G.x > PISTE_W - 0.9) { G.x = PISTE_W - 0.9; if (G.h > 0) { G.h = -G.h * 0.5; G.v *= 0.7; } }
+
+    G.t += dt;
+
+    G.trailTick += dt;
+    if (G.trailTick > 0.05) {
+      G.trailTick = 0;
+      G.trail.push({ x: G.x, d: G.d });
+      if (G.trail.length > 240) G.trail.shift();
+    }
+
+    for (var i = 0; i < G.gates.length; i++) {
+      var g = G.gates[i];
+      if (g.state !== 'pending') continue;
+      if (prevD < g.d && G.d >= g.d) {
+        var dx = G.x - g.cx;
+        if (Math.abs(dx) <= g.w / 2) {
+          g.state = 'clean'; G.clean++;
+          flash('CLEAN', '#1f6fd0');
+        } else {
+          var near = Math.min(Math.abs(dx - g.w / 2), Math.abs(dx + g.w / 2));
+          if (near < 0.85) { g.state = 'hit'; G.hits++; G.pen += 2; flash('POLE +2.0 s', '#e2404b'); }
+          else { g.state = 'missed'; G.missed++; G.pen += 1; flash('MISSED +1.0 s', '#ffb703'); }
+        }
+      }
+    }
+
+    if (S.yeti) {
+      if (!G.yeti) spawnYeti();
+      G.yeti.d += 3.0 * dt;
+      if (Math.abs(G.yeti.d - G.d) < 1.4 && Math.abs(G.yeti.x - G.x) < 1.5) {
+        G.pen += 3;
+        flash('YETI! +3.0 s', '#12222c');
+        spawnYeti();
+      } else if (G.yeti.d < G.d - 60) {
+        spawnYeti();
+      }
+    }
+
+    if (G.d >= S.len) finish();
+
+    syncHud();
+  }
+
+  function syncHud() {
+    var total = G.t + G.pen;
+    hTime.textContent = total.toFixed(2);
+    var done = 0;
+    for (var i = 0; i < G.gates.length; i++) if (G.gates[i].state !== 'pending') done++;
+    hGates.textContent = done + '/' + G.gates.length;
+    hSpeed.textContent = Math.round(G.v * 3.6);
+    mapDist.textContent = Math.min(Math.round(G.d), S.len) + ' / ' + S.len + ' m';
+  }
+
+  /* ---------- drawing ---------- */
+  function fit() {
+    var r = cv.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(200, Math.round(r.width));
+    var h = Math.max(200, Math.round(r.height));
+    if (cv.width !== Math.round(w * DPR) || cv.height !== Math.round(h * DPR)) {
+      cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    }
+    VW = w; VH = h;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function pine(x, y, u) {
+    var h = 3.6 * u, w = 1.5 * u;
+    ctx.fillStyle = '#0d4d36';
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0a3a29';
+    ctx.beginPath(); ctx.moveTo(x, y - h * 0.62); ctx.lineTo(x + w * 0.78, y + h * 0.06); ctx.lineTo(x - w * 0.78, y + h * 0.06); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b2a1c';
+    ctx.fillRect(x - 0.16 * u, y, 0.32 * u, 0.7 * u);
+  }
+
+  function drawYeti(X, Y, u) {
+    if (!G.yeti) return;
+    var px = X(G.yeti.x), py = Y(G.yeti.d);
+    if (py < -80 || py > VH + 80) return;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.lineWidth = Math.max(1.5, u * 0.08);
+    ctx.strokeStyle = '#12222c';
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.95 * u, 1.15 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-0.95 * u, 0.2 * u, 0.45 * u, 0.28 * u, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0.95 * u, 0.2 * u, 0.45 * u, 0.28 * u, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#12222c';
+    ctx.beginPath(); ctx.arc(-0.32 * u, -0.45 * u, 0.12 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0.32 * u, -0.45 * u, 0.12 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-0.3 * u, -0.05 * u); ctx.quadraticCurveTo(0, 0.22 * u, 0.3 * u, -0.05 * u); ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    fit();
+    var pm = Math.min(VH / VIEW, VW / 26);
+    var midX = VW / 2;
+    var sy = VH * 0.72;
+    var X = function (m) { return midX + (m - PISTE_W / 2) * pm; };
+    var Y = function (md) { return sy - (md - G.d) * pm; };
+
+    // snow
+    var grd = ctx.createLinearGradient(0, 0, 0, VH);
+    grd.addColorStop(0, '#e7f2fa');
+    grd.addColorStop(1, '#fbfdff');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, VW, VH);
+
+    // off-piste tint
+    ctx.fillStyle = 'rgba(31,111,208,.05)';
+    ctx.fillRect(0, 0, X(0), VH);
+    ctx.fillRect(X(PISTE_W), 0, VW - X(PISTE_W), VH);
+
+    // contour lines
+    ctx.strokeStyle = 'rgba(31,111,208,.12)';
+    ctx.lineWidth = 1;
+    var c0 = Math.floor((G.d - 8) / 7) * 7;
+    for (var cd = c0; cd < G.d + VIEW + 8; cd += 7) {
+      var cy = Y(cd);
+      ctx.beginPath();
+      for (var px = 0; px <= VW; px += 24) {
+        var yy = cy + Math.sin(px * 0.012 + cd * 0.07) * 4;
+        if (px === 0) ctx.moveTo(px, yy); else ctx.lineTo(px, yy);
+      }
+      ctx.stroke();
+    }
+
+    // trees
+    var t0 = Math.floor((G.d - 6) / 5) * 5;
+    for (var td = t0; td < G.d + VIEW + 6; td += 5) {
+      for (var side = 0; side < 2; side++) {
+        var r = rnd(td * 0.73 + side * 37.7);
+        var tx = side === 0 ? -(2.6 + r * 5.5) : PISTE_W + 2.6 + r * 5.5;
+        var ty = Y(td + r * 4);
+        var tsx = X(tx);
+        if (tsx < -30 || tsx > VW + 30) continue;
+        pine(tsx, ty, pm * (0.7 + rnd(td * 1.9 + side * 11.3) * 0.7));
+      }
+    }
+
+    // piste edges
+    ctx.save();
+    ctx.strokeStyle = 'rgba(18,34,44,.34)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 9]);
+    ctx.lineDashOffset = -(G.d * pm) % 18;
+    ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), VH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(PISTE_W), 0); ctx.lineTo(X(PISTE_W), VH); ctx.stroke();
+    ctx.restore();
+
+    // finish
+    var fy = Y(S.len);
+    if (fy > -60 && fy < VH + 60) {
+      var cells = 10, cw = (X(PISTE_W) - X(0)) / cells, ch = Math.max(6, pm * 0.8);
+      for (var r2 = 0; r2 < 2; r2++) {
+        for (var c2 = 0; c2 < cells; c2++) {
+          ctx.fillStyle = ((r2 + c2) % 2) ? '#12222c' : '#ffffff';
+          ctx.fillRect(X(0) + c2 * cw, fy + r2 * ch, cw, ch);
+        }
+      }
+      ctx.fillStyle = '#12222c';
+      ctx.font = '700 ' + Math.max(11, pm * 1.05) + 'px "Albert Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FINISH', midX, fy - 8);
+      ctx.textAlign = 'left';
+    }
+
+    // gates
+    for (var i = 0; i < G.gates.length; i++) {
+      var gt = G.gates[i];
+      var gy = Y(gt.d);
+      if (gy < -60 || gy > VH + 60) continue;
+      var alpha = gt.state === 'pending' ? 1 : (gt.state === 'clean' ? 0.28 : 0.45);
+      var col = gt.c === 0 ? '#e2404b' : '#1f6fd0';
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X(gt.cx - gt.w / 2), gy); ctx.lineTo(X(gt.cx + gt.w / 2), gy); ctx.stroke();
+      var pw = Math.max(5, 0.42 * pm), ph = Math.max(10, 1.15 * pm);
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
+        var poleX = X(gt.cx + s2 * gt.w / 2);
+        ctx.fillStyle = col;
+        rr(poleX - pw / 2, gy - ph, pw, ph, pw / 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(poleX, gy - ph);
+        ctx.lineTo(poleX + s2 * ph * 0.85, gy - ph * 0.78);
+        ctx.lineTo(poleX, gy - ph * 0.56);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // trail
+    if (G.trail.length > 1) {
+      for (var k = 1; k < G.trail.length; k++) {
+        var p0 = G.trail[k - 1], p1 = G.trail[k];
+        ctx.strokeStyle = 'rgba(31,111,208,' + (0.04 + 0.34 * (k / G.trail.length)).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1.5, pm * 0.22);
+        ctx.beginPath(); ctx.moveTo(X(p0.x), Y(p0.d)); ctx.lineTo(X(p1.x), Y(p1.d)); ctx.stroke();
+      }
+    }
+
+    drawYeti(X, Y, pm);
+
+    // skier
+    ctx.save();
+    ctx.translate(X(G.x), sy);
+    ctx.rotate(G.h);
+    ctx.fillStyle = '#12222c';
+    rr(-0.78 * pm, -1.2 * pm, 0.3 * pm, 2.4 * pm, 0.15 * pm); ctx.fill();
+    rr(0.48 * pm, -1.2 * pm, 0.3 * pm, 2.4 * pm, 0.15 * pm); ctx.fill();
+    ctx.fillStyle = '#0f5c3f';
+    ctx.beginPath(); ctx.arc(0, 0.14 * pm, 0.66 * pm, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath(); ctx.arc(0, -0.4 * pm, 0.44 * pm, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#12222c';
+    ctx.beginPath(); ctx.arc(0, -0.4 * pm, 0.2 * pm, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- loop ---------- */
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = (ts - G.lastTs) / 1000;
+    G.lastTs = ts;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+    if (G.state === 'run') step(dt);
+    draw();
+  }
+
+  /* ---------- controls ---------- */
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    var inField = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+    var k = e.key;
+
+    // easter egg buffer
+    if (k && k.length === 1) {
+      buf = (buf + k.toLowerCase()).slice(-8);
+      if (buf.indexOf('yeti') !== -1) { buf = ''; enableYeti(); }
+    }
+
+    if (inField && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown')) return;
+
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keys.left = true; e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { keys.right = true; e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { keys.tuck = true; e.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') { keys.brake = true; e.preventDefault(); }
+    else if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
+      if (e.target && e.target.tagName === 'BUTTON') return;
+      e.preventDefault();
+      if (G.state === 'idle') startRun();
+      else if (G.state === 'run') pauseRun();
+      else if (G.state === 'paused') resumeRun();
+      else if (G.state === 'done') startRun();
+    }
+    else if (k === 'r' || k === 'R') { if (!inField) { startRun(); } }
+    else if (k === 'Escape') { if (G.state === 'run') pauseRun(); }
+  });
+  document.addEventListener('keyup', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') keys.tuck = false;
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') keys.brake = false;
+  });
+  window.addEventListener('blur', function () { keys.left = keys.right = keys.tuck = keys.brake = false; });
+
+  var buf = '';
+
+  function holdBtn(el, key) {
+    var on = function (e) { e.preventDefault(); keys[key] = true; if (el.setPointerCapture && e.pointerId != null) { try { el.setPointerCapture(e.pointerId); } catch (err) {} } };
+    var off = function (e) { if (e) e.preventDefault(); keys[key] = false; };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  holdBtn($('tLeft'), 'left');
+  holdBtn($('tRight'), 'right');
+  holdBtn($('tTuck'), 'tuck');
+
+  cv.addEventListener('pointerdown', function () {
+    if (G.state === 'idle' || G.state === 'done') startRun();
+    else if (G.state === 'paused') resumeRun();
+  });
+
+  /* ---------- easter egg ---------- */
+  function enableYeti() {
+    if (S.yeti) return;
+    S.yeti = true;
+    saveSettings();
+    flash('The yeti stirs', '#12222c');
+    if (G.state === 'run') spawnYeti();
+  }
+
+  /* ---------- settings ---------- */
+  function readInputs() {
+    S.slope = clamp(+sSlope.value || DEF.slope, 8, 32);
+    S.gap = clamp(+sGap.value || DEF.gap, 14, 40);
+    S.len = clamp(+sLen.value || DEF.len, 160, 600);
+    saveSettings();
+  }
+  function writeInputs() {
+    sSlope.value = S.slope; sGap.value = S.gap; sLen.value = S.len;
+    segBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-snow') === S.snow); });
+    oSlope.textContent = S.slope + '\u00b0';
+    oGap.textContent = S.gap + ' m';
+    oLen.textContent = S.len + ' m';
+    snowNote.textContent = SNOW[S.snow].note;
+    pisteName.textContent = SNOW[S.snow].label + ' \u00b7 ' + S.slope + '\u00b0';
+  }
+  function syncStats() {
+    var g = grade();
+    gradeEl.textContent = g.name;
+    badgeEl.style.borderLeftColor = g.colour;
+    stGrad.innerHTML = pct().toFixed(0) + '<small>%</small>';
+    stDrop.innerHTML = Math.round(S.len * Math.sin(S.slope * Math.PI / 180)) + '<small>m</small>';
+    stGates.textContent = gateCount();
+    var b = bests[bestKey()];
+    stBest.innerHTML = b ? b.t.toFixed(2) + '<small>s</small>' : '\u2014';
+  }
+  function settingsChanged() {
+    readInputs();
+    writeInputs();
+    syncStats();
+    if (G.state === 'run' || G.state === 'paused') return;
+    resetRun();
+    showIdle();
+    syncHud();
+  }
+  sSlope.addEventListener('input', settingsChanged);
+  sGap.addEventListener('input', settingsChanged);
+  sLen.addEventListener('input', settingsChanged);
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (G.state === 'run' || G.state === 'paused') return;
+      S.snow = b.getAttribute('data-snow');
+      settingsChanged();
+    });
+  });
+
+  $('btnGo').addEventListener('click', function () { this.blur(); startRun(); });
+
+  $('btnSurprise').addEventListener('click', function () {
+    if (G.state === 'run' || G.state === 'paused') return;
+    S.slope = 8 + Math.floor(Math.random() * 25);
+    S.gap = 14 + Math.floor(Math.random() * 27);
+    S.len = 160 + Math.floor(Math.random() * 23) * 20;
+    var sn = ['powder', 'packed', 'ice'];
+    S.snow = sn[Math.floor(Math.random() * 3)];
+    saveSettings();
+    writeInputs();
+    syncStats();
+    resetRun();
+    showIdle();
+    syncHud();
+    flash('New piste', '#0f5c3f');
+    this.blur();
+  });
+
+  $('btnReset').addEventListener('click', function () {
+    bests = {};
+    saveBests();
+    syncStats();
+    flash('Bests cleared', '#12222c');
+    this.blur();
+  });
+
+  /* ---------- export ---------- */
+  function resultText() {
+    var total = G.t + G.pen;
+    var g = grade();
+    return 'Fall Line \u2014 ' + total.toFixed(2) + ' s\n' +
+      G.clean + ' clean, ' + G.hits + ' pole' + (G.hits === 1 ? '' : 's') + ', ' + G.missed + ' missed' +
+      (G.pen ? ' (+' + G.pen.toFixed(1) + ' s penalties)' : '') + '\n' +
+      'Piste: ' + S.snow + ', ' + S.slope + '\u00b0, ' + S.gap + ' m gates, ' + S.len + ' m, ' + pct().toFixed(0) + '% gradient (' + g.name + ')\n' +
+      'Daily Drop';
+  }
+  function copyResult() {
+    var text = resultText();
+    var done = function () { flash('Copied', '#0f5c3f'); };
+    var fallback = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        done();
+      } catch (e) { flash('Copy blocked', '#e2404b'); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  function saveCard() {
+    var W = 1080, H = 1350;
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    if (!x) { flash('No canvas', '#e2404b'); return; }
+
+    var bg = x.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#e7f2fa');
+    bg.addColorStop(1, '#ffffff');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#0f5c3f'; x.fillRect(0, 0, W, 22);
+
+    x.fillStyle = '#5f7c8f';
+    x.font = '600 26px "Albert Sans", sans-serif';
+    x.fillText('DAILY DROP', 64, 108);
+
+    x.fillStyle = '#12222c';
+    x.font = '800 108px "Baloo 2", sans-serif';
+    x.fillText('Fall Line', 60, 214);
+
+    var total = G.t + G.pen;
+    x.font = '700 210px "Handjet", "Albert Sans", sans-serif';
+    x.fillText(total.toFixed(2), 58, 410);
+    x.font = '600 48px "Albert Sans", sans-serif';
+    x.fillStyle = '#5f7c8f';
+    x.fillText('seconds', 60, 470);
+
+    x.fillStyle = '#12222c';
+    x.font = '600 36px "Albert Sans", sans-serif';
+    x.fillText(G.clean + ' clean  \u00b7  ' + G.hits + ' pole' + (G.hits === 1 ? '' : 's') + '  \u00b7  ' + G.missed + ' missed', 60, 540);
+    if (G.pen) {
+      x.fillStyle = '#e2404b';
+      x.fillText('+' + G.pen.toFixed(1) + ' s in penalties', 60, 590);
+    }
+
+    // trail panel
+    var px0 = 60, py0 = 640, pw = 960, ph = 470;
+    x.fillStyle = '#ffffff';
+    x.strokeStyle = '#12222c';
+    x.lineWidth = 4;
+    x.beginPath();
+    if (x.roundRect) x.roundRect(px0, py0, pw, ph, 26); else x.rect(px0, py0, pw, ph);
+    x.fill(); x.stroke();
+
+    x.fillStyle = '#5f7c8f';
+    x.font = '600 24px "Albert Sans", sans-serif';
+    x.fillText('THE LINE YOU SKIED', px0 + 26, py0 + 44);
+
+    if (G.trail.length > 1) {
+      var pad = 40;
+      x.strokeStyle = '#1f6fd0';
+      x.lineWidth = 6;
+      x.lineJoin = 'round';
+      x.beginPath();
+      for (var i = 0; i < G.trail.length; i++) {
+        var tp = G.trail[i];
+        var tx = px0 + pad + (tp.x / PISTE_W) * (pw - pad * 2);
+        var ty = py0 + 70 + (tp.d / S.len) * (ph - 100);
+        if (i === 0) x.moveTo(tx, ty); else x.lineTo(tx, ty);
+      }
+      x.stroke();
+    }
+
+    x.fillStyle = '#12222c';
+    x.font = '600 32px "Albert Sans", sans-serif';
+    x.fillText(S.snow + '  \u00b7  ' + S.slope + '\u00b0  \u00b7  ' + S.gap + ' m gates  \u00b7  ' + S.len + ' m', 60, 1190);
+    x.fillStyle = '#5f7c8f';
+    x.fillText(pct().toFixed(0) + '% gradient \u00b7 ' + grade().name + ' \u00b7 ' + new Date().toLocaleDateString('en-GB'), 60, 1240);
+
+    var name = 'fall-line-' + total.toFixed(2).replace('.', '-') + 's.png';
+    try {
+      c.toBlob(function (blob) {
+        if (!blob) { flash('Card failed', '#e2404b'); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        flash('Card saved', '#0f5c3f');
+      }, 'image/png');
+    } catch (e) { flash('Card failed', '#e2404b'); }
+  }
+
+  /* ---------- boot ---------- */
+  if (document.fonts && document.fonts.load) {
+    try {
+      document.fonts.load('400 16px "Baloo 2"');
+      document.fonts.load('800 20px "Baloo 2"');
+      document.fonts.load('400 16px "Albert Sans"');
+      document.fonts.load('600 16px "Albert Sans"');
+      document.fonts.load('400 16px "Handjet"');
+      document.fonts.load('700 20px "Handjet"');
+    } catch (e) {}
+  }
+
+  writeInputs();
+  syncStats();
+  resetRun();
+  showIdle();
+  syncHud();
+  requestAnimationFrame(frame);
+
+  window.addEventListener('resize', function () { fit(); });
+})();
+</script>
+</body>
+</html>
