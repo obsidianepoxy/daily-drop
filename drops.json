@@ -864,5 +864,18 @@
       "Zen Kaku Gothic New",
       "M PLUS 1 Code"
     ]
+  },
+  {
+    "slug": "brew-receipt",
+    "title": "Brew Receipt — your cup, itemised on the till",
+    "blurb": "Type in your dose, brew water, what landed in the cup and the TDS reading; the till prints the brew ratio, the extraction yield, a verdict and your spot on the brewing control chart.",
+    "category": "coffee",
+    "theme": "thermal-till-receipt",
+    "date": "2027-01-01",
+    "file": "drops/brew-receipt/index.html",
+    "fonts": [
+      "Jersey 15",
+      "Overpass"
+    ]
   }
 ]

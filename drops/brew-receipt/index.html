@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brew Receipt — your cup, itemised on the till</title>
+<meta name="description" content="Type in your dose, brew water, what landed in the cup and the TDS reading. The till prints your brew ratio, extraction yield and where the cup sits on the brewing control chart.">
+<meta name="theme-color" content="#14110d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314110d'/%3E%3Cpath d='M8 5h16v19l-4 3h-8l-4-3z' fill='%23f6f2e7'/%3E%3Cpath d='M11 11h10M11 15h10M11 19h6' stroke='%23241f18' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Overpass:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --counter:#14110d;
+    --counter-2:#1d1813;
+    --paper:#f6f2e7;
+    --paper-2:#ece5d3;
+    --ink:#241f18;
+    --ink-soft:#7a7064;
+    --rule:#c3b79e;
+    --good:#2c6b46;
+    --bad:#bf3320;
+    --disp:"Jersey 15","Courier New",ui-monospace,monospace;
+    --ui:"Overpass",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    min-height:100vh;
+    font-family:var(--ui);
+    font-size:15px;
+    line-height:1.45;
+    color:var(--paper);
+    background-color:var(--counter);
+    background-image:
+      radial-gradient(900px 520px at 50% -8%, rgba(120,84,44,.42), rgba(120,84,44,0) 70%),
+      radial-gradient(520px 520px at 108% 112%, rgba(80,52,26,.40), rgba(80,52,26,0) 70%),
+      radial-gradient(360px 360px at -6% 96%, rgba(60,40,22,.5), rgba(60,40,22,0) 70%);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p{ margin:0; }
+  button{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid #f2c14e; outline-offset:2px; }
+
+  .stage{
+    max-width:1120px;
+    margin:0 auto;
+    padding:clamp(16px,3vw,34px) clamp(12px,2.4vw,22px) 44px;
+    display:grid;
+    grid-template-columns:minmax(0,430px) minmax(0,1fr);
+    gap:clamp(18px,3.2vw,40px);
+    align-items:start;
+  }
+
+  /* ---------- shop sign above the paper ---------- */
+  .sign{ grid-column:1; }
+  .sign h1{
+    font-family:var(--disp);
+    font-weight:400;
+    font-size:clamp(30px,5.2vw,46px);
+    line-height:.96;
+    letter-spacing:.01em;
+    color:#f7edd6;
+    text-transform:uppercase;
+  }
+  .sign h1 em{ font-style:normal; color:#f2c14e; }
+  .sign p{
+    margin-top:8px;
+    font-size:13.5px;
+    color:#b9a98e;
+    max-width:44ch;
+  }
+  .sign a.back{
+    display:inline-block; margin-top:12px;
+    font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+    color:#d8c7a8; text-decoration:none;
+    border-bottom:1px dashed rgba(216,199,168,.5);
+  }
+  .sign a.back:hover{ color:#f2c14e; border-color:#f2c14e; }
+
+  /* ---------- the paper ---------- */
+  .wrap-paper{ grid-column:1; position:relative; margin-top:18px; }
+  .paper{
+    position:relative;
+    background:var(--paper);
+    color:var(--ink);
+    padding:22px 20px 26px;
+    font-family:var(--disp);
+    filter:drop-shadow(0 20px 34px rgba(0,0,0,.55)) drop-shadow(0 2px 0 rgba(0,0,0,.3));
+    --z:13px;
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/var(--z) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top/var(--z) 51% repeat-x;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/var(--z) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top/var(--z) 51% repeat-x;
+  }
+  .paper::before{ /* a faint coffee ring on the paper */
+    content:""; position:absolute; right:4px; bottom:56px;
+    width:150px; height:150px; border-radius:50%;
+    border:11px solid rgba(150,104,52,.09);
+    box-shadow:inset 0 0 0 3px rgba(150,104,52,.05);
+    pointer-events:none;
+  }
+  .pap-head{ text-align:center; }
+  .pap-head .shop{ font-size:31px; line-height:1; letter-spacing:.03em; }
+  .pap-head .sub{ font-size:14px; letter-spacing:.16em; color:var(--ink-soft); margin-top:4px; }
+  .pap-head .when{ font-size:13px; letter-spacing:.12em; color:var(--ink-soft); margin-top:2px; }
+
+  .dash{ border:0; border-top:2px dashed var(--rule); margin:12px 0; }
+  .dash.solid{ border-top:2px solid var(--ink); }
+
+  /* keys for the method */
+  .keys{ display:flex; flex-wrap:wrap; gap:6px; }
+  .key{
+    flex:1 1 auto; min-width:88px;
+    font-family:var(--disp); font-size:15px; letter-spacing:.06em;
+    background:transparent; border:2px solid var(--rule); border-radius:3px;
+    padding:7px 8px; cursor:pointer; text-transform:uppercase; color:var(--ink-soft);
+    transition:background .12s, border-color .12s, color .12s;
+  }
+  .key:hover{ border-color:var(--ink); color:var(--ink); }
+  .key[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+
+  /* input lines */
+  .line{ display:flex; align-items:baseline; gap:8px; padding:5px 0; }
+  .line label{
+    font-size:16px; letter-spacing:.1em; white-space:nowrap;
+  }
+  .line .dots{ flex:1 1 auto; border-bottom:2px dotted var(--rule); transform:translateY(-4px); }
+  .line .val{ display:flex; align-items:baseline; gap:4px; white-space:nowrap; }
+  .line input{
+    font-family:var(--disp); font-size:20px; line-height:1;
+    width:4.6em; text-align:right; color:var(--ink);
+    background:rgba(36,31,24,.04); border:0; border-bottom:2px solid var(--ink);
+    padding:3px 4px; -moz-appearance:textfield; appearance:textfield;
+  }
+  .line input::-webkit-outer-spin-button,
+  .line input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .line input:focus{ background:#fff8e6; outline:0; box-shadow:0 0 0 2px var(--ink); }
+  .line input.bad{ border-bottom-color:var(--bad); background:rgba(191,51,32,.09); }
+  .line .unit{ font-size:14px; letter-spacing:.08em; color:var(--ink-soft); min-width:1.1em; }
+  .st{
+    font-family:var(--disp); font-size:18px; line-height:1;
+    width:26px; height:26px; border-radius:3px;
+    border:2px solid var(--rule); background:transparent; color:var(--ink-soft);
+    cursor:pointer; padding:0; align-self:center;
+  }
+  .st:hover{ border-color:var(--ink); color:var(--ink); }
+
+  /* printed result lines */
+  .out{ display:flex; align-items:baseline; gap:8px; padding:4px 0; }
+  .out .k{ font-size:16px; letter-spacing:.1em; }
+  .out .dots{ flex:1 1 auto; border-bottom:2px dotted var(--rule); transform:translateY(-4px); }
+  .out .v{ font-size:20px; letter-spacing:.03em; }
+  .out.big .v{ font-size:26px; }
+
+  .verdict{
+    margin:10px 0 2px;
+    font-size:clamp(27px,6vw,34px);
+    line-height:.95; letter-spacing:.03em;
+    text-align:center; text-transform:uppercase;
+  }
+  .verdict.good{ color:var(--good); }
+  .verdict.bad{ color:var(--bad); }
+  .verdict.idle{ color:var(--ink-soft); }
+  .advice{
+    font-family:var(--ui); font-size:13.5px; line-height:1.4;
+    text-align:center; color:var(--ink); padding:0 4px;
+  }
+  .advice b{ font-weight:600; }
+
+  .chart{ display:block; width:100%; height:auto; margin:2px auto 0; max-width:320px; }
+  .chart text{ font-family:var(--disp); fill:var(--ink-soft); }
+  .chart .axis{ stroke:var(--ink); stroke-width:1.4; }
+  .chart .tick{ stroke:var(--rule); stroke-width:1; }
+  .chart .win{ fill:rgba(44,107,70,.16); stroke:var(--good); stroke-width:1.6; stroke-dasharray:4 3; }
+  .chart .dot{ fill:var(--bad); stroke:var(--paper); stroke-width:1.5; }
+  .chart .dot.good{ fill:var(--good); }
+  .chart .ring{ fill:none; stroke:var(--ink); stroke-width:1; opacity:.35; }
+  .chart .lbl{ fill:var(--ink); font-size:11px; letter-spacing:.08em; }
+
+  /* rubber stamp */
+  .stamp{
+    position:absolute; right:10px; top:6px;
+    font-family:var(--disp); font-size:17px; letter-spacing:.1em;
+    color:var(--good); border:2px solid var(--good); border-radius:6px;
+    padding:2px 7px; transform:rotate(-9deg);
+    opacity:.9; pointer-events:none; text-transform:uppercase;
+    display:none;
+  }
+  .stamp.on{ display:block; animation:thunk .22s ease-out; }
+  @keyframes thunk{ from{ transform:rotate(-9deg) scale(1.5); opacity:0; } to{ transform:rotate(-9deg) scale(1); opacity:.9; } }
+
+  /* barcode */
+  .barcode{
+    display:flex; align-items:stretch; gap:0; height:44px; margin:10px auto 4px;
+    cursor:pointer; width:min(100%,280px); border:0; background:transparent; padding:0;
+  }
+  .barcode i{ display:block; background:var(--ink); }
+  .barcode i.g{ background:transparent; }
+  .code-line{ text-align:center; font-size:14px; letter-spacing:.28em; color:var(--ink-soft); }
+  .thanks{ text-align:center; font-size:15px; letter-spacing:.16em; margin-top:8px; color:var(--ink-soft); }
+
+  /* easter egg line, hidden until the barcode is tapped five times */
+  .egg{
+    display:none; margin-top:10px; text-align:center;
+    font-size:16px; letter-spacing:.06em; color:var(--bad);
+    border-top:2px dashed var(--bad); padding-top:8px;
+  }
+  .egg.on{ display:block; animation:wiggle .5s ease-in-out; }
+  @keyframes wiggle{ 0%,100%{ transform:rotate(0); } 25%{ transform:rotate(-1.2deg); } 75%{ transform:rotate(1.2deg); } }
+
+  /* ---------- side rail ---------- */
+  .rail{ grid-column:2; display:flex; flex-direction:column; gap:22px; }
+  .rail h2{
+    font-family:var(--disp); font-weight:400; font-size:24px; letter-spacing:.06em;
+    color:#f7edd6; text-transform:uppercase;
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .rail h2 .n{ font-size:16px; color:#f2c14e; letter-spacing:.1em; }
+  .rail p.note{ font-size:13.5px; color:#b9a98e; max-width:60ch; }
+  .rail p.note b{ color:#e7d9bb; font-weight:600; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    font-family:var(--ui); font-size:12.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    background:#2a231a; color:#f2e6cc; border:1px solid #4a3f2f; border-bottom-width:3px;
+    border-radius:6px; padding:9px 13px; cursor:pointer;
+  }
+  .btn:hover{ background:#3a3124; color:#fff6e2; }
+  .btn:active{ border-bottom-width:1px; transform:translateY(2px); }
+  .btn.primary{ background:#f2c14e; border-color:#c79a2c; color:#20190f; }
+  .btn.primary:hover{ background:#ffd66b; }
+  .btn.ghost{ background:transparent; border-color:#4a3f2f; color:#b9a98e; }
+  .btn.ghost:hover{ color:#f2e6cc; }
+
+  .stubs{ display:flex; flex-direction:column; gap:8px; }
+  .stub{
+    display:grid; grid-template-columns:1fr auto; gap:2px 10px;
+    background:var(--paper); color:var(--ink);
+    border-radius:2px; padding:9px 12px 8px;
+    font-family:var(--disp);
+    border-left:5px solid var(--rule);
+    cursor:pointer; text-align:left;
+    transition:transform .1s ease;
+  }
+  .stub:hover{ transform:translateX(3px); }
+  .stub.good{ border-left-color:var(--good); }
+  .stub.bad{ border-left-color:var(--bad); }
+  .stub .top{ font-size:15px; letter-spacing:.08em; }
+  .stub .top .m{ color:var(--ink-soft); }
+  .stub .num{ font-size:17px; letter-spacing:.04em; grid-column:2; grid-row:1; text-align:right; }
+  .stub .bot{ font-size:13px; letter-spacing:.06em; color:var(--ink-soft); grid-column:1 / -1; }
+  .stub .x{
+    grid-column:2; grid-row:2; justify-self:end; align-self:end;
+    background:transparent; border:0; color:var(--ink-soft); cursor:pointer;
+    font-family:var(--ui); font-size:14px; padding:0 2px; line-height:1;
+  }
+  .stub .x:hover{ color:var(--bad); }
+  .empty{
+    font-size:13.5px; color:#8d8069; border:1px dashed #4a3f2f; border-radius:8px;
+    padding:14px; line-height:1.5;
+  }
+  .hints{ font-size:12.5px; color:#8d8069; line-height:1.7; }
+  .hints kbd{
+    font-family:var(--disp); font-size:14px; letter-spacing:.06em;
+    background:#2a231a; border:1px solid #4a3f2f; border-radius:4px; padding:1px 6px; color:#e7d9bb;
+  }
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px);
+    background:#f2c14e; color:#20190f; font-size:13px; font-weight:600; letter-spacing:.06em;
+    text-transform:uppercase; padding:9px 16px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; z-index:9;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  .glyph{ text-align:center; font-size:12px; color:#5c5242; margin-top:6px; letter-spacing:.3em; }
+
+  @media (max-width:880px){
+    .stage{ grid-template-columns:minmax(0,1fr); }
+    .rail{ grid-column:1; }
+    .wrap-paper{ margin-top:14px; }
+    .sign h1{ font-size:clamp(28px,8vw,38px); }
+  }
+  @media (max-width:400px){
+    .paper{ padding:20px 14px 24px; }
+    .line label{ font-size:15px; letter-spacing:.06em; }
+    .line input{ width:4em; font-size:18px; }
+    .st{ width:24px; height:24px; }
+    .out .k{ font-size:15px; }
+    .out .v{ font-size:18px; }
+    .pap-head .shop{ font-size:26px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+
+  <header class="sign">
+    <h1>Brew <em>Receipt</em></h1>
+    <p>Type in what you brewed — the dose, the water, what landed in the cup, the TDS — and the till prints the ratio, the extraction yield, and where your cup sits on the brewing control chart.</p>
+    <a class="back" href="../../index.html">&larr; all drops</a>
+  </header>
+
+  <div class="wrap-paper">
+    <article class="paper" id="paper">
+
+      <div class="pap-head">
+        <div class="shop">DAILY DROP</div>
+        <div class="sub">BREW RECEIPT</div>
+        <div class="when" id="when">&nbsp;</div>
+      </div>
+
+      <div class="stamp" id="stamp">IN WINDOW</div>
+
+      <hr class="dash solid">
+
+      <div class="keys" id="keys" role="group" aria-label="Brew method"></div>
+
+      <hr class="dash">
+
+      <div class="line">
+        <label for="dose">DOSE</label>
+        <span class="dots"></span>
+        <span class="val">
+          <button class="st" type="button" data-for="dose" data-d="-1" aria-label="less dose">&minus;</button>
+          <input id="dose" type="number" inputmode="decimal" min="0" step="0.5" value="15" aria-describedby="help">
+          <button class="st" type="button" data-for="dose" data-d="1" aria-label="more dose">+</button>
+          <span class="unit">G</span>
+        </span>
+      </div>
+
+      <div class="line">
+        <label for="water">WATER IN</label>
+        <span class="dots"></span>
+        <span class="val">
+          <button class="st" type="button" data-for="water" data-d="-1" aria-label="less water">&minus;</button>
+          <input id="water" type="number" inputmode="decimal" min="0" step="5" value="250">
+          <button class="st" type="button" data-for="water" data-d="1" aria-label="more water">+</button>
+          <span class="unit">G</span>
+        </span>
+      </div>
+
+      <div class="line">
+        <label for="cup">IN CUP</label>
+        <span class="dots"></span>
+        <span class="val">
+          <button class="st" type="button" data-for="cup" data-d="-1" aria-label="less in the cup">&minus;</button>
+          <input id="cup" type="number" inputmode="decimal" min="0" step="5" value="220">
+          <button class="st" type="button" data-for="cup" data-d="1" aria-label="more in the cup">+</button>
+          <span class="unit">G</span>
+        </span>
+      </div>
+
+      <div class="line">
+        <label for="tds">TDS</label>
+        <span class="dots"></span>
+        <span class="val">
+          <button class="st" type="button" data-for="tds" data-d="-0.05" aria-label="less TDS">&minus;</button>
+          <input id="tds" type="number" inputmode="decimal" min="0" step="0.05" value="1.35">
+          <button class="st" type="button" data-for="tds" data-d="0.05" aria-label="more TDS">+</button>
+          <span class="unit">%</span>
+        </span>
+      </div>
+
+      <hr class="dash">
+
+      <div class="out"><span class="k">BREW RATIO</span><span class="dots"></span><span class="v" id="o-ratio">1 : 16.7</span></div>
+      <div class="out big"><span class="k">EXTRACTION</span><span class="dots"></span><span class="v" id="o-ey">19.8 %</span></div>
+      <div class="out"><span class="k">STRENGTH</span><span class="dots"></span><span class="v" id="o-tds">1.35 %</span></div>
+      <div class="out"><span class="k">LEFT IN BED</span><span class="dots"></span><span class="v" id="o-held">30.0 g</span></div>
+
+      <hr class="dash">
+
+      <div id="chartwrap"></div>
+
+      <p class="verdict idle" id="verdict">IN THE WINDOW</p>
+      <p class="advice" id="advice">Adjust a number and the till reprints.</p>
+
+      <hr class="dash">
+
+      <button class="barcode" id="barcode" type="button" title="scan me" aria-label="Barcode"></button>
+      <div class="code-line" id="codeline">0 0 0 0 0</div>
+
+      <div class="egg" id="egg">STAFF PICK: 1 : 16, a finer grind, and let it drip.</div>
+
+      <p class="thanks">THANK YOU — BREW AGAIN</p>
+
+    </article>
+  </div>
+
+  <aside class="rail">
+
+    <section>
+      <h2>Saved receipts <span class="n" id="logcount">0</span></h2>
+      <div class="stubs" id="stubs"></div>
+    </section>
+
+    <section>
+      <div class="actions">
+        <button class="btn primary" id="save" type="button">Save receipt</button>
+        <button class="btn" id="copy" type="button">Copy as text</button>
+        <button class="btn" id="random" type="button">Random brew</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+        <button class="btn ghost" id="csv" type="button">Export CSV</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to read it</h2>
+      <p class="note" id="help">
+        <b>Brew ratio</b> is water &divide; dose. <b>Extraction</b> is TDS% &times; what landed in the cup &divide; dose — the share of the dry coffee that actually dissolved. The green box is the usual target band: <b>18&ndash;22% extracted</b>, with strength between <b>1.15 and 1.45% TDS</b> for filter coffee and 8&ndash;12% for espresso. A refractometer gives you TDS; without one, leave TDS at a typical value and the ratio lines still hold.
+      </p>
+    </section>
+
+    <section>
+      <p class="hints">
+        Keys: <kbd>R</kbd> random &middot; <kbd>S</kbd> save &middot; <kbd>C</kbd> copy &middot; arrow keys nudge a focused field. Everything is kept on this device.
+      </p>
+      <p class="glyph" title="the barcode has a pulse">&#8251;</p>
+    </section>
+
+  </aside>
+
+</main>
+
+<div class="toast" id="toast">copied</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'brewReceipt.v1';
+  var METHODS = {
+    filter:   { name: 'POUR OVER',   d: { dose: 15, water: 250, cup: 220, tds: 1.35 }, win: [1.15, 1.45], ymax: 2.2 },
+    espresso: { name: 'ESPRESSO',    d: { dose: 18, water: 36,  cup: 36,  tds: 10 },   win: [8, 12],      ymax: 14 },
+    french:   { name: 'FRENCH PRESS',d: { dose: 20, water: 300, cup: 260, tds: 1.30 }, win: [1.15, 1.45], ymax: 2.2 },
+    cold:     { name: 'COLD BREW',   d: { dose: 60, water: 600, cup: 520, tds: 1.40 }, win: [1.2, 1.6],   ymax: 2.2 }
+  };
+  var ORDER = ['filter', 'espresso', 'french', 'cold'];
+
+  var el = {
+    dose: document.getElementById('dose'),
+    water: document.getElementById('water'),
+    cup: document.getElementById('cup'),
+    tds: document.getElementById('tds'),
+    keys: document.getElementById('keys'),
+    when: document.getElementById('when'),
+    ratio: document.getElementById('o-ratio'),
+    ey: document.getElementById('o-ey'),
+    tdsOut: document.getElementById('o-tds'),
+    held: document.getElementById('o-held'),
+    chart: document.getElementById('chartwrap'),
+    verdict: document.getElementById('verdict'),
+    advice: document.getElementById('advice'),
+    stamp: document.getElementById('stamp'),
+    barcode: document.getElementById('barcode'),
+    codeline: document.getElementById('codeline'),
+    egg: document.getElementById('egg'),
+    stubs: document.getElementById('stubs'),
+    logcount: document.getElementById('logcount'),
+    toast: document.getElementById('toast'),
+    save: document.getElementById('save'),
+    copy: document.getElementById('copy'),
+    random: document.getElementById('random'),
+    reset: document.getElementById('reset'),
+    csv: document.getElementById('csv')
+  };
+
+  var state = { method: 'filter', log: [], egg: false };
+  var barcodeTaps = 0;
+  var toastTimer = null;
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (s && typeof s === 'object') {
+        if (s.method && METHODS[s.method]) state.method = s.method;
+        if (Array.isArray(s.log)) state.log = s.log.slice(0, 60);
+        state.egg = !!s.egg;
+        ['dose', 'water', 'cup', 'tds'].forEach(function (k) {
+          if (typeof s[k] === 'number' && isFinite(s[k]) && s[k] >= 0) el[k].value = s[k];
+        });
+      }
+    } catch (e) { /* nothing stored yet */ }
+  }
+  function store() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        method: state.method,
+        dose: num(el.dose.value), water: num(el.water.value),
+        cup: num(el.cup.value), tds: num(el.tds.value),
+        log: state.log, egg: state.egg
+      }));
+    } catch (e) { /* storage unavailable — the page still works */ }
+  }
+
+  /* ---------- helpers ---------- */
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function f2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function pad(s, n) { s = String(s); while (s.length < n) s = ' ' + s; return s; }
+  function padR(s, n) { s = String(s); while (s.length < n) s += ' '; return s; }
+  var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  function stampNow() {
+    var d = new Date();
+    return ('0' + d.getDate()).slice(-2) + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
+      '  ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('on'); }, 1500);
+  }
+
+  /* ---------- method keys ---------- */
+  function drawKeys() {
+    el.keys.innerHTML = ORDER.map(function (k) {
+      return '<button class="key" type="button" data-m="' + k + '" aria-pressed="' + (state.method === k) + '">' +
+        METHODS[k].name + '</button>';
+    }).join('');
+  }
+  el.keys.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-m]');
+    if (!b) return;
+    setMethod(b.getAttribute('data-m'), true);
+  });
+
+  function setMethod(m, fill) {
+    state.method = m;
+    drawKeys();
+    if (fill) {
+      var d = METHODS[m].d;
+      el.dose.value = d.dose; el.water.value = d.water;
+      el.cup.value = d.cup; el.tds.value = d.tds;
+      toast(METHODS[m].name + ' preset');
+    }
+    render();
+  }
+
+  /* ---------- the maths ---------- */
+  function compute() {
+    var m = METHODS[state.method];
+    var dose = num(el.dose.value), water = num(el.water.value),
+        cup = num(el.cup.value), tds = num(el.tds.value);
+    var out = { ok: false, msg: '', dose: dose, water: water, cup: cup, tds: tds, m: m };
+
+    ['dose', 'water', 'cup', 'tds'].forEach(function (k) {
+      el[k].classList.toggle('bad', !(num(el[k].value) > 0));
+    });
+
+    if (!(dose > 0)) { out.msg = 'NO DOSE — enter the dry coffee weight in grams.'; return out; }
+    if (dose > 5000) { out.msg = 'THAT IS A SACK, NOT A DOSE — keep the dry weight under 5 kg.'; return out; }
+    if (!(water > 0)) { out.msg = 'NO WATER — enter how much water went in.'; return out; }
+    if (!(cup > 0)) { out.msg = 'NOTHING IN THE CUP — enter what the brew actually weighed.'; return out; }
+    if (cup > water * 1.08) { out.msg = 'IN CUP EXCEEDS WATER — the cup cannot weigh more than went in.'; return out; }
+    if (!(tds > 0)) { out.msg = 'NO TDS — enter the reading, or a typical value for the method.'; return out; }
+    if (tds > 30) { out.msg = 'THAT TDS LOOKS LIKE SYRUP — check the units, it is a percentage.'; return out; }
+
+    out.ok = true;
+    out.ratio = water / dose;
+    out.ey = tds * cup / dose;
+    out.held = water - cup;
+    out.strength = tds;
+    out.inWin = out.ey >= 18 && out.ey <= 22 && tds >= m.win[0] && tds <= m.win[1];
+    out.verdict = verdictOf(out);
+    out.advice = adviceOf(out);
+    return out;
+  }
+
+  function verdictOf(o) {
+    if (o.ey < 18) return 'UNDER-EXTRACTED';
+    if (o.ey > 22) return 'OVER-EXTRACTED';
+    if (o.tds < o.m.win[0]) return 'WEAK';
+    if (o.tds > o.m.win[1]) return 'STRONG';
+    return 'IN THE WINDOW';
+  }
+  function adviceOf(o) {
+    var lo = o.m.win[0], hi = o.m.win[1], weak = o.tds < lo, strong = o.tds > hi;
+    if (o.ey < 18) {
+      if (weak) return 'Sour and thin: <b>grind finer</b>, and pour a little less water.';
+      if (strong) return 'Sour but strong: <b>grind finer</b> and add water to the cup.';
+      return 'Sour, right strength: <b>grind finer</b> or let it brew a little longer.';
+    }
+    if (o.ey > 22) {
+      if (weak) return 'Bitter and thin: <b>grind coarser</b> and use less water.';
+      if (strong) return 'Bitter and heavy: <b>grind coarser</b> and add water.';
+      return 'Bitter, right strength: <b>grind coarser</b> or shorten the brew.';
+    }
+    if (weak) return 'Extraction is fine, the cup is thin: use <b>less water</b> for a tighter ratio.';
+    if (strong) return 'Extraction is fine, the cup is heavy: use <b>more water</b>.';
+    return 'Balanced. <b>Keep this recipe</b> and change one thing at a time.';
+  }
+
+  /* ---------- the chart ---------- */
+  function drawChart(o) {
+    var m = o.m;
+    var W = 300, H = 176, padL = 34, padR = 10, padT = 12, padB = 30;
+    var x0 = 14, x1 = 26, y0 = 0, y1 = m.ymax;
+    function X(v) { return padL + (clamp(v, x0, x1) - x0) / (x1 - x0) * (W - padL - padR); }
+    function Y(v) { return H - padB - (clamp(v, y0, y1) - y0) / (y1 - y0) * (H - padT - padB); }
+    var s = [];
+    s.push('<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Brewing control chart: extraction on the horizontal axis, TDS on the vertical.">');
+    // ticks
+    [14, 18, 22, 26].forEach(function (v) {
+      s.push('<line class="tick" x1="' + X(v) + '" y1="' + (H - padB) + '" x2="' + X(v) + '" y2="' + (H - padB + 5) + '"/>');
+      s.push('<text x="' + X(v) + '" y="' + (H - padB + 17) + '" font-size="11" text-anchor="middle">' + v + '</text>');
+    });
+    var yTicks = m.ymax > 6 ? [0, 4, 8, 12] : [0, 0.5, 1, 1.5, 2];
+    yTicks.forEach(function (v) {
+      if (v > y1) return;
+      s.push('<line class="tick" x1="' + (padL - 5) + '" y1="' + Y(v) + '" x2="' + (padL) + '" y2="' + Y(v) + '"/>');
+      s.push('<text x="' + (padL - 7) + '" y="' + (Y(v) + 4) + '" font-size="11" text-anchor="end">' + v + '</text>');
+    });
+    // axes
+    s.push('<line class="axis" x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) + '"/>');
+    s.push('<line class="axis" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (H - padB) + '"/>');
+    // the target window
+    s.push('<rect class="win" x="' + X(18) + '" y="' + Y(m.win[1]) + '" width="' + (X(22) - X(18)) + '" height="' + (Y(m.win[0]) - Y(m.win[1])) + '" rx="2"/>');
+    // the dot
+    var px = X(o.ey), py = Y(o.tds);
+    s.push('<circle class="ring" cx="' + px + '" cy="' + py + '" r="10"/>');
+    s.push('<circle class="dot' + (o.inWin ? ' good' : '') + '" cx="' + px + '" cy="' + py + '" r="5"/>');
+    // labels
+    s.push('<text class="lbl" x="' + (padL + (W - padL - padR) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">EXTRACTION %</text>');
+    s.push('<text class="lbl" x="10" y="' + (padT + 4) + '" text-anchor="start" transform="rotate(-90 10 ' + (padT + 4) + ')">TDS %</text>');
+    s.push('</svg>');
+    el.chart.innerHTML = s.join('');
+  }
+
+  /* ---------- barcode ---------- */
+  function drawBarcode(seed) {
+    var h = 0, i, out = [];
+    for (i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 100003;
+    for (i = 0; i < 44; i++) {
+      h = (h * 1103515245 + 12345) % 2147483648;
+      var w = 1 + (h % 3);
+      var bar = (i % 2 === 0);
+      out.push('<i class="' + (bar ? '' : 'g') + '" style="width:' + (bar ? w : 1) + 'px;flex:0 0 ' + (bar ? w : 1) + 'px"></i>');
+    }
+    el.barcode.innerHTML = out.join('');
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var o = compute();
+    el.when.textContent = stampNow();
+
+    if (!o.ok) {
+      el.ratio.textContent = '—';
+      el.ey.textContent = '—';
+      el.tdsOut.textContent = '—';
+      el.held.textContent = '—';
+      el.chart.innerHTML = '';
+      el.verdict.textContent = 'ON HOLD';
+      el.verdict.className = 'verdict idle';
+      el.advice.innerHTML = o.msg;
+      el.stamp.classList.remove('on');
+      el.codeline.textContent = '— — — —';
+      drawBarcode('hold');
+      return;
+    }
+
+    el.ratio.textContent = '1 : ' + f1(o.ratio);
+    el.ey.textContent = f1(o.ey) + ' %';
+    el.tdsOut.textContent = (o.tds < 5 ? f2(o.tds) : f1(o.tds)) + ' %';
+    el.held.textContent = f1(o.held) + ' g';
+
+    el.verdict.textContent = o.verdict;
+    el.verdict.className = 'verdict ' + (o.inWin ? 'good' : 'bad');
+    el.advice.innerHTML = o.advice;
+    el.stamp.classList.toggle('on', o.inWin);
+    el.stamp.textContent = 'IN WINDOW';
+
+    drawChart(o);
+    drawBarcode(state.method + '|' + f1(o.ey) + '|' + f1(o.tds));
+    el.codeline.textContent = f1(o.ey).replace('.', ' ') + ' ' + f2(o.tds).replace('.', ' ');
+
+    if (state.egg) el.egg.classList.add('on');
+    store();
+  }
+
+  /* ---------- text receipt ---------- */
+  function receiptText() {
+    var o = compute(), m = METHODS[state.method];
+    var lines = [];
+    function row(k, v) { return padR(k, 22) + pad(v, 10); }
+    lines.push('   DAILY DROP  ·  BREW RECEIPT');
+    lines.push('   ' + stampNow());
+    lines.push('--------------------------------');
+    lines.push(row('METHOD', m.name));
+    lines.push(row('DOSE', f1(num(el.dose.value)) + ' g'));
+    lines.push(row('WATER IN', f1(num(el.water.value)) + ' g'));
+    lines.push(row('IN CUP', f1(num(el.cup.value)) + ' g'));
+    lines.push(row('TDS', f2(num(el.tds.value)) + ' %'));
+    lines.push('--------------------------------');
+    if (!o.ok) {
+      lines.push(o.msg);
+    } else {
+      lines.push(row('BREW RATIO', '1 : ' + f1(o.ratio)));
+      lines.push(row('EXTRACTION', f1(o.ey) + ' %'));
+      lines.push(row('STRENGTH', f2(o.tds) + ' %'));
+      lines.push(row('LEFT IN BED', f1(o.held) + ' g'));
+      lines.push('--------------------------------');
+      lines.push('VERDICT: ' + o.verdict);
+      lines.push(o.advice.replace(/<[^>]+>/g, ''));
+    }
+    lines.push('--------------------------------');
+    lines.push('     THANK YOU - BREW AGAIN');
+    return lines.join('\n');
+  }
+
+  /* ---------- saved stubs ---------- */
+  function drawLog() {
+    el.logcount.textContent = state.log.length;
+    if (!state.log.length) {
+      el.stubs.innerHTML = '<p class="empty">Nothing saved yet. Tune the numbers, then press <b>Save receipt</b> and a stub lands here. Click a stub to load it back.</p>';
+      return;
+    }
+    el.stubs.innerHTML = state.log.map(function (s, i) {
+      var cls = s.win ? 'good' : 'bad';
+      return '<div class="stub ' + cls + '" role="button" tabindex="0" data-i="' + i + '" aria-label="Load saved receipt from ' + s.when + '">' +
+        '<span class="top">' + s.method + ' <span class="m">' + s.when + '</span></span>' +
+        '<span class="num">' + s.ey + ' %</span>' +
+        '<span class="bot">' + s.verdict + ' · 1:' + s.ratio + ' · TDS ' + s.tds + '%</span>' +
+        '<button class="x" type="button" data-del="' + i + '" aria-label="Delete this receipt">&times;</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  el.stubs.addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      state.log.splice(+del.getAttribute('data-del'), 1);
+      drawLog(); store(); toast('deleted');
+      return;
+    }
+    var stub = e.target.closest('.stub');
+    if (stub) loadStub(+stub.getAttribute('data-i'));
+  });
+  el.stubs.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var stub = e.target.closest('.stub');
+    if (!stub) return;
+    e.preventDefault();
+    loadStub(+stub.getAttribute('data-i'));
+  });
+  function loadStub(i) {
+    var s = state.log[i];
+    if (!s) return;
+    if (METHODS[s.methodKey]) state.method = s.methodKey;
+    el.dose.value = s.dose; el.water.value = s.water; el.cup.value = s.cup; el.tds.value = s.tds;
+    drawKeys(); render(); toast('loaded ' + s.when);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function saveReceipt() {
+    var o = compute();
+    if (!o.ok) { toast('fix the numbers first'); return; }
+    state.log.unshift({
+      when: stampNow(), method: METHODS[state.method].name, methodKey: state.method,
+      dose: o.dose, water: o.water, cup: o.cup, tds: o.tds,
+      ey: f1(o.ey), ratio: f1(o.ratio), verdict: o.verdict, win: o.inWin
+    });
+    if (state.log.length > 60) state.log.length = 60;
+    drawLog(); store(); toast('saved');
+  }
+
+  /* ---------- actions ---------- */
+  el.save.addEventListener('click', saveReceipt);
+  el.copy.addEventListener('click', function () {
+    var text = receiptText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('copied'); }, function () { fallbackCopy(text); });
+    } else { fallbackCopy(text); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('copied'); } catch (e) { toast('copy failed'); }
+    document.body.removeChild(ta);
+  }
+  el.csv.addEventListener('click', function () {
+    var head = ['when', 'method', 'dose_g', 'water_g', 'cup_g', 'tds_pct', 'ratio', 'extraction_pct', 'verdict'];
+    var rows = state.log.map(function (s) {
+      return [s.when, s.method, s.dose, s.water, s.cup, s.tds, s.ratio, s.ey, s.verdict].map(function (v) {
+        return '"' + String(v).replace(/"/g, '""') + '"';
+      }).join(',');
+    });
+    if (!rows.length) { toast('nothing saved yet'); return; }
+    var blob = new Blob([head.join(',') + '\n' + rows.join('\n') + '\n'], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'brew-receipts.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('csv exported');
+  });
+  el.reset.addEventListener('click', function () {
+    var d = METHODS[state.method].d;
+    el.dose.value = d.dose; el.water.value = d.water; el.cup.value = d.cup; el.tds.value = d.tds;
+    render(); toast('reset');
+  });
+  el.random.addEventListener('click', randomBrew);
+
+  function randomBrew() {
+    var keys = ORDER;
+    var k = keys[Math.floor(Math.random() * keys.length)];
+    var d = METHODS[k].d;
+    var jitter = function (v, pct) { return Math.max(0.1, v * (1 + (Math.random() * 2 - 1) * pct)); };
+    var dose = Math.round(jitter(d.dose, 0.25) * 2) / 2;
+    var water = Math.round(jitter(d.water, 0.2));
+    if (k === 'espresso') water = Math.max(dose * 1.4, water);
+    var cup = Math.round(water * (k === 'espresso' ? 0.95 : 0.84 + Math.random() * 0.09));
+    var tdsBase = k === 'espresso' ? 9.5 : (k === 'cold' ? 1.35 : 1.25);
+    var tds = Math.round((tdsBase * (0.78 + Math.random() * 0.5)) * (k === 'espresso' ? 10 : 100)) / (k === 'espresso' ? 10 : 100);
+    state.method = k;
+    el.dose.value = dose; el.water.value = water; el.cup.value = cup; el.tds.value = tds;
+    drawKeys(); render(); toast('a random ' + METHODS[k].name.toLowerCase());
+  }
+
+  /* ---------- the barcode has a pulse ---------- */
+  el.barcode.addEventListener('click', function () {
+    barcodeTaps++;
+    if (barcodeTaps >= 5 && !state.egg) {
+      state.egg = true;
+      el.egg.classList.add('on');
+      store();
+      toast('the till hums');
+    } else if (barcodeTaps >= 5) {
+      el.egg.classList.toggle('on');
+    }
+  });
+
+  /* ---------- inputs ---------- */
+  ['dose', 'water', 'cup', 'tds'].forEach(function (k) {
+    el[k].addEventListener('input', render);
+    el[k].addEventListener('blur', function () {
+      var n = num(el[k].value);
+      if (!(n > 0)) el[k].value = METHODS[state.method].d[k];
+      render();
+    });
+    el[k].addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); el[k].blur(); }
+    });
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.st[data-for]');
+    if (!b) return;
+    var k = b.getAttribute('data-for');
+    var d = parseFloat(b.getAttribute('data-d'));
+    var cur = num(el[k].value); if (!isFinite(cur)) cur = 0;
+    var next = cur + d;
+    if (next < 0) next = 0;
+    var dp = k === 'tds' ? 2 : 1;
+    el[k].value = parseFloat(next.toFixed(dp));
+    render();
+  });
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener('keydown', function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === 'r') { e.preventDefault(); randomBrew(); }
+    else if (k === 's') { e.preventDefault(); saveReceipt(); }
+    else if (k === 'c') { e.preventDefault(); el.copy.click(); }
+  });
+
+  /* ---------- boot ---------- */
+  drawKeys();
+  load();
+  drawKeys();
+  drawLog();
+  render();
+  setInterval(function () { if (!document.hidden) el.when.textContent = stampNow(); }, 30000);
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Jersey 15"').catch(function () {});
+    document.fonts.load('400 16px "Overpass"').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
