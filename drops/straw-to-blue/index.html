@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Straw to Blue — a smith's heat chart</title>
+<meta name="description" content="Set a heat and pick a steel: read the colour the steel shows at that temperature, the oxide colour a temper draws, and the temperature that lands the hardness a job needs.">
+<meta name="theme-color" content="#0c0a09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c0a09'/%3E%3Crect x='4' y='13' width='24' height='6' rx='2' fill='%23ff9a3c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Oswald:wght@400;600&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --soot:#0c0a09;
+    --coal:#15120f;
+    --bone:#ece3d2;
+    --dim:#9a8c78;
+    --line:rgba(236,227,210,.14);
+    --hot:#ff9a3c;
+    --glow:rgba(255,154,60,.13);
+    --sign:"Rye","Georgia","Times New Roman",serif;
+    --disp:"Oswald","Arial Narrow",Impact,sans-serif;
+    --body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    min-height:100vh; color:var(--bone); font-family:var(--body); font-size:16px; line-height:1.5;
+    background-color:var(--soot);
+    background-image:radial-gradient(70% 55% at 24% 18%, var(--glow), transparent 68%);
+    background-repeat:no-repeat;
+  }
+  .wrap{ max-width:1140px; margin:0 auto; padding:clamp(18px,3.4vw,40px) clamp(16px,3vw,34px) 26px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ border-bottom:1px solid var(--line); padding-bottom:16px; }
+  .mark{
+    display:block; font-family:var(--body); font-weight:800; font-size:10.5px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--dim);
+  }
+  h1{
+    margin:6px 0 0; font-family:var(--sign); font-weight:400; text-transform:uppercase;
+    font-size:clamp(30px,6.4vw,62px); line-height:.94; letter-spacing:.015em; color:var(--bone);
+  }
+  h1 em{ font-style:normal; color:var(--hot); }
+  .lede{ margin:12px 0 0; max-width:64ch; font-size:15px; color:var(--dim); }
+
+  /* ---------- split ---------- */
+  .split{ display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr); gap:0; }
+  .gauge{ padding:22px 26px 22px 0; min-width:0; }
+  .sheet{ padding:22px 0 22px 26px; border-left:1px solid var(--line); min-width:0; }
+
+  /* ---------- gauge ---------- */
+  .read{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .num{
+    font-family:var(--disp); font-weight:600; font-size:clamp(62px,13vw,138px); line-height:.82;
+    letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--bone);
+  }
+  .unit{ font-family:var(--disp); font-weight:400; font-size:clamp(20px,3.4vw,34px); color:var(--hot); }
+  .far{ font-family:var(--disp); font-weight:400; font-size:15px; letter-spacing:.1em; color:var(--dim); margin-left:auto; padding-bottom:6px; }
+  .stage{ margin:10px 0 0; font-size:15px; color:var(--dim); min-height:2.9em; }
+  .stage b{ font-family:var(--disp); font-weight:600; font-size:18px; letter-spacing:.02em; color:var(--bone); text-transform:lowercase; }
+
+  .bar{ display:block; width:100%; height:110px; margin:8px 0 0; border-radius:8px; }
+
+  .rule{
+    position:relative; height:44px; margin:14px 0 0; cursor:ew-resize; touch-action:none;
+    border:1px solid var(--line); border-radius:4px; background:var(--coal); overflow:hidden;
+  }
+  .rule::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:repeating-linear-gradient(90deg, rgba(236,227,210,.22) 0 1px, transparent 1px 10%);
+  }
+  .rulefill{ position:absolute; left:0; top:0; bottom:0; background:var(--hot); opacity:.16; }
+  .knob{ position:absolute; top:-3px; bottom:-3px; width:3px; margin-left:-1.5px; background:var(--bone); box-shadow:0 0 10px var(--hot); }
+  .rule:focus-visible{ outline:2px solid var(--hot); outline-offset:3px; }
+  .scale{ display:flex; justify-content:space-between; margin-top:6px; font-family:var(--disp); font-weight:400; font-size:11px; letter-spacing:.1em; color:var(--dim); }
+  .keys{ margin:12px 0 0; font-size:12.5px; color:var(--dim); }
+  kbd{
+    font-family:var(--body); font-weight:800; font-size:11px; border:1px solid var(--line);
+    border-radius:4px; padding:1px 5px; background:var(--coal); color:var(--bone);
+  }
+
+  .jump{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:14px 0 0; }
+  .jump label{ font-size:11px; letter-spacing:.2em; text-transform:uppercase; font-weight:800; color:var(--dim); }
+  .jump input{
+    width:130px; font-family:var(--disp); font-size:16px; font-weight:400; color:var(--bone);
+    background:var(--coal); border:1px solid var(--line); border-radius:4px; padding:7px 10px; outline:0;
+  }
+  .jump input:focus{ border-color:var(--hot); }
+  .jmsg{ font-size:12.5px; color:var(--dim); }
+
+  .curve{ display:block; width:100%; height:190px; margin:20px 0 0; cursor:crosshair; border-top:1px solid var(--line); padding-top:12px; }
+  .caption{ margin:8px 0 0; font-size:12.5px; color:var(--dim); }
+
+  /* ---------- sheet ---------- */
+  .k{
+    margin:0 0 9px; font-family:var(--body); font-weight:800; font-size:10.5px; letter-spacing:.3em;
+    text-transform:uppercase; color:var(--dim);
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+  .chip{
+    font-family:var(--disp); font-weight:400; font-size:14.5px; letter-spacing:.03em; color:var(--bone);
+    background:transparent; border:1px solid var(--line); border-radius:3px; padding:6px 12px; cursor:pointer;
+    transition:border-color .12s, color .12s, background .12s;
+  }
+  .chip:hover{ border-color:var(--dim); }
+  .chip[aria-pressed="true"]{ border-color:var(--hot); color:var(--soot); background:var(--hot); }
+  .chip:focus-visible{ outline:2px solid var(--hot); outline-offset:2px; }
+  .note{ margin:0 0 20px; font-size:13px; color:var(--dim); min-height:1.4em; }
+
+  .rows{ margin:0; border-top:1px solid var(--line); }
+  .rows > div{ display:flex; align-items:baseline; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .rows dt{ flex:0 0 40%; font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--dim); }
+  .rows dd{ margin:0; flex:1; font-family:var(--disp); font-weight:400; font-size:17px; letter-spacing:.01em; color:var(--bone); }
+  .sw{ display:inline-block; width:13px; height:13px; border-radius:2px; margin-right:8px; vertical-align:-1px; border:1px solid rgba(0,0,0,.35); }
+  .warn{ margin:14px 0 0; font-size:13px; color:var(--hot); }
+  .warn[hidden]{ display:none; }
+
+  /* ---------- footer ---------- */
+  .foot{ margin-top:26px; border-top:1px solid var(--line); padding-top:16px; }
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .acts button{
+    font-family:var(--body); font-weight:800; font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--bone); background:var(--coal); border:1px solid var(--line); border-radius:3px;
+    padding:9px 14px; cursor:pointer;
+  }
+  .acts button:hover{ border-color:var(--hot); color:var(--hot); }
+  .acts button:focus-visible{ outline:2px solid var(--hot); outline-offset:2px; }
+  .about{ margin:14px 0 0; max-width:78ch; font-size:12.5px; color:var(--dim); }
+  .sig{ margin:10px 0 0; font-family:var(--sign); font-size:14px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .glyph{ display:inline-block; margin-left:6px; cursor:default; color:var(--line); }
+  .glyph:hover{ color:var(--dim); }
+
+  .eggline{ margin:12px 0 0; font-size:13px; color:var(--hot); }
+  .eggline[hidden]{ display:none; }
+
+  @media (max-width:880px){
+    .split{ grid-template-columns:minmax(0,1fr); }
+    .gauge{ padding:20px 0 0; }
+    .sheet{ padding:20px 0 0; border-left:0; border-top:1px solid var(--line); margin-top:20px; }
+    .bar{ height:92px; }
+    .curve{ height:170px; }
+  }
+  @media (max-width:420px){
+    .rows dt{ flex-basis:46%; font-size:10px; letter-spacing:.1em; }
+    .rows dd{ font-size:15.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <span class="mark">Daily Drop</span>
+    <h1>Straw <em>to</em> Blue</h1>
+    <p class="lede">Set a heat, pick a steel. The rule below reads out what colour the steel shows at that temperature, what oxide film a temper draws on it, and the heat to draw back to for the hardness a job wants.</p>
+  </header>
+
+  <main class="split">
+
+    <section class="gauge" aria-label="Heat gauge">
+      <div class="read">
+        <output class="num" id="num" for="rule">217</output>
+        <span class="unit">&deg;C</span>
+        <span class="far" id="far">423 &deg;F</span>
+      </div>
+      <p class="stage"><b id="stageName">temper colours</b> &nbsp;<span id="stageNote">the oxide film that draws a temper</span></p>
+
+      <canvas id="bar" class="bar" aria-hidden="true"></canvas>
+
+      <div class="rule" id="rule" role="slider" tabindex="0"
+           aria-label="Temperature in degrees Celsius"
+           aria-valuemin="20" aria-valuemax="1200" aria-valuenow="217" aria-valuetext="217 degrees Celsius">
+        <div class="rulefill" id="rulefill"></div>
+        <div class="knob" id="knob"></div>
+      </div>
+      <div class="scale" aria-hidden="true"><span>20</span><span>300</span><span>600</span><span>900</span><span>1200</span></div>
+      <p class="keys">drag the rule &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> 5&deg; &middot; <kbd>shift</kbd> 25&deg; &middot; <kbd>Home</kbd> <kbd>End</kbd> the ends &middot; or click the chart</p>
+
+      <div class="jump">
+        <label for="jumpin">jump to</label>
+        <input id="jumpin" type="text" inputmode="decimal" placeholder="815  or  1500F" autocomplete="off" spellcheck="false" aria-describedby="jmsg">
+        <button class="chip" id="jumpgo" type="button">set</button>
+        <span class="jmsg" id="jmsg" aria-live="polite"></span>
+      </div>
+
+      <canvas id="curve" class="curve" role="img" aria-label="Hardness against tempering temperature for the chosen steel"></canvas>
+      <p class="caption" id="cap">Hardness left after a temper at each heat, for the steel picked beside it. Click the chart to jump there.</p>
+    </section>
+
+    <aside class="sheet">
+      <h2 class="k">The steel</h2>
+      <div class="chips" id="alloyChips" role="group" aria-label="Choose a steel"></div>
+      <p class="note" id="alloyNote"></p>
+
+      <h2 class="k">The job</h2>
+      <div class="chips" id="useChips" role="group" aria-label="Choose the job"></div>
+
+      <dl class="rows">
+        <div><dt>oxide film</dt><dd><i class="sw" id="swatch" aria-hidden="true"></i><span id="oxideName">straw</span></dd></div>
+        <div><dt>at this heat</dt><dd id="hrcNow">&mdash;</dd></div>
+        <div><dt id="temperLabel">temper for a knife edge</dt><dd id="temperAns">&mdash;</dd></div>
+        <div><dt>harden from</dt><dd id="austen">&mdash;</dd></div>
+        <div><dt>quench in</dt><dd id="quench">&mdash;</dd></div>
+        <div><dt>as quenched</dt><dd id="asq">&mdash;</dd></div>
+      </dl>
+
+      <p class="warn" id="warn" hidden></p>
+      <p class="eggline" id="eggline" hidden></p>
+    </aside>
+
+  </main>
+
+  <footer class="foot">
+    <div class="acts">
+      <button id="copy" type="button">copy summary</button>
+      <button id="link" type="button">copy link</button>
+      <button id="json" type="button">save JSON</button>
+      <button id="rand" type="button">surprise me</button>
+      <button id="reset" type="button">reset</button>
+    </div>
+    <p class="about">Every figure here is a typical shop value, not a laboratory result. Soak time, quench speed, alloy batch and the section you are hardening all move the number &mdash; start from it, then test a coupon before you trust a blade to it.</p>
+    <p class="sig">Daily Drop<span class="glyph" id="glyph" title="some billets are folded, not forged from one bar">&nbsp;&#8258;</span></p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- data ---------------- */
+
+  var ALLOYS = {
+    '1084': {
+      short: '1084', name: '1084 carbon steel', carbon: '0.84 %C',
+      austen: '800–815 °C', quench: 'warm oil', asq: 65,
+      curve: [[100,65],[150,64],[200,62],[250,59],[300,56],[350,53],[400,50],[450,47],[500,44],[550,41],[600,38]],
+      note: 'The plain knife steel: fine grain, tough enough, and it forgives a little.'
+    },
+    '1095': {
+      short: '1095', name: '1095 carbon steel', carbon: '0.95 %C',
+      austen: '790–815 °C', quench: 'water or fast oil', asq: 66,
+      curve: [[100,66],[150,65],[200,63],[250,60],[300,57],[350,54],[400,51],[450,48],[500,45],[550,42],[600,39]],
+      note: 'More carbon, more bite, less forgiveness — a hard water quench will crack a thin edge.'
+    },
+    'O1': {
+      short: 'O1', name: 'O1 tool steel', carbon: '0.90 %C + Cr, W, V',
+      austen: '780–800 °C', quench: 'oil', asq: 64,
+      curve: [[100,64],[150,63],[200,61],[250,58],[300,55],[350,52],[400,49],[450,46],[500,43],[550,40],[600,37]],
+      note: 'An oil-hardening tool steel: a slow quench, little warping, and it holds its size.'
+    },
+    '5160': {
+      short: '5160', name: '5160 spring steel', carbon: '0.60 %C + Cr',
+      austen: '830–845 °C', quench: 'oil', asq: 58,
+      curve: [[100,58],[150,57],[200,56],[250,54],[300,53],[350,51],[400,50],[450,47],[500,44],[550,41],[600,38]],
+      note: 'A spring steel: very tough in a long blade and happy at a blue temper.'
+    },
+    '4140': {
+      short: '4140', name: '4140 chrome-moly', carbon: '0.40 %C + Cr, Mo',
+      austen: '845–870 °C', quench: 'oil', asq: 56,
+      curve: [[100,56],[150,55],[200,54],[250,53],[300,51],[350,50],[400,48],[450,46],[500,44],[550,41],[600,38]],
+      note: 'Deep-hardening chrome-moly: hammers, drifts, axe heads, anything that gets hit.'
+    },
+    'mild': {
+      short: 'mild', name: 'mild steel', carbon: '0.20 %C',
+      austen: '—', quench: '—', asq: 0, curve: null,
+      note: 'Too little carbon to harden: quench it and nothing happens. Case-harden it, or pick another steel.'
+    }
+  };
+
+  var USES = {
+    knife:  { name: 'knife edge',  lo: 58, hi: 61 },
+    chisel: { name: 'wood chisel', lo: 55, hi: 58 },
+    axe:    { name: 'axe bit',     lo: 52, hi: 56 },
+    punch:  { name: 'punch / drift', lo: 50, hi: 54 },
+    spring: { name: 'spring',      lo: 44, hi: 48 }
+  };
+
+  var STAGES = [
+    [20, 40, 'cold steel', 'room temperature — no colour, nothing moving in the steel'],
+    [40, 90, 'hand-hot', 'warm to hold; the steel has not changed'],
+    [90, 150, 'too hot to hold', 'water begins to steam off it'],
+    [150, 200, 'sizzle', 'a drop of water dances and boils away'],
+    [200, 330, 'temper colours', 'straw, brown, purple, blue — the oxide film that draws a temper'],
+    [330, 400, 'grey oxide', 'the film goes grey and scale starts to form'],
+    [400, 500, 'first red', 'a dull red you can only see in a dark corner'],
+    [500, 600, 'dull red', 'the first red that shows in daylight'],
+    [600, 700, 'dark cherry', 'red with a little life in it'],
+    [700, 800, 'cherry red', 'non-magnetic above about 770 °C — the Curie point'],
+    [800, 900, 'orange', 'austenitising heat for most carbon steels'],
+    [900, 1000, 'orange-yellow', 'hot enough to lose carbon to the air'],
+    [1000, 1100, 'yellow', 'sparks fly short and bright'],
+    [1100, 1201, 'yellow-white', 'welding heat — the steel is soft as butter']
+  ];
+
+  var OXIDE = [
+    [180, 200, 'faint straw', '#c8bd8d'],
+    [200, 215, 'pale straw', '#e2d08a'],
+    [215, 230, 'straw', '#dfba4d'],
+    [230, 245, 'dark straw / bronze', '#b6803a'],
+    [245, 260, 'brown', '#8a5a2e'],
+    [260, 275, 'brown-purple', '#7b4a53'],
+    [275, 290, 'purple', '#6b4a86'],
+    [290, 305, 'violet', '#514a94'],
+    [305, 320, 'dark blue', '#2f4d8f'],
+    [320, 335, 'blue', '#3c6aa8'],
+    [335, 350, 'pale blue', '#7f9ab5'],
+    [350, 370, 'grey-blue', '#8d979c'],
+    [370, 400, 'grey', '#8e8a84']
+  ];
+
+  var T_MIN = 20, T_MAX = 1200;
+  var KEY = 'straw-to-blue.v1';
+  var DEFAULTS = { alloy: '1084', use: 'knife', t: null };
+
+  /* ---------------- helpers ---------------- */
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function rgbCss(c, a) { return a == null ? 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'
+    : 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; }
+  function shade(c, k) { return [clamp(c[0] * k, 0, 255), clamp(c[1] * k, 0, 255), clamp(c[2] * k, 0, 255)]; }
+  function mix(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+
+  /* colour of glowing steel: Planck's law through the CIE 1931 observer */
+  function cie(lam) {
+    function g(x, mu, s1, s2) { var s = x < mu ? s1 : s2; var d = (x - mu) / s; return Math.exp(-0.5 * d * d); }
+    return [
+      1.056 * g(lam, 599.8, 37.9, 31.0) + 0.362 * g(lam, 442.0, 16.0, 26.7) - 0.065 * g(lam, 501.1, 20.4, 26.2),
+      0.821 * g(lam, 568.8, 46.9, 40.5) + 0.286 * g(lam, 530.9, 16.3, 31.1),
+      1.217 * g(lam, 437.0, 11.8, 36.0) + 0.681 * g(lam, 459.0, 26.0, 13.8)
+    ];
+  }
+  var bbCache = {};
+  function blackbody(tC) {
+    var k = Math.round(tC);
+    if (bbCache[k]) return bbCache[k];
+    var T = k + 273.15, c2 = 1.4388e7, X = 0, Y = 0, Z = 0, l, B, c;
+    for (l = 380; l <= 780; l += 5) {
+      B = 1 / (Math.pow(l, 5) * (Math.exp(c2 / (l * T)) - 1));
+      c = cie(l);
+      X += B * c[0]; Y += B * c[1]; Z += B * c[2];
+    }
+    var r = 3.2406 * X - 1.5372 * Y - 0.4986 * Z;
+    var g2 = -0.9689 * X + 1.8758 * Y + 0.0415 * Z;
+    var b = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+    r = Math.max(r, 0); g2 = Math.max(g2, 0); b = Math.max(b, 0);
+    var m = Math.max(r, g2, b) || 1;
+    r /= m; g2 /= m; b /= m;
+    var f = clamp(Math.pow(clamp((T - 673) / (1473 - 673), 0, 1), 1.15), 0.05, 1);
+    var out = [r, g2, b].map(function (v) { return Math.round(255 * Math.pow(v, 1 / 2.2) * f); });
+    bbCache[k] = out;
+    return out;
+  }
+
+  function oxideAt(t) {
+    for (var i = 0; i < OXIDE.length; i++) if (t >= OXIDE[i][0] && t < OXIDE[i][1]) return OXIDE[i];
+    return null;
+  }
+  function stageAt(t) {
+    for (var i = 0; i < STAGES.length; i++) if (t >= STAGES[i][0] && t < STAGES[i][1]) return STAGES[i];
+    return STAGES[STAGES.length - 1];
+  }
+
+  /* hardness (HRC) after a temper at tC, linear between the listed points */
+  function hardnessAt(alloy, tC) {
+    var cur = alloy.curve;
+    if (!cur) return null;
+    if (tC <= cur[0][0]) return cur[0][1];
+    for (var i = 1; i < cur.length; i++) {
+      if (tC <= cur[i][0]) {
+        var a = cur[i - 1], b = cur[i];
+        return a[1] + (b[1] - a[1]) * (tC - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return cur[cur.length - 1][1];
+  }
+
+  /* lowest temper heat that brings the hardness down to the top of the wanted band */
+  function temperFor(alloy, use) {
+    var cur = alloy.curve;
+    if (!cur) return null;
+    if (cur[0][1] < use.lo) return null;
+    /* already inside the band straight out of the quench: only a stress relief is wanted */
+    if (cur[0][1] <= use.hi) return { t: 150, hrc: hardnessAt(alloy, 150), asq: true };
+    for (var t = 100; t <= 650; t += 0.5) {
+      if (hardnessAt(alloy, t) <= use.hi) return { t: t, hrc: hardnessAt(alloy, t) };
+    }
+    return null;
+  }
+
+  /* ---------------- state ---------------- */
+
+  var S = { alloy: DEFAULTS.alloy, use: DEFAULTS.use, t: 0 };
+  var damascus = false;
+
+  function defaultT() {
+    var a = ALLOYS[S.alloy], u = USES[S.use];
+    var r = temperFor(a, u);
+    return r ? Math.round(r.t) : 800;
+  }
+  function setT(v, quiet) {
+    var n = Number(v);
+    if (!isFinite(n)) return;
+    S.t = Math.round(clamp(n, T_MIN, T_MAX));
+    if (!quiet) { render(); save(); }
+  }
+
+  /* ---------------- elements ---------------- */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var num = $('num'), far = $('far'), stageName = $('stageName'), stageNote = $('stageNote');
+  var rule = $('rule'), rulefill = $('rulefill'), knob = $('knob');
+  var barC = $('bar'), curveC = $('curve'), cap = $('cap');
+  var alloyChips = $('alloyChips'), useChips = $('useChips'), alloyNote = $('alloyNote');
+  var swatch = $('swatch'), oxideName = $('oxideName'), hrcNow = $('hrcNow');
+  var temperLabel = $('temperLabel'), temperAns = $('temperAns');
+  var austen = $('austen'), quench = $('quench'), asq = $('asq'), warn = $('warn');
+  var eggline = $('eggline'), jmsg = $('jmsg'), jumpin = $('jumpin');
+
+  /* ---------------- canvases ---------------- */
+
+  function fit(c) {
+    var r = c.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.max(1, Math.round(r.width * dpr));
+    c.height = Math.max(1, Math.round(r.height * dpr));
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBar() {
+    var ctx = fit(barC), W = barC.clientWidth, H = barC.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    var t = S.t, base, hot = false;
+
+    if (t >= 400) { base = blackbody(t); hot = true; }
+    else if (t >= 180) { var o = oxideAt(t); base = o ? hexToRgb(o[3]) : [140, 138, 130]; }
+    else base = [96, 100, 106];
+
+    ctx.save();
+    if (hot) {
+      ctx.shadowColor = rgbCss(base, t > 780 ? 0.85 : 0.45);
+      ctx.shadowBlur = t > 780 ? 46 : 20;
+    }
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgbCss(shade(base, 1.22)));
+    g.addColorStop(0.45, rgbCss(base));
+    g.addColorStop(1, rgbCss(shade(base, 0.62)));
+    ctx.fillStyle = g;
+    rr(ctx, 1, 1, W - 2, H - 2, 7);
+    ctx.fill();
+    ctx.restore();
+
+    if (damascus) {
+      ctx.save();
+      rr(ctx, 1, 1, W - 2, H - 2, 7);
+      ctx.clip();
+      var rows = Math.max(7, Math.round(H / 13));
+      for (var i = 0; i < rows; i++) {
+        ctx.beginPath();
+        var y0 = (i + 0.5) * H / rows;
+        for (var x = 0; x <= W; x += 6) {
+          var y = y0 + Math.sin((x / W) * Math.PI * 4 + i * 1.7) * (H / rows) * 0.45;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = i % 2 ? 'rgba(12,10,9,.55)' : 'rgba(236,227,210,.30)';
+        ctx.lineWidth = Math.max(1.5, H / rows * 0.34);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* a thin sheen across the top face */
+    var sh = ctx.createLinearGradient(0, 0, W, 0);
+    sh.addColorStop(0, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.5, 'rgba(255,255,255,.10)');
+    sh.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 0, W, Math.max(4, H * 0.16));
+  }
+
+  function drawCurve() {
+    var ctx = fit(curveC), W = curveC.clientWidth, H = curveC.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    var padL = 34, padR = 12, padT = 14, padB = 24;
+    var x0 = padL, x1 = W - padR, y0 = padT, y1 = H - padB;
+    var tLo = 0, tHi = 650, hLo = 30, hHi = 70;
+    var X = function (t) { return x0 + (t - tLo) / (tHi - tLo) * (x1 - x0); };
+    var Y = function (h) { return y1 - (h - hLo) / (hHi - hLo) * (y1 - y0); };
+
+    var a = ALLOYS[S.alloy], use = USES[S.use];
+
+    /* grid */
+    ctx.font = '10px "Oswald", sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(236,227,210,.10)';
+    ctx.fillStyle = 'rgba(154,140,120,.9)';
+    ctx.lineWidth = 1;
+    var tl;
+    for (tl = 0; tl <= 600; tl += 100) {
+      ctx.beginPath(); ctx.moveTo(X(tl), y0); ctx.lineTo(X(tl), y1); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillText(tl + '°', X(tl), y1 + 11);
+    }
+    var hl;
+    for (hl = 30; hl <= 70; hl += 10) {
+      ctx.beginPath(); ctx.moveTo(x0, Y(hl)); ctx.lineTo(x1, Y(hl)); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(String(hl), x0 - 6, Y(hl));
+    }
+    ctx.textAlign = 'right';
+    ctx.fillText('HRC', x1, y0 - 6);
+    ctx.textAlign = 'left';
+
+    /* wanted band */
+    if (a.curve && use.hi > hLo) {
+      ctx.fillStyle = 'rgba(255,154,60,.12)';
+      ctx.fillRect(x0, Y(use.hi), x1 - x0, Y(use.lo) - Y(use.hi));
+      ctx.strokeStyle = 'rgba(255,154,60,.5)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x0, Y(use.hi)); ctx.lineTo(x1, Y(use.hi)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, Y(use.lo)); ctx.lineTo(x1, Y(use.lo)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    /* the steel's own curve */
+    if (a.curve) {
+      ctx.beginPath();
+      var first = true;
+      for (var t = 100; t <= 600; t += 5) {
+        var h = hardnessAt(a, t);
+        if (first) { ctx.moveTo(X(t), Y(h)); first = false; } else ctx.lineTo(X(t), Y(h));
+      }
+      ctx.strokeStyle = 'rgba(236,227,210,.85)';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(x0, y1 - 8); ctx.lineTo(x1, y1 - 8);
+      ctx.strokeStyle = 'rgba(236,227,210,.35)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(154,140,120,.95)';
+      ctx.textAlign = 'center';
+      ctx.fillText('mild steel will not harden', (x0 + x1) / 2, y0 + 14);
+    }
+
+    /* where we are */
+    if (S.t >= tLo && S.t <= tHi) {
+      ctx.beginPath();
+      ctx.moveTo(X(S.t), y0); ctx.lineTo(X(S.t), y1);
+      ctx.strokeStyle = '#ff9a3c';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      var hc = hardnessAt(a, S.t);
+      if (hc != null) {
+        ctx.beginPath();
+        ctx.arc(X(S.t), Y(hc), 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff9a3c';
+        ctx.fill();
+      }
+    }
+  }
+
+  /* ---------------- chips ---------------- */
+
+  var alloyBtns = [], useBtns = [];
+  (function buildChips() {
+    Object.keys(ALLOYS).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = ALLOYS[k].short;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { S.alloy = k; render(); save(); });
+      alloyChips.appendChild(b); alloyBtns.push([k, b]);
+    });
+    Object.keys(USES).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = USES[k].name;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { S.use = k; render(); save(); });
+      useChips.appendChild(b); useBtns.push([k, b]);
+    });
+  })();
+
+  /* ---------------- render ---------------- */
+
+  function render() {
+    var t = S.t, a = ALLOYS[S.alloy], use = USES[S.use];
+
+    num.textContent = String(Math.round(t));
+    far.textContent = Math.round(t * 9 / 5 + 32) + ' °F';
+
+    var st = stageAt(t);
+    stageName.textContent = st[2];
+    stageNote.textContent = st[3];
+
+    var pct = (t - T_MIN) / (T_MAX - T_MIN) * 100;
+    rulefill.style.width = pct.toFixed(2) + '%';
+    knob.style.left = pct.toFixed(2) + '%';
+    rule.setAttribute('aria-valuenow', String(Math.round(t)));
+    rule.setAttribute('aria-valuetext', Math.round(t) + ' degrees Celsius, ' + st[2]);
+
+    /* accent colour follows the heat */
+    var hotC = t >= 400 ? blackbody(t) : (oxideAt(t) ? hexToRgb(oxideAt(t)[3]) : [255, 154, 60]);
+    var hotCss = rgbCss(shade(hotC, t >= 400 ? 1 : 1.05));
+    document.documentElement.style.setProperty('--hot', hotCss);
+    document.documentElement.style.setProperty('--glow', rgbCss(hotC, t >= 400 ? 0.10 + 0.16 * clamp((t - 400) / 800, 0, 1) : 0.07));
+
+    alloyBtns.forEach(function (p) { p[1].setAttribute('aria-pressed', p[0] === S.alloy ? 'true' : 'false'); });
+    useBtns.forEach(function (p) { p[1].setAttribute('aria-pressed', p[0] === S.use ? 'true' : 'false'); });
+    alloyNote.textContent = a.name + ' · ' + a.carbon + ' — ' + a.note;
+
+    /* oxide film */
+    var ox = oxideAt(t);
+    if (ox) {
+      swatch.style.background = ox[3];
+      swatch.style.visibility = 'visible';
+      oxideName.textContent = ox[2];
+    } else if (t < 180) {
+      swatch.style.background = '#60646a';
+      swatch.style.visibility = 'visible';
+      oxideName.textContent = 'bare steel — no film yet';
+    } else {
+      swatch.style.background = '#8e8a84';
+      swatch.style.visibility = 'visible';
+      oxideName.textContent = 'grey oxide, too hot to read a colour';
+    }
+
+    /* hardness at this heat */
+    var h = hardnessAt(a, t);
+    if (!a.curve) hrcNow.textContent = 'cannot harden';
+    else if (t < 100) hrcNow.textContent = Math.round(a.asq) + ' HRC — still as quenched';
+    else if (t > 600) hrcNow.textContent = 'over-tempered — the hardness is gone';
+    else hrcNow.textContent = Math.round(h) + ' HRC at this temper';
+
+    /* the answer for the job */
+    temperLabel.textContent = 'temper for a ' + use.name;
+    var r = temperFor(a, use);
+    if (!a.curve) {
+      temperAns.textContent = '—';
+    } else if (!r) {
+      temperAns.textContent = 'not reachable from this steel';
+    } else if (r.asq) {
+      temperAns.textContent = 'as quenched, ' + Math.round(a.asq) + ' HRC — a 150 °C relief is enough';
+    } else {
+      var oxr = oxideAt(r.t);
+      temperAns.textContent = Math.round(r.t) + ' °C → ' + Math.round(r.hrc) + ' HRC' + (oxr ? ' · ' + oxr[2] : '');
+    }
+
+    austen.textContent = a.austen;
+    quench.textContent = a.quench;
+    asq.textContent = a.curve ? Math.round(a.asq) + ' HRC' : '—';
+
+    if (!a.curve) {
+      warn.hidden = false;
+      warn.textContent = 'Mild steel holds too little carbon for martensite. Nothing you do with a quench will harden it.';
+    } else if (!r) {
+      warn.hidden = false;
+      warn.textContent = a.name + ' cannot hold the ' + use.lo + '–' + use.hi + ' HRC that a ' + use.name + ' wants. Pick a steel with more carbon, or a softer job.';
+    } else {
+      warn.hidden = true;
+      warn.textContent = '';
+    }
+
+    cap.textContent = a.curve
+      ? 'Hardness left after a temper at each heat, for ' + a.name.toLowerCase() + '. The band is what a ' + use.name + ' wants (' + use.lo + '–' + use.hi + ' HRC). Click the chart to jump there.'
+      : 'Mild steel has no hardening curve: without carbon there is no martensite to temper.';
+
+    drawBar();
+    drawCurve();
+  }
+
+  /* ---------------- save / load ---------------- */
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ alloy: S.alloy, use: S.use, t: S.t })); } catch (e) {}
+    try {
+      var p = 't=' + Math.round(S.t) + '&a=' + encodeURIComponent(S.alloy) + '&u=' + encodeURIComponent(S.use);
+      if (location.hash.slice(1) !== p) history.replaceState(null, '', '#' + p);
+    } catch (e) {}
+  }
+
+  function load() {
+    var st = null, i;
+    try {
+      if (location.hash.length > 1) {
+        var q = new URLSearchParams(location.hash.slice(1));
+        if (q.has('t') || q.has('a') || q.has('u')) {
+          st = { t: Number(q.get('t')), alloy: q.get('a'), use: q.get('u') };
+        }
+      }
+    } catch (e) {}
+    if (!st) { try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+    if (st && typeof st === 'object') {
+      if (ALLOYS[st.alloy]) S.alloy = st.alloy;
+      if (USES[st.use]) S.use = st.use;
+      var n = Number(st.t);
+      if (isFinite(n) && n >= T_MIN && n <= T_MAX) S.t = Math.round(n);
+    }
+    if (!S.t) S.t = defaultT();
+  }
+
+  /* ---------------- the rule (drag + keys) ---------------- */
+
+  var dragging = false;
+  function fromPointer(e) {
+    var r = rule.getBoundingClientRect();
+    var f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    setT(T_MIN + f * (T_MAX - T_MIN));
+  }
+  rule.addEventListener('pointerdown', function (e) {
+    dragging = true;
+    try { rule.setPointerCapture(e.pointerId); } catch (err) {}
+    fromPointer(e);
+    e.preventDefault();
+  });
+  rule.addEventListener('pointermove', function (e) { if (dragging) fromPointer(e); });
+  rule.addEventListener('pointerup', function () { dragging = false; });
+  rule.addEventListener('pointercancel', function () { dragging = false; });
+
+  rule.addEventListener('keydown', function (e) {
+    var step = e.shiftKey ? 25 : 5, t = S.t;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') t += step;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') t -= step;
+    else if (e.key === 'PageUp') t += 100;
+    else if (e.key === 'PageDown') t -= 100;
+    else if (e.key === 'Home') t = T_MIN;
+    else if (e.key === 'End') t = T_MAX;
+    else return;
+    e.preventDefault();
+    setT(t);
+  });
+
+  /* ---------------- the chart as a control ---------------- */
+
+  curveC.addEventListener('pointerdown', function (e) {
+    var r = curveC.getBoundingClientRect();
+    var padL = 34, padR = 12;
+    var f = clamp((e.clientX - r.left - padL) / (r.width - padL - padR), 0, 1);
+    setT(f * 650);
+  });
+
+  /* ---------------- jump box ---------------- */
+
+  function doJump() {
+    var raw = jumpin.value.trim();
+    if (!raw) { jmsg.textContent = 'type a heat first'; return; }
+    var m = /^(-?\d+(?:\.\d+)?)\s*(c|°c|f|°f)?$/i.exec(raw.replace(/,/g, ''));
+    if (!m) { jmsg.textContent = 'not a number — try 815 or 1500F'; jumpin.select(); return; }
+    var v = parseFloat(m[1]);
+    var unit = (m[2] || 'c').toLowerCase().replace('°', '');
+    if (unit === 'f') v = (v - 32) * 5 / 9;
+    var was = v;
+    if (v < T_MIN || v > T_MAX) {
+      jmsg.textContent = 'clamped from ' + Math.round(was) + ' °C to the rule';
+    } else {
+      jmsg.textContent = 'set to ' + Math.round(v) + ' °C';
+    }
+    setT(v);
+    jumpin.value = '';
+  }
+  $('jumpgo').addEventListener('click', doJump);
+  jumpin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doJump(); } });
+
+  /* ---------------- export ---------------- */
+
+  function summary() {
+    var a = ALLOYS[S.alloy], use = USES[S.use], r = temperFor(a, use), ox = oxideAt(S.t);
+    var lines = [];
+    lines.push('Straw to Blue — ' + a.name + ' (' + a.carbon + ')');
+    lines.push('Heat: ' + Math.round(S.t) + ' °C / ' + Math.round(S.t * 9 / 5 + 32) + ' °F');
+    lines.push('Steel colour: ' + stageAt(S.t)[2] + ' — ' + stageAt(S.t)[3]);
+    lines.push('Oxide film: ' + (ox ? ox[2] : (S.t < 180 ? 'none yet' : 'grey oxide')));
+    lines.push('Job: ' + use.name + ' (wants ' + use.lo + '–' + use.hi + ' HRC)');
+    lines.push('Temper: ' + (!r ? (a.curve ? 'not reachable from this steel' : 'this steel cannot be hardened')
+      : (r.asq ? 'as quenched it already sits at ' + Math.round(a.asq) + ' HRC — a 150 °C stress relief is enough'
+               : Math.round(r.t) + ' °C → about ' + Math.round(r.hrc) + ' HRC')));
+    lines.push('Harden from ' + a.austen + ', quench in ' + a.quench + (a.curve ? '; as quenched about ' + Math.round(a.asq) + ' HRC' : ''));
+    lines.push('Typical shop figures — test a coupon.');
+    return lines.join('\n');
+  }
+
+  function copyText(text, btn, okMsg) {
+    function done() { flash(btn, okMsg); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { flash(btn, 'copy failed'); }
+      document.body.removeChild(ta);
+    }
+  }
+  function flash(btn, msg) {
+    var old = btn.textContent;
+    btn.textContent = msg;
+    setTimeout(function () { btn.textContent = old; }, 1600);
+  }
+
+  $('copy').addEventListener('click', function () { copyText(summary(), this, 'copied'); });
+  $('link').addEventListener('click', function () {
+    var url = location.href.split('#')[0] + '#t=' + Math.round(S.t) + '&a=' + encodeURIComponent(S.alloy) + '&u=' + encodeURIComponent(S.use);
+    copyText(url, this, 'link copied');
+  });
+  $('json').addEventListener('click', function () {
+    var a = ALLOYS[S.alloy], use = USES[S.use], r = temperFor(a, use);
+    var data = {
+      tool: 'straw-to-blue',
+      steel: a.name, carbon: a.carbon,
+      heat_C: Math.round(S.t), heat_F: Math.round(S.t * 9 / 5 + 32),
+      colour: stageAt(S.t)[2], oxide: oxideAt(S.t) ? oxideAt(S.t)[2] : null,
+      job: use.name, job_HRC: [use.lo, use.hi],
+      temper_C: r ? Math.round(r.t) : null, temper_HRC: r ? Math.round(r.hrc) : null,
+      already_in_band: r ? !!r.asq : null,
+      austenitise: a.austen, quench: a.quench,
+      note: 'Typical shop figures, not a laboratory result.'
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url; link.download = 'straw-to-blue.json';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    flash(this, 'saved');
+  });
+
+  $('rand').addEventListener('click', function () {
+    var ks = Object.keys(ALLOYS), us = Object.keys(USES);
+    S.alloy = ks[Math.floor(Math.random() * ks.length)];
+    S.use = us[Math.floor(Math.random() * us.length)];
+    S.t = 120 + Math.floor(Math.random() * 880);
+    jmsg.textContent = '';
+    render(); save();
+  });
+
+  $('reset').addEventListener('click', function () {
+    S.alloy = DEFAULTS.alloy; S.use = DEFAULTS.use;
+    damascus = false;
+    eggline.hidden = true;
+    S.t = defaultT();
+    jumpin.value = ''; jmsg.textContent = '';
+    render(); save();
+  });
+
+  /* ---------------- hidden: a folded billet ---------------- */
+
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { buf = ''; return; }
+    if (e.key.length !== 1) return;
+    var el = document.activeElement;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+    buf = (buf + e.key.toLowerCase()).slice(-16);
+    if (buf.indexOf('damascus') !== -1) {
+      buf = '';
+      damascus = !damascus;
+      eggline.hidden = !damascus;
+      eggline.textContent = 'A folded billet: layer on layer of high and low carbon, welded and drawn out. The waves only show after the quench, when the ferric etch eats the soft layers back.';
+      drawBar();
+    }
+  });
+
+  /* ---------------- boot ---------------- */
+
+  load();
+  render();
+
+  var rt;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { drawBar(); drawCurve(); }, 120);
+  });
+
+  if (document.fonts && document.fonts.load) {
+    try {
+      document.fonts.load('400 16px "Rye"').catch(function () {});
+      document.fonts.load('600 16px "Oswald"').catch(function () {});
+      document.fonts.load('400 16px "Nunito Sans"').catch(function () {});
+    } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

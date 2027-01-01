@@ -985,5 +985,19 @@
       "Albert Sans",
       "Handjet"
     ]
+  },
+  {
+    "slug": "straw-to-blue",
+    "title": "Straw to Blue — a smith's heat chart",
+    "blurb": "Drag the heat rule and pick a steel: the page reads out the colour the steel shows at that temperature, the oxide film a temper draws on it, the hardness a temper at that heat leaves, and the temperature that lands the hardness a knife edge, chisel, axe, punch or spring wants.",
+    "category": "metalwork",
+    "theme": "soot-black-smithy-heat-gauge",
+    "date": "2027-01-01",
+    "file": "drops/straw-to-blue/index.html",
+    "fonts": [
+      "Rye",
+      "Oswald",
+      "Nunito Sans"
+    ]
   }
 ]
