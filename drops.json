@@ -1091,5 +1091,19 @@
       "Syncopate",
       "Exo 2"
     ]
+  },
+  {
+    "slug": "tiltbox",
+    "title": "Tiltbox — a marble tilt maze you lean with the keys",
+    "blurb": "Lean the board with the arrow keys or a drag and the marble rolls under real gravity, bumps the walls and has to drop into the hole. Every seed builds its own maze, with a timer, best times and a party mode hidden in four letters.",
+    "category": "game",
+    "theme": "sunny-playroom-toybox",
+    "date": "2027-01-02",
+    "file": "drops/tiltbox/index.html",
+    "fonts": [
+      "Grandstander",
+      "Varela Round",
+      "Pixelify Sans"
+    ]
   }
 ]
