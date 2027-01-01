@@ -1012,5 +1012,19 @@
       "Cinzel Decorative",
       "Alegreya Sans"
     ]
+  },
+  {
+    "slug": "thrown",
+    "title": "Thrown — pull a pot on the wheel",
+    "blurb": "Draw the wall of a pot in cross-section and the wheel does the arithmetic: the clay the shape eats, the wall thickness, the fired size, the weight after the kiln and how much it holds — then save the spec as a PNG card or copy the numbers.",
+    "category": "ceramics",
+    "theme": "studio-docket-oxide-on-bone-paper",
+    "date": "2027-01-01",
+    "file": "drops/thrown/index.html",
+    "fonts": [
+      "Gravitas One",
+      "Lexend",
+      "Sixtyfour"
+    ]
   }
 ]
