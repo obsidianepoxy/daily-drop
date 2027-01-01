@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaded Light — design a stained-glass panel</title>
+<meta name="description" content="Lay glass in a grid and the bench works out the pieces, the lead came, the solder joints and the weight. Save the panel as SVG, PNG or a cut list.">
+<meta name="theme-color" content="#080b11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080b11'/%3E%3Ccircle cx='16' cy='10' r='6' fill='%232f62d8'/%3E%3Ccircle cx='10' cy='16' r='6' fill='%23c7253f'/%3E%3Ccircle cx='22' cy='16' r='6' fill='%23e8b04a'/%3E%3Ccircle cx='16' cy='22' r='6' fill='%2317915f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --ink:#ece4d0;
+    --dim:#98a4ba;
+    --faint:#6e7a92;
+    --gold:#e8b04a;
+    --gold2:#ffd98a;
+    --line:rgba(255,255,255,.10);
+    --card:rgba(255,255,255,.035);
+    --disp:"Cinzel Decorative","Palatino Linotype",Palatino,Georgia,serif;
+    --body:"Alegreya Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    background-color:#080b11;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15.5px;
+    line-height:1.5;
+    background-image:
+      radial-gradient(900px 520px at 18% -8%, rgba(232,176,74,.13), transparent 62%),
+      radial-gradient(900px 620px at 96% 6%, rgba(72,106,232,.13), transparent 62%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 44px);
+    background-attachment:fixed;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 clamp(14px,3vw,34px); }
+
+  /* ---------- head ---------- */
+  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 24px; padding:26px 0 16px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  .kicker{ margin:0; font-size:11px; letter-spacing:.34em; text-transform:uppercase; color:var(--faint); }
+  h1{ margin:4px 0 0; font-family:var(--disp); font-weight:900; font-size:clamp(30px,5.2vw,56px); line-height:.98; letter-spacing:.01em; color:#f7eed8; text-shadow:0 0 30px rgba(232,176,74,.22); }
+  .lede{ margin:0 0 4px auto; flex:0 1 400px; font-size:14.5px; color:var(--dim); max-width:44ch; }
+  @media (max-width:760px){ .lede{ margin:0; flex-basis:100%; } }
+
+  /* ---------- bench ---------- */
+  .bench{ display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,392px); gap:clamp(16px,2.6vw,34px); align-items:start; padding-bottom:26px; }
+  @media (max-width:880px){ .bench{ grid-template-columns:minmax(0,1fr); } }
+
+  .frame{ background:#04060a; border:1px solid var(--line); padding:10px; box-shadow:0 34px 70px -28px rgba(0,0,0,.9), 0 0 70px -18px rgba(96,128,232,.35); }
+  .panel{ display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; outline:none; }
+  .panel:focus-visible{ outline:2px solid var(--gold2); outline-offset:4px; }
+  .dims{ margin:10px 2px 0; font-size:12.5px; letter-spacing:.06em; color:var(--faint); }
+  .tools{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+
+  .btn{ font:inherit; font-weight:700; font-size:13.5px; letter-spacing:.04em; color:var(--ink); background:transparent; border:1px solid rgba(255,255,255,.18); padding:8px 13px; border-radius:2px; cursor:pointer; }
+  .btn:hover{ border-color:var(--gold); color:var(--gold2); }
+  .btn:focus-visible{ outline:2px solid var(--gold2); outline-offset:2px; }
+  .btn.primary{ background:var(--gold); border-color:var(--gold); color:#16110a; }
+  .btn.primary:hover{ background:var(--gold2); border-color:var(--gold2); color:#16110a; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:disabled:hover{ border-color:rgba(255,255,255,.18); color:var(--ink); }
+
+  .desk{ display:flex; flex-direction:column; gap:12px; }
+  .card{ background:var(--card); border:1px solid var(--line); padding:14px 16px 16px; border-radius:2px; }
+  .card h2{ margin:0 0 10px; font-family:var(--disp); font-weight:700; font-size:11px; letter-spacing:.26em; text-transform:uppercase; color:var(--gold); }
+
+  .swatches{ display:grid; grid-template-columns:repeat(9,1fr); gap:6px; }
+  .sw{ position:relative; padding:0; aspect-ratio:1; border:0; border-radius:2px; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), inset 0 -8px 12px rgba(0,0,0,.28); }
+  .sw::after{ content:""; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,0) 52%); }
+  .sw[aria-pressed="true"]{ outline:2px solid var(--gold2); outline-offset:2px; }
+  .sw.empty{ background:repeating-linear-gradient(45deg,#141a23 0 5px,#0b0f16 5px 10px); }
+  .sw:focus-visible{ outline:2px solid var(--gold2); outline-offset:2px; }
+  .selname{ margin:10px 0 0; font-size:13px; color:var(--dim); }
+  .selname b{ color:var(--ink); }
+
+  .row{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:3px 10px; margin:0 0 9px; font-size:13.5px; color:var(--dim); }
+  .row:last-child{ margin-bottom:0; }
+  .row input[type=range]{ grid-column:1 / -1; width:100%; accent-color:var(--gold); margin:0; }
+  .row output{ font-weight:700; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums; }
+  .row select{ font:inherit; font-size:13px; background:#10141c; color:var(--ink); border:1px solid rgba(255,255,255,.2); padding:3px 6px; border-radius:2px; }
+  .row select:focus-visible{ outline:2px solid var(--gold2); outline-offset:1px; }
+
+  .figs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); gap:10px 12px; }
+  .fig{ display:flex; flex-direction:column; gap:2px; }
+  .fig b{ font-family:var(--disp); font-weight:700; font-size:22px; line-height:1.05; color:#f7eed8; font-variant-numeric:tabular-nums; }
+  .fig span{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); }
+
+  .legend{ margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+  .lrow{ display:grid; grid-template-columns:14px 1fr auto auto; gap:8px; align-items:center; font-size:12.5px; padding:3px 0; }
+  .chip{ display:block; width:12px; height:12px; border-radius:1px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+  .ln{ color:var(--ink); }
+  .lp{ color:var(--faint); font-size:11.5px; }
+  .la{ color:var(--dim); font-variant-numeric:tabular-nums; min-width:56px; text-align:right; }
+  .emptynote{ margin:12px 0 0; font-size:13px; color:var(--dim); }
+  .btns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .hint{ margin:12px 0 0; font-size:12.5px; line-height:1.45; color:var(--faint); }
+  .about{ margin:0; font-size:12.5px; color:var(--faint); padding:0 2px; }
+
+  .foot{ margin-top:10px; border-top:1px solid var(--line); padding:14px 0 28px; }
+  .footin{ display:flex; align-items:center; gap:14px; justify-content:space-between; font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--faint); }
+  .egg{ color:var(--gold); font-size:16px; letter-spacing:0; }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px); background:var(--gold); color:#14110a; font-weight:700; font-size:13.5px; padding:8px 14px; border-radius:2px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:9; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:520px){
+    .swatches{ grid-template-columns:repeat(5,1fr); }
+    .figs{ grid-template-columns:repeat(2,1fr); }
+    .card{ padding:12px 13px 14px; }
+    .tools .btn{ flex:1 1 auto; }
+    .top{ padding-top:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="kicker">a glazier's bench</p>
+      <h1>Leaded Light</h1>
+    </div>
+    <p class="lede">Lay glass in a grid and the bench adds up the pieces, the lead came, the joints and the weight.</p>
+  </header>
+
+  <main class="bench">
+    <section class="light" aria-label="The panel">
+      <div class="frame">
+        <svg id="panel" class="panel" role="application" tabindex="0" aria-label="Stained-glass panel"></svg>
+      </div>
+      <p class="dims" id="dims"></p>
+      <div class="tools">
+        <button class="btn primary" id="surprise" type="button">Surprise me</button>
+        <button class="btn" id="undo" type="button">Undo</button>
+        <button class="btn" id="clear" type="button">Clear</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="desk" aria-label="The bench">
+      <div class="card">
+        <h2>Glass</h2>
+        <div class="swatches" id="swatches"></div>
+        <p class="selname">Laying: <b id="selname">Amber</b></p>
+      </div>
+
+      <div class="card">
+        <h2>Panel</h2>
+        <label class="row">Panes across <output id="colsOut">8</output><input id="cols" type="range" min="4" max="12" step="1" value="8"></label>
+        <label class="row">Panes down <output id="rowsOut">6</output><input id="rows" type="range" min="4" max="12" step="1" value="6"></label>
+        <label class="row">Pane size <output id="cellOut">40 mm</output><input id="cell" type="range" min="20" max="80" step="5" value="40"></label>
+        <label class="row">Glass thick <span><select id="thick"><option value="2">2 mm</option><option value="3" selected>3 mm</option><option value="4">4 mm</option></select></span></label>
+        <label class="row">Pattern <span><select id="preset"><option value="">choose…</option><option value="aurora">Aurora</option><option value="wave">Wave</option><option value="diamond">Diamond</option><option value="chequer">Chequer</option></select></span></label>
+      </div>
+
+      <div class="card">
+        <h2>Cut list</h2>
+        <div class="figs">
+          <div class="fig"><b id="fPieces">0</b><span>pieces</span></div>
+          <div class="fig"><b id="fCame">0.00</b><span>m came</span></div>
+          <div class="fig"><b id="fArea">0.000</b><span>m² glass</span></div>
+          <div class="fig"><b id="fWeight">0.00</b><span>kg</span></div>
+          <div class="fig"><b id="fJoints">0</b><span>solder joints</span></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <p class="emptynote" id="emptyNote" hidden>Nothing laid yet — pick a glass and click a pane.</p>
+      </div>
+
+      <div class="card">
+        <h2>Take it with you</h2>
+        <div class="btns">
+          <button class="btn" id="saveSvg" type="button">Save SVG</button>
+          <button class="btn" id="savePng" type="button">Save PNG</button>
+          <button class="btn" id="copyList" type="button">Copy cut list</button>
+        </div>
+        <p class="hint">Panes that touch and share a glass are cut as one piece — the came follows the outline. Click or drag on the panel; arrows move the cursor, Enter lays glass, 1–8 pick a glass, 0 lifts it, Ctrl+Z undoes.</p>
+      </div>
+
+      <p class="about">For anyone cutting a small leaded panel: glass, came and solder worked out before you buy. Your panel is kept in this browser.</p>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap footin">
+    <span>Daily Drop</span>
+    <span class="egg" id="egg" title="the old glaziers named their windows after flowers" aria-hidden="true">&#10070;</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- the rose answers to its own name, typed anywhere -->
+<script>
+(function () {
+  'use strict';
+
+  var GLASS = [
+    { name: 'Cobalt',  hex: '#2f62d8' },
+    { name: 'Aqua',    hex: '#2fb9c4' },
+    { name: 'Emerald', hex: '#17915f' },
+    { name: 'Amber',   hex: '#f0a41e' },
+    { name: 'Gold',    hex: '#ffd45e' },
+    { name: 'Ruby',    hex: '#c7253f' },
+    { name: 'Violet',  hex: '#7a4bd0' },
+    { name: 'Opal',    hex: '#e9e2cf' }
+  ];
+  var EMPTY = -1;
+  var U = 20;       /* svg units per pane */
+  var PAD = 7;      /* svg units of dark margin around the panel */
+  var KEY = 'leaded-light.v1';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var svg = $('panel');
+  var toastEl = $('toast');
+
+  var state = null;
+  var cursor = { r: 2, c: 2 };
+  var undoStack = [];
+  var strokeSnap = null, strokeChanged = false;
+  var wordBuf = '';
+
+  /* ---------- patterns ---------- */
+
+  function pAurora(cols, rows) {
+    var bands = [6, 5, 3, 4, 1, 0], g = new Array(cols * rows);
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var t = (r + 0.5) / rows + Math.sin((c + 0.5) / cols * Math.PI * 2 + 0.7) * 0.11;
+      var i = Math.floor(t * bands.length);
+      if (i < 0) i = 0; if (i >= bands.length) i = bands.length - 1;
+      g[r * cols + c] = bands[i];
+    }
+    return g;
+  }
+  function pWave(cols, rows) {
+    var pal = [0, 1, 2, 6, 5, 3], g = new Array(cols * rows);
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var v = Math.sin((c + 0.5) / cols * Math.PI * 2 + (r + 0.5) / rows * Math.PI * 1.4);
+      var i = Math.floor((v + 1) / 2 * pal.length);
+      if (i >= pal.length) i = pal.length - 1;
+      g[r * cols + c] = pal[i];
+    }
+    return g;
+  }
+  function pDiamond(cols, rows) {
+    var pal = [5, 4, 3, 2, 1, 0, 6, 7], g = new Array(cols * rows);
+    var cr = (rows - 1) / 2, cc = (cols - 1) / 2;
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var d = Math.abs(r - cr) + Math.abs(c - cc);
+      g[r * cols + c] = pal[Math.floor(d) % pal.length];
+    }
+    return g;
+  }
+  function pChequer(cols, rows) {
+    var g = new Array(cols * rows);
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var edge = (r === 0 || c === 0 || r === rows - 1 || c === cols - 1);
+      g[r * cols + c] = edge ? 7 : (((r + c) % 2 === 0) ? 4 : 5);
+    }
+    return g;
+  }
+  function pRose(cols, rows) {
+    var pal = [5, 4, 3, 0, 1, 6, 2, 7], g = new Array(cols * rows);
+    var cr = (rows - 1) / 2, cc = (cols - 1) / 2;
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var dx = c - cc, dy = r - cr;
+      var rad = Math.sqrt(dx * dx + dy * dy);
+      var ang = Math.atan2(dy, dx);
+      var petal = Math.cos(ang * 6) * 1.5;
+      var i = Math.floor((rad + petal) * 0.8 + 2);
+      i = ((i % pal.length) + pal.length) % pal.length;
+      g[r * cols + c] = pal[i];
+    }
+    return g;
+  }
+  var PATTERNS = { aurora: pAurora, wave: pWave, diamond: pDiamond, chequer: pChequer, rose: pRose };
+
+  /* ---------- state ---------- */
+
+  function defaultState() {
+    return { cols: 8, rows: 6, cell: 40, thick: 3, sel: 3, grid: pAurora(8, 6) };
+  }
+  function clampInt(v, lo, hi, dflt) {
+    v = Number(v);
+    if (!isFinite(v)) return dflt;
+    v = Math.round(v);
+    if (v < lo) return lo; if (v > hi) return hi;
+    return v;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return defaultState();
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return defaultState();
+      var cols = clampInt(o.cols, 4, 12, 8), rows = clampInt(o.rows, 4, 12, 6);
+      var grid = new Array(cols * rows);
+      for (var i = 0; i < grid.length; i++) grid[i] = EMPTY;
+      if (Array.isArray(o.grid)) {
+        for (var j = 0; j < Math.min(grid.length, o.grid.length); j++) {
+          var v = o.grid[j];
+          grid[j] = (Number.isInteger(v) && v >= 0 && v < GLASS.length) ? v : EMPTY;
+        }
+      }
+      var thick = (o.thick === 2 || o.thick === 3 || o.thick === 4) ? o.thick : 3;
+      var sel = (Number.isInteger(o.sel) && o.sel >= -1 && o.sel < GLASS.length) ? o.sel : 0;
+      return { cols: cols, rows: rows, cell: clampInt(o.cell, 20, 80, 40), thick: thick, sel: sel, grid: grid };
+    } catch (e) { return defaultState(); }
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        cols: state.cols, rows: state.rows, cell: state.cell, thick: state.thick, sel: state.sel, grid: state.grid
+      }));
+    } catch (e) {}
+  }
+  function snap() { return { cols: state.cols, rows: state.rows, grid: state.grid.slice() }; }
+  function pushUndo() {
+    undoStack.push(snap());
+    if (undoStack.length > 40) undoStack.shift();
+    updateUndoBtn();
+  }
+  function updateUndoBtn() { $('undo').disabled = undoStack.length === 0; }
+  function doUndo() {
+    if (!undoStack.length) { toast('Nothing to undo.'); return; }
+    var s = undoStack.pop();
+    state.cols = s.cols; state.rows = s.rows; state.grid = s.grid.slice();
+    cursor.r = Math.min(cursor.r, state.rows - 1);
+    cursor.c = Math.min(cursor.c, state.cols - 1);
+    updateUndoBtn();
+    syncInputs();
+    refresh();
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- the sums ---------- */
+
+  function analyse() {
+    var cols = state.cols, rows = state.rows, grid = state.grid;
+    var n = cols * rows;
+    var seen = new Uint8Array(n);
+    var per = GLASS.map(function () { return { pieces: 0, cells: 0 }; });
+    var pieces = 0, glassCells = 0, stack = [];
+    for (var i = 0; i < n; i++) {
+      var v = grid[i];
+      if (v < 0) continue;
+      glassCells++;
+      per[v].cells++;
+      if (seen[i]) continue;
+      pieces++; per[v].pieces++;
+      seen[i] = 1; stack.push(i);
+      while (stack.length) {
+        var k = stack.pop();
+        var r = (k / cols) | 0, c = k % cols;
+        if (r > 0) { var a1 = k - cols; if (!seen[a1] && grid[a1] === v) { seen[a1] = 1; stack.push(a1); } }
+        if (r < rows - 1) { var a2 = k + cols; if (!seen[a2] && grid[a2] === v) { seen[a2] = 1; stack.push(a2); } }
+        if (c > 0) { var a3 = k - 1; if (!seen[a3] && grid[a3] === v) { seen[a3] = 1; stack.push(a3); } }
+        if (c < cols - 1) { var a4 = k + 1; if (!seen[a4] && grid[a4] === v) { seen[a4] = 1; stack.push(a4); } }
+      }
+    }
+
+    var edges = new Set();
+    var deg = new Int32Array((rows + 1) * (cols + 1));
+    function add(key, a, b) {
+      if (edges.has(key)) return;
+      edges.add(key); deg[a]++; deg[b]++;
+    }
+    for (var rr = 0; rr < rows; rr++) {
+      for (var cc = 0; cc < cols; cc++) {
+        var vv = grid[rr * cols + cc];
+        if (vv < 0) continue;
+        if (rr === 0 || grid[(rr - 1) * cols + cc] !== vv)
+          add('h' + rr + '_' + cc, rr * (cols + 1) + cc, rr * (cols + 1) + cc + 1);
+        if (rr === rows - 1 || grid[(rr + 1) * cols + cc] !== vv)
+          add('h' + (rr + 1) + '_' + cc, (rr + 1) * (cols + 1) + cc, (rr + 1) * (cols + 1) + cc + 1);
+        if (cc === 0 || grid[rr * cols + cc - 1] !== vv)
+          add('v' + rr + '_' + cc, rr * (cols + 1) + cc, (rr + 1) * (cols + 1) + cc);
+        if (cc === cols - 1 || grid[rr * cols + cc + 1] !== vv)
+          add('v' + rr + '_' + (cc + 1), rr * (cols + 1) + cc + 1, (rr + 1) * (cols + 1) + cc + 1);
+      }
+    }
+    var joints = [];
+    for (var d = 0; d < deg.length; d++) {
+      if (deg[d] >= 3) joints.push([Math.floor(d / (cols + 1)), d % (cols + 1)]);
+    }
+
+    var cellAreaCm2 = Math.pow(state.cell / 10, 2);
+    var cameM = edges.size * state.cell / 1000;
+    var areaM2 = glassCells * Math.pow(state.cell / 1000, 2);
+    var weightKg = areaM2 * (state.thick / 1000) * 2500;
+    return { pieces: pieces, per: per, glassCells: glassCells, edges: edges, joints: joints,
+             cameM: cameM, areaM2: areaM2, weightKg: weightKg, cellAreaCm2: cellAreaCm2 };
+  }
+
+  /* ---------- drawing ---------- */
+
+  function edgePath(edges) {
+    var d = '';
+    edges.forEach(function (k) {
+      var kind = k.charAt(0);
+      var p = k.slice(1).split('_');
+      var r = +p[0], c = +p[1];
+      if (kind === 'h') d += 'M' + (c * U) + ' ' + (r * U) + 'h' + U;
+      else d += 'M' + (c * U) + ' ' + (r * U) + 'v' + U;
+    });
+    return d;
+  }
+
+  function buildInner(a, withCursor) {
+    var W = state.cols * U, H = state.rows * U;
+    var s = '<defs><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#ffffff" stop-opacity=".30"/>' +
+      '<stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#ffffff" stop-opacity=".10"/></linearGradient></defs>';
+    s += '<rect x="' + (-PAD) + '" y="' + (-PAD) + '" width="' + (W + 2 * PAD) + '" height="' + (H + 2 * PAD) + '" fill="#06080d"/>';
+    for (var r = 0; r < state.rows; r++) {
+      for (var c = 0; c < state.cols; c++) {
+        var v = state.grid[r * state.cols + c];
+        if (v < 0) continue;
+        s += '<rect x="' + (c * U) + '" y="' + (r * U) + '" width="' + U + '" height="' + U + '" fill="' + GLASS[v].hex + '"/>';
+        s += '<rect x="' + (c * U) + '" y="' + (r * U) + '" width="' + U + '" height="' + U + '" fill="url(#sheen)"/>';
+      }
+    }
+    var d = edgePath(a.edges);
+    s += '<path d="' + d + '" fill="none" stroke="#04060a" stroke-width="4.4" stroke-linecap="square"/>';
+    s += '<path d="' + d + '" fill="none" stroke="#a9bcd8" stroke-opacity=".20" stroke-width="1.1"/>';
+    for (var i = 0; i < a.joints.length; i++) {
+      var j = a.joints[i];
+      s += '<circle cx="' + (j[1] * U) + '" cy="' + (j[0] * U) + '" r="2.7" fill="#04060a"/>';
+    }
+    if (withCursor) {
+      s += '<rect x="' + (cursor.c * U + 0.9) + '" y="' + (cursor.r * U + 0.9) + '" width="' + (U - 1.8) + '" height="' + (U - 1.8) +
+        '" fill="none" stroke="#ffd98a" stroke-width="1.3" stroke-dasharray="4 3"/>';
+    }
+    return s;
+  }
+
+  function render() {
+    var a = analyse();
+    var W = state.cols * U, H = state.rows * U;
+    svg.setAttribute('viewBox', (-PAD) + ' ' + (-PAD) + ' ' + (W + 2 * PAD) + ' ' + (H + 2 * PAD));
+    svg.innerHTML = buildInner(a, true);
+    svg.setAttribute('aria-label',
+      'Stained-glass panel: ' + state.cols + ' by ' + state.rows + ' panes, ' + a.pieces + ' pieces of glass. ' +
+      'Arrow keys move the cursor, Enter lays glass.');
+
+    $('fPieces').textContent = a.pieces;
+    $('fCame').textContent = a.cameM.toFixed(2);
+    $('fArea').textContent = a.areaM2.toFixed(3);
+    $('fWeight').textContent = a.weightKg.toFixed(2);
+    $('fJoints').textContent = a.joints.length;
+
+    $('dims').textContent = state.cols + ' \u00d7 ' + state.rows + ' panes \u00b7 ' + state.cell + ' mm each \u00b7 ' +
+      (state.cols * state.cell) + ' \u00d7 ' + (state.rows * state.cell) + ' mm';
+
+    var rowsL = GLASS.map(function (g, i) { return { g: g, p: a.per[i].pieces, c: a.per[i].cells }; })
+      .filter(function (x) { return x.c > 0; })
+      .sort(function (x, y) { return y.c - x.c; });
+    $('legend').innerHTML = rowsL.map(function (x) {
+      return '<div class="lrow"><i class="chip" style="background:' + x.g.hex + '"></i>' +
+        '<span class="ln">' + x.g.name + '</span>' +
+        '<span class="lp">' + x.p + (x.p === 1 ? ' piece' : ' pieces') + '</span>' +
+        '<span class="la">' + (x.c * a.cellAreaCm2).toFixed(0) + ' cm\u00b2</span></div>';
+    }).join('');
+    $('legend').hidden = a.glassCells === 0;
+    $('emptyNote').hidden = a.glassCells > 0;
+  }
+
+  function refresh() { render(); save(); }
+
+  /* ---------- controls ---------- */
+
+  function syncInputs() {
+    $('cols').value = state.cols; $('colsOut').textContent = state.cols;
+    $('rows').value = state.rows; $('rowsOut').textContent = state.rows;
+    $('cell').value = state.cell; $('cellOut').textContent = state.cell + ' mm';
+    $('thick').value = String(state.thick);
+    var sw = $('swatches').children;
+    for (var i = 0; i < sw.length; i++) {
+      var v = sw[i].getAttribute('data-v');
+      sw[i].setAttribute('aria-pressed', String(Number(v) === state.sel));
+    }
+    $('selname').textContent = state.sel < 0 ? 'nothing \u2014 click a pane to lift its glass' : GLASS[state.sel].name;
+  }
+
+  function setSel(v) {
+    state.sel = v;
+    syncInputs();
+    save();
+  }
+
+  function buildSwatches() {
+    var host = $('swatches');
+    var html = '';
+    for (var i = 0; i < GLASS.length; i++) {
+      html += '<button class="sw" type="button" data-v="' + i + '" title="' + GLASS[i].name +
+        '" aria-label="' + GLASS[i].name + '" aria-pressed="false" style="background:' + GLASS[i].hex + '"></button>';
+    }
+    html += '<button class="sw empty" type="button" data-v="-1" title="Lift the glass" aria-label="Empty \u2014 lift the glass" aria-pressed="false"></button>';
+    host.innerHTML = html;
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.sw') : null;
+      if (!b) return;
+      setSel(Number(b.getAttribute('data-v')));
+    });
+  }
+
+  function resizeGrid(nc, nr) {
+    var ng = new Array(nc * nr);
+    for (var i = 0; i < ng.length; i++) ng[i] = EMPTY;
+    for (var r = 0; r < Math.min(nr, state.rows); r++) {
+      for (var c = 0; c < Math.min(nc, state.cols); c++) {
+        ng[r * nc + c] = state.grid[r * state.cols + c];
+      }
+    }
+    state.cols = nc; state.rows = nr; state.grid = ng;
+    cursor.r = Math.min(cursor.r, nr - 1);
+    cursor.c = Math.min(cursor.c, nc - 1);
+  }
+
+  function cellAt(ev) {
+    var pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    var ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    var p = pt.matrixTransform(ctm.inverse());
+    var c = Math.floor(p.x / U), r = Math.floor(p.y / U);
+    if (r < 0 || c < 0 || r >= state.rows || c >= state.cols) return null;
+    return { r: r, c: c };
+  }
+
+  function beginStroke() { strokeSnap = snap(); strokeChanged = false; }
+  function endStroke() {
+    if (strokeChanged && strokeSnap) {
+      undoStack.push(strokeSnap);
+      if (undoStack.length > 40) undoStack.shift();
+      updateUndoBtn();
+    }
+    strokeSnap = null; strokeChanged = false;
+  }
+  function paintCell(r, c) {
+    var i = r * state.cols + c;
+    if (state.grid[i] === state.sel) { render(); return; }
+    state.grid[i] = state.sel;
+    strokeChanged = true;
+    refresh();
+  }
+
+  function applyPattern(name) {
+    var fn = PATTERNS[name];
+    if (!fn) return;
+    pushUndo();
+    state.grid = fn(state.cols, state.rows);
+    refresh();
+  }
+
+  function surprise() {
+    pushUndo();
+    var cols = 5 + Math.floor(Math.random() * 7);
+    var rows = 4 + Math.floor(Math.random() * 6);
+    var fns = [pAurora, pWave, pDiamond, pChequer];
+    var fn = fns[Math.floor(Math.random() * fns.length)];
+    var perm = [0, 1, 2, 3, 4, 5, 6, 7];
+    for (var i = perm.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+    }
+    var base = fn(cols, rows);
+    state.cols = cols; state.rows = rows;
+    state.grid = base.map(function (v) { return perm[v]; });
+    cursor.r = Math.min(cursor.r, rows - 1);
+    cursor.c = Math.min(cursor.c, cols - 1);
+    syncInputs();
+    refresh();
+    toast('A new panel, cut at random.');
+  }
+
+  function clearPanel() {
+    pushUndo();
+    for (var i = 0; i < state.grid.length; i++) state.grid[i] = EMPTY;
+    refresh();
+  }
+
+  function resetPanel() {
+    pushUndo();
+    var d = defaultState();
+    state.cols = d.cols; state.rows = d.rows; state.cell = d.cell; state.thick = d.thick; state.sel = d.sel; state.grid = d.grid;
+    cursor.r = 2; cursor.c = 2;
+    syncInputs();
+    refresh();
+    toast('Back to the opening panel.');
+  }
+
+  function openRose() {
+    pushUndo();
+    state.cols = 9; state.rows = 9;
+    state.grid = pRose(9, 9);
+    cursor.r = 4; cursor.c = 4;
+    syncInputs();
+    refresh();
+    toast('The rose window opens.');
+  }
+
+  /* ---------- export ---------- */
+
+  function download(name, blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  function exportSvg() {
+    var a = analyse();
+    var W = state.cols * U, H = state.rows * U;
+    var vb = (-PAD) + ' ' + (-PAD) + ' ' + (W + 2 * PAD) + ' ' + (H + 2 * PAD);
+    var str = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" width="' + ((W + 2 * PAD) * 2) + '" height="' + ((H + 2 * PAD) * 2) + '">' +
+      buildInner(a, false) + '</svg>';
+    download('leaded-light.svg', new Blob([str], { type: 'image/svg+xml' }));
+    toast('Panel saved as SVG.');
+  }
+
+  function exportPng() {
+    var a = analyse();
+    var W = state.cols * U, H = state.rows * U;
+    var sc = 3;
+    var cw = (W + 2 * PAD) * sc, ch = (H + 2 * PAD) * sc;
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#06080d'; ctx.fillRect(0, 0, cw, ch);
+    ctx.save(); ctx.translate(PAD * sc, PAD * sc);
+    for (var r = 0; r < state.rows; r++) {
+      for (var c = 0; c < state.cols; c++) {
+        var v = state.grid[r * state.cols + c];
+        if (v < 0) continue;
+        var x = c * U * sc, y = r * U * sc, s = U * sc;
+        ctx.fillStyle = GLASS[v].hex; ctx.fillRect(x, y, s, s);
+        var gr = ctx.createLinearGradient(x, y, x + s, y + s);
+        gr.addColorStop(0, 'rgba(255,255,255,.30)');
+        gr.addColorStop(.5, 'rgba(255,255,255,0)');
+        gr.addColorStop(1, 'rgba(255,255,255,.10)');
+        ctx.fillStyle = gr; ctx.fillRect(x, y, s, s);
+      }
+    }
+    ctx.lineCap = 'square';
+    ctx.strokeStyle = '#04060a'; ctx.lineWidth = 4.4 * sc;
+    ctx.beginPath();
+    a.edges.forEach(function (k) {
+      var kind = k.charAt(0);
+      var p = k.slice(1).split('_');
+      var rr = +p[0], cc = +p[1];
+      if (kind === 'h') { ctx.moveTo(cc * U * sc, rr * U * sc); ctx.lineTo((cc + 1) * U * sc, rr * U * sc); }
+      else { ctx.moveTo(cc * U * sc, rr * U * sc); ctx.lineTo(cc * U * sc, (rr + 1) * U * sc); }
+    });
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(169,188,216,.20)'; ctx.lineWidth = 1.1 * sc; ctx.stroke();
+    ctx.fillStyle = '#04060a';
+    for (var i = 0; i < a.joints.length; i++) {
+      var j = a.joints[i];
+      ctx.beginPath(); ctx.arc(j[1] * U * sc, j[0] * U * sc, 2.7 * sc, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    cv.toBlob(function (blob) {
+      if (blob) { download('leaded-light.png', blob); toast('Panel saved as PNG.'); }
+    }, 'image/png');
+  }
+
+  function cutText() {
+    var a = analyse();
+    var lines = [];
+    lines.push('Leaded Light \u2014 cut list');
+    lines.push('Panel: ' + state.cols + ' \u00d7 ' + state.rows + ' panes, ' + state.cell + ' mm each \u2014 ' +
+      (state.cols * state.cell) + ' \u00d7 ' + (state.rows * state.cell) + ' mm');
+    lines.push('Glass: ' + a.areaM2.toFixed(3) + ' m\u00b2 at ' + state.thick + ' mm \u2014 about ' + a.weightKg.toFixed(2) + ' kg');
+    lines.push('Pieces: ' + a.pieces);
+    lines.push('Lead came: ' + a.cameM.toFixed(2) + ' m');
+    lines.push('Solder joints: ' + a.joints.length);
+    var rowsL = GLASS.map(function (g, i) { return { g: g, p: a.per[i].pieces, c: a.per[i].cells }; })
+      .filter(function (x) { return x.c > 0; })
+      .sort(function (x, y) { return y.c - x.c; });
+    if (rowsL.length) {
+      lines.push('');
+      lines.push('By glass:');
+      rowsL.forEach(function (x) {
+        lines.push('  ' + x.g.name + ' \u2014 ' + x.p + (x.p === 1 ? ' piece' : ' pieces') + ', ' + (x.c * a.cellAreaCm2).toFixed(0) + ' cm\u00b2');
+      });
+    } else {
+      lines.push('');
+      lines.push('(no glass laid yet)');
+    }
+    return lines.join('\n');
+  }
+
+  function fallbackCopy(txt, done) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    if (ok) done(); else toast('The clipboard is out of reach \u2014 try Save SVG instead.');
+  }
+  function copyCutList() {
+    var txt = cutText();
+    var done = function () { toast('Cut list copied.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  }
+
+  /* ---------- events ---------- */
+
+  var painting = false;
+
+  svg.addEventListener('pointerdown', function (e) {
+    var cell = cellAt(e);
+    if (!cell) return;
+    e.preventDefault();
+    try { svg.focus({ preventScroll: true }); } catch (err) { svg.focus(); }
+    beginStroke();
+    painting = true;
+    try { svg.setPointerCapture(e.pointerId); } catch (err2) {}
+    cursor = cell;
+    paintCell(cell.r, cell.c);
+  });
+  svg.addEventListener('pointermove', function (e) {
+    if (!painting) return;
+    var cell = cellAt(e);
+    if (!cell) return;
+    if (cell.r === cursor.r && cell.c === cursor.c) return;
+    cursor = cell;
+    paintCell(cell.r, cell.c);
+  });
+  function stopPaint() {
+    if (!painting) return;
+    painting = false;
+    endStroke();
+  }
+  svg.addEventListener('pointerup', stopPaint);
+  svg.addEventListener('pointercancel', stopPaint);
+
+  svg.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
+      e.preventDefault();
+      if (k === 'ArrowUp') cursor.r = Math.max(0, cursor.r - 1);
+      else if (k === 'ArrowDown') cursor.r = Math.min(state.rows - 1, cursor.r + 1);
+      else if (k === 'ArrowLeft') cursor.c = Math.max(0, cursor.c - 1);
+      else cursor.c = Math.min(state.cols - 1, cursor.c + 1);
+      render();
+    } else if (k === 'Enter' || k === ' ') {
+      e.preventDefault();
+      beginStroke();
+      paintCell(cursor.r, cursor.c);
+      endStroke();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    var tag = t && t.tagName ? t.tagName : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    if (e.ctrlKey || e.metaKey) {
+      if (String(e.key).toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+      return;
+    }
+    if (/^[1-8]$/.test(e.key)) { setSel(parseInt(e.key, 10) - 1); return; }
+    if (e.key === '0' || e.key === 'Backspace') { setSel(-1); return; }
+
+    if (/^[a-z]$/i.test(e.key)) {
+      wordBuf = (wordBuf + e.key.toLowerCase()).slice(-12);
+      if (wordBuf.slice(-4) === 'rose') { wordBuf = ''; openRose(); }
+    }
+  });
+
+  $('cols').addEventListener('input', function () {
+    resizeGrid(clampInt(this.value, 4, 12, state.cols), state.rows);
+    syncInputs(); refresh();
+  });
+  $('rows').addEventListener('input', function () {
+    resizeGrid(state.cols, clampInt(this.value, 4, 12, state.rows));
+    syncInputs(); refresh();
+  });
+  $('cell').addEventListener('input', function () {
+    state.cell = clampInt(this.value, 20, 80, state.cell);
+    $('cellOut').textContent = state.cell + ' mm';
+    refresh();
+  });
+  $('thick').addEventListener('change', function () {
+    state.thick = Number(this.value) || 3;
+    refresh();
+  });
+  $('preset').addEventListener('change', function () {
+    if (this.value) { applyPattern(this.value); this.value = ''; }
+  });
+  $('surprise').addEventListener('click', surprise);
+  $('undo').addEventListener('click', doUndo);
+  $('clear').addEventListener('click', clearPanel);
+  $('reset').addEventListener('click', resetPanel);
+  $('saveSvg').addEventListener('click', exportSvg);
+  $('savePng').addEventListener('click', exportPng);
+  $('copyList').addEventListener('click', copyCutList);
+
+  /* ---------- boot ---------- */
+
+  buildSwatches();
+  state = load();
+  cursor.r = Math.min(cursor.r, state.rows - 1);
+  cursor.c = Math.min(cursor.c, state.cols - 1);
+  syncInputs();
+  updateUndoBtn();
+  render();
+
+  if (document.fonts && document.fonts.load) {
+    ['400 16px "Cinzel Decorative"', '700 16px "Cinzel Decorative"', '900 16px "Cinzel Decorative"',
+     '400 16px "Alegreya Sans"', '700 16px "Alegreya Sans"'].forEach(function (f) {
+      try { document.fonts.load(f).catch(function () {}); } catch (err) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>

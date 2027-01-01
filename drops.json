@@ -999,5 +999,18 @@
       "Oswald",
       "Nunito Sans"
     ]
+  },
+  {
+    "slug": "leaded-light",
+    "title": "Leaded Light — design a stained-glass panel",
+    "blurb": "Lay glass in a grid and the bench works out the pieces, the lead came, the solder joints and the weight — then save the panel as SVG, PNG or a cut list.",
+    "category": "craft",
+    "theme": "cathedral-glass-and-lead-came",
+    "date": "2027-01-01",
+    "file": "drops/leaded-light/index.html",
+    "fonts": [
+      "Cinzel Decorative",
+      "Alegreya Sans"
+    ]
   }
 ]
