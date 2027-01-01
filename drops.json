@@ -1052,5 +1052,18 @@
       "Smooch Sans",
       "Sen"
     ]
+  },
+  {
+    "slug": "tapehead",
+    "title": "Tapehead — a Turing machine on a core plane",
+    "blurb": "Click the rings to set the tape, write a rule for each state-and-symbol pair, then step it or let it run — the verdict strip runs ahead and tells you whether the machine ever halts.",
+    "category": "computing",
+    "date": "2027-01-02",
+    "file": "drops/tapehead/index.html",
+    "theme": "ferrite-core-memory-plane",
+    "fonts": [
+      "Ibarra Real Nova",
+      "Golos Text"
+    ]
   }
 ]

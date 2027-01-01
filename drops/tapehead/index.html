@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tapehead — a Turing machine on a core plane</title>
+<meta name="description" content="Wire a Turing machine: rings hold the bits, a table of rules says what to write and where to move. Step it, run it, and see whether it ever halts.">
+<meta name="theme-color" content="#070912">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070912'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffb454' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb454'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ibarra+Real+Nova:ital,wght@0,400;0,600;0,700;1,400&family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#070912;
+    --ink:#f2e9d8;
+    --dim:#9c8f7c;
+    --copper:#c4763c;
+    --amber:#ffb454;
+    --violet:#a08cff;
+    --line:rgba(196,118,60,.30);
+    --card:rgba(18,22,42,.80);
+    --hole:#0a0d1c;
+    --disp:"Ibarra Real Nova",Georgia,"Times New Roman",serif;
+    --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  body{
+    font-family:var(--body);
+    font-size:15px; line-height:1.55;
+    color:var(--ink);
+    min-height:100vh;
+    background-color:var(--bg);
+    background-image:radial-gradient(115% 75% at 50% -18%, #1c2448 0%, #0b0e1f 46%, #06070f 100%);
+    background-attachment:fixed;
+  }
+  /* the wire mesh the cores are threaded on */
+  .wire{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(140,160,255,.075) 0 1px, rgba(0,0,0,0) 1px 58px),
+      repeating-linear-gradient(0deg, rgba(140,160,255,.05) 0 1px, rgba(0,0,0,0) 1px 58px);
+    -webkit-mask-image:radial-gradient(125% 85% at 50% 18%, #000 25%, transparent 86%);
+    mask-image:radial-gradient(125% 85% at 50% 18%, #000 25%, transparent 86%);
+  }
+  .wrap{ position:relative; z-index:1; max-width:940px; margin:0 auto; padding:0 16px; }
+
+  /* ---------- header ---------- */
+  .head{ padding:52px 16px 6px; }
+  .kicker{
+    display:flex; align-items:center; gap:10px;
+    font-size:10.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--copper);
+  }
+  .kicker i{ width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 12px var(--amber); }
+  h1{
+    font-family:var(--disp); font-weight:700;
+    font-size:clamp(3.1rem,12vw,5.8rem); line-height:.9; letter-spacing:-.03em;
+    margin:.16em 0 .1em;
+  }
+  h1 em{ font-style:italic; font-weight:400; color:var(--amber); }
+  .lede{ margin:0 0 22px; max-width:54ch; color:#cfc4b1; font-size:16px; }
+
+  /* ---------- the core plane ---------- */
+  .plane{
+    position:relative; overflow:hidden;
+    border:1px solid var(--line); border-radius:3px;
+    background:linear-gradient(180deg, rgba(25,31,60,.9), rgba(10,13,28,.92));
+    box-shadow:inset 0 0 70px rgba(255,180,84,.07), 0 30px 70px -40px #000;
+  }
+  .plane::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:repeating-linear-gradient(90deg, rgba(196,118,60,.14) 0 1px, rgba(0,0,0,0) 1px 54px);
+  }
+  .stats{
+    position:relative; display:flex; flex-wrap:wrap; gap:6px 26px; align-items:baseline;
+    padding:12px 16px; border-bottom:1px solid var(--line);
+  }
+  .stat{ display:flex; gap:8px; align-items:baseline; }
+  .stat .k{ font-size:9.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); }
+  .stat b{ font-family:var(--disp); font-weight:600; font-size:20px; font-variant-numeric:tabular-nums; }
+  .stat.wide{ flex:1 1 260px; min-width:0; }
+  .stat.wide b{ font-family:var(--body); font-size:12.5px; font-weight:500; color:#e7dcc6; }
+  .stat b.hot{ color:var(--amber); }
+  .stat b.dead{ color:var(--violet); }
+
+  .tapewrap{ position:relative; overflow:hidden; padding:46px 8px 16px; }
+  .tape{ display:flex; justify-content:center; gap:6px; }
+  .cell{
+    position:relative; flex:0 0 auto;
+    width:48px; height:54px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; border-radius:4px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .ring{
+    position:relative; width:36px; height:36px; border-radius:50%;
+    display:grid; place-items:center;
+    background:conic-gradient(from 210deg,#7d4320,#e8a565,#a05a2a,#f2c08a,#8d4a22,#c4763c,#7d4320);
+    transition:box-shadow .18s ease, filter .18s ease, opacity .18s ease;
+  }
+  .ring::after{
+    content:""; position:absolute; inset:5px; border-radius:50%;
+    background:var(--hole); box-shadow:inset 0 0 9px rgba(0,0,0,.95);
+  }
+  .glyph{ position:relative; z-index:1; font-family:var(--disp); font-weight:600; font-size:17px; line-height:1; }
+  .cell[data-sym="_"] .ring{ opacity:.4; filter:saturate(.45); }
+  .cell[data-sym="_"] .glyph{ color:rgba(242,233,216,.3); }
+  .cell[data-sym="0"] .ring{ filter:saturate(.6) brightness(.82); }
+  .cell[data-sym="0"] .glyph{ color:#c3b6a1; }
+  .cell[data-sym="1"] .ring{ box-shadow:0 0 0 1px rgba(255,180,84,.4), 0 0 20px rgba(255,180,84,.35); }
+  .cell[data-sym="1"] .glyph{ color:var(--amber); }
+  .cell[data-sym="X"] .ring{
+    background:conic-gradient(from 210deg,#4a3ba8,#b6a6ff,#6d59cc,#ded3ff,#4a3ba8);
+    box-shadow:0 0 0 1px rgba(160,140,255,.4), 0 0 20px rgba(160,140,255,.4);
+  }
+  .cell[data-sym="X"] .glyph{ color:#e2d8ff; }
+  .cell.head::before{
+    content:""; position:absolute; left:50%; top:-34px; bottom:-14px; width:2px; margin-left:-1px;
+    background:linear-gradient(180deg, rgba(255,180,84,0), rgba(255,180,84,.9) 40%, rgba(255,180,84,.2) 80%, rgba(255,180,84,0));
+  }
+  .cell.head .ring{ box-shadow:0 0 0 2px rgba(255,180,84,.75), 0 0 28px rgba(255,180,84,.55); opacity:1; filter:none; }
+  .cell.head .stag{
+    position:absolute; top:-42px; left:50%; transform:translateX(-50%);
+    font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--amber); white-space:nowrap;
+  }
+  .cell.cur{ outline:1px dashed rgba(242,233,216,.35); outline-offset:5px; }
+  .cell:hover .ring{ filter:brightness(1.15); }
+  .tapehint{
+    position:relative; padding:0 16px 14px; font-size:11.5px; color:var(--dim); line-height:1.5;
+  }
+  .tapehint b{ color:#d9cdb8; font-weight:500; }
+
+  /* ---------- transport ---------- */
+  .transport{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:18px 0 4px; }
+  .btn{
+    font-family:var(--body); font-size:13px; font-weight:600; letter-spacing:.03em;
+    color:var(--ink); background:rgba(23,28,55,.92);
+    border:1px solid var(--line); border-radius:2px;
+    padding:11px 15px; cursor:pointer; transition:background .15s, color .15s, border-color .15s;
+  }
+  .btn:hover{ border-color:var(--amber); color:var(--amber); }
+  .btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .btn.go{ background:var(--amber); border-color:var(--amber); color:#1b1206; }
+  .btn.go:hover{ background:#ffc97e; color:#1b1206; }
+  .btn.small{ padding:8px 11px; font-size:12px; }
+  .field{ display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .field select{
+    font-family:var(--body); font-size:12.5px; color:var(--ink);
+    background:#0c1024; border:1px solid var(--line); border-radius:2px; padding:8px 8px; max-width:250px;
+  }
+  .field input[type=range]{ width:120px; accent-color:var(--amber); }
+  .field output{ font-size:12px; letter-spacing:0; color:#d9cdb8; min-width:52px; font-variant-numeric:tabular-nums; }
+  .haltmsg{
+    margin:10px 0 0; padding:10px 13px; border-left:3px solid var(--violet);
+    background:rgba(160,140,255,.09); font-size:13px; color:#ded4ff; border-radius:0 2px 2px 0;
+  }
+
+  /* ---------- panels ---------- */
+  .cols{ display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-top:20px; align-items:start; }
+  @media (max-width:780px){ .cols{ grid-template-columns:1fr; } }
+  .card{
+    position:relative; border:1px solid var(--line); border-radius:3px;
+    background:var(--card); padding:16px;
+  }
+  h2{ font-family:var(--disp); font-weight:400; font-size:22px; letter-spacing:-.01em; margin:0 0 3px; }
+  .sub{ margin:0 0 13px; color:var(--dim); font-size:12.5px; line-height:1.45; }
+
+  .rulehead, .rule{
+    display:grid; grid-template-columns:40px 54px 12px 54px 46px 46px 22px;
+    gap:5px; align-items:center; min-width:300px;
+  }
+  .rulehead{ font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin-bottom:5px; }
+  .rulehead span{ text-align:center; }
+  .rulescroll{ overflow-x:auto; padding-bottom:2px; }
+  .rule{ margin-bottom:5px; }
+  .rule input, .rule select{
+    width:100%; min-width:0; text-align:center;
+    font-family:var(--body); font-size:13px; font-weight:500; color:var(--ink);
+    background:#0c1024; border:1px solid rgba(196,118,60,.34); border-radius:2px;
+    padding:7px 2px; -moz-appearance:none; appearance:none;
+  }
+  .rule input:focus, .rule select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  .rule .arw{ text-align:center; color:var(--copper); font-size:12px; }
+  .rule .del{
+    background:none; border:0; color:var(--dim); cursor:pointer; font-size:16px; line-height:1; padding:4px 0;
+  }
+  .rule .del:hover{ color:#ff7a6a; }
+  .rule .nxt{ color:var(--amber); }
+
+  #log{
+    list-style:none; margin:0 0 12px; padding:6px 2px;
+    height:236px; overflow-y:auto;
+    font-size:12.5px; line-height:1.75; font-variant-numeric:tabular-nums;
+    border-top:1px solid rgba(196,118,60,.16); border-bottom:1px solid rgba(196,118,60,.16);
+    scrollbar-width:thin; scrollbar-color:rgba(196,118,60,.6) transparent;
+  }
+  #log::-webkit-scrollbar{ width:6px; }
+  #log::-webkit-scrollbar-thumb{ background:rgba(196,118,60,.55); border-radius:3px; }
+  #log li{ display:flex; gap:7px; align-items:baseline; color:#c9bfae; }
+  #log li.empty{ color:var(--dim); font-style:italic; }
+  #log .n{ color:var(--dim); min-width:3.2em; text-align:right; }
+  #log .rd, #log .wr{ font-family:var(--disp); font-size:14px; }
+  #log .rd{ color:#b8ab95; }
+  #log .wr{ color:var(--amber); }
+  #log .mv{ color:var(--copper); }
+  #log .ns{ color:#d9cdb8; }
+  .cardfoot{ display:flex; flex-wrap:wrap; gap:8px; }
+
+  .about p{ margin:0 0 10px; color:#cfc4b1; font-size:13.5px; max-width:74ch; }
+  .keys{ font-size:12px; color:var(--dim); }
+  .keys kbd{
+    font-family:var(--body); font-size:11px; color:#e7dcc6;
+    border:1px solid var(--line); border-bottom-width:2px; border-radius:3px;
+    padding:1px 5px; background:rgba(12,16,36,.9);
+  }
+
+  footer{ position:relative; z-index:1; padding:26px 0 40px; }
+  .footrow{
+    display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center;
+    border-top:1px solid rgba(196,118,60,.22); padding-top:14px;
+    font-size:11.5px; letter-spacing:.08em; color:var(--dim);
+  }
+  .footrow .egg{
+    margin-left:auto; cursor:default; font-size:15px; color:rgba(196,118,60,.55);
+    transition:color .3s;
+  }
+  .footrow .egg:hover{ color:var(--amber); }
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,14px);
+    background:var(--amber); color:#1b1206; font-size:12.5px; font-weight:600;
+    padding:9px 16px; border-radius:2px; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:20;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:520px){
+    .head{ padding-top:38px; }
+    .lede{ font-size:14.5px; }
+    .cell{ width:40px; height:48px; }
+    .ring{ width:31px; height:31px; }
+    .glyph{ font-size:15px; }
+    .tape{ gap:4px; }
+    .stat b{ font-size:18px; }
+    .card{ padding:13px; }
+    .field input[type=range]{ width:96px; }
+  }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wire" aria-hidden="true"></div>
+
+<header class="head wrap">
+  <div class="kicker"><i></i> core plane · one ring, one bit</div>
+  <h1>Tape<em>head</em></h1>
+  <p class="lede">A Turing machine bench. Rings hold the bits, a table of rules holds the wiring. Step it one move at a time, let it run, and see whether it ever stops.</p>
+</header>
+
+<main class="wrap">
+  <section class="plane" aria-label="Tape">
+    <div class="stats">
+      <div class="stat"><span class="k">state</span><b id="stState">A</b></div>
+      <div class="stat"><span class="k">head</span><b id="stHead">0</b></div>
+      <div class="stat"><span class="k">steps</span><b id="stSteps">0</b></div>
+      <div class="stat wide"><span class="k">verdict</span><b id="stVerdict">…</b></div>
+    </div>
+    <div class="tapewrap" id="tapewrap"><div class="tape" id="tape"></div></div>
+    <p class="tapehint"><b>Click a ring</b> to change what it holds · <b>← →</b> moves the edit cursor · type <b>0</b>, <b>1</b>, <b>X</b> or <b>_</b> to write · <b>Backspace</b> blanks it.</p>
+  </section>
+
+  <div class="transport">
+    <button type="button" class="btn go" id="btnRun">▶ Run</button>
+    <button type="button" class="btn" id="btnStep">Step ▸</button>
+    <button type="button" class="btn" id="btnReset">↺ Reset</button>
+    <button type="button" class="btn" id="btnSurprise">✦ Surprise me</button>
+    <label class="field">speed
+      <input type="range" id="speed" min="0" max="100" step="1" value="45" aria-label="steps per second">
+      <output id="speedOut">23/s</output>
+    </label>
+    <label class="field">machine
+      <select id="preset" aria-label="choose a machine"></select>
+    </label>
+  </div>
+  <p class="haltmsg" id="haltmsg" hidden></p>
+
+  <div class="cols">
+    <section class="card">
+      <h2>The wire table</h2>
+      <p class="sub">One row per pair: in this state, reading this ring → write this, move, go to this state. No row means the machine stops. <b>HALT</b> stops it too.</p>
+      <div class="rulescroll">
+        <div class="rulehead"><span>state</span><span>read</span><span></span><span>write</span><span>move</span><span>next</span><span></span></div>
+        <div id="rules"></div>
+      </div>
+      <button type="button" class="btn small" id="btnAdd" style="margin-top:8px">+ add a rule</button>
+    </section>
+
+    <section class="card">
+      <h2>Trace</h2>
+      <p class="sub">The last steps, newest at the bottom.</p>
+      <ol id="log" aria-live="off"></ol>
+      <div class="cardfoot">
+        <button type="button" class="btn small" id="btnCopy">Copy trace</button>
+        <button type="button" class="btn small" id="btnSave">Save machine</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card about" style="margin-top:16px">
+    <h2>What this is</h2>
+    <p>A Turing machine is a strip of cells, a head that reads and writes one cell at a time, and a table that says what to do. That is the whole of it — and it is enough to compute anything a computer can. Pick a machine from the list, or write your own rows, then step it or run it.</p>
+    <p>The verdict strip runs the machine ahead from where it stands and tells you what happens next. When it says no halt was found, that is only a report from 200,000 steps — proving a machine never stops is the halting problem, and no bench can do it for you.</p>
+    <p class="keys"><kbd>Space</kbd> run / pause · <kbd>.</kbd> one step · <kbd>R</kbd> reset · <kbd>N</kbd> new machine · <kbd>←</kbd> <kbd>→</kbd> move the cursor · <kbd>0</kbd> <kbd>1</kbd> <kbd>X</kbd> <kbd>_</kbd> write · <kbd>Backspace</kbd> blank</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="footrow">
+    <span>Daily Drop</span>
+    <span id="footnote">your machine is kept in this browser</span>
+    <span class="egg" id="egg" title="ask the beaver" aria-hidden="true">◉</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<!-- the beaver is listening: type its name anywhere -->
+<script>
+(function(){
+  'use strict';
+
+  var SYMS = ['_','0','1','X'];
+  var BLANK = '_';
+  var VERDICT_LIMIT = 200000;
+  var RUN_LIMIT = 1000000;
+  var STORE = 'tapehead.v1';
+
+  var PRESETS = [
+    { id:'binplus', name:'Binary +1', tape:'001011', head:5, state:'A',
+      rules:[['A','1','0','L','A'],['A','0','1','L','HALT'],['A','_','1','L','HALT']] },
+    { id:'binminus', name:'Binary −1', tape:'001100', head:5, state:'A',
+      rules:[['A','1','0','R','HALT'],['A','0','1','L','A'],['A','_','_','R','HALT']] },
+    { id:'not', name:'Flip every bit', tape:'001011', head:0, state:'A',
+      rules:[['A','0','1','R','A'],['A','1','0','R','A'],['A','_','_','R','HALT']] },
+    { id:'sort', name:'Sort 0s before 1s', tape:'1010', head:0, state:'S',
+      rules:[['S','0','0','R','S'],['S','1','1','R','T0'],['S','_','_','R','HALT'],
+             ['T0','1','1','R','T0'],['T0','0','1','L','U'],['T0','_','_','R','HALT'],
+             ['T1','1','1','R','T1'],['T1','0','1','L','U'],['T1','_','_','L','REW'],
+             ['U','1','0','R','T1'],
+             ['REW','0','0','L','REW'],['REW','1','1','L','REW'],['REW','_','_','R','S']] },
+    { id:'bb3', name:'Busy beaver (3 states)', tape:'', head:0, state:'A',
+      rules:[['A','_','1','R','B'],['A','0','1','R','B'],['A','1','1','R','HALT'],
+             ['B','_','0','R','C'],['B','0','0','R','C'],['B','1','1','R','B'],
+             ['C','_','1','L','C'],['C','0','1','L','C'],['C','1','1','L','A']] },
+    { id:'double', name:'Double it (append a 0)', tape:'1011', head:0, state:'A',
+      rules:[['A','0','0','R','A'],['A','1','1','R','A'],['A','_','0','L','HALT']] }
+  ];
+
+  var M = null;
+  var ruleMap = new Map();
+  var running = false, rafId = 0, acc = 0, lastTs = 0, lastLogPaint = 0;
+  var verdictTimer = 0;
+  var typeBuf = '';
+  var toastTimer = 0;
+
+  function $(sel){ return document.querySelector(sel); }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function show(sym){ return sym === BLANK ? '·' : sym; }
+  function fmt(n){ return n.toLocaleString('en-US'); }
+
+  var el = {
+    tape: $('#tape'), tapewrap: $('#tapewrap'),
+    stState: $('#stState'), stHead: $('#stHead'), stSteps: $('#stSteps'), stVerdict: $('#stVerdict'),
+    btnRun: $('#btnRun'), btnStep: $('#btnStep'), btnReset: $('#btnReset'), btnSurprise: $('#btnSurprise'),
+    speed: $('#speed'), speedOut: $('#speedOut'), preset: $('#preset'),
+    haltmsg: $('#haltmsg'), rules: $('#rules'), btnAdd: $('#btnAdd'),
+    log: $('#log'), btnCopy: $('#btnCopy'), btnSave: $('#btnSave'),
+    toast: $('#toast'), footnote: $('#footnote'), egg: $('#egg')
+  };
+
+  /* ---------------- machine plumbing ---------------- */
+
+  function blankMachine(){
+    return { rules:[], tape:{}, head:0, state:'A', steps:0, cursor:0,
+             halted:false, haltMsg:'', speed:45, preset:'', start:null, log:[] };
+  }
+
+  function tapeFromString(s){
+    var t = {};
+    for (var i = 0; i < s.length; i++) if (s[i] !== BLANK) t[i] = s[i];
+    return t;
+  }
+
+  function rebuildMap(){
+    ruleMap = new Map();
+    for (var i = 0; i < M.rules.length; i++){
+      var r = M.rules[i];
+      var key = (r.s || 'A') + '\u0000' + r.r;
+      if (!ruleMap.has(key)) ruleMap.set(key, r);
+    }
+  }
+
+  function snapshotStart(){
+    M.start = { tape: Object.assign({}, M.tape), head: M.head, state: M.state };
+  }
+
+  function clearLog(){ M.log = []; }
+
+  function pushLog(entry){
+    M.log.push(entry);
+    if (M.log.length > 2000) M.log.shift();
+  }
+
+  function stepOnce(){
+    if (M.halted) return false;
+    if (M.steps >= RUN_LIMIT){
+      M.halted = true;
+      M.haltMsg = 'stopped after ' + fmt(RUN_LIMIT) + ' steps — still running';
+      return false;
+    }
+    var sym = M.tape[M.head] || BLANK;
+    var r = ruleMap.get(M.state + '\u0000' + sym);
+    if (!r){
+      M.halted = true;
+      M.haltMsg = 'no rule for state ' + M.state + ' reading ' + show(sym) + ' — halted at step ' + fmt(M.steps);
+      return false;
+    }
+    if (r.w === BLANK) delete M.tape[M.head]; else M.tape[M.head] = r.w;
+    M.head += (r.m === 'L' ? -1 : 1);
+    M.steps++;
+    pushLog({ n: M.steps, s: M.state, r: sym, w: r.w, m: r.m, ns: r.n });
+    if (r.n === 'HALT'){
+      M.state = 'HALT';
+      M.halted = true;
+      M.haltMsg = 'reached HALT at step ' + fmt(M.steps);
+      return true;
+    }
+    M.state = r.n;
+    return true;
+  }
+
+  function simulate(rules, tape, head, state, limit){
+    var map = new Map();
+    for (var i = 0; i < rules.length; i++){
+      var k = (rules[i].s || 'A') + '\u0000' + rules[i].r;
+      if (!map.has(k)) map.set(k, rules[i]);
+    }
+    var t = Object.assign({}, tape);
+    var h = head, st = state, n = 0;
+    while (n < limit){
+      var sym = t[h] || BLANK;
+      var r = map.get(st + '\u0000' + sym);
+      if (!r) return { halted:true, steps:n, tape:t, head:h, state:st, why:'no rule for ' + st + ' reading ' + show(sym) };
+      if (r.w === BLANK) delete t[h]; else t[h] = r.w;
+      h += (r.m === 'L' ? -1 : 1);
+      n++;
+      if (r.n === 'HALT') return { halted:true, steps:n, tape:t, head:h, state:'HALT', why:'reached HALT' };
+      st = r.n;
+    }
+    return { halted:false, steps:n, tape:t, head:h, state:st, why:'' };
+  }
+
+  function trimmedTape(tape, cap){
+    var keys = Object.keys(tape).map(Number).filter(function(k){ return tape[k] && tape[k] !== BLANK; });
+    if (!keys.length) return '(empty)';
+    var lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys);
+    var s = '';
+    for (var i = lo; i <= hi; i++) s += show(tape[i] || BLANK);
+    if (cap && s.length > cap) s = s.slice(0, cap) + '…';
+    return s;
+  }
+
+  function verdictText(){
+    if (M.halted) return M.haltMsg || 'halted';
+    var r = simulate(M.rules, M.tape, M.head, M.state, VERDICT_LIMIT);
+    if (r.halted){
+      var t = trimmedTape(r.tape, 26);
+      return 'halts in ' + fmt(r.steps) + ' step' + (r.steps === 1 ? '' : 's') + ' → ' + t;
+    }
+    return 'no halt found in ' + fmt(VERDICT_LIMIT) + ' steps — maybe it never does';
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  function visibleCount(){
+    var w = el.tapewrap.clientWidth || window.innerWidth || 360;
+    var pitch = w < 520 ? 44 : 54;
+    var n = Math.floor((w - 16) / pitch);
+    if (n % 2 === 0) n--;
+    return Math.max(5, Math.min(n, 27));
+  }
+
+  function renderTape(){
+    var n = visibleCount();
+    var half = (n - 1) / 2;
+    var center = M.head;
+    if (M.cursor < M.head - half || M.cursor > M.head + half) center = M.cursor;
+    var lo = center - half, hi = center + half;
+    var html = '';
+    for (var i = lo; i <= hi; i++){
+      var sym = M.tape[i] || BLANK;
+      var cls = 'cell' + (i === M.head ? ' head' : '') + (i === M.cursor ? ' cur' : '');
+      html += '<div class="' + cls + '" data-i="' + i + '" data-sym="' + sym + '" role="button" tabindex="-1" aria-label="cell ' + i + ', ' + (sym === BLANK ? 'blank' : sym) + '">' +
+              (i === M.head ? '<span class="stag">' + esc(M.state) + '</span>' : '') +
+              '<span class="ring"><span class="glyph">' + (sym === BLANK ? '' : sym) + '</span></span></div>';
+    }
+    el.tape.innerHTML = html;
+  }
+
+  function renderStats(){
+    el.stState.textContent = M.state;
+    el.stHead.textContent = M.head;
+    el.stSteps.textContent = fmt(M.steps);
+    el.stState.className = M.halted ? 'dead' : 'hot';
+    el.stVerdict.textContent = verdictText();
+    if (M.halted){
+      el.haltmsg.hidden = false;
+      el.haltmsg.textContent = M.haltMsg || 'halted';
+    } else {
+      el.haltmsg.hidden = true;
+      el.haltmsg.textContent = '';
+    }
+  }
+
+  function renderRules(){
+    var html = '';
+    for (var i = 0; i < M.rules.length; i++){
+      var r = M.rules[i];
+      html += '<div class="rule" data-i="' + i + '">' +
+        '<input class="rs" type="text" maxlength="4" value="' + esc(r.s) + '" aria-label="state">' +
+        '<select class="rr" aria-label="read symbol">' + opts(r.r) + '</select>' +
+        '<span class="arw">→</span>' +
+        '<select class="rw" aria-label="write symbol">' + opts(r.w) + '</select>' +
+        '<select class="rm" aria-label="move">' +
+          '<option value="L"' + (r.m === 'L' ? ' selected' : '') + '>←</option>' +
+          '<option value="R"' + (r.m === 'R' ? ' selected' : '') + '>→</option>' +
+        '</select>' +
+        '<input class="rn nxt" type="text" maxlength="5" value="' + esc(r.n) + '" aria-label="next state">' +
+        '<button type="button" class="del" aria-label="remove rule" title="remove rule">✕</button>' +
+      '</div>';
+    }
+    if (!M.rules.length){
+      html = '<p class="sub" style="margin:0">No rules yet — the machine halts at once. Add a row to give it something to do.</p>';
+    }
+    el.rules.innerHTML = html;
+  }
+
+  function opts(cur){
+    var out = '';
+    for (var i = 0; i < SYMS.length; i++){
+      out += '<option value="' + SYMS[i] + '"' + (SYMS[i] === cur ? ' selected' : '') + '>' + show(SYMS[i]) + '</option>';
+    }
+    return out;
+  }
+
+  function renderLog(){
+    if (!M.log.length){
+      el.log.innerHTML = '<li class="empty">no steps yet — press Step or Run</li>';
+      return;
+    }
+    var slice = M.log.slice(-60);
+    var html = '';
+    for (var i = 0; i < slice.length; i++){
+      var x = slice[i];
+      html += '<li><span class="n">' + x.n + '</span><span class="st">' + esc(x.s) + '</span>' +
+              '<span class="rd">' + show(x.r) + '</span><span>→</span>' +
+              '<span class="wr">' + show(x.w) + '</span>' +
+              '<span class="mv">' + (x.m === 'L' ? '←' : '→') + '</span>' +
+              '<span class="ns">' + esc(x.ns) + '</span></li>';
+    }
+    el.log.innerHTML = html;
+    el.log.scrollTop = el.log.scrollHeight;
+  }
+
+  function renderControls(){
+    el.btnRun.textContent = running ? '⏸ Pause' : (M.halted ? '↻ Run again' : '▶ Run');
+    var sps = Math.round(Math.pow(2, M.speed / 10));
+    el.speedOut.textContent = fmt(sps) + '/s';
+    el.speed.value = M.speed;
+    for (var i = 0; i < el.preset.options.length; i++){
+      if (el.preset.options[i].value === M.preset) el.preset.selectedIndex = i;
+    }
+  }
+
+  function renderAll(){ renderTape(); renderStats(); renderRules(); renderLog(); renderControls(); }
+
+  /* ---------------- verdict debounce ---------------- */
+
+  function scheduleVerdict(){
+    clearTimeout(verdictTimer);
+    verdictTimer = setTimeout(function(){
+      el.stVerdict.textContent = verdictText();
+    }, 180);
+  }
+
+  /* ---------------- run loop ---------------- */
+
+  function tick(ts){
+    if (!running) return;
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.12, (ts - lastTs) / 1000);
+    lastTs = ts;
+    acc += Math.pow(2, M.speed / 10) * dt;
+    var did = 0;
+    var budget = Math.min(Math.floor(acc), 4000);
+    while (did < budget && acc >= 1 && !M.halted){ stepOnce(); acc -= 1; did++; }
+    if (acc > 2000) acc = 0;
+    if (did){
+      renderTape();
+      el.stState.textContent = M.state;
+      el.stHead.textContent = M.head;
+      el.stSteps.textContent = fmt(M.steps);
+      el.stState.className = M.halted ? 'dead' : 'hot';
+      if (ts - lastLogPaint > 220){ renderLog(); lastLogPaint = ts; }
+    }
+    if (M.halted){
+      stopRun();
+      renderAll();
+      save();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startRun(){
+    if (M.halted) resetMachine();
+    if (M.halted) return;
+    running = true;
+    lastTs = 0; acc = 0; lastLogPaint = 0;
+    renderControls();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopRun(){
+    running = false;
+    cancelAnimationFrame(rafId);
+    if (M) renderControls();
+  }
+
+  function toggleRun(){ if (running) { stopRun(); save(); } else startRun(); }
+
+  /* ---------------- persistence ---------------- */
+
+  function save(){
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        rules: M.rules, tape: M.tape, head: M.head, state: M.state,
+        steps: M.steps, halted: M.halted, haltMsg: M.haltMsg,
+        speed: M.speed, cursor: M.cursor, preset: M.preset, start: M.start
+      }));
+    } catch (e) {}
+  }
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.rules) || typeof o.tape !== 'object' || o.tape === null) return false;
+      M = blankMachine();
+      M.rules = o.rules.filter(function(r){
+        return r && typeof r.s === 'string' && SYMS.indexOf(r.r) >= 0 && SYMS.indexOf(r.w) >= 0 && (r.m === 'L' || r.m === 'R') && typeof r.n === 'string';
+      }).map(function(r){ return { s:r.s.slice(0,4), r:r.r, w:r.w, m:r.m, n:r.n.slice(0,5) }; });
+      M.tape = {};
+      Object.keys(o.tape).forEach(function(k){
+        var i = Number(k);
+        if (isFinite(i) && SYMS.indexOf(o.tape[k]) >= 0 && o.tape[k] !== BLANK) M.tape[i] = o.tape[k];
+      });
+      M.head = Number.isFinite(o.head) ? o.head : 0;
+      M.state = typeof o.state === 'string' && o.state ? o.state : 'A';
+      M.steps = Number.isFinite(o.steps) ? o.steps : 0;
+      M.halted = !!o.halted;
+      M.haltMsg = typeof o.haltMsg === 'string' ? o.haltMsg : '';
+      M.speed = Number.isFinite(o.speed) ? Math.max(0, Math.min(100, o.speed)) : 45;
+      M.cursor = Number.isFinite(o.cursor) ? o.cursor : M.head;
+      M.preset = typeof o.preset === 'string' ? o.preset : '';
+      M.start = (o.start && typeof o.start.tape === 'object' && o.start.tape) ?
+        { tape: Object.assign({}, o.start.tape), head: Number(o.start.head) || 0, state: o.start.state || 'A' } : null;
+      M.log = [];
+      rebuildMap();
+      if (!M.start) snapshotStart();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------------- preset / random ---------------- */
+
+  function loadPreset(id){
+    var p = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) p = PRESETS[i];
+    if (!p) p = PRESETS[0];
+    stopRun();
+    var speed = M ? M.speed : 45;
+    M = blankMachine();
+    M.speed = speed;
+    M.preset = p.id;
+    M.rules = p.rules.map(function(r){ return { s:r[0], r:r[1], w:r[2], m:r[3], n:r[4] }; });
+    M.tape = tapeFromString(p.tape);
+    M.head = p.head; M.state = p.state; M.cursor = p.head;
+    snapshotStart();
+    rebuildMap();
+    renderAll();
+    save();
+  }
+
+  function randomMachine(){
+    var states = ['A','B','C'].slice(0, 2 + Math.floor(Math.random() * 2));
+    var rules = [];
+    var syms = ['_','0','1'];
+    for (var i = 0; i < states.length; i++){
+      for (var j = 0; j < syms.length; j++){
+        if (Math.random() < 0.62){
+          var w = Math.random() < 0.45 ? syms[j] : (Math.random() < 0.5 ? '0' : '1');
+          var m = Math.random() < 0.5 ? 'L' : 'R';
+          var n = Math.random() < 0.16 ? 'HALT' : states[Math.floor(Math.random() * states.length)];
+          rules.push({ s:states[i], r:syms[j], w:w, m:m, n:n });
+        }
+      }
+    }
+    if (!rules.length) rules.push({ s:'A', r:'0', w:'1', m:'R', n:'HALT' });
+    var len = 4 + Math.floor(Math.random() * 6);
+    var tape = {};
+    for (var k = 0; k < len; k++) tape[k] = Math.random() < 0.5 ? '0' : '1';
+    stopRun();
+    var speed = M.speed;
+    M = blankMachine();
+    M.speed = speed;
+    M.preset = '';
+    M.rules = rules;
+    M.tape = tape;
+    M.head = 0; M.state = states[0]; M.cursor = 0;
+    snapshotStart();
+    rebuildMap();
+    renderAll();
+    save();
+  }
+
+  function resetMachine(){
+    if (!M.start) return;
+    stopRun();
+    M.tape = Object.assign({}, M.start.tape);
+    M.head = M.start.head;
+    M.state = M.start.state;
+    M.steps = 0;
+    M.halted = false;
+    M.haltMsg = '';
+    M.cursor = M.head;
+    clearLog();
+    renderAll();
+    save();
+  }
+
+  /* ---------------- actions ---------------- */
+
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('on'); }, 1700);
+  }
+
+  function tapeDump(){
+    var keys = Object.keys(M.tape).map(Number).sort(function(a,b){ return a-b; });
+    return keys.map(function(k){ return k + ':' + M.tape[k]; }).join(' ');
+  }
+
+  function rulesText(){
+    return M.rules.map(function(r){
+      return '  ' + r.s + ' · ' + show(r.r) + ' → ' + show(r.w) + '  ' + (r.m === 'L' ? 'L' : 'R') + '  ' + r.n;
+    }).join('\n') || '  (no rules)';
+  }
+
+  function traceText(){
+    var out = 'Tapehead — ' + currentName() + '\n';
+    out += 'rules:\n' + rulesText() + '\n\n';
+    out += 'trace (' + M.log.length + ' of ' + M.steps + ' steps kept):\n';
+    out += M.log.map(function(x){
+      return '  ' + String(x.n).padStart(6) + '  ' + x.s + ' · ' + show(x.r) + ' → ' + show(x.w) + '  ' + (x.m === 'L' ? 'L' : 'R') + '  ' + x.ns;
+    }).join('\n') || '  (no steps)';
+    out += '\n\nsteps ' + M.steps + ' · ' + (M.halted ? (M.haltMsg || 'halted') : 'still running') +
+           ' · head ' + M.head + ' · state ' + M.state + '\ntape ' + (tapeDump() || '(empty)') + '\n';
+    return out;
+  }
+
+  function currentName(){
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === M.preset) return PRESETS[i].name;
+    return 'custom machine';
+  }
+
+  function copyText(txt, okMsg){
+    var done = function(){ toast(okMsg); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  }
+
+  function fallbackCopy(txt, done){
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('could not copy — select the text instead'); }
+    document.body.removeChild(ta);
+  }
+
+  function saveMachineFile(){
+    var data = {
+      name: currentName(),
+      alphabet: SYMS,
+      rules: M.rules,
+      tape: M.tape,
+      head: M.head,
+      state: M.state,
+      steps: M.steps,
+      halted: M.halted,
+      verdict: verdictText()
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'tapehead-machine.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast('saved tapehead-machine.json');
+  }
+
+  function setSymbol(i, sym){
+    if (sym === BLANK) delete M.tape[i]; else M.tape[i] = sym;
+  }
+
+  /* ---------------- wiring ---------------- */
+
+  function buildPresetSelect(){
+    var html = '';
+    for (var i = 0; i < PRESETS.length; i++){
+      html += '<option value="' + PRESETS[i].id + '">' + esc(PRESETS[i].name) + '</option>';
+    }
+    html += '<option value="">custom machine</option>';
+    el.preset.innerHTML = html;
+  }
+
+  el.tape.addEventListener('click', function(e){
+    var cell = e.target.closest ? e.target.closest('.cell') : null;
+    if (!cell) return;
+    var i = Number(cell.dataset.i);
+    M.cursor = i;
+    var cur = M.tape[i] || BLANK;
+    var next = SYMS[(SYMS.indexOf(cur) + 1) % SYMS.length];
+    setSymbol(i, next);
+    if (M.steps === 0 && !M.halted) snapshotStart();
+    renderTape();
+    save();
+    scheduleVerdict();
+  });
+
+  el.rules.addEventListener('input', function(e){
+    var row = e.target.closest ? e.target.closest('.rule') : null;
+    if (!row) return;
+    var i = Number(row.dataset.i);
+    var r = M.rules[i];
+    if (!r) return;
+    var t = e.target;
+    if (t.classList.contains('rs')) r.s = t.value.toUpperCase().replace(/\s+/g, '').slice(0, 4) || 'A';
+    else if (t.classList.contains('rn')) r.n = t.value.toUpperCase().replace(/\s+/g, '').slice(0, 5) || 'HALT';
+    else if (t.classList.contains('rr')) r.r = t.value;
+    else if (t.classList.contains('rw')) r.w = t.value;
+    else if (t.classList.contains('rm')) r.m = t.value === 'L' ? 'L' : 'R';
+    if (r.n === 'HALT' || r.n === 'Halt') { r.n = 'HALT'; }
+    rebuildMap();
+    M.preset = '';
+    renderControls();
+    save();
+    scheduleVerdict();
+    if (M.halted && !running){ renderTape(); }
+  });
+
+  el.rules.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.del') : null;
+    if (!btn) return;
+    var row = btn.closest('.rule');
+    var i = Number(row.dataset.i);
+    M.rules.splice(i, 1);
+    rebuildMap();
+    M.preset = '';
+    renderRules();
+    renderControls();
+    save();
+    scheduleVerdict();
+  });
+
+  el.btnAdd.addEventListener('click', function(){
+    M.rules.push({ s: M.state === 'HALT' ? 'A' : M.state, r:'0', w:'1', m:'R', n:'HALT' });
+    rebuildMap();
+    M.preset = '';
+    renderRules();
+    renderControls();
+    save();
+    scheduleVerdict();
+    var rows = el.rules.querySelectorAll('.rule');
+    if (rows.length) {
+      var last = rows[rows.length - 1].querySelector('.rs');
+      if (last) last.focus();
+    }
+  });
+
+  el.btnRun.addEventListener('click', toggleRun);
+  el.btnStep.addEventListener('click', function(){
+    stopRun();
+    stepOnce();
+    renderTape(); renderStats(); renderLog(); renderControls();
+    save();
+  });
+  el.btnReset.addEventListener('click', function(){ resetMachine(); toast('back to the start'); });
+  el.btnSurprise.addEventListener('click', function(){ randomMachine(); toast('a fresh machine'); });
+
+  el.speed.addEventListener('input', function(){
+    M.speed = Number(el.speed.value);
+    renderControls();
+    save();
+  });
+
+  el.preset.addEventListener('change', function(){
+    if (el.preset.value) loadPreset(el.preset.value);
+  });
+
+  el.btnCopy.addEventListener('click', function(){ copyText(traceText(), 'trace copied'); });
+  el.btnSave.addEventListener('click', saveMachineFile);
+
+  window.addEventListener('resize', function(){ renderTape(); });
+
+  /* ---------------- keyboard ---------------- */
+
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    var tag = t && t.tagName ? t.tagName : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    var k = e.key;
+
+    if (k === ' ' || k === 'Spacebar'){
+      e.preventDefault();
+      toggleRun();
+      return;
+    }
+    if (k === '.'){ e.preventDefault(); stopRun(); stepOnce(); renderTape(); renderStats(); renderLog(); renderControls(); save(); return; }
+    if (k === 'Escape'){ stopRun(); return; }
+    if (k === 'r' || k === 'R'){ e.preventDefault(); resetMachine(); toast('back to the start'); return; }
+    if (k === 'n' || k === 'N'){ e.preventDefault(); randomMachine(); toast('a fresh machine'); return; }
+    if (k === 'ArrowLeft'){ e.preventDefault(); M.cursor--; renderTape(); save(); return; }
+    if (k === 'ArrowRight'){ e.preventDefault(); M.cursor++; renderTape(); save(); return; }
+    if (k === '0' || k === '1' || k === 'x' || k === 'X' || k === '_'){
+      e.preventDefault();
+      var sym = (k === 'x' || k === 'X') ? 'X' : k;
+      setSymbol(M.cursor, sym);
+      if (M.steps === 0 && !M.halted) snapshotStart();
+      renderTape(); save(); scheduleVerdict();
+      return;
+    }
+    if (k === 'Backspace' || k === 'Delete'){
+      e.preventDefault();
+      setSymbol(M.cursor, BLANK);
+      if (M.steps === 0 && !M.halted) snapshotStart();
+      renderTape(); save(); scheduleVerdict();
+      return;
+    }
+
+    /* a small animal is listening */
+    if (/^[a-z]$/i.test(k)){
+      typeBuf = (typeBuf + k.toLowerCase()).slice(-8);
+      if (typeBuf.indexOf('beaver') >= 0){
+        typeBuf = '';
+        loadPreset('bb3');
+        M.speed = 30;
+        renderControls();
+        startRun();
+        toast('six ones, then nothing');
+      }
+    }
+  });
+
+  el.egg.addEventListener('click', function(){
+    loadPreset('bb3');
+    startRun();
+  });
+
+  /* ---------------- boot ---------------- */
+
+  buildPresetSelect();
+  if (!load()) loadPreset('binplus');
+  renderAll();
+  el.stVerdict.textContent = verdictText();
+  save();
+
+  window.addEventListener('beforeunload', function(){ stopRun(); save(); });
+})();
+</script>
+</body>
+</html>
