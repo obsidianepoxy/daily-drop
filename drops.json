@@ -957,5 +957,19 @@
       "Cabin",
       "Fira Mono"
     ]
+  },
+  {
+    "slug": "plate-room",
+    "title": "Plate Room — barbell loading, solved",
+    "blurb": "Type the weight you want on the bar and it finds the plates from the rack you actually own, says plainly when the number can't be made, builds a warm-up ramp, and saves the loading as text, a link or a PNG.",
+    "category": "sport",
+    "theme": "powder-coat-orange-and-steel-gym",
+    "date": "2027-01-01",
+    "file": "drops/plate-room/index.html",
+    "fonts": [
+      "Bakbak One",
+      "Khand",
+      "Cascadia Code"
+    ]
   }
 ]

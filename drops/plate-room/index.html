@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plate Room — barbell loading, solved</title>
+<meta name="description" content="Type the weight you want on the bar. Plate Room works out which plates go on each side from the rack you actually own, says when the number can't be made, and builds a warm-up ramp — with a bar you can export as a PNG.">
+<meta name="theme-color" content="#111316">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111316'/%3E%3Crect x='4' y='14' width='24' height='4' fill='%23b9c0c7'/%3E%3Crect x='9' y='6' width='5' height='20' rx='1.5' fill='%23c8102e'/%3E%3Crect x='18' y='6' width='5' height='20' rx='1.5' fill='%231257a8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bakbak+One&family=Khand:wght@400;500;600&family=Cascadia+Code:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --bg:#111316;
+    --panel:#1b1e22;
+    --panel2:#22262b;
+    --line:#333940;
+    --chalk:#ecebe4;
+    --dim:#98a1ab;
+    --orange:#ff6a1a;
+    --amber:#ffc23d;
+    --disp:"Bakbak One",Impact,"Arial Narrow",Haettenschweiler,sans-serif;
+    --body:"Khand",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"Cascadia Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px),
+      radial-gradient(120% 60% at 50% -12%, rgba(255,106,26,.10), transparent 70%);
+    color:var(--chalk);
+    font-family:var(--body);
+    font-weight:500;
+    font-size:17px;
+    line-height:1.4;
+  }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* hazard tape along the top edge */
+  .hazard{ height:9px; background:repeating-linear-gradient(45deg, var(--orange) 0 12px, #0d0f11 12px 24px); }
+
+  .wrap{ max-width:1120px; margin:0 auto; padding:18px clamp(12px,3vw,30px) 34px; }
+
+  /* ---------- header ---------- */
+  .top{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
+  .brand{
+    font-family:var(--disp); font-size:clamp(22px,3.2vw,30px); letter-spacing:.06em;
+    text-transform:uppercase; display:flex; align-items:center; gap:10px; line-height:1;
+  }
+  .brand .mark{
+    display:inline-block; width:.62em; height:.62em; border-radius:50%;
+    background:var(--orange); box-shadow:0 0 0 3px rgba(255,106,26,.22), 0 0 16px rgba(255,106,26,.6);
+  }
+  .brand .tag{
+    font-family:var(--mono); font-size:11px; font-weight:400; letter-spacing:.14em;
+    color:var(--dim); text-transform:uppercase;
+  }
+  .tools{ margin-left:auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .seg{ display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button{
+    font-family:var(--disp); font-size:13px; letter-spacing:.08em; padding:9px 14px;
+    background:transparent; color:var(--dim); border:0; cursor:pointer;
+  }
+  .seg button + button{ border-left:1px solid var(--line); }
+  .seg button.on{ background:var(--orange); color:#120c06; }
+  .ghost{
+    font-family:var(--body); font-weight:600; font-size:14.5px; letter-spacing:.02em;
+    padding:9px 14px; border-radius:8px; border:1px solid var(--line);
+    background:transparent; color:var(--chalk); cursor:pointer;
+  }
+  .ghost:hover{ border-color:var(--orange); color:var(--orange); }
+  button:focus-visible, select:focus-visible, input:focus-visible{ outline:2px solid var(--orange); outline-offset:2px; }
+
+  /* ---------- the bench ---------- */
+  .bench{
+    margin-top:16px; display:grid; grid-template-columns:minmax(250px,320px) 1fr;
+    gap:14px 26px; align-items:center;
+    background:linear-gradient(180deg, rgba(34,38,43,.85), rgba(20,23,26,.9));
+    border:1px solid var(--line); border-radius:14px;
+    padding:clamp(14px,2.2vw,24px) clamp(14px,2.4vw,26px);
+    position:relative; overflow:hidden;
+  }
+  .bench::after{
+    content:""; position:absolute; inset:auto 0 0 0; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(255,106,26,.5), transparent);
+  }
+  .k{
+    display:block; font-family:var(--mono); font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--dim); margin-bottom:2px;
+  }
+  .numrow{ display:flex; align-items:baseline; gap:8px; }
+  .num{
+    font-family:var(--disp); font-size:clamp(58px,11.5vw,124px); line-height:.92;
+    width:100%; min-width:0; background:transparent; border:0; border-bottom:3px solid var(--line);
+    color:var(--chalk); padding:0 0 4px; letter-spacing:-.02em; -moz-appearance:textfield;
+  }
+  .num::-webkit-outer-spin-button, .num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .num:focus{ outline:0; border-bottom-color:var(--orange); color:var(--orange); }
+  .unit{ font-family:var(--disp); font-size:clamp(18px,2.4vw,26px); color:var(--dim); letter-spacing:.04em; }
+  .step{
+    flex:0 0 auto; width:42px; height:42px; border-radius:50%; border:1px solid var(--line);
+    background:var(--panel2); color:var(--chalk); font-size:22px; line-height:1; cursor:pointer;
+    font-family:var(--body); font-weight:600;
+  }
+  .step:hover{ border-color:var(--orange); color:var(--orange); }
+  .step:active{ transform:translateY(1px); }
+  .verdict{ margin:10px 0 0; font-family:var(--mono); font-size:12.5px; line-height:1.45; color:var(--amber); }
+  .verdict.ok{ color:#8fd6a8; }
+  .verdict b{ color:var(--chalk); font-weight:600; }
+
+  .barwrap svg{ display:block; width:100%; height:auto; max-height:250px; }
+  .svgtxt{ font-family:var(--mono); font-size:12px; fill:#8b949e; letter-spacing:.06em; }
+  .plabel{ font-family:var(--disp); font-size:11px; }
+
+  /* ---------- panels ---------- */
+  .panels{ margin-top:14px; display:grid; grid-template-columns:1.05fr .95fr; gap:14px; align-items:start; }
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:16px clamp(14px,2vw,20px) 18px; position:relative;
+  }
+  .panel::before, .panel::after{
+    content:""; position:absolute; width:6px; height:6px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #5b636c, #23272c);
+  }
+  .panel::before{ left:8px; top:8px; }
+  .panel::after{ right:8px; top:8px; }
+  .panel h2{
+    margin:0 0 10px; font-family:var(--disp); font-size:15px; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--chalk); font-weight:400;
+  }
+  .panel h2 span{ color:var(--orange); }
+  .hint{ margin:-4px 0 12px; font-size:14px; font-weight:400; color:var(--dim); line-height:1.35; }
+
+  .plates{ display:flex; flex-wrap:wrap; gap:8px; min-height:52px; align-items:center; }
+  .plate{
+    display:flex; align-items:stretch; gap:0; border-radius:6px; overflow:hidden;
+    border:1px solid #0b0d0f; background:#0f1215; font-family:var(--disp); font-size:16px;
+  }
+  .plate i{ display:block; width:7px; background:var(--c); }
+  .plate b{ padding:7px 10px; font-weight:400; color:var(--chalk); letter-spacing:.03em; }
+  .plate s{ padding:7px 9px 7px 0; text-decoration:none; color:var(--dim); font-family:var(--mono); font-size:12px; }
+  .empty{ font-size:15px; font-weight:400; color:var(--dim); font-style:italic; }
+
+  .loadmeta{ margin:12px 0 0; font-family:var(--mono); font-size:12.5px; color:var(--dim); line-height:1.6; }
+  .loadmeta b{ color:var(--chalk); font-weight:600; }
+  .acts{ margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+  .acts button{
+    font-family:var(--body); font-weight:600; font-size:14.5px; padding:9px 14px;
+    border-radius:8px; border:1px solid var(--line); background:var(--panel2);
+    color:var(--chalk); cursor:pointer;
+  }
+  .acts button:hover{ border-color:var(--orange); color:var(--orange); }
+  .acts button.done{ border-color:#8fd6a8; color:#8fd6a8; }
+
+  /* the rack editor */
+  .inv{ display:grid; gap:6px; }
+  .invrow{
+    display:grid; grid-template-columns:1fr auto auto auto; align-items:center; gap:8px;
+    padding:5px 8px 5px 10px; border:1px solid var(--line); border-radius:8px; background:#16191d;
+  }
+  .invrow.off{ opacity:.42; }
+  .invrow .nm{ display:flex; align-items:center; gap:9px; font-family:var(--disp); font-size:16px; }
+  .invrow .sw{ width:10px; height:26px; border-radius:3px; background:var(--c); border:1px solid #0b0d0f; }
+  .invrow .ct{ font-family:var(--mono); font-size:15px; min-width:2ch; text-align:center; color:var(--chalk); }
+  .invrow button{
+    width:32px; height:32px; border-radius:7px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--chalk); font-size:17px; line-height:1; cursor:pointer;
+  }
+  .invrow button:hover{ border-color:var(--orange); color:var(--orange); }
+
+  .controls{ margin-top:14px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  .ctl{ display:flex; align-items:center; gap:9px; font-size:15px; }
+  .ctl > span{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .ctl em{ font-style:normal; color:#6f7a85; font-size:11px; letter-spacing:.08em; }
+  select{
+    font-family:var(--body); font-weight:600; font-size:15px; padding:7px 10px;
+    background:var(--panel2); color:var(--chalk); border:1px solid var(--line); border-radius:8px;
+  }
+  .check{ cursor:pointer; }
+  .check input{ width:18px; height:18px; accent-color:var(--orange); }
+
+  /* ---------- ladder ---------- */
+  .wide{ margin-top:14px; }
+  .ladderwrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:15px; }
+  th, td{ text-align:left; padding:7px 10px; border-bottom:1px solid rgba(51,57,64,.7); }
+  th{ font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); font-weight:400; }
+  td.pct{ font-family:var(--disp); color:var(--orange); width:64px; }
+  td.wt{ font-family:var(--disp); font-size:18px; white-space:nowrap; }
+  td.pl{ font-family:var(--mono); font-size:12.5px; color:var(--dim); }
+  tbody tr:last-child td{ border-bottom:0; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:18px; display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline;
+    font-size:13.5px; color:var(--dim); line-height:1.5;
+  }
+  .foot p{ margin:0; max-width:62ch; }
+  .foot kbd{
+    font-family:var(--mono); font-size:11px; border:1px solid var(--line); border-radius:4px;
+    padding:1px 5px; color:var(--chalk); background:#16191d;
+  }
+  .foot .egg{
+    margin-left:auto; font-size:13px; color:#4b535c; cursor:default; user-select:none;
+  }
+
+  /* the lifters' two letters */
+  body.pr .plate i{ background:linear-gradient(180deg,#ffe9a3,#d8a327) !important; }
+  body.pr .plate{ box-shadow:0 0 0 1px #d8a327, 0 0 16px rgba(216,163,39,.45); }
+  .prflash{
+    position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; z-index:60;
+    font-family:var(--disp); font-size:clamp(40px,12vw,140px); letter-spacing:.08em;
+    color:#ffe9a3; text-shadow:0 0 40px rgba(216,163,39,.9); opacity:0;
+  }
+  .prflash.go{ animation:prpop 2.2s ease-out forwards; }
+  @keyframes prpop{
+    0%{ opacity:0; transform:scale(.7); }
+    14%{ opacity:1; transform:scale(1); }
+    72%{ opacity:1; }
+    100%{ opacity:0; transform:scale(1.06); }
+  }
+  .conf{ position:fixed; top:-12px; width:7px; height:12px; z-index:59; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall{ to{ transform:translateY(105vh) rotate(720deg); opacity:.1; } }
+
+  @media (max-width:820px){
+    .bench{ grid-template-columns:1fr; }
+    .panels{ grid-template-columns:1fr; }
+  }
+  @media (max-width:520px){
+    .numrow{ flex-wrap:wrap; }
+    .num{ flex:1 1 100%; order:-1; font-size:clamp(52px,17vw,90px); }
+    .step{ width:38px; height:38px; font-size:20px; }
+  }
+  @media (max-width:400px){
+    body{ font-size:16px; }
+    .brand .tag{ display:none; }
+    .tools{ margin-left:0; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .prflash.go{ animation-duration:.01s; }
+    .conf{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="hazard" aria-hidden="true"></div>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Plate Room <span class="tag">barbell loading bench</span></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Units">
+        <button type="button" data-u="kg" class="on">KG</button>
+        <button type="button" data-u="lb">LB</button>
+      </div>
+      <button type="button" class="ghost" id="surprise">Surprise</button>
+      <button type="button" class="ghost" id="reset">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="bench">
+      <div class="targetbox">
+        <label class="k" for="target">Weight on the bar</label>
+        <div class="numrow">
+          <button class="step" id="minus" type="button" aria-label="Lighter by one step">&minus;</button>
+          <input id="target" class="num" type="number" inputmode="decimal" step="0.5" min="0" aria-describedby="verdict">
+          <span class="unit" id="unitlbl">kg</span>
+          <button class="step" id="plus" type="button" aria-label="Heavier by one step">+</button>
+        </div>
+        <p class="verdict" id="verdict" role="status"></p>
+      </div>
+      <div class="barwrap" id="barwrap" aria-live="off"></div>
+    </section>
+
+    <section class="panels">
+      <article class="panel">
+        <h2>On each side <span>/</span></h2>
+        <div id="plates" class="plates"></div>
+        <p class="loadmeta" id="loadmeta"></p>
+        <div class="acts">
+          <button type="button" id="copy">Copy loading</button>
+          <button type="button" id="png">Save PNG</button>
+          <button type="button" id="link">Copy link</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>The rack <span>/</span></h2>
+        <p class="hint">How many of each plate you actually have. The solver only loads what is here.</p>
+        <div id="inv" class="inv"></div>
+        <div class="controls">
+          <label class="ctl"><span>Bar</span><select id="bar"></select></label>
+          <label class="ctl check"><input type="checkbox" id="collars"><span>Collars <em>2.5 kg each</em></span></label>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel wide">
+      <h2>Warm-up ramp <span>/</span></h2>
+      <div class="ladderwrap">
+        <table id="ladder">
+          <thead><tr><th>Rung</th><th>Weight</th><th>Plates per side</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Plate Room answers one question before you walk to the rack: which plates make this weight, given what you own. Set a number, edit the rack, read the loading. Nothing is sent anywhere &mdash; the page keeps your rack in this browser.</p>
+    <p><kbd>&uarr;</kbd><kbd>&darr;</kbd> nudge the weight &middot; <kbd>S</kbd> surprise &middot; <kbd>C</kbd> copy &middot; <kbd>R</kbd> reset</p>
+    <span class="egg" title="Some lifters say it with two letters, anywhere on the page." aria-hidden="true">&#9670;</span>
+  </footer>
+</div>
+<div class="prflash" id="prflash" aria-hidden="true">NEW PR</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants ---------- */
+  var TICK = 0.25;                       // everything is counted in quarter-units
+  var UNITS = {
+    kg: { plates: [25, 20, 15, 10, 5, 2.5, 1.25], bars: [20, 15, 10, 5], collar: 2.5, step: 2.5, lo: 5, hi: 600 },
+    lb: { plates: [45, 35, 25, 10, 5, 2.5], bars: [45, 35, 25, 15], collar: 2.5, step: 5, lo: 15, hi: 1200 }
+  };
+  var DIA = { kg: { 25: 100, 20: 100, 15: 100, 10: 100, 5: 64, 2.5: 52, 1.25: 44 },
+              lb: { 45: 100, 35: 96, 25: 88, 10: 64, 5: 52, 2.5: 44 } };
+  var THK = { kg: { 25: 26, 20: 23, 15: 20, 10: 17, 5: 12, 2.5: 10, 1.25: 8 },
+              lb: { 45: 24, 35: 21, 25: 18, 10: 13, 5: 11, 2.5: 9 } };
+  var COL = { kg: { 25: '#c8102e', 20: '#1257a8', 15: '#f0c400', 10: '#0f8a45', 5: '#ecebe4', 2.5: '#14161a', 1.25: '#b9c0c7' },
+              lb: { 45: '#c3cad1', 35: '#a6aeb7', 25: '#8a939c', 10: '#6a737c', 5: '#4d555d', 2.5: '#353b42' } };
+  var DEF = {
+    kg: { target: 100, bar: 20, collars: false, inv: [4, 2, 1, 2, 2, 2, 2] },
+    lb: { target: 225, bar: 45, collars: false, inv: [2, 1, 2, 2, 2, 2] }
+  };
+  var LADDER = [0, 40, 55, 65, 75, 85, 92];
+  var KEY = 'plate-room-v1';
+
+  /* ---------- state ---------- */
+  var S = { unit: 'kg', target: 100, bar: 20, collars: false,
+            inv: { kg: DEF.kg.inv.slice(), lb: DEF.lb.inv.slice() } };
+
+  /* ---------- tiny helpers ---------- */
+  function T(v) { return Math.round(v / TICK); }
+  function V(t) { return Math.round(t * TICK * 100) / 100; }
+  function fmt(t) { return String(V(t)); }
+  function el(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function darkInk(hex) {                  // pick readable text on a plate colour
+    var c = hex.replace('#', ''), r = parseInt(c.substr(0, 2), 16), g = parseInt(c.substr(2, 2), 16), b = parseInt(c.substr(4, 2), 16);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 140 ? '#14161a' : '#f2f1ea';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---------- the solver: bounded knapsack over one side of the bar ---------- */
+  function buildDP(counts, plates) {
+    var w = plates.map(T), items = [], i, k, s, a, it, ww;
+    for (i = 0; i < plates.length; i++) for (k = 0; k < counts[i]; k++) items.push(i);
+    var max = 0;
+    for (a = 0; a < items.length; a++) max += w[items[a]];
+    var dp = new Uint8Array(max + 1); dp[0] = 1;
+    var used = new Int16Array(max + 1); used.fill(-1);
+    for (a = 0; a < items.length; a++) {
+      it = items[a]; ww = w[it];
+      for (s = max - ww; s >= 0; s--) {
+        if (dp[s] && !dp[s + ww]) { dp[s + ww] = 1; used[s + ww] = it; }
+      }
+    }
+    return { dp: dp, used: used, w: w, max: max, plates: plates };
+  }
+  function pathOf(DP, sum) {
+    var out = [], guard = 0;
+    while (sum > 0 && guard++ < 400) {
+      var it = DP.used[sum];
+      if (it < 0) break;
+      out.push(DP.plates[it]);
+      sum -= DP.w[it];
+    }
+    return out;
+  }
+  function bestUnder(DP, cap) {            // largest reachable sum <= cap
+    cap = Math.min(cap, DP.max);
+    for (var s = cap; s >= 0; s--) if (DP.dp[s]) return s;
+    return 0;
+  }
+  function nextOver(DP, sum) {             // smallest reachable sum > sum
+    for (var s = Math.max(0, sum + 1); s <= DP.max; s++) if (DP.dp[s]) return s;
+    return -1;
+  }
+
+  /* one full solve of the current state */
+  function solve() {
+    var u = UNITS[S.unit];
+    var DP = buildDP(S.inv[S.unit], u.plates);
+    var barT = T(S.bar);
+    var colT = S.collars ? 2 * T(u.collar) : 0;
+    var base = barT + colT;
+    var targetT = T(S.target);
+    var sideCap = Math.floor((targetT - base) / 2);
+    var perSide = sideCap < 0 ? 0 : bestUnder(DP, sideCap);
+    var plates = pathOf(DP, perSide).sort(function (a, b) { return b - a; });
+    var achieved = base + 2 * perSide;
+    var diff = targetT - achieved;
+    var up = sideCap < 0 ? -1 : nextOver(DP, perSide);
+    return { DP: DP, base: base, barT: barT, colT: colT, targetT: targetT,
+             sideCap: sideCap, perSide: perSide, plates: plates,
+             achieved: achieved, diff: diff, up: up, platesOnBar: plates.length };
+  }
+
+  /* ---------- the barbell drawing ---------- */
+  function barSVG(r) {
+    var dia = DIA[S.unit], thk = THK[S.unit], col = COL[S.unit];
+    var W = 760, H = 272, cy = 126, half = 110;      // shaft half-length
+    var sleeveInner = 380 - half, sleeveOuter = 34;  // left sleeve: x 34..270
+    var stackW = r.plates.reduce(function (s, p) { return s + thk[p]; }, 0);
+    var scale = stackW > 230 ? 230 / stackW : 1;
+    var parts = [];
+    var maxH = 150;
+
+    parts.push('<rect x="' + sleeveOuter + '" y="' + (cy - 13) + '" width="' + (sleeveInner - sleeveOuter) + '" height="26" rx="5" fill="#5d656e"/>');
+    parts.push('<rect x="' + (W - sleeveInner) + '" y="' + (cy - 13) + '" width="' + (sleeveInner - sleeveOuter) + '" height="26" rx="5" fill="#5d656e"/>');
+    parts.push('<rect x="' + (sleeveOuter - 8) + '" y="' + (cy - 18) + '" width="9" height="36" rx="3" fill="#7f8892"/>');
+    parts.push('<rect x="' + (W - sleeveOuter - 1) + '" y="' + (cy - 18) + '" width="9" height="36" rx="3" fill="#7f8892"/>');
+    parts.push('<rect x="' + sleeveInner + '" y="' + (cy - 8) + '" width="' + (2 * half) + '" height="16" rx="6" fill="#aeb6bf"/>');
+    parts.push('<rect x="' + sleeveInner + '" y="' + (cy - 8) + '" width="' + (2 * half) + '" height="5" rx="3" fill="rgba(255,255,255,.35)"/>');
+
+    function stack(dir) {
+      var cursor = dir < 0 ? sleeveInner : W - sleeveInner;
+      for (var i = 0; i < r.plates.length; i++) {
+        var p = r.plates[i];
+        var w = Math.max(4, thk[p] * scale);
+        var h = (dia[p] / 100) * maxH;
+        var x = dir < 0 ? cursor - w : cursor;
+        var fill = col[p], ink = darkInk(fill);
+        parts.push('<rect x="' + x.toFixed(1) + '" y="' + (cy - h / 2).toFixed(1) + '" width="' + w.toFixed(1) +
+                   '" height="' + h.toFixed(1) + '" rx="' + Math.min(6, w / 2.4).toFixed(1) + '" fill="' + fill +
+                   '" stroke="rgba(0,0,0,.55)" stroke-width="1"/>');
+        if (w >= 15) {
+          parts.push('<text class="plabel" x="' + (x + w / 2).toFixed(1) + '" y="' + (cy + 4).toFixed(1) +
+                     '" text-anchor="middle" fill="' + ink + '" transform="rotate(-90 ' + (x + w / 2).toFixed(1) + ' ' + cy + ')">' + p + '</text>');
+        }
+        cursor = dir < 0 ? cursor - w : cursor + w;
+      }
+      if (S.collars) {
+        var cw = 12, cx = dir < 0 ? cursor - cw : cursor;
+        parts.push('<rect x="' + cx.toFixed(1) + '" y="' + (cy - 30) + '" width="' + cw + '" height="60" rx="3" fill="#6f7881" stroke="rgba(0,0,0,.6)"/>');
+      }
+      return cursor;
+    }
+    stack(-1); stack(1);
+
+    var capLabel = S.unit === 'kg' ? 'kg' : 'lb';
+    parts.push('<text class="svgtxt" x="' + sleeveOuter + '" y="' + (cy + 104) + '">' +
+               (r.perSide ? fmt(r.perSide) + ' ' + capLabel + ' per side' : 'empty bar') + '</text>');
+    parts.push('<text class="svgtxt" x="' + (W - sleeveOuter) + '" y="' + (cy + 104) + '" text-anchor="end">' +
+               (r.achieved ? fmt(r.achieved) + ' ' + capLabel + ' on the bar' : '') + '</text>');
+
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Barbell loaded to ' + fmt(r.achieved) + ' ' + capLabel +
+           ' with ' + (r.plates.length ? r.plates.join(' plus ') + ' ' + capLabel + ' on each side' : 'no plates') + '">' + parts.join('') + '</svg>';
+  }
+
+  /* ---------- render ---------- */
+  var invRows = [];      // {row, ct, sw} aligned with UNITS[unit].plates
+
+  function buildInv() {
+    var u = UNITS[S.unit], col = COL[S.unit], host = el('inv');
+    host.innerHTML = '';
+    invRows = [];
+    u.plates.forEach(function (p, i) {
+      var row = document.createElement('div');
+      row.className = 'invrow';
+      row.innerHTML =
+        '<span class="nm"><span class="sw" style="--c:' + col[p] + '"></span>' + p + ' ' + S.unit + '</span>' +
+        '<button type="button" data-act="dec" data-i="' + i + '" aria-label="One fewer ' + p + ' ' + S.unit + ' plate">\u2212</button>' +
+        '<span class="ct" aria-live="polite">' + S.inv[S.unit][i] + '</span>' +
+        '<button type="button" data-act="inc" data-i="' + i + '" aria-label="One more ' + p + ' ' + S.unit + ' plate">+</button>';
+      host.appendChild(row);
+      invRows.push({ row: row, ct: row.querySelector('.ct') });
+    });
+  }
+
+  function buildBarSelect() {
+    var u = UNITS[S.unit], sel = el('bar');
+    sel.innerHTML = u.bars.map(function (b) {
+      return '<option value="' + b + '"' + (b === S.bar ? ' selected' : '') + '>' + b + ' ' + S.unit + '</option>';
+    }).join('');
+  }
+
+  function render() {
+    var r = solve();
+    var u = UNITS[S.unit];
+
+    // target field (never stomp on the caret while typing)
+    var tEl = el('target');
+    if (document.activeElement !== tEl) tEl.value = String(S.target);
+    tEl.step = String(u.step);
+    el('unitlbl').textContent = S.unit;
+
+    // verdict
+    var v = el('verdict');
+    var onBar = fmt(r.achieved) + ' ' + S.unit;
+    if (S.target <= 0) {
+      v.className = 'verdict';
+      v.innerHTML = 'Enter a weight above zero.';
+    } else if (r.targetT < r.base) {
+      v.className = 'verdict';
+      v.innerHTML = 'The bar' + (S.collars ? ' and collars' : '') + ' alone weigh <b>' + fmt(r.base) + ' ' + S.unit + '</b>.';
+    } else if (r.diff === 0) {
+      v.className = 'verdict ok';
+      v.innerHTML = 'Exact fit \u2014 <b>' + onBar + '</b>. ' + (r.plates.length ? 'Load it.' : 'Empty bar.');
+    } else {
+      v.className = 'verdict';
+      var txt = 'Closest load with this rack: <b>' + onBar + '</b> \u2014 ' + fmt(r.diff) + ' ' + S.unit + ' short';
+      if (r.up >= 0) {
+        var overTotal = r.base + 2 * r.up;
+        txt += '. Next load up: <b>' + fmt(overTotal) + ' ' + S.unit + '</b> (' + fmt(overTotal - r.targetT) + ' over)';
+      }
+      v.innerHTML = txt + '.';
+    }
+
+    // plates on each side
+    var host = el('plates');
+    if (!r.plates.length) {
+      host.innerHTML = '<span class="empty">No plates \u2014 just the bar.</span>';
+    } else {
+      var groups = [];
+      r.plates.forEach(function (p) {
+        var last = groups[groups.length - 1];
+        if (last && last.p === p) last.n++; else groups.push({ p: p, n: 1 });
+      });
+      host.innerHTML = groups.map(function (g) {
+        return '<span class="plate"><i style="--c:' + COL[S.unit][g.p] + '"></i><b>' + g.p + '</b>' + (g.n > 1 ? '<s>\u00d7' + g.n + '</s>' : '') + '</span>';
+      }).join('');
+    }
+
+    el('loadmeta').innerHTML =
+      'Bar <b>' + fmt(r.barT) + '</b>' + (S.collars ? ' + collars <b>' + fmt(r.colT) + '</b>' : '') +
+      ' &nbsp;\u00b7&nbsp; per side <b>' + fmt(r.perSide) + '</b>' +
+      ' &nbsp;\u00b7&nbsp; on the bar <b>' + onBar + '</b>' +
+      '<br>Plates used: ' + (r.plates.length ? esc(r.plates.join(' + ')) : 'none') + ' per side, from ' + r.DP.max / 4 + ' ' + S.unit + ' of plates in the rack.';
+
+    el('barwrap').innerHTML = barSVG(r);
+
+    // inventory counters
+    for (var i = 0; i < invRows.length; i++) {
+      var n = S.inv[S.unit][i];
+      invRows[i].ct.textContent = n;
+      invRows[i].row.className = 'invrow' + (n === 0 ? ' off' : '');
+    }
+
+    // warm-up ladder
+    var rows = [], seen = {};
+    LADDER.forEach(function (pct) {
+      var want = pct === 0 ? r.barT : Math.round(r.targetT * pct / 100);
+      if (want < r.barT) return;
+      var cap = Math.floor((want - r.base) / 2);
+      var side = cap < 0 ? 0 : bestUnder(r.DP, cap);
+      var total = r.base + 2 * side;
+      if (seen[total]) return;
+      seen[total] = 1;
+      var pl = pathOf(r.DP, side).sort(function (a, b) { return b - a; });
+      rows.push('<tr><td class="pct">' + (pct === 0 ? 'bar' : pct + '%') + '</td><td class="wt">' + fmt(total) + ' ' + S.unit +
+        '</td><td class="pl">' + (pl.length ? esc(pl.join(' + ')) : '\u2014') + '</td></tr>');
+    });
+    el('ladder').querySelector('tbody').innerHTML = rows.join('');
+  }
+
+  /* ---------- persistence ---------- */
+  function hashOf() {
+    return '#u=' + S.unit + '&w=' + S.target + '&b=' + S.bar + '&c=' + (S.collars ? 1 : 0) +
+           '&i=' + S.inv[S.unit].join(',');
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    try { history.replaceState(null, '', hashOf()); } catch (e) {}
+  }
+  function readHash() {
+    var h = location.hash.replace(/^#/, '');
+    if (!h) return false;
+    var q = {};
+    h.split('&').forEach(function (kv) { var a = kv.split('='); q[a[0]] = a[1]; });
+    if (!q.u || !UNITS[q.u]) return false;
+    S.unit = q.u;
+    if (q.w && isFinite(+q.w)) S.target = clamp(+q.w, 0, UNITS[S.unit].hi);
+    if (q.b && UNITS[S.unit].bars.indexOf(+q.b) >= 0) S.bar = +q.b;
+    S.collars = q.c === '1';
+    if (q.i) {
+      var arr = q.i.split(',').map(function (n) { return clamp(Math.round(+n) || 0, 0, 12); });
+      if (arr.length === UNITS[S.unit].plates.length) S.inv[S.unit] = arr;
+    }
+    return true;
+  }
+  function restore() {
+    if (readHash()) return;
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || !UNITS[d.unit]) return;
+      S.unit = d.unit;
+      if (isFinite(d.target)) S.target = clamp(+d.target, 0, UNITS[S.unit].hi);
+      if (UNITS[S.unit].bars.indexOf(+d.bar) >= 0) S.bar = +d.bar;
+      S.collars = !!d.collars;
+      if (d.inv && d.inv.kg && d.inv.lb) S.inv = { kg: d.inv.kg.slice(), lb: d.inv.lb.slice() };
+    } catch (e) {}
+  }
+
+  /* ---------- actions ---------- */
+  function setTarget(v) {
+    var u = UNITS[S.unit];
+    S.target = clamp(Math.round(v * 100) / 100, 0, u.hi);
+    render(); save();
+  }
+  function nudge(dir) { setTarget(S.target + dir * UNITS[S.unit].step); }
+
+  function switchUnit(u) {
+    if (u === S.unit || !UNITS[u]) return;
+    S.unit = u;
+    S.bar = DEF[u].bar;
+    S.target = DEF[u].target;
+    document.querySelectorAll('.seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.u === u); });
+    buildInv(); buildBarSelect(); render(); save();
+  }
+
+  function resetAll() {
+    var d = DEF[S.unit];
+    S.target = d.target; S.bar = d.bar; S.collars = d.collars;
+    S.inv[S.unit] = d.inv.slice();
+    buildInv(); buildBarSelect(); render(); save();
+    el('target').value = String(S.target);
+  }
+
+  function surprise() {
+    var u = UNITS[S.unit];
+    S.target = (Math.floor(Math.random() * (S.unit === 'kg' ? 70 : 160)) + (S.unit === 'kg' ? 12 : 30)) * u.step;
+    S.bar = u.bars[Math.floor(Math.random() * u.bars.length)];
+    S.collars = Math.random() < 0.5;
+    S.inv[S.unit] = u.plates.map(function () { return Math.floor(Math.random() * 5); });
+    buildInv(); buildBarSelect(); render(); save();
+    el('target').value = String(S.target);
+  }
+
+  function loadingText() {
+    var r = solve(), u = UNITS[S.unit];
+    var lines = ['Plate Room \u2014 ' + fmt(r.achieved) + ' ' + S.unit];
+    lines.push('Bar ' + fmt(r.barT) + ' ' + S.unit + (S.collars ? ' + collars ' + fmt(r.colT) + ' ' + S.unit : ''));
+    lines.push('Per side: ' + (r.plates.length ? r.plates.join(' + ') + ' ' + S.unit : 'no plates'));
+    if (r.diff !== 0) lines.push('Target ' + S.target + ' ' + S.unit + ' is ' + fmt(Math.abs(r.diff)) + ' ' + S.unit + ' off this load');
+    return lines.join('\n');
+  }
+
+  function flash(btn, msg) {
+    var old = btn.textContent;
+    btn.textContent = msg; btn.classList.add('done');
+    setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1400);
+  }
+  function copyText(text, btn, okMsg) {
+    function done() { flash(btn, okMsg || 'Copied'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- PNG card ---------- */
+  function savePNG() {
+    var r = solve(), u = UNITS[S.unit], col = COL[S.unit], dia = DIA[S.unit], thk = THK[S.unit];
+    var W = 1200, H = 720;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+    x.fillStyle = '#14161a'; x.fillRect(0, 0, W, H);
+    var g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(255,106,26,.14)'); g.addColorStop(.6, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+
+    x.fillStyle = '#ff6a1a'; x.fillRect(0, 0, W, 12);
+    x.fillStyle = '#98a1ab';
+    x.font = '600 20px "Cascadia Code", monospace';
+    x.fillText('PLATE ROOM', 64, 86);
+    x.textAlign = 'right';
+    x.fillText(new Date().toLocaleDateString('en-GB'), W - 64, 86);
+    x.textAlign = 'left';
+
+    x.fillStyle = '#ecebe4';
+    x.font = '150px "Bakbak One", Impact, sans-serif';
+    x.fillText(fmt(r.achieved), 60, 236);
+    var tw = x.measureText(fmt(r.achieved)).width;
+    x.font = '40px "Bakbak One", Impact, sans-serif';
+    x.fillStyle = '#98a1ab';
+    x.fillText(S.unit, 60 + tw + 18, 236);
+
+    // barbell
+    var cy = 400, cx = W / 2, half = 190;
+    var stackW = r.plates.reduce(function (s, p) { return s + thk[p]; }, 0);
+    var scale = stackW > 330 ? 330 / stackW : 1;
+    x.fillStyle = '#5d656e';
+    x.fillRect(cx - half - 300, cy - 14, 300, 28);
+    x.fillRect(cx + half, cy - 14, 300, 28);
+    x.fillStyle = '#aeb6bf';
+    x.fillRect(cx - half, cy - 9, half * 2, 18);
+
+    function drawStack(dir) {
+      var cursor = dir < 0 ? cx - half : cx + half;
+      r.plates.forEach(function (p) {
+        var w = Math.max(6, thk[p] * scale), h = (dia[p] / 100) * 190;
+        var px = dir < 0 ? cursor - w : cursor;
+        x.fillStyle = col[p];
+        x.beginPath();
+        var rr = Math.min(6, w / 2.4);
+        x.moveTo(px + rr, cy - h / 2);
+        x.arcTo(px + w, cy - h / 2, px + w, cy + h / 2, rr);
+        x.arcTo(px + w, cy + h / 2, px, cy + h / 2, rr);
+        x.arcTo(px, cy + h / 2, px, cy - h / 2, rr);
+        x.arcTo(px, cy - h / 2, px + w, cy - h / 2, rr);
+        x.closePath(); x.fill();
+        x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 2; x.stroke();
+        if (w >= 22) {
+          x.save();
+          x.translate(px + w / 2, cy); x.rotate(-Math.PI / 2);
+          x.fillStyle = darkInk(col[p]);
+          x.font = '18px "Bakbak One", Impact, sans-serif'; x.textAlign = 'center';
+          x.fillText(String(p), 0, 7);
+          x.restore();
+        }
+        cursor = dir < 0 ? cursor - w : cursor + w;
+      });
+    }
+    drawStack(-1); drawStack(1);
+
+    // the list
+    var ly = 560;
+    x.fillStyle = '#ecebe4';
+    x.font = '600 26px "Cascadia Code", monospace';
+    x.fillText('PER SIDE', 64, ly);
+    x.fillStyle = '#98a1ab';
+    x.font = '400 24px "Cascadia Code", monospace';
+    x.fillText(r.plates.length ? r.plates.join(' + ') + '  ' + S.unit : 'no plates', 64, ly + 40);
+    x.fillText('bar ' + fmt(r.barT) + (S.collars ? '  +  collars ' + fmt(r.colT) : ''), 64, ly + 76);
+    if (r.diff !== 0) {
+      x.fillStyle = '#ffc23d';
+      x.fillText('target ' + S.target + ' ' + S.unit + '  \u2014  ' + fmt(r.diff) + ' ' + S.unit + ' short', 64, ly + 112);
+    } else {
+      x.fillStyle = '#8fd6a8';
+      x.fillText('exact fit', 64, ly + 112);
+    }
+    x.fillStyle = '#4b535c';
+    x.font = '400 18px "Cascadia Code", monospace';
+    x.textAlign = 'right';
+    x.fillText('Daily Drop', W - 64, H - 34);
+
+    var name = 'plate-room-' + String(fmt(r.achieved)).replace('.', '_') + S.unit + '.png';
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }, 'image/png');
+  }
+
+  /* ---------- the lifters' two letters ---------- */
+  var buf = '';
+  function goldenPR() {
+    document.body.classList.add('pr');
+    var f = el('prflash');
+    f.classList.remove('go');
+    void f.offsetWidth;
+    f.classList.add('go');
+    for (var i = 0; i < 44; i++) {
+      var d = document.createElement('i');
+      d.className = 'conf';
+      d.style.left = (Math.random() * 100) + 'vw';
+      d.style.background = ['#ffd76a', '#ff6a1a', '#ecebe4', '#c8102e', '#f0c400'][i % 5];
+      d.style.animationDuration = (1.1 + Math.random() * 1.4) + 's';
+      d.style.animationDelay = (Math.random() * .35) + 's';
+      document.body.appendChild(d);
+      (function (node) { setTimeout(function () { node.remove(); }, 3200); })(d);
+    }
+    setTimeout(function () { document.body.classList.remove('pr'); }, 5200);
+  }
+
+  /* ---------- wiring ---------- */
+  el('target').addEventListener('input', function () {
+    var v = parseFloat(this.value);
+    if (!isFinite(v)) { S.target = 0; render(); return; }
+    S.target = clamp(v, 0, UNITS[S.unit].hi);
+    render(); save();
+  });
+  el('target').addEventListener('blur', function () { this.value = String(S.target); });
+  el('minus').addEventListener('click', function () { nudge(-1); });
+  el('plus').addEventListener('click', function () { nudge(1); });
+
+  el('inv').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var i = +b.dataset.i, d = b.dataset.act === 'inc' ? 1 : -1;
+    S.inv[S.unit][i] = clamp(S.inv[S.unit][i] + d, 0, 12);
+    render(); save();
+  });
+
+  el('bar').addEventListener('change', function () { S.bar = +this.value; render(); save(); });
+  el('collars').addEventListener('change', function () { S.collars = this.checked; render(); save(); });
+
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () { switchUnit(b.dataset.u); });
+  });
+
+  el('reset').addEventListener('click', resetAll);
+  el('surprise').addEventListener('click', surprise);
+  el('copy').addEventListener('click', function () { copyText(loadingText(), this, 'Copied'); });
+  el('link').addEventListener('click', function () { copyText(location.href.split('#')[0] + hashOf(), this, 'Link copied'); });
+  el('png').addEventListener('click', function () { savePNG(); flash(this, 'Saved'); });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    if (!typing) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); nudge(1); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); nudge(-1); return; }
+      if (e.key === 'r' || e.key === 'R') { resetAll(); return; }
+      if (e.key === 's' || e.key === 'S') { surprise(); return; }
+      if (e.key === 'c' || e.key === 'C') { copyText(loadingText(), el('copy'), 'Copied'); return; }
+      buf = (buf + e.key).slice(-2).toUpperCase();
+      if (buf === 'PR') { buf = ''; goldenPR(); }
+    }
+  });
+
+  /* ---------- go ---------- */
+  restore();
+  document.querySelectorAll('.seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.u === S.unit); });
+  buildInv(); buildBarSelect();
+  el('collars').checked = S.collars;
+  render();
+  save();
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Bakbak One"').catch(function () {});
+    document.fonts.load('500 16px "Khand"').catch(function () {});
+    document.fonts.load('400 16px "Cascadia Code"').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
