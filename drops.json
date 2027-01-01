@@ -1039,5 +1039,18 @@
       "Vidaloka",
       "Glegoo"
     ]
+  },
+  {
+    "slug": "stops",
+    "title": "Stops — the exposure bench on a lightbox",
+    "blurb": "Pick what you are shooting, then dial in ISO, aperture, shutter, an ND filter and exposure compensation. Stops says how many stops off the meter you are, solves the missing dial for you, and lays out every other exposure that fits the same light as a strip of frames you can click.",
+    "category": "photography",
+    "theme": "photographic-lightbox-film-strip",
+    "date": "2027-01-02",
+    "file": "drops/stops/index.html",
+    "fonts": [
+      "Smooch Sans",
+      "Sen"
+    ]
   }
 ]

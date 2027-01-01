@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stops — set the exposure, read the lightbox</title>
+<meta name="description" content="Pick a scene, dial in ISO, aperture and shutter. Stops says how many stops off the meter you are, solves the missing setting for you, and lays out every other exposure that fits the same light.">
+<meta name="theme-color" content="#dff0f4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f181c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e8442f' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23f2b544'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Smooch+Sans:wght@400;700;800&family=Sen:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --ink:#0d1b1f;
+    --soft:#3f585f;
+    --paper:#fbfdfd;
+    --glow:#e9f4f7;
+    --film:#0f181c;
+    --amber:#f2b544;
+    --mint:#7ff0c8;
+    --red:#e8442f;
+    --line:#bcd4da;
+    --disp:"Smooch Sans","Arial Narrow",system-ui,sans-serif;
+    --body:"Sen",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  body{
+    font-family:var(--body);
+    font-size:15px; line-height:1.5;
+    color:var(--ink);
+    min-height:100vh;
+    background:
+      radial-gradient(120% 70% at 50% -18%, #ffffff 0%, #eaf5f8 46%, #cfe6ec 100%) fixed;
+  }
+  /* the diffuser ribs of a lightbox */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(13,27,31,.035) 0 1px, rgba(0,0,0,0) 1px 5px);
+  }
+  .sunburst{
+    position:fixed; inset:0; z-index:6; pointer-events:none; opacity:0;
+    transition:opacity .7s ease;
+    background:radial-gradient(circle at 50% 42%, rgba(255,206,84,.9), rgba(255,206,84,0) 56%);
+  }
+  body.sunny .sunburst{ opacity:1; }
+
+  /* ---------- film edge ---------- */
+  .edge{
+    position:relative; z-index:1; height:24px;
+    background-color:var(--film);
+    background-image:repeating-linear-gradient(90deg, #dff0f4 0 13px, rgba(0,0,0,0) 13px 28px);
+    background-size:auto 10px; background-repeat:repeat-x; background-position:center;
+  }
+
+  .page{ position:relative; z-index:1; max-width:1080px; margin:0 auto;
+    padding:clamp(16px,3vw,32px) clamp(14px,3vw,30px) 36px; }
+
+  /* ---------- head ---------- */
+  .kicker{ margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.24em;
+    text-transform:uppercase; color:var(--soft); }
+  h1{
+    margin:0; font-family:var(--disp); font-weight:800; text-transform:uppercase;
+    font-size:clamp(64px,13.5vw,136px); line-height:.78; letter-spacing:.015em;
+  }
+  h1 em{ font-style:normal; color:var(--red); }
+  .sub{ margin:12px 0 0; max-width:58ch; font-size:14.5px; color:var(--soft); }
+  .sub b{ color:var(--ink); font-weight:700; }
+
+  /* ---------- scene chips ---------- */
+  .scenes{ margin:22px 0 16px; }
+  .sect{ margin:0 0 8px; font-size:11px; font-weight:700; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--soft); }
+  .chips{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; scrollbar-width:thin; }
+  .chips::-webkit-scrollbar{ height:7px; }
+  .chips::-webkit-scrollbar-thumb{ background:#a9c6cd; border-radius:4px; }
+  .chip{
+    flex:0 0 auto; display:flex; align-items:baseline; gap:8px;
+    border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.62);
+    color:var(--ink); font-family:var(--body); font-size:13px; padding:8px 14px; cursor:pointer;
+    white-space:nowrap;
+  }
+  .chip b{ font-family:var(--disp); font-weight:700; font-size:17px; color:var(--soft); }
+  .chip:hover{ border-color:var(--ink); }
+  .chip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:#f2fbfd; }
+  .chip[aria-pressed="true"] b{ color:var(--amber); }
+  .chip:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+
+  /* ---------- board ---------- */
+  .board{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .panel{ background:var(--paper); border:1px solid var(--line); border-radius:3px;
+    box-shadow:0 14px 28px rgba(13,27,31,.10); padding:10px; }
+
+  .meter{ position:relative; overflow:hidden; background:var(--film); color:var(--amber);
+    border-radius:2px; padding:18px 20px 16px; }
+  .meter::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,0) 1px 3px); }
+  .meter__top{ position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:8px 12px;
+    align-items:baseline; justify-content:space-between; }
+  .meter__scene{ font-family:var(--disp); font-weight:700; font-size:20px; letter-spacing:.02em;
+    text-transform:uppercase; color:#fdf3d8; }
+  .meter__badge{ font-family:var(--disp); font-weight:700; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; padding:4px 10px; border-radius:2px;
+    background:var(--amber); color:#1a1204; white-space:nowrap; }
+  .meter.on .meter__badge{ background:var(--mint); color:#06251e; }
+  .meter.over .meter__badge{ background:var(--red); color:#fff2ee; }
+
+  .meter__ev{ position:relative; z-index:1; display:inline-flex; align-items:baseline; gap:8px;
+    margin:14px 0 2px; padding:2px 18px 2px 2px; }
+  .meter__ev span{ font-family:var(--disp); font-weight:800; font-size:clamp(56px,9vw,88px);
+    line-height:.86; letter-spacing:.01em; color:var(--mint); }
+  .meter__ev i{ font-style:normal; font-family:var(--disp); font-weight:400; font-size:22px;
+    letter-spacing:.16em; color:var(--amber); }
+  .meter__ev::before{ content:""; position:absolute; inset:-6px -12px -2px -6px;
+    border:3px solid var(--red); border-radius:50%; transform:rotate(-4deg);
+    opacity:0; transition:opacity .25s ease; }
+  .meter.on .meter__ev::before{ opacity:.95; }
+
+  .meter__verdict{ position:relative; z-index:1; margin:4px 0 12px;
+    font-family:var(--disp); font-weight:700; font-size:clamp(20px,2.8vw,27px); line-height:1.15;
+    color:#fdf3d8; }
+  .meter__grid{ position:relative; z-index:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:8px; margin:0 0 12px; padding:10px 0 0; border-top:1px solid rgba(242,181,68,.28); }
+  .meter__grid div{ min-width:0; }
+  .meter__grid dt{ font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:#7fa0a6; }
+  .meter__grid dd{ margin:2px 0 0; font-family:var(--disp); font-weight:700; font-size:19px; color:var(--mint); }
+  .meter__math{ position:relative; z-index:1; margin:0; font-size:11.5px; letter-spacing:.05em;
+    color:#89a6ac; overflow-wrap:anywhere; }
+
+  /* ---------- dials ---------- */
+  .dials{ display:grid; gap:10px; }
+  .dial{ border:1px solid var(--line); border-radius:3px; background:var(--paper); padding:12px 14px 10px; }
+  .dial__head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .dial__name{ font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); }
+  .dial__val{ font-family:var(--disp); font-weight:700; font-size:clamp(30px,4.4vw,40px); line-height:1; }
+  .dial__foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .dial__note{ font-size:11.5px; color:var(--soft); letter-spacing:.03em; }
+  .steps{ display:flex; gap:6px; }
+  .step{ width:36px; height:36px; border:1px solid var(--line); border-radius:2px; background:var(--paper);
+    color:var(--ink); font-family:var(--body); font-size:19px; line-height:1; cursor:pointer; }
+  .step:hover{ border-color:var(--ink); background:#eef7f9; }
+  .step:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:26px;
+    margin:10px 0 6px; background:transparent; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{ height:6px; border-radius:3px;
+    background:linear-gradient(90deg, var(--ink) var(--fill,50%), #d3e4e8 var(--fill,50%)); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; margin-top:-8px;
+    border-radius:50%; background:var(--paper); border:2px solid var(--ink);
+    box-shadow:0 2px 5px rgba(13,27,31,.22); }
+  input[type=range]::-moz-range-track{ height:6px; border-radius:3px; background:#d3e4e8; }
+  input[type=range]::-moz-range-progress{ height:6px; border-radius:3px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%;
+    background:var(--paper); border:2px solid var(--ink); }
+  input[type=range]:focus-visible{ outline:2px solid var(--red); outline-offset:2px; border-radius:4px; }
+
+  /* ---------- equivalent strip ---------- */
+  .stripWrap{ margin-top:22px; }
+  .h2{ margin:0 0 10px; font-family:var(--disp); font-weight:700; font-size:23px; letter-spacing:.01em; }
+  .h2 small{ font-family:var(--body); font-weight:400; font-size:12.5px; color:var(--soft);
+    letter-spacing:.01em; margin-left:8px; }
+  .strip{ display:flex; gap:14px; overflow-x:auto; padding:12px 4px 14px; scrollbar-width:thin; }
+  .strip::-webkit-scrollbar{ height:7px; }
+  .strip::-webkit-scrollbar-thumb{ background:#a9c6cd; border-radius:4px; }
+  .frame{
+    position:relative; flex:0 0 auto; min-width:116px; padding:22px 16px 20px; border:0; border-radius:2px;
+    background:var(--film); color:var(--amber); cursor:pointer; text-align:left;
+    display:flex; flex-direction:column; gap:2px;
+    box-shadow:0 8px 18px rgba(13,27,31,.16); transition:transform .12s ease;
+  }
+  .frame::before,.frame::after{ content:""; position:absolute; left:0; right:0; height:10px;
+    background-image:repeating-linear-gradient(90deg,#dff0f4 0 9px, rgba(0,0,0,0) 9px 19px);
+    background-size:auto 6px; background-repeat:repeat-x; background-position:center; opacity:.92; }
+  .frame::before{ top:0; } .frame::after{ bottom:0; }
+  .frame b{ font-family:var(--disp); font-weight:700; font-size:27px; line-height:1; }
+  .frame i{ font-style:normal; font-size:12px; letter-spacing:.06em; color:#9fd8cf; }
+  .frame:hover{ transform:translateY(-2px); }
+  .frame:focus-visible{ outline:2px solid var(--red); outline-offset:3px; }
+  .frame[aria-current="true"]{ outline:2px solid var(--red); outline-offset:3px; }
+  .frame[aria-current="true"] b{ color:var(--mint); }
+
+  /* ---------- ops ---------- */
+  .ops{ margin-top:18px; display:flex; flex-wrap:wrap; gap:14px 22px; align-items:flex-end; }
+  .ops__group{ display:flex; flex-direction:column; gap:7px; min-width:0; max-width:100%; }
+  .ops__group:first-child{ flex:1 1 100%; }
+  .ops__group .chips{ max-width:100%; }
+  .ops__label{ font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); }
+  .ops .chips{ padding-bottom:2px; }
+  .ec{ display:flex; align-items:center; gap:8px; }
+  .ec b{ font-family:var(--disp); font-weight:700; font-size:26px; min-width:66px; text-align:center; }
+  .btns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{ font-family:var(--body); font-weight:700; font-size:13px; letter-spacing:.03em;
+    padding:11px 15px; border-radius:2px; border:1px solid var(--ink); background:var(--ink);
+    color:#f2fbfd; cursor:pointer; }
+  .btn:hover{ background:#17343c; }
+  .btn.ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+  .btn.ghost:hover{ border-color:var(--ink); background:rgba(255,255,255,.7); }
+  .btn:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+
+  /* ---------- foot ---------- */
+  .foot{ margin-top:26px; padding-top:12px; border-top:1px solid var(--line);
+    display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline;
+    font-size:12px; color:var(--soft); }
+  .foot .keys{ letter-spacing:.02em; }
+  .foot .egg{ margin-left:auto; font-size:17px; line-height:1; cursor:default; color:var(--amber); }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,18px);
+    background:var(--ink); color:#f2fbfd; font-size:13px; padding:10px 16px; border-radius:2px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:9;
+    max-width:86vw; text-align:center; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:820px){
+    .board{ grid-template-columns:minmax(0,1fr); }
+    .meter__grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:420px){
+    .meter{ padding:16px 15px 14px; }
+    .dial{ padding:11px 12px 9px; }
+    .frame{ min-width:104px; padding:20px 13px 18px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="edge" aria-hidden="true"></div>
+<div class="sunburst" aria-hidden="true"></div>
+
+<main class="page">
+  <header>
+    <p class="kicker">Daily Drop · exposure bench</p>
+    <h1>ST<em>O</em>PS</h1>
+    <p class="sub">A scene has a brightness. Your camera has a setting. This page says how far apart they are, in stops, and which dial to turn. <b>Nothing is sent anywhere</b> — the reading lives in this tab.</p>
+  </header>
+
+  <section class="scenes" aria-label="Scene">
+    <p class="sect" id="sceneLbl">What are you shooting?</p>
+    <div class="chips" id="sceneChips" role="group" aria-labelledby="sceneLbl"></div>
+  </section>
+
+  <section class="board">
+    <div class="panel">
+      <div class="meter" id="meter">
+        <div class="meter__top">
+          <span class="meter__scene" id="sceneName">Sunny 16, midday sun</span>
+          <span class="meter__badge" id="badge">on the meter</span>
+        </div>
+        <div class="meter__ev"><span id="evNum">15.0</span><i>EV</i></div>
+        <p class="meter__verdict" id="verdict" aria-live="polite">On the meter.</p>
+        <dl class="meter__grid">
+          <div><dt>scene</dt><dd id="sceneEv">EV 15</dd></div>
+          <div><dt>wants</dt><dd id="wantEv">15.0</dd></div>
+          <div><dt>yours</dt><dd id="setEv">15.0</dd></div>
+          <div><dt>off by</dt><dd id="offBy">0.0</dd></div>
+        </dl>
+        <p class="meter__math" id="math">log₂(16² ÷ 0.008) = 15.0</p>
+      </div>
+    </div>
+
+    <div class="dials">
+      <div class="dial">
+        <div class="dial__head">
+          <label class="dial__name" for="iso">ISO</label>
+          <output class="dial__val" id="isoOut" for="iso">100</output>
+        </div>
+        <input type="range" id="iso" min="0" max="9" step="1" value="1">
+        <div class="dial__foot">
+          <span class="dial__note" id="isoNote">base sensitivity</span>
+          <span class="steps">
+            <button class="step" type="button" data-step="iso" data-dir="-1" aria-label="Lower ISO">−</button>
+            <button class="step" type="button" data-step="iso" data-dir="1" aria-label="Raise ISO">+</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="dial">
+        <div class="dial__head">
+          <label class="dial__name" for="ap">Aperture</label>
+          <output class="dial__val" id="apOut" for="ap">f/16</output>
+        </div>
+        <input type="range" id="ap" min="0" max="9" step="1" value="7">
+        <div class="dial__foot">
+          <span class="dial__note" id="apNote">wide open → closed down</span>
+          <span class="steps">
+            <button class="step" type="button" data-step="ap" data-dir="-1" aria-label="Open the aperture">−</button>
+            <button class="step" type="button" data-step="ap" data-dir="1" aria-label="Stop down">+</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="dial">
+        <div class="dial__head">
+          <label class="dial__name" for="sh">Shutter</label>
+          <output class="dial__val" id="shOut" for="sh">1/125</output>
+        </div>
+        <input type="range" id="sh" min="0" max="18" step="1" value="6">
+        <div class="dial__foot">
+          <span class="dial__note" id="shNote">fast → slow</span>
+          <span class="steps">
+            <button class="step" type="button" data-step="sh" data-dir="-1" aria-label="Faster shutter">−</button>
+            <button class="step" type="button" data-step="sh" data-dir="1" aria-label="Slower shutter">+</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stripWrap">
+    <h2 class="h2">The same light, other ways <small>click a frame to wear it</small></h2>
+    <div class="strip" id="strip" aria-label="Equivalent exposures"></div>
+  </section>
+
+  <section class="ops">
+    <div class="ops__group">
+      <span class="ops__label" id="ndLbl">Neutral density</span>
+      <div class="chips" id="ndChips" role="group" aria-labelledby="ndLbl"></div>
+    </div>
+    <div class="ops__group">
+      <span class="ops__label" id="ecLbl">Exposure comp</span>
+      <div class="ec" role="group" aria-labelledby="ecLbl">
+        <button class="step" type="button" id="ecDown" aria-label="Less exposure">−</button>
+        <b id="ecVal">0</b>
+        <button class="step" type="button" id="ecUp" aria-label="More exposure">+</button>
+      </div>
+    </div>
+    <div class="ops__group">
+      <span class="ops__label">Solve, share, keep</span>
+      <div class="btns">
+        <button class="btn" type="button" id="fixShutter">Fix the shutter</button>
+        <button class="btn" type="button" id="fixAperture">Fix the aperture</button>
+        <button class="btn ghost" type="button" id="rand">Surprise me</button>
+        <button class="btn ghost" type="button" id="copy">Copy readout</button>
+        <button class="btn ghost" type="button" id="png">Save PNG</button>
+        <button class="btn ghost" type="button" id="reset">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Stops · a page in Daily Drop</span>
+    <span class="keys">keys: m fix shutter · r surprise · c copy</span>
+    <span class="egg" title="Some rules are old enough to have a name. Type one.">☼</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---- the tables ---- */
+  var APERTURES = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32];
+  var SHUTTERS  = [1/8000,1/4000,1/2000,1/1000,1/500,1/250,1/125,1/60,1/30,1/15,1/8,1/4,1/2,1,2,4,8,15,30];
+  var SH_LABEL  = ['1/8000','1/4000','1/2000','1/1000','1/500','1/250','1/125','1/60','1/30','1/15','1/8','1/4','1/2','1″','2″','4″','8″','15″','30″'];
+  var ISOS      = [50,100,200,400,800,1600,3200,6400,12800,25600];
+  var NDS       = [0,2,3,6,10];
+  var ND_LABEL  = ['none','2 stops','3 stops','6 stops','10 stops'];
+  var SCENES    = [
+    { n:'Full moon, clear night', ev:-3 },
+    { n:'Candlelit supper',       ev:4  },
+    { n:'Living room, lamps on',  ev:6  },
+    { n:'Night street, shop windows', ev:7 },
+    { n:'Floodlit stadium',       ev:8  },
+    { n:'Sunset, clear sky',      ev:9  },
+    { n:'Bright shop window',     ev:10 },
+    { n:'Open shade, clear day',  ev:12 },
+    { n:'Overcast, bright',       ev:13 },
+    { n:'Hazy sun',               ev:14 },
+    { n:'Sunny 16, midday sun',   ev:15 },
+    { n:'Fresh snow, full sun',   ev:16 }
+  ];
+  var DEFAULTS = { scene:10, iso:1, ap:7, sh:6, nd:0, ec:0 };   /* sunny 16, exactly on the meter */
+  var KEY = 'dd-stops-v1';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = load();
+
+  /* ---- state ---- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return Object.assign({}, DEFAULTS);
+      var o = JSON.parse(raw);
+      return {
+        scene: clampInt(o.scene, 0, SCENES.length-1, DEFAULTS.scene),
+        iso:   clampInt(o.iso,   0, ISOS.length-1, DEFAULTS.iso),
+        ap:    clampInt(o.ap,    0, APERTURES.length-1, DEFAULTS.ap),
+        sh:    clampInt(o.sh,    0, SHUTTERS.length-1, DEFAULTS.sh),
+        nd:    clampInt(o.nd,    0, NDS.length-1, DEFAULTS.nd),
+        ec:    clampInt(o.ec,   -9, 9, DEFAULTS.ec)
+      };
+    }catch(e){ return Object.assign({}, DEFAULTS); }
+  }
+  function clampInt(v, lo, hi, fb){
+    v = Math.round(Number(v));
+    if(!isFinite(v)) return fb;
+    return Math.min(hi, Math.max(lo, v));
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ---- the sums ---- */
+  function calc(){
+    var sc = SCENES[state.scene];
+    var N = APERTURES[state.ap], t = SHUTTERS[state.sh], iso = ISOS[state.iso];
+    var nd = NDS[state.nd], ec = state.ec / 3;
+    var setEv  = Math.log2(N*N/t);
+    var wantEv = sc.ev + Math.log2(iso/100) - nd - ec;
+    return { sc:sc, N:N, t:t, iso:iso, nd:nd, ec:ec, setEv:setEv, wantEv:wantEv, delta:setEv-wantEv };
+  }
+  function fmtN(x){ return (x < 10 ? x.toFixed(1) : String(Math.round(x))); }
+  function stopsWord(n){ return n > 1.05 ? 'stops' : 'stop'; }
+
+  /* ---- render ---- */
+  function buildScenes(){
+    var box = $('sceneChips'), html = '';
+    for(var i=0;i<SCENES.length;i++){
+      html += '<button class="chip" type="button" data-scene="'+i+'" aria-pressed="false">'+
+                '<b>'+SCENES[i].ev+'</b>'+esc(SCENES[i].n)+
+              '</button>';
+    }
+    box.innerHTML = html;
+  }
+  function buildNd(){
+    var box = $('ndChips'), html = '';
+    for(var i=0;i<NDS.length;i++){
+      html += '<button class="chip" type="button" data-nd="'+i+'" aria-pressed="false">'+esc(ND_LABEL[i])+'</button>';
+    }
+    box.innerHTML = html;
+  }
+  function equivalents(wantEv){
+    var all = [], si, ai, ideal, best, d, err, t;
+    for(si=0; si<SHUTTERS.length; si++){
+      t = SHUTTERS[si];
+      ideal = Math.sqrt(Math.pow(2, wantEv) * t);
+      best = -1; d = 1e9;
+      for(ai=0; ai<APERTURES.length; ai++){
+        var dd = Math.abs(Math.log2(APERTURES[ai]/ideal));
+        if(dd < d){ d = dd; best = ai; }
+      }
+      err = Math.abs(Math.log2(APERTURES[best]*APERTURES[best]/t) - wantEv);
+      all.push({ si:si, ai:best, err:err });
+    }
+    var good = all.filter(function(o){ return o.err <= 0.26; });
+    var pick;
+    if(good.length >= 3){
+      pick = good.sort(function(a,b){ return a.si - b.si; });
+    } else {
+      pick = all.slice().sort(function(a,b){ return a.err - b.err; }).slice(0, 8)
+                .sort(function(a,b){ return a.si - b.si; });
+    }
+    var bestErr = 1e9;
+    for(var i=0;i<pick.length;i++) if(pick[i].err < bestErr) bestErr = pick[i].err;
+    for(var j=0;j<pick.length;j++) pick[j].best = (pick[j].err - bestErr < 0.01);
+    return pick;
+  }
+  function buildStrip(wantEv){
+    var list = equivalents(wantEv), out = [];
+    for(var i=0;i<list.length;i++){
+      var o = list[i];
+      var cur = (o.ai === state.ap && o.si === state.sh);
+      out.push('<button class="frame" type="button" data-ap="'+o.ai+'" data-sh="'+o.si+'"'+
+               (cur ? ' aria-current="true"' : '')+'>'+
+                 '<b>f/'+esc(String(APERTURES[o.ai]))+'</b>'+
+                 '<i>'+esc(SH_LABEL[o.si])+' s</i>'+
+               '</button>');
+    }
+    $('strip').innerHTML = out.join('');
+  }
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  function setFill(input){
+    var min = Number(input.min), max = Number(input.max), v = Number(input.value);
+    var pct = max > min ? ((v-min)/(max-min))*100 : 0;
+    input.style.setProperty('--fill', pct.toFixed(1)+'%');
+  }
+
+  function update(){
+    var c = calc(), off = Math.abs(c.delta);
+
+    /* scene chips */
+    var chips = $('sceneChips').children;
+    for(var i=0;i<chips.length;i++) chips[i].setAttribute('aria-pressed', String(i === state.scene));
+    var nds = $('ndChips').children;
+    for(var k=0;k<nds.length;k++) nds[k].setAttribute('aria-pressed', String(k === state.nd));
+
+    /* dials */
+    $('iso').value = state.iso; setFill($('iso'));
+    $('ap').value  = state.ap;  setFill($('ap'));
+    $('sh').value  = state.sh;  setFill($('sh'));
+    $('isoOut').textContent = ISOS[state.iso];
+    $('apOut').textContent  = 'f/' + APERTURES[state.ap];
+    $('shOut').textContent  = SH_LABEL[state.sh];
+    $('isoNote').textContent = state.iso === 1 ? 'base sensitivity' : (state.iso < 1 ? 'pulled ' + (1-state.iso) + ' stop' : 'pushed ' + (state.iso-1) + ' stop' + (state.iso-1>1?'s':''));
+    $('apNote').textContent  = state.ap <= 2 ? 'wide open — shallow depth' : (state.ap >= 7 ? 'stopped down — deep depth' : 'wide open → closed down');
+    $('shNote').textContent  = state.sh <= 6 ? 'short — freezes motion' : (state.sh >= 14 ? 'long — needs a tripod' : 'fast → slow');
+
+    /* meter */
+    $('sceneName').textContent = c.sc.n;
+    $('evNum').textContent = c.setEv.toFixed(1);
+    $('sceneEv').textContent = 'EV ' + c.sc.ev;
+    $('wantEv').textContent = c.wantEv.toFixed(1);
+    $('setEv').textContent = c.setEv.toFixed(1);
+    $('offBy').textContent = off < 0.17 ? '0.0' : off.toFixed(1);
+    $('math').textContent = 'log₂(' + fmtN(c.N) + '² ÷ ' + Number(c.t.toPrecision(3)) + ') = ' + c.setEv.toFixed(1);
+
+    var meter = $('meter');
+    meter.classList.remove('on','over');
+    if(off < 0.17){
+      meter.classList.add('on');
+      $('badge').textContent = 'on the meter';
+      $('verdict').textContent = 'On the meter. This setting matches the light.';
+    } else if(c.delta > 0){
+      $('badge').textContent = off.toFixed(1) + ' ' + stopsWord(off) + ' under';
+      $('verdict').textContent = off.toFixed(1) + ' ' + stopsWord(off) + ' under — open up: wider aperture, slower shutter, or more ISO.';
+    } else {
+      meter.classList.add('over');
+      $('badge').textContent = off.toFixed(1) + ' ' + stopsWord(off) + ' over';
+      $('verdict').textContent = off.toFixed(1) + ' ' + stopsWord(off) + ' over — stop down: smaller aperture, faster shutter, or less ISO.';
+    }
+
+    /* exposure comp readout */
+    var ev = state.ec / 3;
+    $('ecVal').textContent = (ev === 0 ? '0' : (ev > 0 ? '+' : '−') + Math.abs(ev).toFixed(ev % 1 === 0 ? 0 : 1));
+
+    buildStrip(c.wantEv);
+    save();
+  }
+
+  /* ---- solvers ---- */
+  function nearestShutter(c){
+    var best = state.sh, bd = 1e9;
+    for(var i=0;i<SHUTTERS.length;i++){
+      var d = Math.abs(Math.log2(SHUTTERS[i]) - Math.log2(c.N*c.N/Math.pow(2,c.wantEv)));
+      if(d < bd){ bd = d; best = i; }
+    }
+    return best;
+  }
+  function nearestAperture(c){
+    var ideal = Math.sqrt(Math.pow(2, c.wantEv) * c.t);
+    var best = state.ap, bd = 1e9;
+    for(var i=0;i<APERTURES.length;i++){
+      var d = Math.abs(Math.log2(APERTURES[i]/ideal));
+      if(d < bd){ bd = d; best = i; }
+    }
+    return best;
+  }
+  function fixShutter(){
+    state.sh = nearestShutter(calc());
+    update();
+    var c = calc();
+    toast(Math.abs(c.delta) < 0.17 ? 'Shutter set to ' + SH_LABEL[state.sh] + ' — on the meter.'
+                                    : 'Nearest shutter is ' + SH_LABEL[state.sh] + ' — still ' + Math.abs(c.delta).toFixed(1) + ' ' + stopsWord(Math.abs(c.delta)) + ' out.');
+  }
+  function fixAperture(){
+    state.ap = nearestAperture(calc());
+    update();
+    var c = calc();
+    toast(Math.abs(c.delta) < 0.17 ? 'Aperture set to f/' + APERTURES[state.ap] + ' — on the meter.'
+                                    : 'Nearest aperture is f/' + APERTURES[state.ap] + ' — still ' + Math.abs(c.delta).toFixed(1) + ' ' + stopsWord(Math.abs(c.delta)) + ' out.');
+  }
+  function surprise(){
+    state.scene = Math.floor(Math.random()*SCENES.length);
+    state.iso   = Math.floor(Math.random()*ISOS.length);
+    state.ap    = Math.floor(Math.random()*APERTURES.length);
+    state.sh    = Math.floor(Math.random()*SHUTTERS.length);
+    state.nd    = Math.random() < 0.35 ? Math.floor(Math.random()*NDS.length) : 0;
+    state.ec    = (Math.floor(Math.random()*7) - 3) * 3;  /* whole stops, -3..+3 */
+    if(Math.random() < 0.5) state.sh = nearestShutter(calc());
+    update();
+    toast('Rolled: ' + SCENES[state.scene].n.toLowerCase() + '.');
+  }
+
+  /* ---- text out ---- */
+  function readout(){
+    var c = calc(), off = Math.abs(c.delta);
+    var where = off < 0.17 ? 'on the meter' : (c.delta > 0 ? off.toFixed(1) + ' ' + stopsWord(off) + ' under' : off.toFixed(1) + ' ' + stopsWord(off) + ' over');
+    return [
+      'STOPS — exposure readout',
+      'Scene: ' + c.sc.n + ' (EV ' + c.sc.ev + ' at ISO 100)',
+      'Setting: ISO ' + c.iso + ' · f/' + c.N + ' · ' + SH_LABEL[state.sh] + ' s' +
+        (c.nd ? ' · ND ' + c.nd + ' stops' : '') + (c.ec ? ' · EC ' + (c.ec > 0 ? '+' : '') + c.ec : ''),
+      'Setting EV ' + c.setEv.toFixed(1) + ' vs wanted ' + c.wantEv.toFixed(1) + ' → ' + where,
+      'log2(' + fmtN(c.N) + '^2 / ' + Number(c.t.toPrecision(3)) + ') = ' + c.setEv.toFixed(1)
+    ].join('\n');
+  }
+  function copyOut(){
+    var text = readout();
+    var done = function(){ toast('Readout copied.'); };
+    var fail = function(){ toast('Copy blocked — the text is in the console.'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ legacyCopy(text) ? done() : fail(); });
+    } else {
+      legacyCopy(text) ? done() : fail();
+    }
+  }
+  function legacyCopy(text){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly','');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+
+  /* ---- PNG ---- */
+  function fitText(g, text, maxW, startSize, family, weight){
+    var size = startSize;
+    while(size > 14){
+      g.font = weight + ' ' + size + 'px ' + family;
+      if(g.measureText(text).width <= maxW) break;
+      size -= 2;
+    }
+    return size;
+  }
+  function savePng(){
+    var c = calc(), off = Math.abs(c.delta);
+    var W = 1200, H = 780;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#e9f4f7'; g.fillRect(0,0,W,H);
+    g.fillStyle = 'rgba(13,27,31,.04)';
+    for(var y=0; y<H; y+=5) g.fillRect(0,y,W,1);
+    g.fillStyle = '#fbfdfd'; g.fillRect(40,40,W-80,H-80);
+    g.strokeStyle = '#bcd4da'; g.lineWidth = 2; g.strokeRect(40,40,W-80,H-80);
+    g.fillStyle = '#0f181c'; g.fillRect(70,70,W-140,H-140);
+    g.fillStyle = '#dff0f4';
+    for(var x=84; x<W-96; x+=26){ g.fillRect(x,82,13,9); g.fillRect(x,H-92,13,9); }
+
+    g.fillStyle = '#f2b544';
+    g.font = '700 24px "Sen", sans-serif';
+    g.fillText('DAILY DROP  ·  STOPS', 110, 150);
+
+    g.fillStyle = '#fdf3d8';
+    var s1 = fitText(g, c.sc.n, W-260, 52, '"Smooch Sans", sans-serif', '700');
+    g.font = '700 ' + s1 + 'px "Smooch Sans", sans-serif';
+    g.fillText(c.sc.n.toUpperCase(), 110, 226);
+
+    g.fillStyle = '#7ff0c8';
+    g.font = '800 140px "Smooch Sans", sans-serif';
+    g.fillText(c.setEv.toFixed(1), 110, 400);
+    var evW = g.measureText(c.setEv.toFixed(1)).width;
+    g.fillStyle = '#f2b544';
+    g.font = '700 34px "Smooch Sans", sans-serif';
+    g.fillText('EV', 110 + evW + 14, 400);
+
+    g.fillStyle = off < 0.17 ? '#7ff0c8' : (c.delta > 0 ? '#f2b544' : '#e8442f');
+    g.font = '700 40px "Smooch Sans", sans-serif';
+    g.fillText(off < 0.17 ? 'ON THE METER' : off.toFixed(1) + ' ' + stopsWord(off).toUpperCase() + (c.delta > 0 ? ' UNDER' : ' OVER'), 110, 470);
+
+    g.fillStyle = '#9fd8cf';
+    g.font = '700 28px "Sen", sans-serif';
+    g.fillText('ISO ' + c.iso + '   ·   f/' + c.N + '   ·   ' + SH_LABEL[state.sh] + ' s' +
+      (c.nd ? '   ·   ND ' + c.nd + ' stops' : '') + (c.ec ? '   ·   EC ' + (c.ec > 0 ? '+' : '') + c.ec : ''), 110, 540);
+
+    g.fillStyle = '#7fa0a6';
+    g.font = '400 22px "Sen", sans-serif';
+    g.fillText('scene EV ' + c.sc.ev + '   ·   wanted ' + c.wantEv.toFixed(1) + '   ·   yours ' + c.setEv.toFixed(1), 110, 588);
+    g.fillText('log2(' + fmtN(c.N) + '^2 / ' + Number(c.t.toPrecision(3)) + ') = ' + c.setEv.toFixed(1), 110, 624);
+
+    g.fillStyle = '#e8442f';
+    g.font = '700 20px "Sen", sans-serif';
+    g.fillText('daily drop  ·  stops', 110, H-118);
+
+    try{
+      cv.toBlob(function(blob){
+        if(!blob){ toast('Could not make the PNG here.'); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'stops-' + c.sc.n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.png';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+        toast('PNG saved.');
+      }, 'image/png');
+    }catch(e){ toast('Could not make the PNG here.'); }
+  }
+
+  /* ---- toast ---- */
+  var toastTimer = null;
+  function toast(msg){
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+
+  /* ---- events ---- */
+  $('sceneChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-scene]');
+    if(!b) return;
+    state.scene = Number(b.getAttribute('data-scene'));
+    update();
+  });
+  $('ndChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-nd]');
+    if(!b) return;
+    state.nd = Number(b.getAttribute('data-nd'));
+    update();
+  });
+  $('strip').addEventListener('click', function(e){
+    var b = e.target.closest('.frame');
+    if(!b) return;
+    state.ap = Number(b.getAttribute('data-ap'));
+    state.sh = Number(b.getAttribute('data-sh'));
+    update();
+  });
+  document.querySelectorAll('input[type=range]').forEach(function(inp){
+    inp.addEventListener('input', function(){
+      state[inp.id] = Number(inp.value);
+      update();
+    });
+  });
+  document.querySelectorAll('.step[data-step]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var k = btn.getAttribute('data-step');
+      var dir = Number(btn.getAttribute('data-dir'));
+      var max = k === 'iso' ? ISOS.length-1 : (k === 'ap' ? APERTURES.length-1 : SHUTTERS.length-1);
+      state[k] = Math.min(max, Math.max(0, state[k] + dir));
+      update();
+    });
+  });
+  $('ecUp').addEventListener('click', function(){ state.ec = Math.min(9, state.ec + 1); update(); });
+  $('ecDown').addEventListener('click', function(){ state.ec = Math.max(-9, state.ec - 1); update(); });
+  $('fixShutter').addEventListener('click', fixShutter);
+  $('fixAperture').addEventListener('click', fixAperture);
+  $('rand').addEventListener('click', surprise);
+  $('copy').addEventListener('click', copyOut);
+  $('png').addEventListener('click', savePng);
+  $('reset').addEventListener('click', function(){
+    state = Object.assign({}, DEFAULTS);
+    update();
+    toast('Back to sunny 16.');
+  });
+
+  /* ---- keys + a rule with a name ---- */
+  var buf = '';
+  document.addEventListener('keydown', function(e){
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select') {
+      /* still let the secret word be typed when a range has focus */
+      if(e.key.length === 1 && e.key !== ' ') buffer(e.key);
+      return;
+    }
+    if(e.key.length === 1 && e.key !== ' '){
+      buffer(e.key);
+      var k = e.key.toLowerCase();
+      if(k === 'm'){ fixShutter(); e.preventDefault(); }
+      else if(k === 'r'){ surprise(); e.preventDefault(); }
+      else if(k === 'c'){ copyOut(); e.preventDefault(); }
+    }
+  });
+  function buffer(k){
+    buf = (buf + k.toLowerCase()).slice(-12);
+    if(buf.indexOf('sunny16') !== -1){ buf = ''; sunnySixteen(); }
+  }
+  function sunnySixteen(){
+    state.scene = 10; state.iso = 1; state.ap = 7; state.sh = 6; state.nd = 0; state.ec = 0;
+    update();
+    document.body.classList.add('sunny');
+    setTimeout(function(){ document.body.classList.remove('sunny'); }, 4200);
+    toast('Sunny 16 — f/16, 1/125 s, ISO 100. The oldest rule in the book.');
+  }
+
+  /* ---- go ---- */
+  buildScenes();
+  buildNd();
+  update();
+})();
+</script>
+</body>
+</html>
