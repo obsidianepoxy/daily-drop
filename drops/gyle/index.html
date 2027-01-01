@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gyle — brew day on a label</title>
+<meta name="description" content="Set a grain bill and a hop schedule and the label works itself out: original and final gravity, alcohol, bitterness in IBU, colour in SRM and a pint drawn in the beer's own shade — copy it, export it or save a PNG label.">
+<meta name="theme-color" content="#0e2a1e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e2a1e'/%3E%3Cpath d='M9 6h14l-3 20H12z' fill='%23f6edd7'/%3E%3Cpath d='M10.6 11h10.8l-2.2 13h-6.4z' fill='%23c9852c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Cabin:wght@400;600;700&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --bottle:#0e2a1e;
+    --bottle-d:#081b13;
+    --label:#f6edd7;
+    --label-2:#efe3c6;
+    --green:#173f2c;
+    --green-2:#2c5a43;
+    --copper:#b0622a;
+    --copper-l:#d5904f;
+    --ink:#1b2a21;
+    --muted:#6c7c6c;
+    --disp:"Abril Fatface",Georgia,"Times New Roman",serif;
+    --body:"Cabin",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"Fira Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    background-color:var(--bottle);
+    background-image:
+      radial-gradient(90% 50% at 26% 0%, rgba(214,244,224,.10), transparent 60%),
+      linear-gradient(180deg, #123524 0%, var(--bottle) 34%, var(--bottle-d) 100%);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    padding:34px clamp(12px,3vw,34px) 46px;
+  }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---------- the label sheet ---------- */
+  .sheet{
+    max-width:1040px; margin:0 auto; position:relative;
+    background-color:var(--label);
+    background-image:repeating-linear-gradient(0deg, rgba(23,63,44,.035) 0 1px, transparent 1px 4px);
+    border-radius:clamp(70px,12vw,190px) clamp(70px,12vw,190px) 14px 14px;
+    padding:clamp(20px,4vw,46px) clamp(16px,4vw,46px) clamp(18px,3vw,30px);
+    box-shadow:
+      0 0 0 5px var(--label),
+      0 0 0 7px var(--copper),
+      0 0 0 11px var(--label),
+      0 0 0 12px rgba(213,144,79,.8),
+      0 46px 90px -46px #000;
+  }
+
+  /* ---------- masthead ---------- */
+  .head{ text-align:center; }
+  .eyebrow{
+    margin:0; font-family:var(--body); font-weight:700; font-size:11px;
+    letter-spacing:.3em; text-transform:uppercase; color:var(--copper);
+  }
+  .brand{
+    margin:.06em 0 0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(62px,16vw,150px); line-height:.9; letter-spacing:-.015em;
+    color:var(--green);
+    text-shadow:3px 4px 0 var(--copper-l);
+  }
+  .strap{ margin:1.15em 0 0; font-size:14.5px; color:var(--green-2); }
+  .strap b{ font-weight:700; color:var(--green); }
+  .rule{ display:flex; align-items:center; gap:10px; margin:16px 0 4px; color:var(--copper); }
+  .rule::before,.rule::after{ content:""; flex:1; height:0; border-top:2px solid var(--green); }
+  .rule span{ font-size:13px; line-height:1; transform:rotate(45deg); }
+
+  /* ---------- columns ---------- */
+  .cols{ display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:clamp(18px,3.4vw,40px); margin-top:14px; }
+  h2{
+    margin:22px 0 6px; font-family:var(--body); font-weight:700; font-size:12px;
+    letter-spacing:.22em; text-transform:uppercase; color:var(--green);
+    display:flex; align-items:baseline; gap:10px;
+  }
+  h2::after{ content:""; flex:1; border-bottom:1px dotted rgba(23,63,44,.5); }
+
+  .namefield{ margin-top:4px; }
+  .namefield label{ display:block; font-family:var(--body); font-weight:700; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+  .namefield input{
+    width:100%; border:0; border-bottom:2px solid var(--green); background:transparent;
+    font-family:var(--disp); font-size:clamp(22px,3.4vw,30px); color:var(--green);
+    padding:4px 2px 6px; outline:0; border-radius:0;
+  }
+  .namefield input:focus{ border-bottom-color:var(--copper); }
+
+  .toolrow{ display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:12px; }
+  .sel{ flex:1 1 190px; }
+  .sel span{ display:block; font-family:var(--body); font-weight:700; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  select{
+    width:100%; font:inherit; font-family:var(--body); font-weight:600; font-size:14.5px;
+    color:var(--green); background:var(--label-2); border:1.5px solid var(--green);
+    border-radius:4px; padding:8px 10px; outline:0;
+  }
+  select:focus-visible{ outline:2px solid var(--copper); outline-offset:2px; }
+  .btn{
+    font-family:var(--body); font-weight:700; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--green); background:transparent; border:2px solid var(--green); border-radius:999px;
+    padding:9px 15px; cursor:pointer; line-height:1.1;
+  }
+  .btn:hover{ background:var(--green); color:var(--label); }
+  .btn:focus-visible{ outline:2px solid var(--copper); outline-offset:3px; }
+  .btn.solid{ background:var(--green); color:var(--label); }
+  .btn.solid:hover{ background:var(--copper); border-color:var(--copper); }
+
+  /* ---------- sliders ---------- */
+  .sliders{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px 20px; margin-top:16px; }
+  .slider{ display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:0 8px; }
+  .slider label{ font-family:var(--body); font-weight:700; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .slider output{ font-family:var(--mono); font-size:13px; font-weight:500; color:var(--green); }
+  .slider input[type=range]{ grid-column:1 / -1; width:100%; margin:4px 0 0; accent-color:var(--copper); height:22px; }
+
+  /* ---------- bill rows ---------- */
+  .bill-head, .row{ display:grid; grid-template-columns:minmax(0,1fr) 74px 74px 74px 32px; gap:8px; align-items:end; }
+  .bill-head{ font-family:var(--body); font-weight:700; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); padding:0 2px 4px; border-bottom:1.5px solid var(--green); }
+  .row{ padding:7px 2px; border-bottom:1px dotted rgba(23,63,44,.4); }
+  .f{ display:block; min-width:0; }
+  .f > span{ display:none; font-family:var(--body); font-weight:700; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .f input{
+    width:100%; font-family:var(--mono); font-size:13.5px; color:var(--ink);
+    background:transparent; border:0; border-bottom:1.5px solid transparent; border-radius:0;
+    padding:4px 2px; outline:0; font-variant-numeric:tabular-nums;
+  }
+  .f input:focus{ border-bottom-color:var(--copper); background:rgba(176,98,42,.07); }
+  .f.nm input{ font-family:var(--body); font-weight:600; font-size:14px; }
+  .f input::-webkit-outer-spin-button, .f input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .f input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+  .del{
+    width:30px; height:30px; border-radius:50%; border:1.5px solid rgba(23,63,44,.45);
+    background:transparent; color:var(--green); font-size:17px; line-height:1; cursor:pointer; padding:0;
+  }
+  .del:hover{ background:var(--copper); border-color:var(--copper); color:#fff; }
+  .del:focus-visible{ outline:2px solid var(--copper); outline-offset:2px; }
+  .addrow{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .water{ margin:14px 0 0; font-family:var(--mono); font-size:12.5px; color:var(--green-2); line-height:1.7; }
+  .water b{ color:var(--green); font-weight:500; }
+
+  /* ---------- the pint pane ---------- */
+  .pane{ min-width:0; }
+  .glasswrap{ position:relative; }
+  #pint{ display:block; width:100%; height:auto; cursor:pointer; }
+  .glasscap{ margin:0; text-align:center; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .stats{ display:grid; grid-template-columns:1fr 1fr; margin:12px 0 0; border-top:1.5px solid var(--green); }
+  .stat{ padding:9px 4px 10px; border-bottom:1px dotted rgba(23,63,44,.4); min-width:0; }
+  .stat:nth-child(odd){ border-right:1px dotted rgba(23,63,44,.4); padding-right:12px; }
+  .stat:nth-child(even){ padding-left:12px; }
+  .stat dt{ font-family:var(--body); font-weight:700; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .stat dd{ margin:2px 0 0; font-family:var(--mono); font-weight:500; font-size:clamp(18px,3vw,25px); color:var(--green); font-variant-numeric:tabular-nums; line-height:1.15; }
+  .stat dd small{ font-size:.5em; letter-spacing:.05em; color:var(--muted); font-weight:400; }
+  .chip{ display:inline-block; width:14px; height:14px; border-radius:50%; border:1.5px solid var(--green); margin-right:6px; background:#ddd; vertical-align:baseline; }
+  .verdict{ margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--copper); background:rgba(176,98,42,.08); font-size:14px; color:var(--green); line-height:1.45; min-height:3em; }
+
+  /* ---------- foot ---------- */
+  .foot{ margin-top:20px; padding-top:14px; border-top:2px solid var(--green); display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; }
+  .foot .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .about{ margin:0; flex:1 1 280px; font-size:13px; color:var(--green-2); line-height:1.5; }
+  .keys{ margin:0; font-size:11.5px; color:var(--muted); letter-spacing:.02em; }
+  .keys kbd{ font-family:var(--mono); font-size:11px; border:1px solid rgba(23,63,44,.4); border-radius:3px; padding:0 4px; color:var(--green); background:rgba(255,255,255,.35); }
+  .glyph{ color:var(--copper); cursor:default; font-size:13px; }
+
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px);
+    background:var(--label); color:var(--green); border:2px solid var(--copper);
+    border-radius:999px; padding:9px 20px; font-family:var(--body); font-weight:600; font-size:14px;
+    box-shadow:0 18px 40px -18px #000; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+    max-width:calc(100vw - 32px); text-align:center; z-index:9;
+  }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:840px){
+    .cols{ grid-template-columns:1fr; }
+    .pane{ order:-1; max-width:420px; margin:0 auto; width:100%; }
+  }
+  @media (max-width:640px){
+    .bill-head{ display:none; }
+    .row{ grid-template-columns:1fr 1fr 1fr 32px; gap:6px 8px; }
+    .row .f.nm{ grid-column:1 / -1; }
+    .row .f > span{ display:block; }
+    .brand{ text-shadow:2px 3px 0 var(--copper-l); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    #toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="sheet">
+  <header class="head">
+    <p class="eyebrow">Daily Drop &middot; brewing ledger</p>
+    <h1 class="brand">Gyle</h1>
+    <p class="strap">A brew day, <b>written on the label</b>.</p>
+  </header>
+  <div class="rule" aria-hidden="true"><span>&#9670;</span></div>
+
+  <div class="cols">
+    <section aria-label="The recipe">
+      <div class="namefield">
+        <label for="rname">Beer name</label>
+        <input id="rname" type="text" value="House Bitter" maxlength="48" spellcheck="false" autocomplete="off">
+      </div>
+
+      <div class="toolrow">
+        <label class="sel"><span>Style</span>
+          <select id="preset" aria-label="Style preset"></select>
+        </label>
+        <button class="btn" id="surprise" type="button">Surprise me</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+
+      <div class="sliders">
+        <div class="slider">
+          <label for="batch">Batch</label><output id="batchOut">23 L</output>
+          <input id="batch" type="range" min="5" max="60" step="0.5" value="23">
+        </div>
+        <div class="slider">
+          <label for="eff">Efficiency</label><output id="effOut">75%</output>
+          <input id="eff" type="range" min="30" max="100" step="1" value="75">
+        </div>
+        <div class="slider">
+          <label for="att">Attenuation</label><output id="attOut">74%</output>
+          <input id="att" type="range" min="30" max="100" step="1" value="74">
+        </div>
+      </div>
+
+      <h2>Grain bill</h2>
+      <div class="bill-head" aria-hidden="true"><span>grain</span><span>kg</span><span>&deg;L</span><span>ppg</span><span></span></div>
+      <div id="grains"></div>
+      <div class="addrow"><button class="btn" id="addGrain" type="button">+ Add grain</button></div>
+
+      <h2>Hop schedule</h2>
+      <div class="bill-head" aria-hidden="true"><span>hop</span><span>g</span><span>% AA</span><span>min</span><span></span></div>
+      <div id="hops"></div>
+      <div class="addrow"><button class="btn" id="addHop" type="button">+ Add hop</button></div>
+
+      <p class="water" id="water"></p>
+    </section>
+
+    <aside class="pane" aria-label="What the bill adds up to">
+      <div class="glasswrap">
+        <!-- five taps on the glass pour one on the house -->
+        <canvas id="pint" role="img" aria-label="A pint glass drawn in the colour the grain bill gives" title="The pint, drawn in the beer's own shade."></canvas>
+      </div>
+      <p class="glasscap">one pint &middot; drawn in the beer&rsquo;s own shade</p>
+
+      <dl class="stats">
+        <div class="stat"><dt>Original gravity</dt><dd><span id="s-og">&mdash;</span></dd></div>
+        <div class="stat"><dt>Final gravity</dt><dd><span id="s-fg">&mdash;</span></dd></div>
+        <div class="stat"><dt>Alcohol</dt><dd><span id="s-abv">&mdash;</span> <small>% ABV</small></dd></div>
+        <div class="stat"><dt>Bitterness</dt><dd><span id="s-ibu">&mdash;</span> <small>IBU</small></dd></div>
+        <div class="stat"><dt>Colour</dt><dd><i class="chip" id="s-chip"></i><span id="s-srm">&mdash;</span> <small>SRM</small></dd></div>
+        <div class="stat"><dt>Bitterness ratio</dt><dd><span id="s-bu">&mdash;</span></dd></div>
+      </dl>
+
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <div class="acts">
+      <button class="btn solid" id="copyBtn" type="button">Copy recipe</button>
+      <button class="btn" id="jsonBtn" type="button">Download JSON</button>
+      <button class="btn" id="pngBtn" type="button">Save label PNG</button>
+    </div>
+    <p class="about">What it is for: plan a brew day before you mash in. Put the grain bill and the hop schedule in and the label reads back the gravity, the alcohol, the colour, the bitterness and the pint they add up to. The recipe stays in this browser &mdash; nothing leaves the page.</p>
+    <p class="keys"><kbd>N</kbd> surprise &middot; <kbd>Y</kbd> copy &middot; <kbd>P</kbd> label &middot; <kbd>J</kbd> json &middot; <kbd>X</kbd> reset <span class="glyph" title="Five taps on the glass pours one on the house.">&#10022;</span></p>
+  </footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s) { return document.querySelector(s); };
+
+  var PRESETS = {
+    bitter: {
+      label: 'Best Bitter', name: 'House Bitter', batch: 23, eff: 75, att: 74, range: [0.40, 0.55],
+      grains: [{ n: 'Maris Otter pale', kg: 4.5, L: 3, ppg: 37 }, { n: 'Crystal 60', kg: 0.4, L: 60, ppg: 34 }],
+      hops: [{ n: 'East Kent Goldings', g: 40, a: 5, min: 60 }, { n: 'East Kent Goldings', g: 15, a: 5, min: 10 }]
+    },
+    ipa: {
+      label: 'American IPA', name: 'West Coast IPA', batch: 20, eff: 72, att: 78, range: [0.70, 1.00],
+      grains: [{ n: 'Pale ale', kg: 6.5, L: 3, ppg: 37 }, { n: 'Munich', kg: 0.5, L: 8, ppg: 35 }],
+      hops: [{ n: 'Magnum', g: 30, a: 12, min: 60 }, { n: 'Citra', g: 40, a: 12, min: 15 }, { n: 'Citra', g: 60, a: 12, min: 5 }]
+    },
+    stout: {
+      label: 'Dry Stout', name: 'Dry Stout', batch: 20, eff: 74, att: 70, range: [0.35, 0.55],
+      grains: [{ n: 'Pale ale', kg: 3.5, L: 3, ppg: 37 }, { n: 'Roasted barley', kg: 0.5, L: 500, ppg: 33 }, { n: 'Flaked barley', kg: 0.4, L: 2, ppg: 32 }],
+      hops: [{ n: 'East Kent Goldings', g: 45, a: 5, min: 60 }]
+    },
+    pilsner: {
+      label: 'Bohemian Pilsner', name: 'Bohemian Pilsner', batch: 23, eff: 76, att: 78, range: [0.30, 0.45],
+      grains: [{ n: 'Pilsner malt', kg: 4.6, L: 1.5, ppg: 37 }, { n: 'Munich', kg: 0.3, L: 8, ppg: 35 }],
+      hops: [{ n: 'Saaz', g: 40, a: 3.5, min: 60 }, { n: 'Saaz', g: 20, a: 3.5, min: 15 }]
+    },
+    wheat: {
+      label: 'Hefeweizen', name: 'Hefeweizen', batch: 22, eff: 75, att: 76, range: [0.20, 0.35],
+      grains: [{ n: 'Wheat malt', kg: 3.0, L: 2, ppg: 38 }, { n: 'Pilsner malt', kg: 1.8, L: 1.5, ppg: 37 }],
+      hops: [{ n: 'Hallertauer Mittelfr\u00fch', g: 30, a: 4, min: 60 }]
+    },
+    porter: {
+      label: 'London Porter', name: 'London Porter', batch: 22, eff: 74, att: 72, range: [0.40, 0.60],
+      grains: [{ n: 'Pale ale', kg: 4.2, L: 3, ppg: 37 }, { n: 'Brown malt', kg: 0.5, L: 65, ppg: 32 }, { n: 'Chocolate malt', kg: 0.35, L: 350, ppg: 28 }],
+      hops: [{ n: 'Fuggles', g: 45, a: 4.5, min: 60 }, { n: 'Fuggles', g: 15, a: 4.5, min: 15 }]
+    }
+  };
+
+  var ADJ = ['Crooked', 'Sunday', 'Mudlark', 'Saltmarsh', 'Hollow', 'Lucky', 'Old', 'Quiet', 'Brass', 'Copper',
+             'Winter', 'Low', 'Long', 'Red', 'Black', 'Green', 'Wandering', 'Thirsty', 'Humble', 'Iron'];
+  var NOUN = ['Lantern', 'Anchor', 'Bell', 'Fox', 'Ferry', 'Whistle', 'Harbour', 'Kettle', 'Pocket', 'Compass',
+              'Sparrow', 'Bottle', 'Fiddle', 'Barrel', 'Candle', 'Meadow', 'Tinker', 'Otter', 'Postcard', 'Raven'];
+
+  var LIMITS = { g: { kg: 500, L: 1500, ppg: 60 }, h: { g: 5000, a: 30, min: 300 } };
+  var LS_KEY = 'gyle.v1';
+
+  var state = null;
+  var eggUntil = 0;
+  var pintTaps = 0;
+  var saveT = null;
+
+  var grainsEl = $('#grains'), hopsEl = $('#hops');
+  var toastEl = $('#toast'), toastT = null;
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function num(v, d) { var x = parseFloat(v); return isFinite(x) ? x : d; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2400);
+  }
+
+  /* ---------- state ---------- */
+  function fromPreset(key) {
+    var p = PRESETS[key];
+    return { preset: key, name: p.name, batch: p.batch, eff: p.eff, att: p.att, grains: clone(p.grains), hops: clone(p.hops) };
+  }
+  function sanitize(s) {
+    if (!s || typeof s !== 'object') return fromPreset('bitter');
+    if (!Array.isArray(s.grains) || !Array.isArray(s.hops)) return fromPreset('bitter');
+    var out = {
+      preset: PRESETS[s.preset] ? s.preset : 'bitter',
+      name: typeof s.name === 'string' ? s.name.slice(0, 48) : 'My Brew',
+      batch: clamp(num(s.batch, 23), 5, 60),
+      eff: clamp(num(s.eff, 75), 30, 100),
+      att: clamp(num(s.att, 74), 30, 100),
+      grains: s.grains.slice(0, 40).map(function (g) {
+        return { n: String((g && g.n) || 'Grain').slice(0, 60), kg: clamp(num(g && g.kg, 0), 0, LIMITS.g.kg), L: clamp(num(g && g.L, 0), 0, LIMITS.g.L), ppg: clamp(num(g && g.ppg, 37), 0, LIMITS.g.ppg) };
+      }),
+      hops: s.hops.slice(0, 40).map(function (h) {
+        return { n: String((h && h.n) || 'Hops').slice(0, 60), g: clamp(num(h && h.g, 0), 0, LIMITS.h.g), a: clamp(num(h && h.a, 5), 0, LIMITS.h.a), min: clamp(num(h && h.min, 60), 0, LIMITS.h.min) };
+      })
+    };
+    return out;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) return sanitize(JSON.parse(raw));
+    } catch (e) {}
+    return fromPreset('bitter');
+  }
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- the maths ---------- */
+  function compute(s) {
+    var og = 1, mcu = 0, kg = 0;
+    s.grains.forEach(function (g) {
+      kg += g.kg;
+      og += g.kg * g.ppg * 8.345 * (s.eff / 100) / (s.batch * 1000);
+      mcu += g.L * g.kg * 2.20462;
+    });
+    mcu = mcu * 3.78541 / s.batch;
+    var srm = mcu > 0 ? 1.4922 * Math.pow(mcu, 0.6859) : 0;
+    var fg = og - (og - 1) * (s.att / 100);
+    var abv = (og - fg) * 131.25;
+    var bigness = 1.65 * Math.pow(0.000125, og - 1);
+    var ibu = 0;
+    s.hops.forEach(function (h) {
+      if (h.min <= 0 || h.g <= 0 || h.a <= 0) return;
+      var tf = (1 - Math.exp(-0.04 * h.min)) / 4.15;
+      ibu += bigness * tf * (h.a / 100) * h.g * 1000 / s.batch;
+    });
+    var pts = (og - 1) * 1000;
+    var bu = pts > 0 ? ibu / pts : 0;
+    return {
+      og: og, fg: fg, abv: abv, ibu: ibu, srm: srm, bu: bu, kg: kg,
+      mash: kg * 3, preboil: s.batch + 2.4
+    };
+  }
+  function srmColor(srm) {
+    var s = clamp(srm, 0, 60);
+    var r = Math.round(255 * Math.pow(0.975, s));
+    var g = Math.round(255 * Math.pow(0.88, s));
+    var b = Math.round(255 * Math.pow(0.70, s));
+    var t = clamp((s - 30) / 25, 0, 1);
+    r = Math.round(r + (26 - r) * t);
+    g = Math.round(g + (15 - g) * t);
+    b = Math.round(b + (10 - b) * t);
+    return [r, g, b];
+  }
+  function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+  function seed(i) { var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  /* ---------- rows ---------- */
+  function grainRow(g, i) {
+    var d = document.createElement('div');
+    d.className = 'row';
+    d.dataset.i = i;
+    d.innerHTML =
+      '<label class="f nm"><span>grain</span><input type="text" data-k="n" value="' + esc(g.n) + '" spellcheck="false" aria-label="Grain name"></label>' +
+      '<label class="f"><span>kg</span><input type="number" data-k="kg" min="0" max="500" step="0.05" inputmode="decimal" value="' + g.kg + '" aria-label="Kilograms"></label>' +
+      '<label class="f"><span>&deg;L</span><input type="number" data-k="L" min="0" max="1500" step="1" inputmode="decimal" value="' + g.L + '" aria-label="Colour in degrees Lovibond"></label>' +
+      '<label class="f"><span>ppg</span><input type="number" data-k="ppg" min="0" max="60" step="1" inputmode="decimal" value="' + g.ppg + '" aria-label="Extract, points per pound per gallon"></label>' +
+      '<button class="del" type="button" aria-label="Remove this grain">&times;</button>';
+    return d;
+  }
+  function hopRow(h, i) {
+    var d = document.createElement('div');
+    d.className = 'row';
+    d.dataset.i = i;
+    d.innerHTML =
+      '<label class="f nm"><span>hop</span><input type="text" data-k="n" value="' + esc(h.n) + '" spellcheck="false" aria-label="Hop name"></label>' +
+      '<label class="f"><span>g</span><input type="number" data-k="g" min="0" max="5000" step="1" inputmode="decimal" value="' + h.g + '" aria-label="Grams"></label>' +
+      '<label class="f"><span>% AA</span><input type="number" data-k="a" min="0" max="30" step="0.1" inputmode="decimal" value="' + h.a + '" aria-label="Alpha acid percent"></label>' +
+      '<label class="f"><span>min</span><input type="number" data-k="min" min="0" max="300" step="1" inputmode="decimal" value="' + h.min + '" aria-label="Boil minutes"></label>' +
+      '<button class="del" type="button" aria-label="Remove this hop">&times;</button>';
+    return d;
+  }
+  function renderRows() {
+    grainsEl.innerHTML = '';
+    state.grains.forEach(function (g, i) { grainsEl.appendChild(grainRow(g, i)); });
+    hopsEl.innerHTML = '';
+    state.hops.forEach(function (h, i) { hopsEl.appendChild(hopRow(h, i)); });
+  }
+  function syncInputs() {
+    $('#rname').value = state.name;
+    $('#preset').value = state.preset;
+    $('#batch').value = state.batch;
+    $('#eff').value = state.eff;
+    $('#att').value = state.att;
+    $('#batchOut').textContent = state.batch + ' L';
+    $('#effOut').textContent = state.eff + '%';
+    $('#attOut').textContent = state.att + '%';
+  }
+
+  /* ---------- drawing the pint ---------- */
+  var pintCanvas = $('#pint');
+  function drawPint(r, hasGrain) {
+    var c = pintCanvas;
+    var w = c.clientWidth || 320;
+    var h = Math.round(w * 1.30);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    var ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var cx = w / 2;
+    var topY = h * 0.135, botY = h * 0.955;
+    var topH = w * 0.30, botH = w * 0.235;
+    var ink = '#173f2c';
+
+    function glassPath() {
+      ctx.beginPath();
+      ctx.moveTo(cx - topH, topY);
+      ctx.lineTo(cx - botH, botY);
+      ctx.quadraticCurveTo(cx, botY + h * 0.035, cx + botH, botY);
+      ctx.lineTo(cx + topH, topY);
+      ctx.closePath();
+    }
+
+    var beerTop = topY + (botY - topY) * 0.14;
+
+    if (hasGrain) {
+      var col = srmColor(r.srm);
+      ctx.save();
+      glassPath();
+      ctx.clip();
+
+      ctx.fillStyle = rgb(col);
+      ctx.fillRect(0, beerTop, w, h);
+
+      var lg = ctx.createLinearGradient(cx - topH, 0, cx + topH, 0);
+      lg.addColorStop(0, 'rgba(0,0,0,.28)');
+      lg.addColorStop(.24, 'rgba(0,0,0,0)');
+      lg.addColorStop(.70, 'rgba(255,255,255,.10)');
+      lg.addColorStop(.86, 'rgba(0,0,0,0)');
+      lg.addColorStop(1, 'rgba(0,0,0,.30)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, beerTop, w, h);
+
+      // bubbles
+      ctx.fillStyle = 'rgba(255,255,255,.34)';
+      for (var i = 0; i < 26; i++) {
+        var bx = cx + (seed(i) - 0.5) * topH * 1.7;
+        var by = beerTop + 6 + seed(i + 40) * (botY - beerTop - 8);
+        var br = 0.8 + seed(i + 90) * 2.1;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // foam
+      ctx.fillStyle = '#fcf6e6';
+      var bandH = (botY - topY) * 0.055;
+      ctx.fillRect(cx - topH - 4, beerTop - 1, topH * 2 + 8, bandH);
+      for (var k = 0; k < 12; k++) {
+        var fx = cx - topH + (k + 0.5) * (topH * 2 / 12);
+        ctx.beginPath();
+        ctx.arc(fx, beerTop - 1, topH * 0.11 + seed(k + 7) * topH * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // highlight stripe
+      ctx.fillStyle = 'rgba(255,255,255,.20)';
+      ctx.beginPath();
+      ctx.moveTo(cx - topH * 0.70, topY + 6);
+      ctx.lineTo(cx - topH * 0.56, topY + 6);
+      ctx.lineTo(cx - botH * 0.56, botY - 4);
+      ctx.lineTo(cx - botH * 0.72, botY - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // glass outline
+    ctx.lineWidth = Math.max(2, w * 0.013);
+    ctx.strokeStyle = ink;
+    ctx.lineJoin = 'round';
+    if (!hasGrain) ctx.setLineDash([7, 7]);
+    glassPath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // rim
+    ctx.beginPath();
+    ctx.ellipse(cx, topY, topH, topH * 0.17, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (!hasGrain) {
+      ctx.fillStyle = '#6c7c6c';
+      ctx.textAlign = 'center';
+      ctx.font = '600 ' + Math.round(w * 0.058) + 'px "Cabin", sans-serif';
+      ctx.fillText('the glass is empty', cx, h * 0.55);
+      ctx.font = '400 ' + Math.round(w * 0.046) + 'px "Cabin", sans-serif';
+      ctx.fillText('add a grain to the bill', cx, h * 0.55 + w * 0.07);
+    }
+
+    // easter egg: the one on the house
+    if (Date.now() < eggUntil) {
+      ctx.fillStyle = '#fcf6e6';
+      for (var e = 0; e < 9; e++) {
+        ctx.beginPath();
+        ctx.arc(cx - topH + (e + 0.5) * (topH * 2 / 9), topY - 4 - seed(e + 3) * topH * 0.28, topH * (0.16 + seed(e + 11) * 0.10), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = Math.max(1.5, w * 0.008);
+      for (var q = 0; q < 9; q++) {
+        ctx.beginPath();
+        ctx.arc(cx - topH + (q + 0.5) * (topH * 2 / 9), topY - 4 - seed(q + 3) * topH * 0.28, topH * (0.16 + seed(q + 11) * 0.10), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.font = '400 ' + Math.round(w * 0.10) + 'px "Abril Fatface", Georgia, serif';
+      ctx.fillText('Sl\u00e1inte!', cx, topY - topH * 0.42);
+    }
+  }
+
+  /* ---------- render ---------- */
+  function update() {
+    var r = compute(state);
+    var hasGrain = state.grains.length > 0 && r.kg > 0;
+
+    $('#s-og').textContent = hasGrain ? r.og.toFixed(3) : '\u2014';
+    $('#s-fg').textContent = hasGrain ? r.fg.toFixed(3) : '\u2014';
+    $('#s-abv').textContent = hasGrain ? r.abv.toFixed(1) : '\u2014';
+    $('#s-ibu').textContent = hasGrain ? r.ibu.toFixed(0) : '\u2014';
+    $('#s-srm').textContent = hasGrain ? r.srm.toFixed(0) : '\u2014';
+    $('#s-bu').textContent = hasGrain ? r.bu.toFixed(2) : '\u2014';
+    var col = srmColor(hasGrain ? r.srm : 0);
+    $('#s-chip').style.background = hasGrain ? rgb(col) : '#ddd';
+
+    $('#water').innerHTML = hasGrain
+      ? 'Mash water <b>' + r.mash.toFixed(1) + ' L</b> (3 L/kg) &middot; pre-boil <b>' + r.preboil.toFixed(1) + ' L</b> (1 h boil, 2.4 L/h) &middot; sparge &asymp; <b>' + Math.max(0, r.preboil - r.mash).toFixed(1) + ' L</b>'
+      : 'Mash water <b>&mdash;</b> &middot; add a grain to see the water.';
+
+    $('#verdict').textContent = verdictText(r, hasGrain);
+
+    drawPint(r, hasGrain);
+    save();
+  }
+  function verdictText(r, hasGrain) {
+    if (!hasGrain) return 'The bill is empty \u2014 add a grain and the glass fills.';
+    var p = PRESETS[state.preset] || PRESETS.bitter;
+    var range = p.range;
+    var bits = [];
+    if (r.og > 1.110) bits.push('Big beer \u2014 pitch plenty of yeast and give it time.');
+    else if (r.og < 1.032) bits.push('Small beer \u2014 a session pint.');
+    if (r.bu < range[0]) bits.push('Maltier than the style: the hops barely show.');
+    else if (r.bu > range[1]) bits.push('Hopped above the style: a firm bitter edge.');
+    else bits.push('Sits in style \u2014 ' + p.label + '.');
+    return bits.join(' ');
+  }
+
+  /* ---------- text / json / png ---------- */
+  function recipeText() {
+    var r = compute(state);
+    var L = [];
+    L.push(state.name + ' \u2014 ' + (PRESETS[state.preset] || PRESETS.bitter).label);
+    L.push('Batch ' + state.batch + ' L \u00b7 efficiency ' + state.eff + '% \u00b7 attenuation ' + state.att + '%');
+    L.push('');
+    L.push('GRAIN BILL');
+    state.grains.forEach(function (g) {
+      L.push('  ' + g.kg + ' kg  ' + g.n + '  (' + g.L + ' \u00b0L, ' + g.ppg + ' ppg)');
+    });
+    L.push('');
+    L.push('HOP SCHEDULE');
+    state.hops.forEach(function (h) {
+      L.push('  ' + h.g + ' g  ' + h.n + '  ' + h.a + '% AA  ' + h.min + ' min');
+    });
+    L.push('');
+    L.push('OG ' + r.og.toFixed(3) + ' \u00b7 FG ' + r.fg.toFixed(3) + ' \u00b7 ' + r.abv.toFixed(1) + '% ABV \u00b7 ' + r.ibu.toFixed(0) + ' IBU \u00b7 ' + r.srm.toFixed(0) + ' SRM \u00b7 BU:GU ' + r.bu.toFixed(2));
+    L.push('Mash water ' + r.mash.toFixed(1) + ' L \u00b7 pre-boil ' + r.preboil.toFixed(1) + ' L');
+    L.push('From Daily Drop \u2014 obsidianepoxy.github.io/daily-drop');
+    return L.join('\n');
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast('Recipe copied.'); }, fallback);
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Recipe copied.'); }
+      catch (e) { toast('Copy blocked \u2014 select the text instead.'); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(name, blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function exportJSON() {
+    var r = compute(state);
+    var out = clone(state);
+    out.calculated = {
+      og: +r.og.toFixed(3), fg: +r.fg.toFixed(3), abv: +r.abv.toFixed(1),
+      ibu: +r.ibu.toFixed(1), srm: +r.srm.toFixed(1), buGu: +r.bu.toFixed(2),
+      mashWaterL: +r.mash.toFixed(1), preBoilL: +r.preboil.toFixed(1)
+    };
+    download('gyle-recipe.json', new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+    toast('Recipe saved as JSON.');
+  }
+  function exportPNG() {
+    var r = compute(state);
+    var hasGrain = state.grains.length > 0 && r.kg > 0;
+    var c = document.createElement('canvas');
+    c.width = 900; c.height = 1260;
+    var x = c.getContext('2d');
+    var ink = '#173f2c', copper = '#b0622a';
+
+    x.fillStyle = '#f6edd7';
+    x.fillRect(0, 0, 900, 1260);
+    x.strokeStyle = copper; x.lineWidth = 10; x.strokeRect(26, 26, 848, 1208);
+    x.strokeStyle = ink; x.lineWidth = 3; x.strokeRect(44, 44, 812, 1172);
+
+    x.textAlign = 'center';
+    x.fillStyle = copper;
+    x.font = '700 20px "Cabin", sans-serif';
+    x.fillText('D A I L Y   D R O P   \u00b7   B R E W   D A Y   L E D G E R', 450, 118);
+
+    x.fillStyle = ink;
+    x.font = '400 128px "Abril Fatface", Georgia, serif';
+    x.fillText('Gyle', 450, 256);
+
+    x.font = '400 54px "Abril Fatface", Georgia, serif';
+    var nm = state.name || 'Untitled brew';
+    while (x.measureText(nm).width > 760 && nm.length > 4) nm = nm.slice(0, -2);
+    x.fillText(nm, 450, 346);
+
+    x.font = '700 22px "Cabin", sans-serif';
+    x.fillStyle = copper;
+    x.fillText((PRESETS[state.preset] || PRESETS.bitter).label.toUpperCase() + '  \u00b7  ' + state.batch + ' L  \u00b7  ' + state.eff + '% EFFICIENCY', 450, 392);
+
+    // colour swatch
+    var col = srmColor(hasGrain ? r.srm : 0);
+    x.beginPath();
+    x.arc(450, 540, 86, 0, Math.PI * 2);
+    x.fillStyle = hasGrain ? rgb(col) : '#e2d8be';
+    x.fill();
+    x.lineWidth = 4; x.strokeStyle = ink; x.stroke();
+
+    // stats
+    x.fillStyle = ink;
+    x.font = '500 44px "Fira Mono", monospace';
+    x.fillText((hasGrain ? r.og.toFixed(3) : '\u2014'), 450, 712);
+    x.font = '700 19px "Cabin", sans-serif';
+    x.fillStyle = '#6c7c6c';
+    x.fillText('ORIGINAL GRAVITY', 450, 740);
+
+    var stats = [
+      ['FG', hasGrain ? r.fg.toFixed(3) : '\u2014'],
+      ['ABV', hasGrain ? r.abv.toFixed(1) + '%' : '\u2014'],
+      ['IBU', hasGrain ? r.ibu.toFixed(0) : '\u2014'],
+      ['SRM', hasGrain ? r.srm.toFixed(0) : '\u2014'],
+      ['BU:GU', hasGrain ? r.bu.toFixed(2) : '\u2014']
+    ];
+    var sx = 450 - (stats.length - 1) * 88;
+    stats.forEach(function (s, i) {
+      x.fillStyle = ink;
+      x.font = '500 32px "Fira Mono", monospace';
+      x.fillText(s[1], sx + i * 176, 806);
+      x.fillStyle = '#6c7c6c';
+      x.font = '700 16px "Cabin", sans-serif';
+      x.fillText(s[0], sx + i * 176, 832);
+    });
+
+    // bill
+    x.textAlign = 'left';
+    x.fillStyle = ink;
+    x.font = '700 20px "Cabin", sans-serif';
+    x.fillText('GRAIN BILL', 90, 900);
+    x.fillStyle = copper;
+    x.fillRect(90, 910, 720, 2);
+    x.font = '500 24px "Fira Mono", monospace';
+    x.fillStyle = ink;
+    var y = 948;
+    state.grains.slice(0, 6).forEach(function (g) {
+      x.fillText(g.kg + ' kg', 90, y);
+      x.font = '400 24px "Cabin", sans-serif';
+      x.fillText(g.n, 240, y);
+      x.font = '500 24px "Fira Mono", monospace';
+      y += 38;
+    });
+    y += 20;
+    x.font = '700 20px "Cabin", sans-serif';
+    x.fillText('HOP SCHEDULE', 90, y);
+    x.fillStyle = copper; x.fillRect(90, y + 10, 720, 2);
+    x.fillStyle = ink;
+    y += 46;
+    state.hops.slice(0, 6).forEach(function (h) {
+      x.font = '500 24px "Fira Mono", monospace';
+      x.fillText(h.g + ' g', 90, y);
+      x.font = '400 24px "Cabin", sans-serif';
+      x.fillText(h.n, 240, y);
+      x.font = '500 24px "Fira Mono", monospace';
+      x.textAlign = 'right';
+      x.fillText(h.min + ' min', 810, y);
+      x.textAlign = 'left';
+      y += 38;
+    });
+
+    x.textAlign = 'center';
+    x.fillStyle = copper;
+    x.font = '700 18px "Cabin", sans-serif';
+    x.fillText('DAILY DROP  \u00b7  OBSIDIANEPOXY.GITHUB.IO/DAILY-DROP', 450, 1200);
+
+    c.toBlob(function (blob) {
+      if (blob) { download('gyle-label.png', blob); toast('Label saved as PNG.'); }
+      else toast('Could not draw the label.');
+    }, 'image/png');
+  }
+
+  /* ---------- interactions ---------- */
+  function loadPreset(key, keepName) {
+    var prevName = state ? state.name : '';
+    state = fromPreset(key);
+    if (keepName && prevName) state.name = prevName;
+    syncInputs();
+    renderRows();
+    update();
+  }
+  function surprise() {
+    var keys = Object.keys(PRESETS);
+    var k = keys[Math.floor(Math.random() * keys.length)];
+    loadPreset(k, true);
+    state.name = ADJ[Math.floor(Math.random() * ADJ.length)] + ' ' + NOUN[Math.floor(Math.random() * NOUN.length)];
+    state.batch = clamp(state.batch + (Math.floor(Math.random() * 5) - 2), 10, 40);
+    state.eff = clamp(state.eff + (Math.floor(Math.random() * 7) - 3), 55, 90);
+    state.att = clamp(state.att + (Math.floor(Math.random() * 5) - 2), 60, 88);
+    state.hops.forEach(function (h) { h.g = Math.max(5, Math.round(h.g * (0.7 + Math.random() * 0.6))); });
+    syncInputs();
+    renderRows();
+    update();
+    toast('Threw in ' + state.name + ' \u2014 a ' + PRESETS[k].label.toLowerCase() + '.');
+  }
+  function cheers() {
+    eggUntil = Date.now() + 4200;
+    pintTaps = 0;
+    update();
+    toast('Sl\u00e1inte! This one\u2019s on the house.');
+    setTimeout(function () { update(); }, 4300);
+  }
+
+  $('#preset').addEventListener('change', function (e) {
+    loadPreset(e.target.value, true);
+    toast('Loaded ' + PRESETS[e.target.value].label + '.');
+  });
+  $('#surprise').addEventListener('click', surprise);
+  $('#reset').addEventListener('click', function () {
+    loadPreset('bitter', false);
+    toast('Back to the house bitter.');
+  });
+
+  $('#rname').addEventListener('input', function (e) { state.name = e.target.value.slice(0, 48); save(); });
+
+  ['batch', 'eff', 'att'].forEach(function (id) {
+    $('#' + id).addEventListener('input', function (e) {
+      state[id] = clamp(num(e.target.value, 0), 0, 100);
+      $('#' + id + 'Out').textContent = (id === 'batch' ? state.batch + ' L' : state[id] + '%');
+      update();
+    });
+  });
+
+  function bindRows(el, kind) {
+    var arrKey = kind === 'g' ? 'grains' : 'hops';
+    el.addEventListener('input', function (e) {
+      var row = e.target.closest('.row'); if (!row) return;
+      var i = +row.dataset.i, k = e.target.dataset.k;
+      var item = state[arrKey][i]; if (!item) return;
+      if (k === 'n') item.n = e.target.value.slice(0, 60);
+      else item[k] = Math.max(0, num(e.target.value, 0));
+      update();
+    });
+    el.addEventListener('change', function (e) {
+      var row = e.target.closest('.row'); if (!row) return;
+      var i = +row.dataset.i, k = e.target.dataset.k;
+      var item = state[arrKey][i]; if (!item || k === 'n') return;
+      var lim = LIMITS[kind][k];
+      item[k] = clamp(num(e.target.value, 0), 0, lim);
+      e.target.value = item[k];
+      update();
+    });
+    el.addEventListener('click', function (e) {
+      var btn = e.target.closest('.del'); if (!btn) return;
+      var row = btn.closest('.row'); if (!row) return;
+      state[arrKey].splice(+row.dataset.i, 1);
+      renderRows();
+      update();
+      toast(kind === 'g' ? 'Grain removed.' : 'Hop removed.');
+    });
+  }
+  bindRows(grainsEl, 'g');
+  bindRows(hopsEl, 'h');
+
+  $('#addGrain').addEventListener('click', function () {
+    state.grains.push({ n: 'Pale ale', kg: 0.5, L: 3, ppg: 37 });
+    renderRows(); update(); toast('Grain added.');
+  });
+  $('#addHop').addEventListener('click', function () {
+    state.hops.push({ n: 'Hops', g: 10, a: 5, min: 15 });
+    renderRows(); update(); toast('Hop added.');
+  });
+
+  $('#copyBtn').addEventListener('click', function () { copyText(recipeText()); });
+  $('#jsonBtn').addEventListener('click', exportJSON);
+  $('#pngBtn').addEventListener('click', exportPNG);
+
+  pintCanvas.addEventListener('click', function () {
+    pintTaps++;
+    if (pintTaps >= 5) cheers();
+  });
+
+  /* keyboard */
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (typing) return;
+    var k = (e.key || '').toLowerCase();
+    if (k.length === 1) {
+      buf = (buf + k).slice(-12);
+      if (buf.slice(-6) === 'cheers') { buf = ''; cheers(); return; }
+    }
+    if (k === 'n') { e.preventDefault(); surprise(); }
+    else if (k === 'y') { e.preventDefault(); copyText(recipeText()); }
+    else if (k === 'p') { e.preventDefault(); exportPNG(); }
+    else if (k === 'j') { e.preventDefault(); exportJSON(); }
+    else if (k === 'x') { e.preventDefault(); loadPreset('bitter', false); toast('Back to the house bitter.'); }
+  });
+
+  /* boot */
+  (function boot() {
+    var sel = $('#preset');
+    Object.keys(PRESETS).forEach(function (key) {
+      var o = document.createElement('option');
+      o.value = key; o.textContent = PRESETS[key].label;
+      sel.appendChild(o);
+    });
+    state = load();
+    syncInputs();
+    renderRows();
+    update();
+
+    var rt;
+    window.addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () { update(); }, 90);
+    });
+
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('400 24px "Abril Fatface"').then(function () { update(); }).catch(function () {});
+      document.fonts.load('600 16px "Cabin"').catch(function () {});
+      document.fonts.load('500 16px "Fira Mono"').then(function () { update(); }).catch(function () {});
+    }
+  })();
+})();
+</script>
+</body>
+</html>

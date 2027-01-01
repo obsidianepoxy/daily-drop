@@ -943,5 +943,19 @@
       "Saira Condensed",
       "IBM Plex Sans"
     ]
+  },
+  {
+    "slug": "gyle",
+    "title": "Gyle — brew day on a label",
+    "blurb": "Set a grain bill and a hop schedule and the label works itself out: original and final gravity, alcohol, bitterness in IBU, colour in SRM and a pint drawn in the beer's own shade, with the recipe to copy, export as JSON or save as a PNG label.",
+    "category": "brewing",
+    "theme": "bottle-green-brewery-label",
+    "date": "2027-01-01",
+    "file": "drops/gyle/index.html",
+    "fonts": [
+      "Abril Fatface",
+      "Cabin",
+      "Fira Mono"
+    ]
   }
 ]
