@@ -1026,5 +1026,18 @@
       "Lexend",
       "Sixtyfour"
     ]
+  },
+  {
+    "slug": "boule-piste",
+    "title": "Boule — one end of pétanque on your screen",
+    "blurb": "Throw three boules at the little jack, let the other side throw theirs, then count who lies closest — real collisions, proper pétanque scoring, first to 13.",
+    "category": "boules",
+    "theme": "sun-baked-gravel-and-chalk",
+    "date": "2027-01-01",
+    "file": "drops/boule-piste/index.html",
+    "fonts": [
+      "Vidaloka",
+      "Glegoo"
+    ]
   }
 ]
