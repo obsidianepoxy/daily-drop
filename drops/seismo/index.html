@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seismo — the drum recorder</title>
+<meta name="description" content="Set how big a quake is and how far off it struck, and Seismo draws the record a drum seismograph would leave: a P wave, a bigger S wave, the gap between them, the energy released and the shaking at that distance.">
+<meta name="theme-color" content="#12100d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23efe3c6'/%3E%3Cpath d='M2 16h5l3-9 4 18 4-13 3 4h9' fill='none' stroke='%239d2c13' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Graduate&family=Wix+Madefor+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --desk:#12100d;
+    --panel:#1a1611;
+    --edge:#3a3125;
+    --paper:#efe3c6;
+    --paper2:#e6d8b6;
+    --hole:#d2c29c;
+    --grid:#d6c7a2;
+    --gridmid:#bfae84;
+    --ink:#9d2c13;
+    --inkdim:#b0603a;
+    --label:#8a6b46;
+    --brass:#c8a04a;
+    --cream:#f1e7cf;
+    --dim:#9a8f7c;
+    --disp:"Graduate","Rockwell","Courier New",serif;
+    --body:"Wix Madefor Text",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"Atkinson Hyperlegible Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  }
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    color:var(--cream);
+    background-color:var(--desk);
+    background-image:
+      radial-gradient(1100px 620px at 78% -12%, #26201a 0%, rgba(38,32,26,0) 62%),
+      radial-gradient(820px 560px at -8% 108%, #1e1913 0%, rgba(30,25,19,0) 58%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.014) 0 2px, rgba(0,0,0,0) 2px 7px);
+    padding:clamp(16px,2.6vw,32px) clamp(14px,2.4vw,32px) 28px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,p{ margin:0; }
+  :focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .wrap{ max-width:1120px; margin:0 auto; }
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap:8px 28px; padding-bottom:14px; border-bottom:1px solid var(--edge);
+  }
+  .kicker{
+    display:flex; align-items:center; gap:9px;
+    font-family:var(--mono); font-size:.64rem; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--brass);
+  }
+  .led{
+    width:8px; height:8px; border-radius:50%; background:#d24a26;
+    box-shadow:0 0 9px #d24a26; animation:blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.25} }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.5rem,8.5vw,4.7rem); line-height:.92;
+    letter-spacing:.05em; color:#f3e9d1; margin-top:8px;
+  }
+  .dek{ max-width:42ch; font-size:.93rem; color:#a99e88; padding-bottom:.35em; }
+
+  /* ---------- deck ---------- */
+  .deck{
+    display:grid;
+    grid-template-columns:minmax(280px,336px) minmax(0,1fr);
+    grid-template-areas:"panel chart";
+    gap:24px; align-items:start; margin-top:22px;
+  }
+  .panel{ grid-area:panel; }
+  .chartcol{ grid-area:chart; }
+
+  /* ---------- control panel ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--edge);
+    border-radius:4px;
+    padding:16px 16px 18px;
+    box-shadow:0 30px 60px -40px #000;
+  }
+  .big{
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px;
+    border-bottom:1px solid var(--edge); padding-bottom:10px; margin-bottom:14px;
+  }
+  .biglab{
+    width:100%; font-family:var(--mono); font-size:.6rem; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--brass);
+  }
+  .bignum{ font-family:var(--disp); font-size:2.3rem; line-height:1; color:#f6ecd4; letter-spacing:.03em; }
+  .bigsub{ font-family:var(--mono); font-size:.78rem; color:var(--dim); }
+
+  .ctl{ margin-bottom:13px; display:grid; grid-template-columns:1fr auto; gap:5px 10px; align-items:center; }
+  .ctl label{
+    font-family:var(--mono); font-size:.64rem; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--brass);
+  }
+  .val{ font-family:var(--mono); font-size:.92rem; font-weight:700; color:#f2e8d0; }
+  .ctl input[type=range]{
+    grid-column:1 / -1; width:100%; height:22px; margin:0;
+    accent-color:var(--brass); background:transparent; cursor:pointer;
+  }
+
+  .keys{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  button{
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.1em; text-transform:uppercase;
+    color:#f0e6cd; background:#241e17; border:1px solid #4a3d2c; border-radius:3px;
+    padding:9px 12px; cursor:pointer; transition:background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  button:hover{ background:#2f2619; border-color:var(--brass); color:#fff3d8; }
+  button:active{ transform:translateY(1px); }
+  button.primary{ background:var(--brass); border-color:var(--brass); color:#1a1611; font-weight:700; }
+  button.primary:hover{ background:#ddb45a; color:#120f0a; }
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .presets button{ font-size:.6rem; padding:6px 9px; letter-spacing:.06em; color:#c6baa2; }
+
+  .help{
+    font-size:.77rem; line-height:1.55; color:#9a8f7c;
+    margin:14px 0 0; padding-top:12px; border-top:1px dashed var(--edge);
+  }
+  .help b{ color:#c9bda6; font-weight:600; }
+
+  /* ---------- chart ---------- */
+  .chartbar{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px;
+    font-family:var(--mono); font-size:.6rem; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--brass); padding:0 2px 8px;
+  }
+  .paper{
+    background:var(--paper); border-radius:2px; overflow:hidden;
+    box-shadow:0 34px 64px -36px #000, 0 2px 0 #b7a67c;
+  }
+  canvas#drum{ display:block; width:100%; height:clamp(240px,36vh,352px); }
+  .log{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:#cbb98f; border-top:1px solid #cbb98f;
+  }
+  .cell{ background:#f1e6ca; padding:9px 12px 10px; min-width:0; }
+  .cell span{
+    display:block; font-family:var(--mono); font-size:.56rem; letter-spacing:.14em;
+    text-transform:uppercase; color:#8a6b46;
+  }
+  .cell b{
+    display:block; font-family:var(--mono); font-size:.92rem; font-weight:700;
+    color:#7d2412; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .note{
+    margin:10px 2px 0; font-family:var(--mono); font-size:.66rem;
+    line-height:1.55; color:#857a68;
+  }
+
+  /* ---------- footer ---------- */
+  .foot{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-top:26px; padding-top:12px; border-top:1px solid #2e271e;
+    font-family:var(--mono); font-size:.62rem; letter-spacing:.16em;
+    text-transform:uppercase; color:#6f6656;
+  }
+  .egg{ color:var(--brass); font-size:1rem; cursor:default; line-height:1; }
+
+  /* ---------- egg ---------- */
+  .egg-banner{
+    position:fixed; left:50%; top:14px; transform:translateX(-50%);
+    z-index:9; background:var(--brass); color:#171208;
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.18em; text-transform:uppercase;
+    padding:9px 16px; border-radius:3px; box-shadow:0 12px 30px -12px #000;
+    white-space:nowrap;
+  }
+  .egg-banner[hidden]{ display:none; }
+  body.shake{ animation:shake .34s linear 6; }
+  @keyframes shake{
+    0%{ transform:translate(0,0) } 25%{ transform:translate(-4px,2px) }
+    50%{ transform:translate(3px,-3px) } 75%{ transform:translate(-2px,-2px) }
+    100%{ transform:translate(0,0) }
+  }
+
+  @media (max-width:820px){
+    .deck{ grid-template-columns:1fr; grid-template-areas:"chart" "panel"; gap:18px; }
+  }
+  @media (max-width:480px){
+    .log{ grid-template-columns:repeat(2,1fr); }
+    .cell b{ font-size:.84rem; }
+    .bignum{ font-size:2rem; }
+    .egg-banner{ font-size:.62rem; padding:8px 12px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="egg-banner" id="eggBanner" hidden>Off the scale — M 9.5</div>
+
+<main class="wrap">
+
+  <header class="masthead">
+    <div>
+      <p class="kicker"><span class="led" aria-hidden="true"></span> STN 042 · drum recorder</p>
+      <h1>Seismo</h1>
+    </div>
+    <p class="dek">Set how big a quake is and how far off it struck — the drum draws the record it would leave.</p>
+  </header>
+
+  <section class="deck">
+
+    <div class="chartcol">
+      <div class="chartbar">
+        <span id="spanTag">record · 45 s across the sheet</span>
+        <span id="gainTag">gain ×1.00</span>
+      </div>
+      <div class="paper">
+        <canvas id="drum" role="img" aria-label="A seismogram on cream chart paper: a quiet line, a small P-wave packet, then a larger S-wave packet, then the tail dies away."></canvas>
+        <div class="log" id="log">
+          <div class="cell"><span>P arrives</span><b id="rP">—</b></div>
+          <div class="cell"><span>S arrives</span><b id="rS">—</b></div>
+          <div class="cell"><span>S–P gap</span><b id="rGap">—</b></div>
+          <div class="cell"><span>Energy</span><b id="rE">—</b></div>
+          <div class="cell"><span>TNT equivalent</span><b id="rT">—</b></div>
+          <div class="cell"><span>Shaking out there</span><b id="rI">—</b></div>
+        </div>
+      </div>
+      <p class="note">The gap rule: each second between the P and the S wave is about 8.4 km of distance. Energy from log₁₀E = 1.5M + 4.8. Shaking is a rule of thumb, not an engineering number.</p>
+    </div>
+
+    <div class="panel">
+      <div class="big">
+        <span class="biglab">Event</span>
+        <span class="bignum" id="bigM">M 6.0</span>
+        <span class="bigsub" id="bigR">at 100 km</span>
+      </div>
+
+      <div class="ctl">
+        <label for="mag">Magnitude</label>
+        <output class="val" id="magOut" for="mag">6.0</output>
+        <input id="mag" type="range" min="1" max="9.5" step="0.1" value="6">
+      </div>
+      <div class="ctl">
+        <label for="dist">Distance to the quake</label>
+        <output class="val" id="distOut" for="dist">100 km</output>
+        <input id="dist" type="range" min="5" max="1000" step="5" value="100">
+      </div>
+      <div class="ctl">
+        <label for="gain">Trace gain</label>
+        <output class="val" id="gainOut" for="gain">×1.00</output>
+        <input id="gain" type="range" min="0.2" max="4" step="0.05" value="1">
+      </div>
+
+      <div class="keys">
+        <button id="play" class="primary" type="button">Run drum</button>
+        <button id="surprise" type="button">Surprise me</button>
+      </div>
+      <div class="keys">
+        <button id="save" type="button">Save PNG</button>
+        <button id="copy" type="button">Copy readout</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+
+      <div class="presets" id="presets">
+        <button type="button" data-m="2.5" data-r="8">Micro · M2.5</button>
+        <button type="button" data-m="5.2" data-r="40">Felt · M5.2</button>
+        <button type="button" data-m="7.8" data-r="120">Big · M7.8</button>
+        <button type="button" data-m="8.5" data-r="900">Far giant</button>
+      </div>
+
+      <p class="help"><b>What this is:</b> a drum seismograph scratches ground motion onto a turning sheet of paper. Pick a magnitude and a distance and read the record it would leave — the P wave arrives first, the bigger S wave follows, and the gap between them is how a station works out how far away the quake was. <b>Keys:</b> ← → magnitude, ↑ ↓ distance, [ ] gain, space runs the drum.</p>
+    </div>
+
+  </section>
+
+  <footer class="foot">
+    <span>Daily Drop</span>
+    <span class="egg" id="egg" title="every scale has a name" aria-hidden="true">&#9702;</span>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('drum');
+  var ctx = canvas.getContext('2d');
+
+  var DEFAULTS = { M: 6.0, R: 100, gain: 1, seed: 7 };
+  var state = { M: 6.0, R: 100, gain: 1, seed: 7, playing: false, playT: 0 };
+  var trace = null;
+  var raf = 0, t0 = 0;
+  var LS = 'seismo.v1';
+  var eggOn = false;
+
+  var PAPER = '#efe3c6', BAND = '#e6d8b6', HOLE = '#d2c29c',
+      GRID = '#d6c7a2', GRIDMID = '#bfae84', INK = '#9d2c13',
+      INKDIM = '#b0603a', LABEL = '#8a6b46';
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  var SUP = { '0': '\u2070', '1': '\u00b9', '2': '\u00b2', '3': '\u00b3', '4': '\u2074',
+              '5': '\u2075', '6': '\u2076', '7': '\u2077', '8': '\u2078', '9': '\u2079', '-': '\u207b' };
+
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------- the model ---------- */
+
+  function spanFor(R) {
+    var tS = R / 3.5;
+    var want = Math.max(45, tS * 1.55);
+    var steps = [45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720, 900, 1200];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= want) return steps[i];
+    return Math.ceil(want / 300) * 300;
+  }
+
+  function tickFor(span) {
+    var cands = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 300, 450, 600];
+    for (var i = 0; i < cands.length; i++) if (span / cands[i] <= 10) return cands[i];
+    return 600;
+  }
+
+  function buildTrace() {
+    var R = state.R, M = state.M;
+    var span = spanFor(R);
+    var N = 1400;
+    var rng = mulberry32((state.seed * 2654435761) >>> 0);
+    var n1 = new Float32Array(N), n2 = new Float32Array(N), n3 = new Float32Array(N);
+    var i;
+    for (i = 0; i < N; i++) { n1[i] = rng() * 2 - 1; n2[i] = rng() * 2 - 1; n3[i] = rng() * 2 - 1; }
+
+    var tP = R / 6.0;
+    var tS = R / 3.5;
+    var A = Math.pow(10, 0.5 * (M - 6)) * Math.pow(100 / Math.max(R, 15), 1.05);
+    var decP = Math.max(span * 0.09, 2.5);
+    var decS = Math.max(span * 0.17, 4);
+    var samples = new Float32Array(N);
+    var peak = 0;
+
+    for (i = 0; i < N; i++) {
+      var t = i / (N - 1) * span;
+      var w = 0.03 * n1[i];
+      if (t >= tP) w += (1 - Math.exp(-(t - tP) / 0.35)) * Math.exp(-(t - tP) / decP) * 0.55 * n2[i];
+      if (t >= tS) w += (1 - Math.exp(-(t - tS) / 0.55)) * Math.exp(-(t - tS) / decS) * 1.0 * n3[i];
+      w *= A;
+      samples[i] = w;
+      if (Math.abs(w) > peak) peak = Math.abs(w);
+    }
+    return { samples: samples, N: N, span: span, tP: tP, tS: tS, A: A, peak: peak };
+  }
+
+  /* ---------- the drum ---------- */
+
+  function render() {
+    if (!trace) return;
+    var rect = canvas.getBoundingClientRect();
+    var W = Math.max(260, Math.round(rect.width));
+    var H = Math.max(160, Math.round(rect.height));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var span = trace.span;
+    var i, t, x, y;
+
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+
+    /* faint paper fibre */
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = '#e2d5b4';
+    ctx.lineWidth = 1;
+    for (y = 3; y < H; y += 6) {
+      ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* perforated edges */
+    ctx.fillStyle = BAND;
+    ctx.fillRect(0, 0, 13, H);
+    ctx.fillRect(W - 13, 0, 13, H);
+    ctx.fillStyle = HOLE;
+    for (y = 10; y < H; y += 17) {
+      ctx.beginPath(); ctx.arc(6.5, y, 3.1, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 6.5, y, 3.1, 0, 6.2832); ctx.fill();
+    }
+
+    var x0 = 34, x1 = W - 34, y0 = 28, y1 = H - 26;
+    var pw = x1 - x0, ph = y1 - y0;
+    var mid = (y0 + y1) / 2, half = ph / 2;
+    if (pw < 60) return;
+
+    var tick = tickFor(span);
+
+    /* grid */
+    ctx.strokeStyle = GRID;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (t = 0; t <= span + 1e-6; t += tick) {
+      x = Math.round(x0 + t / span * pw) + 0.5;
+      ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+    }
+    ctx.moveTo(x0, Math.round(mid) + 0.5); ctx.lineTo(x1, Math.round(mid) + 0.5);
+    ctx.moveTo(x0, Math.round(mid - half / 2) + 0.5); ctx.lineTo(x1, Math.round(mid - half / 2) + 0.5);
+    ctx.moveTo(x0, Math.round(mid + half / 2) + 0.5); ctx.lineTo(x1, Math.round(mid + half / 2) + 0.5);
+    ctx.stroke();
+
+    /* time labels */
+    var nDiv = Math.round(span / tick);
+    var maxLabels = Math.max(2, Math.floor(pw / 50));
+    var every = Math.ceil(nDiv / maxLabels);
+    ctx.fillStyle = LABEL;
+    ctx.font = '11px "Atkinson Hyperlegible Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (var k = 0; k <= nDiv; k += every) {
+      var tt = k * tick;
+      var lx = x0 + tt / span * pw;
+      ctx.fillText(tt === 0 ? '0 s' : String(Math.round(tt)), lx, y1 + 7);
+    }
+
+    /* P and S arrival markers */
+    function arrival(at, label) {
+      var ax = x0 + at / span * pw;
+      ctx.save();
+      ctx.strokeStyle = INKDIM;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(ax, y0); ctx.lineTo(ax, y1); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = INK;
+      ctx.font = '700 12px "Atkinson Hyperlegible Mono", ui-monospace, monospace';
+      ctx.textBaseline = 'bottom';
+      if (ax > x1 - 26) { ctx.textAlign = 'right'; ctx.fillText(label, ax - 4, y0 - 3); }
+      else { ctx.textAlign = 'left'; ctx.fillText(label, ax + 4, y0 - 3); }
+      ctx.restore();
+    }
+    arrival(trace.tP, 'P');
+    arrival(trace.tS, 'S');
+
+    /* the trace, clipped to the stylus when the drum is running */
+    var clipX = state.playing ? (x0 + state.playT / span * pw) : x1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, Math.max(0, clipX - x0), ph);
+    ctx.clip();
+    ctx.beginPath();
+    for (i = 0; i < trace.N; i++) {
+      x = x0 + (i / (trace.N - 1)) * pw;
+      y = mid - trace.samples[i] * state.gain * half * 0.92;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    /* stylus */
+    if (state.playing) {
+      var px = x0 + state.playT / span * pw;
+      ctx.strokeStyle = '#5a2a12';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, y0 - 7); ctx.lineTo(px, y1); ctx.stroke();
+      ctx.fillStyle = '#5a2a12';
+      ctx.beginPath();
+      ctx.moveTo(px, y0 - 13); ctx.lineTo(px - 4, y0 - 7); ctx.lineTo(px + 4, y0 - 7);
+      ctx.closePath(); ctx.fill();
+    }
+
+    /* off-scale stamp */
+    if (trace.peak * state.gain > 1.0) {
+      ctx.save();
+      ctx.translate(x1 - 4, y0 + 15);
+      ctx.rotate(-0.05);
+      ctx.fillStyle = '#b3391c';
+      ctx.font = '700 11px "Atkinson Hyperlegible Mono", ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('OFF SCALE', 0, 0);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- readouts ---------- */
+
+  function sci(x) {
+    var e = Math.floor(Math.log10(x));
+    var m = x / Math.pow(10, e);
+    if (m >= 9.95) { m /= 10; e += 1; }
+    var es = String(e).split('').map(function (c) { return SUP[c] || c; }).join('');
+    return m.toFixed(1) + '\u00d710' + es + ' J';
+  }
+  function tonsOf(E) { return E / 4.184e9; }
+  function fmtTons(t) {
+    if (t >= 1e6) return (t / 1e6).toFixed(1) + ' Mt of TNT';
+    if (t >= 1000) return (t / 1000).toFixed(1) + ' kt of TNT';
+    if (t >= 1) return t.toFixed(0) + ' t of TNT';
+    return (t * 1000).toFixed(0) + ' kg of TNT';
+  }
+
+  function mmiOf(M, R) {
+    return clamp(1.5 * M - 3.3 * Math.log10(Math.max(R, 1)) + 1.0, 1, 12);
+  }
+
+  function updateUI() {
+    var tP = trace.tP, tS = trace.tS, gap = tS - tP;
+    var E = Math.pow(10, 1.5 * state.M + 4.8);
+    var mmi = Math.round(mmiOf(state.M, state.R));
+
+    $('rP').textContent = tP.toFixed(1) + ' s';
+    $('rS').textContent = tS.toFixed(1) + ' s';
+    $('rGap').textContent = gap.toFixed(1) + ' s';
+    $('rE').textContent = sci(E);
+    $('rT').textContent = fmtTons(tonsOf(E));
+    $('rI').textContent = 'MMI ' + ROMAN[clamp(mmi, 1, 12) - 1];
+
+    $('bigM').textContent = 'M ' + state.M.toFixed(1);
+    $('bigR').textContent = 'at ' + state.R + ' km';
+    $('spanTag').textContent = 'record \u00b7 ' + trace.span + ' s across the sheet';
+    $('gainTag').textContent = 'gain \u00d7' + state.gain.toFixed(2) +
+      (trace.peak * state.gain > 1 ? ' \u00b7 off scale' : '');
+  }
+
+  /* ---------- state ---------- */
+
+  function syncSliders() {
+    $('mag').value = state.M;
+    $('dist').value = state.R;
+    $('gain').value = state.gain;
+    $('magOut').textContent = state.M.toFixed(1);
+    $('distOut').textContent = state.R + ' km';
+    $('gainOut').textContent = '\u00d7' + state.gain.toFixed(2);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(LS, JSON.stringify({ M: state.M, R: state.R, gain: state.gain, seed: state.seed }));
+    } catch (e) { /* private mode, never mind */ }
+  }
+
+  function loadState() {
+    try {
+      var o = JSON.parse(localStorage.getItem(LS) || 'null');
+      if (o && isFinite(o.M) && isFinite(o.R) && isFinite(o.gain)) {
+        state.M = clamp(Math.round(o.M * 10) / 10, 1, 9.5);
+        state.R = clamp(Math.round(o.R / 5) * 5, 5, 1000);
+        state.gain = clamp(Math.round(o.gain * 20) / 20, 0.2, 4);
+        if (isFinite(o.seed)) state.seed = o.seed | 0;
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function refresh() {
+    stopPlay();
+    trace = buildTrace();
+    render();
+    updateUI();
+    save();
+  }
+
+  /* ---------- playing the drum ---------- */
+
+  function stopPlay() {
+    state.playing = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    $('play').textContent = 'Run drum';
+  }
+
+  function step(now) {
+    if (!state.playing) return;
+    var dur = 5200;
+    var k = Math.min(1, (now - t0) / dur);
+    state.playT = k * trace.span;
+    render();
+    if (k < 1) raf = requestAnimationFrame(step);
+    else {
+      state.playing = false;
+      raf = 0;
+      $('play').textContent = 'Run drum';
+      render();
+    }
+  }
+
+  function startPlay() {
+    if (state.playing) { stopPlay(); render(); return; }
+    state.playing = true;
+    state.playT = 0;
+    t0 = performance.now();
+    $('play').textContent = 'Pause';
+    raf = requestAnimationFrame(step);
+  }
+
+  /* ---------- actions ---------- */
+
+  function surprise() {
+    state.M = Math.round((1 + Math.random() * 8.4) * 10) / 10;
+    state.R = Math.max(5, Math.round(Math.pow(10, 0.7 + Math.random() * 2.3) / 5) * 5);
+    state.gain = Math.round((0.5 + Math.random() * 1.4) * 20) / 20;
+    state.seed = (Math.random() * 1e6) | 0;
+    syncSliders();
+    refresh();
+  }
+
+  function reset() {
+    state.M = DEFAULTS.M; state.R = DEFAULTS.R; state.gain = DEFAULTS.gain; state.seed = DEFAULTS.seed;
+    syncSliders();
+    refresh();
+  }
+
+  function exportPNG() {
+    var pad = Math.max(46, Math.round(canvas.height * 0.16));
+    var c = document.createElement('canvas');
+    c.width = canvas.width;
+    c.height = canvas.height + pad;
+    var x = c.getContext('2d');
+    x.fillStyle = PAPER;
+    x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(canvas, 0, 0);
+
+    var fs = Math.max(13, Math.round(pad * 0.3));
+    x.fillStyle = '#2e251b';
+    x.font = fs + 'px "Atkinson Hyperlegible Mono", ui-monospace, monospace';
+    x.textBaseline = 'alphabetic';
+    x.textAlign = 'left';
+    x.fillText('SEISMO \u00b7 M ' + state.M.toFixed(1) + ' \u00b7 ' + state.R + ' km', pad * 0.3, canvas.height + fs * 1.3);
+    x.fillText('P ' + trace.tP.toFixed(1) + ' s   S ' + trace.tS.toFixed(1) + ' s   gap ' + (trace.tS - trace.tP).toFixed(1) + ' s',
+      pad * 0.3, canvas.height + fs * 2.3);
+    x.fillStyle = '#8a6b46';
+    x.textAlign = 'right';
+    x.fillText('Daily Drop', c.width - pad * 0.3, canvas.height + fs * 1.3);
+
+    var a = document.createElement('a');
+    a.download = 'seismo-M' + state.M.toFixed(1) + '-' + state.R + 'km.png';
+    a.href = c.toDataURL('image/png');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function readoutText() {
+    var gap = trace.tS - trace.tP;
+    var E = Math.pow(10, 1.5 * state.M + 4.8);
+    var mmi = Math.round(mmiOf(state.M, state.R));
+    return 'SEISMO \u2014 M ' + state.M.toFixed(1) + ' at ' + state.R + ' km\n' +
+      'P wave arrives ' + trace.tP.toFixed(1) + ' s after origin\n' +
+      'S wave arrives ' + trace.tS.toFixed(1) + ' s after origin\n' +
+      'S\u2013P gap ' + gap.toFixed(1) + ' s \u2192 about ' + Math.round(gap * 8.4) + ' km (8.4 km per second)\n' +
+      'Energy \u2248 ' + sci(E) + ' \u2014 ' + fmtTons(tonsOf(E)) + '\n' +
+      'Shaking out there \u2248 MMI ' + ROMAN[clamp(mmi, 1, 12) - 1] + '\n' +
+      '\u2014 Daily Drop';
+  }
+
+  function copyReadout() {
+    var text = readoutText();
+    var btn = $('copy');
+    var done = function () {
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy readout'; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Press Ctrl+C'; }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ---------- the hidden one ---------- */
+
+  var wordBuf = '';
+  function triggerEgg() {
+    if (eggOn) return;
+    eggOn = true;
+    state.M = 9.5; state.R = 10; state.gain = 0.05; state.seed = 7;
+    syncSliders();
+    trace = buildTrace();
+    updateUI();
+    save();
+    document.body.classList.add('shake');
+    var b = $('eggBanner');
+    b.hidden = false;
+    setTimeout(function () { document.body.classList.remove('shake'); }, 2200);
+    setTimeout(function () { b.hidden = true; }, 5200);
+    state.playing = false;
+    startPlay();
+  }
+
+  /* ---------- wiring ---------- */
+
+  $('mag').addEventListener('input', function () {
+    state.M = clamp(Math.round(parseFloat(this.value) * 10) / 10, 1, 9.5);
+    $('magOut').textContent = state.M.toFixed(1);
+    refresh();
+  });
+  $('dist').addEventListener('input', function () {
+    state.R = clamp(Math.round(parseFloat(this.value) / 5) * 5, 5, 1000);
+    $('distOut').textContent = state.R + ' km';
+    refresh();
+  });
+  $('gain').addEventListener('input', function () {
+    state.gain = clamp(Math.round(parseFloat(this.value) * 20) / 20, 0.2, 4);
+    $('gainOut').textContent = '\u00d7' + state.gain.toFixed(2);
+    refresh();
+  });
+
+  $('play').addEventListener('click', startPlay);
+  $('surprise').addEventListener('click', surprise);
+  $('reset').addEventListener('click', reset);
+  $('save').addEventListener('click', exportPNG);
+  $('copy').addEventListener('click', copyReadout);
+
+  $('presets').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b || !b.dataset || !b.dataset.m) return;
+    state.M = parseFloat(b.dataset.m);
+    state.R = parseInt(b.dataset.r, 10);
+    state.seed = 7;
+    syncSliders();
+    refresh();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    var inField = /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+
+    if (!inField && e.key && e.key.length === 1) {
+      wordBuf = (wordBuf + e.key.toLowerCase()).slice(-12);
+      if (wordBuf.slice(-7) === 'richter') { triggerEgg(); return; }
+    }
+
+    if (inField) return;
+    if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      var d = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.5 : 0.1);
+      state.M = clamp(Math.round((state.M + d) * 10) / 10, 1, 9.5);
+      syncSliders(); refresh(); e.preventDefault();
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      var f = e.key === 'ArrowUp' ? 1.15 : 1 / 1.15;
+      state.R = clamp(Math.round(state.R * f / 5) * 5, 5, 1000);
+      syncSliders(); refresh(); e.preventDefault();
+    } else if (e.key === '[' || e.key === ']') {
+      var g = e.key === ']' ? 1.15 : 1 / 1.15;
+      state.gain = clamp(Math.round(state.gain * g * 20) / 20, 0.2, 4);
+      syncSliders(); refresh(); e.preventDefault();
+    } else if (e.key === ' ') {
+      e.preventDefault(); startPlay();
+    }
+  });
+
+  /* ---------- go ---------- */
+
+  loadState();
+  syncSliders();
+  trace = buildTrace();
+  render();
+  updateUI();
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { render(); }).observe(canvas);
+  } else {
+    window.addEventListener('resize', render);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { render(); });
+  }
+  window.addEventListener('beforeunload', function () { save(); });
+})();
+</script>
+</body>
+</html>

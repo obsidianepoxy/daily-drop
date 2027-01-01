@@ -822,5 +822,19 @@
       "Fjalla One",
       "Schibsted Grotesk"
     ]
+  },
+  {
+    "slug": "seismo",
+    "title": "Seismo — the drum recorder",
+    "blurb": "Set a quake's magnitude and how far off it struck: a drum seismograph draws the record it would leave — a P wave, a bigger S wave, the gap between them, the energy released and the rough shaking out there.",
+    "category": "earthquake",
+    "theme": "chart-recorder-sepia",
+    "date": "2027-01-01",
+    "file": "drops/seismo/index.html",
+    "fonts": [
+      "Graduate",
+      "Wix Madefor Text",
+      "Atkinson Hyperlegible Mono"
+    ]
   }
 ]
