@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reach — finger travel on your keyboard</title>
+<meta name="description" content="Paste any text and see how far each finger has to travel on QWERTY, Dvorak, Colemak or Workman — drawn on a to-scale keyboard, in millimetres, finger by finger.">
+<meta name="theme-color" content="#e4e2d9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316203a'/%3E%3Crect x='6' y='9' width='6' height='6' fill='%23f5f3ea'/%3E%3Crect x='14' y='9' width='6' height='6' fill='%23cf3a26'/%3E%3Crect x='22' y='9' width='4' height='6' fill='%23f5f3ea'/%3E%3Crect x='8' y='18' width='16' height='5' fill='%23f5f3ea'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1+Code:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --paper:#e4e2d9;
+    --card:#f7f5ec;
+    --ink:#16203a;
+    --red:#cf3a26;
+    --blue:#2c5d7c;
+    --dim:#5d6478;
+    --rule:rgba(22,32,58,.22);
+    --disp:"DotGothic16","Courier New",monospace;
+    --body:"Zen Kaku Gothic New",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"M PLUS 1 Code",ui-monospace,Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(22,32,58,.10) 1px, rgba(22,32,58,0) 1.4px);
+    background-size:7px 7px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p{ margin:0; }
+  button,textarea{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .sheet{ max-width:1180px; margin:0 auto; padding:0 clamp(12px,2.4vw,26px) 30px; }
+
+  /* ---------- manual cover strip ---------- */
+  .strip{
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    border-bottom:1px solid var(--ink); padding:9px 0 8px; color:var(--dim);
+  }
+  .strip b{ color:var(--red); font-weight:600; }
+  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 18px; padding:14px 0 10px; }
+  .mast h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(52px,10vw,116px);
+    line-height:.82; letter-spacing:.01em;
+  }
+  .mast .tag{ flex:1 1 260px; min-width:200px; font-size:14.5px; color:var(--dim); max-width:46ch; padding-bottom:6px; }
+  .mast .fig{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    border:1.5px solid var(--red); color:var(--red); padding:5px 8px; white-space:nowrap;
+    align-self:flex-start; margin-top:6px;
+  }
+  .rule2{ height:0; border-top:3px double var(--ink); }
+
+  .sect{ display:flex; align-items:baseline; gap:10px; margin:22px 0 8px; }
+  .sect .num{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--red); }
+  .sect h2{
+    font-family:var(--body); font-weight:700; font-size:12.5px; letter-spacing:.2em; text-transform:uppercase;
+  }
+  .sect .hint{ font-family:var(--mono); font-size:11px; color:var(--dim); margin-left:auto; text-align:right; }
+
+  /* ---------- input ---------- */
+  .typebox{ position:relative; }
+  #text{
+    width:100%; min-height:118px; resize:vertical;
+    font-family:var(--mono); font-size:15px; line-height:1.6;
+    padding:12px 14px; background:#fffef8; color:var(--ink);
+    border:1.5px solid var(--ink); border-radius:0; outline:0;
+  }
+  #text:focus{ border-color:var(--red); box-shadow:0 0 0 2px rgba(207,58,38,.18); }
+  .typefoot{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; margin-top:8px; }
+  .btn{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    background:var(--card); border:1.5px solid var(--ink); padding:7px 11px; cursor:pointer; border-radius:0;
+    transition:background-color .1s ease,color .1s ease;
+  }
+  .btn:hover{ background:var(--ink); color:var(--card); }
+  .btn.red{ border-color:var(--red); color:var(--red); }
+  .btn.red:hover{ background:var(--red); color:#fff; }
+  .count{ font-family:var(--mono); font-size:11px; color:var(--dim); margin-left:auto; letter-spacing:.06em; }
+
+  /* ---------- layout switch ---------- */
+  .switch{ display:flex; flex-wrap:wrap; gap:0; border:1.5px solid var(--ink); width:fit-content; max-width:100%; }
+  .switch button{
+    font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    background:transparent; border:0; border-right:1.5px solid var(--ink); padding:8px 13px; cursor:pointer;
+  }
+  .switch button:last-child{ border-right:0; }
+  .switch button:hover{ background:rgba(22,32,58,.10); }
+  .switch button[aria-pressed="true"]{ background:var(--red); color:#fff; }
+
+  /* ---------- main grid ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr); gap:18px; align-items:start; }
+  @media (max-width:900px){ .grid{ grid-template-columns:minmax(0,1fr); } }
+
+  .panel{ background:var(--card); border:1.5px solid var(--ink); padding:14px 14px 12px; position:relative; }
+  .panel::before{
+    content:""; position:absolute; left:-1.5px; top:-1.5px; width:14px; height:14px; background:var(--red);
+  }
+  .panel h3{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--dim); font-weight:400; padding-left:16px;
+  }
+
+  .boardwrap{ overflow-x:auto; padding-bottom:6px; }
+  .boardwrap svg{ display:block; width:100%; min-width:560px; height:auto; }
+  .keytxt{ font-family:var(--mono); font-weight:600; fill:var(--ink); pointer-events:none; }
+  .key{ cursor:pointer; }
+  .key:hover .kbox{ stroke:var(--red); stroke-width:5; }
+  .figcap{
+    display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline;
+    font-family:var(--mono); font-size:11px; color:var(--dim); margin-top:4px; letter-spacing:.05em;
+  }
+  .figcap b{ color:var(--ink); font-weight:600; }
+  #keynote{ color:var(--red); }
+
+  /* ---------- results ---------- */
+  .big{
+    font-family:var(--disp); font-size:clamp(46px,7.6vw,84px); line-height:.9; letter-spacing:-.005em;
+    display:flex; align-items:baseline; gap:6px;
+  }
+  .big small{ font-family:var(--mono); font-size:13px; letter-spacing:.08em; color:var(--dim); }
+  .bigsub{ font-family:var(--mono); font-size:11.5px; color:var(--dim); margin-top:6px; }
+  .split{ display:flex; height:16px; border:1.5px solid var(--ink); margin-top:12px; }
+  .split i{ display:block; height:100%; }
+  .splitlegend{ display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--dim); margin-top:4px; }
+
+  .fingers{ margin-top:14px; border-top:1px solid var(--rule); }
+  .frow{ display:grid; grid-template-columns:16px 78px minmax(0,1fr) 66px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid rgba(22,32,58,.10); }
+  .fdot{ width:12px; height:12px; display:block; }
+  .fname{ font-family:var(--mono); font-size:10.5px; letter-spacing:.02em; color:var(--ink); }
+  .fbar{ height:9px; background:rgba(22,32,58,.08); position:relative; }
+  .fbar i{ position:absolute; left:0; top:0; bottom:0; display:block; }
+  .fval{ font-family:var(--mono); font-size:10.5px; text-align:right; color:var(--dim); font-variant-numeric:tabular-nums; }
+
+  .facts{ display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:14px; }
+  .fact{ border-left:2px solid var(--red); padding-left:8px; }
+  .fact b{ display:block; font-family:var(--mono); font-weight:600; font-size:17px; letter-spacing:-.01em; }
+  .fact span{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .empty{ font-family:var(--mono); font-size:12px; color:var(--red); margin-top:10px; }
+
+  /* ---------- compare table ---------- */
+  table.cmp{ width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; }
+  table.cmp th,table.cmp td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--rule); }
+  table.cmp th{ font-weight:400; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
+  table.cmp td.n{ text-align:right; font-variant-numeric:tabular-nums; }
+  table.cmp tr.on td{ background:rgba(207,58,38,.10); }
+  table.cmp tr[data-l]{ cursor:pointer; }
+  table.cmp tr[data-l]:hover td{ background:rgba(22,32,58,.07); }
+  table.cmp .lt{ font-family:var(--body); font-weight:700; font-size:13.5px; letter-spacing:.04em; }
+  table.cmp .lt i{ display:block; font-family:var(--mono); font-weight:400; font-style:normal; font-size:10px; color:var(--dim); }
+
+  /* ---------- footer ---------- */
+  .foot{ display:flex; flex-wrap:wrap; gap:8px 20px; justify-content:space-between; align-items:baseline; margin-top:20px; border-top:1px solid var(--ink); padding-top:10px; }
+  .foot p{ font-size:13px; color:var(--dim); max-width:56ch; }
+  .foot nav{ display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; }
+  .foot a{ font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink); text-decoration:none; border-bottom:2px solid var(--red); padding-bottom:2px; }
+  .foot a:hover{ background:var(--red); color:#fff; }
+  .glyph{ font-family:var(--mono); font-size:15px; color:var(--dim); cursor:default; user-select:none; }
+
+  /* ---------- easter egg ---------- */
+  @keyframes wave{
+    0%,100%{ transform:translateY(0); }
+    45%{ transform:translateY(-14px); }
+  }
+  body.party .key{ animation:wave .62s ease-in-out; animation-delay:calc(var(--i) * 11ms); transform-box:fill-box; transform-origin:center; }
+  #egg{
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(24px);
+    background:var(--ink); color:#fff; font-family:var(--mono); font-size:12px; letter-spacing:.08em;
+    padding:10px 16px; opacity:0; transition:opacity .25s ease, transform .25s ease; pointer-events:none; z-index:20; text-align:center;
+  }
+  #egg.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <div class="strip">
+    <span>Daily&nbsp;Drop · operator's manual</span>
+    <span>Model <b>RCH-1</b> · key pitch 19.05&nbsp;mm</span>
+  </div>
+
+  <div class="mast">
+    <h1>REACH</h1>
+    <p class="tag">Paste any text. The diagram counts how far each finger has to travel to type it — in millimetres, on the keyboard you actually use.</p>
+    <span class="fig">fig. 1</span>
+  </div>
+  <div class="rule2"></div>
+
+  <div class="sect">
+    <span class="num">§1</span><h2>Your text</h2>
+    <span class="hint">saved in this browser</span>
+  </div>
+
+  <div class="typebox">
+    <label class="sr" for="text">Text to analyse</label>
+    <textarea id="text" spellcheck="false" autocomplete="off" placeholder="Type or paste the text you want to measure…"></textarea>
+    <div class="typefoot">
+      <button class="btn" id="sample" type="button" title="Alt+S">Sample text</button>
+      <button class="btn" id="clear" type="button">Clear</button>
+      <button class="btn red" id="copy" type="button" title="Alt+C">Copy summary</button>
+      <button class="btn red" id="csv" type="button" title="Alt+X">Download CSV</button>
+      <span class="count" id="count">&nbsp;</span>
+    </div>
+  </div>
+
+  <div class="sect">
+    <span class="num">§2</span><h2>Which layout</h2>
+    <span class="hint">keys 1 – 4 with Alt</span>
+  </div>
+  <div class="switch" id="switch" role="group" aria-label="Keyboard layout"></div>
+
+  <div class="sect">
+    <span class="num">§3</span><h2>Measurement</h2>
+    <span class="hint">hover a key to name its finger</span>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-label="Keyboard diagram">
+      <h3>Fig. 1 — every key, coloured by finger, shaded by use</h3>
+      <div class="boardwrap" id="boardwrap"><svg id="board" viewBox="0 0 1460 520" role="img" aria-label="Keyboard diagram coloured by finger"></svg></div>
+      <p class="figcap"><span><b id="layoutname">QWERTY</b></span><span id="keynote">point at a key</span><span>19.05 mm between key centres</span></p>
+    </section>
+
+    <section class="panel" aria-label="Results">
+      <h3>Distance your fingers cover</h3>
+      <div class="big"><span id="total">0.00</span><small>m</small></div>
+      <p class="bigsub" id="totalnote">no text yet</p>
+      <div class="split" id="split"><i style="width:50%;background:#2c5d7c"></i><i style="width:50%;background:#cf3a26"></i></div>
+      <div class="splitlegend"><span id="leftshare">left —</span><span id="rightshare">— right</span></div>
+      <div class="fingers" id="fingers"></div>
+      <div class="facts" id="facts"></div>
+      <p class="empty" id="empty">The diagram is empty until there is text to read.</p>
+    </section>
+  </div>
+
+  <div class="sect">
+    <span class="num">§4</span><h2>The same text, every layout</h2>
+    <span class="hint">click a row to switch</span>
+  </div>
+  <section class="panel" aria-label="Layout comparison">
+    <table class="cmp">
+      <thead><tr><th>Layout</th><th class="n">Travel</th><th class="n">vs QWERTY</th><th class="n">Same-finger</th><th class="n">Hand change</th></tr></thead>
+      <tbody id="cmpbody"></tbody>
+    </table>
+  </section>
+
+  <footer class="foot">
+    <p>Reach is a small tool from Daily Drop: it maps each keystroke to the finger that presses it and adds up the ground that finger covers. Alt+1–4 switches layout, Alt+R resets, Alt+S samples.</p>
+    <nav aria-label="Footer">
+      <span class="glyph" title="↑ ↑ ↓ ↓ ← → ← → b a">⌨</span>
+      <a href="../../index.html">Daily Drop</a>
+    </nav>
+  </footer>
+</main>
+
+<div id="egg" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------- geometry */
+  var PITCH = 19.05;               // mm between key centres, standard
+  var ROWS = [
+    { y: 0, x0: 0.00, chars: '`1234567890-=', fingers: 'L1 L1 L2 L3 L4 L4 R4 R4 R3 R2 R1 R1 R1'.split(' ') },
+    { y: 1, x0: 1.50, chars: 'qwertyuiop[]\\', fingers: 'L1 L2 L3 L4 L4 R4 R4 R3 R2 R1 R1 R1 R1'.split(' ') },
+    { y: 2, x0: 1.75, chars: 'asdfghjkl;\'', fingers: 'L1 L2 L3 L4 L4 R4 R4 R3 R2 R1 R1'.split(' ') },
+    { y: 3, x0: 2.25, chars: 'zxcvbnm,./', fingers: 'L1 L2 L3 L4 L4 R4 R4 R3 R2 R1'.split(' ') }
+  ];
+  var SPACE = { ch: ' ', x: 4.0, y: 4, w: 6.6, finger: 'T' };
+
+  var LAYOUTS = {
+    qwerty:  { name: 'QWERTY',  note: 'the standard since the 1870s',  r: ['qwertyuiop[]\\', 'asdfghjkl;\'', 'zxcvbnm,./'] },
+    dvorak:  { name: 'Dvorak',  note: 'vowels home, 1936',            r: ['\',.pyfgcrl/=\u0000', 'aoeuidhtns-', ';qjkxbmwvz'] },
+    colemak: { name: 'Colemak', note: 'keeps the shortcuts, 2006',    r: ['qwfpgjluy;[]\\', 'arstdhneio\'', 'zxcvbkm,./'] },
+    workman: { name: 'Workman', note: 'less sideways reach, 2010',    r: ['qdrwbjfup;[]\\', 'ashtgyneoi\'', 'zxmcvkl,./'] }
+  };
+
+  var FINGERS = [
+    { id: 'L1', name: 'L little', hand: 'L', col: '#b03a2e' },
+    { id: 'L2', name: 'L ring',   hand: 'L', col: '#c2691f' },
+    { id: 'L3', name: 'L middle', hand: 'L', col: '#a88a18' },
+    { id: 'L4', name: 'L index',  hand: 'L', col: '#6d8a2b' },
+    { id: 'R4', name: 'R index',  hand: 'R', col: '#2f7a5f' },
+    { id: 'R3', name: 'R middle', hand: 'R', col: '#2c7c8c' },
+    { id: 'R2', name: 'R ring',   hand: 'R', col: '#3a63a4' },
+    { id: 'R1', name: 'R little', hand: 'R', col: '#6a4d9e' },
+    { id: 'T',  name: 'Thumbs',   hand: 'T', col: '#8a8577' }
+  ];
+  var FBYID = {};
+  FINGERS.forEach(function (f) { FBYID[f.id] = f; });
+
+  var SHIFT = { '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
+    '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': '\'', '<': ',', '>': '.', '?': '/', '~': '`' };
+
+  var MAXCHARS = 20000;
+
+  var SAMPLES = [
+    'pack my box with five dozen liquor jugs, then walk the long road to the harbour where the ferry waits for the morning tide',
+    'the quick brown fox jumps over the lazy dog while a curious crowd gathers around the old stone bridge',
+    'dear friend, the weather here has been unreasonable all week: wind from the west, rain on the glass, and a kettle that will not boil',
+    'in the beginning the machine was a room, and the room was full of people who typed all day and went home at six',
+    'sphinx of black quartz, judge my vow; a wizard\'s job is to vex chumps quickly in fog',
+    'how many boards could the mongols hoard if the mongol hordes got bored?',
+    'the tide comes in at four, the boats go out at five, and the gulls have opinions about all of it',
+    'one two three four five six seven eight nine ten, then a long slow sentence about nothing in particular at all'
+  ];
+
+  /* ---------------------------------------------------------------- state */
+  var KEY = 'reach.v1';
+  var state = { text: SAMPLES[0], layout: 'qwerty' };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && typeof s.text === 'string' && LAYOUTS[s.layout]) { state.text = s.text; state.layout = s.layout; }
+      else if (s && typeof s.text === 'string') { state.text = s.text; }
+    }
+  } catch (e) { /* storage may be blocked; the page still works */ }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------------------------------------------------------------- maps */
+  var maps = {};
+  function buildMaps() {
+    Object.keys(LAYOUTS).forEach(function (lk) {
+      var m = {};
+      var def = LAYOUTS[lk];
+      for (var ri = 0; ri < ROWS.length; ri++) {
+        var row = ROWS[ri];
+        var chars = ri === 0 ? row.chars : def.r[ri - 1];
+        for (var i = 0; i < row.fingers.length; i++) {
+          var ch = chars.charAt(i);
+          if (!ch || ch === '\u0000') continue;
+          if (m[ch]) continue;
+          m[ch] = { ch: ch, x: row.x0 + i, y: row.y, finger: row.fingers[i] };
+        }
+      }
+      m[' '] = { ch: ' ', x: SPACE.x, y: SPACE.y, finger: 'T' };
+      maps[lk] = m;
+    });
+  }
+  buildMaps();
+
+  /* ---------------------------------------------------------------- analysis */
+  function analyse(text, lk) {
+    var m = maps[lk];
+    var t = text.slice(0, MAXCHARS);
+    var seq = [];           // {slot, key} or null for a break
+    var unmapped = 0, typed = 0;
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (c === '\n' || c === '\r' || c === '\t') { seq.push(null); continue; }
+      var k = c.toLowerCase();
+      if (SHIFT[k]) k = SHIFT[k];
+      var slot = m[k];
+      if (!slot) { unmapped++; seq.push(null); continue; }
+      seq.push(slot); typed++;
+    }
+
+    var counts = {}, travel = {}, last = {}, rows = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+    FINGERS.forEach(function (f) { counts[f.id] = 0; travel[f.id] = 0; last[f.id] = null; });
+
+    for (i = 0; i < seq.length; i++) {
+      var s = seq[i];
+      if (!s) continue;
+      counts[s.finger]++;
+      rows[s.y] = (rows[s.y] || 0) + 1;
+      var prev = last[s.finger];
+      if (prev) {
+        var dx = s.x - prev.x, dy = s.y - prev.y;
+        travel[s.finger] += Math.sqrt(dx * dx + dy * dy) * PITCH;
+      }
+      last[s.finger] = s;
+    }
+
+    var total = 0, topFinger = null, topTravel = -1;
+    FINGERS.forEach(function (f) {
+      total += travel[f.id];
+      if (travel[f.id] > topTravel) { topTravel = travel[f.id]; topFinger = f.id; }
+    });
+
+    var pairs = 0, sameFinger = 0, handChange = 0;
+    for (i = 1; i < seq.length; i++) {
+      var a = seq[i - 1], b = seq[i];
+      if (!a || !b) continue;
+      pairs++;
+      if (a.finger === b.finger && a.ch !== b.ch) sameFinger++;
+      if (FBYID[a.finger].hand !== FBYID[b.finger].hand) handChange++;
+    }
+
+    var left = 0, right = 0, thumb = 0;
+    FINGERS.forEach(function (f) {
+      if (f.hand === 'L') left += counts[f.id];
+      else if (f.hand === 'R') right += counts[f.id];
+      else thumb += counts[f.id];
+    });
+
+    return {
+      typed: typed, unmapped: unmapped, total: total, travel: travel, counts: counts,
+      topFinger: topFinger, topTravel: topTravel, pairs: pairs, sameFinger: sameFinger, handChange: handChange,
+      left: left, right: right, thumb: thumb, rows: rows,
+      seq: seq
+    };
+  }
+
+  /* ---------------------------------------------------------------- helpers */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function mm(v) { return v >= 1000 ? (v / 1000).toFixed(2) + ' m' : Math.round(v) + ' mm'; }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+
+  /* ---------------------------------------------------------------- drawing */
+  var K = 86, GAP = 12, PAD = 22;
+  function drawBoard(lk, res) {
+    var def = LAYOUTS[lk];
+    var maxCount = 1;
+    FINGERS.forEach(function (f) { if (res.counts[f.id] > maxCount) maxCount = res.counts[f.id]; });
+
+    var parts = [];
+    parts.push('<line x1="' + (PAD + 4.95 * 98) + '" y1="' + (PAD - 6) + '" x2="' + (PAD + 4.95 * 98) + '" y2="' + (PAD + 4 * 98 + K + 8) + '" stroke="#16203a" stroke-width="2" stroke-dasharray="7 9" opacity=".45"/>');
+
+    var idx = 0;
+    function addKey(ch, x, y, w, finger) {
+      var f = FBYID[finger];
+      var n = res.counts[finger] || 0;
+      var ratio = n / maxCount;
+      var op = n ? 0.16 + 0.74 * ratio : 0.05;
+      var px = PAD + x * 98, py = PAD + y * 98, pw = w * 98 - GAP, ph = K;
+      var label = ch === ' ' ? '' : ch.toUpperCase();
+      parts.push(
+        '<g class="key" data-finger="' + finger + '" data-ch="' + esc(ch) + '" style="--i:' + (idx++) + '">' +
+          '<rect class="kbox" x="' + px + '" y="' + py + '" width="' + pw + '" height="' + ph + '" fill="' + f.col + '" fill-opacity="' + op.toFixed(3) + '" stroke="#16203a" stroke-width="2.4"/>' +
+          (n ? '<rect x="' + px + '" y="' + (py + ph - 7) + '" width="' + pw + '" height="7" fill="' + f.col + '"/>' : '') +
+          (label ? '<text class="keytxt" x="' + (px + pw / 2) + '" y="' + (py + ph / 2 + 13) + '" font-size="36" text-anchor="middle">' + esc(label) + '</text>' : '') +
+        '</g>'
+      );
+    }
+
+    for (var ri = 0; ri < ROWS.length; ri++) {
+      var row = ROWS[ri];
+      var chars = ri === 0 ? row.chars : def.r[ri - 1];
+      for (var i = 0; i < row.fingers.length; i++) {
+        var ch = chars.charAt(i);
+        if (!ch || ch === '\u0000') continue;
+        addKey(ch, row.x0 + i, row.y, 1, row.fingers[i]);
+      }
+    }
+    addKey(' ', SPACE.x, SPACE.y, SPACE.w, 'T');
+    document.getElementById('board').innerHTML = parts.join('');
+  }
+
+  /* ---------------------------------------------------------------- render */
+  var $ = function (id) { return document.getElementById(id); };
+
+  function render() {
+    var lk = state.layout;
+    var res = analyse(state.text, lk);
+    $('layoutname').textContent = LAYOUTS[lk].name + ' — ' + LAYOUTS[lk].note;
+    drawBoard(lk, res);
+
+    // headline number
+    var metres = res.total / 1000;
+    $('total').textContent = metres >= 10 ? metres.toFixed(1) : metres.toFixed(2);
+    var perKey = res.typed ? res.total / res.typed : 0;
+    $('totalnote').textContent = res.typed
+      ? res.typed.toLocaleString('en') + ' keystrokes · ' + perKey.toFixed(1) + ' mm per key · ' +
+        (res.unmapped ? res.unmapped + ' characters skipped' : 'every character mapped')
+      : 'no text yet';
+
+    // hand split
+    var totalHands = res.left + res.right + res.thumb || 1;
+    var lw = (res.left / totalHands) * 100, rw = (res.right / totalHands) * 100, tw = (res.thumb / totalHands) * 100;
+    $('split').innerHTML =
+      '<i style="width:' + lw + '%;background:#2c5d7c"></i>' +
+      '<i style="width:' + rw + '%;background:#cf3a26"></i>' +
+      '<i style="width:' + tw + '%;background:#8a8577"></i>';
+    $('leftshare').textContent = 'left ' + pct(res.left, totalHands) + '%';
+    $('rightshare').textContent = pct(res.right, totalHands) + '% right';
+
+    // finger rows
+    var maxT = 1;
+    FINGERS.forEach(function (f) { if (res.travel[f.id] > maxT) maxT = res.travel[f.id]; });
+    $('fingers').innerHTML = FINGERS.map(function (f) {
+      var v = res.travel[f.id];
+      var w = Math.max(0, Math.round((v / maxT) * 100));
+      return '<div class="frow">' +
+        '<span class="fdot" style="background:' + f.col + '"></span>' +
+        '<span class="fname">' + f.name + '</span>' +
+        '<span class="fbar"><i style="width:' + w + '%;background:' + f.col + '"></i></span>' +
+        '<span class="fval">' + mm(v) + '</span>' +
+      '</div>';
+    }).join('');
+
+    // facts
+    var facts = [];
+    facts.push(['most travelled', res.topFinger ? FBYID[res.topFinger].name : '—']);
+    facts.push(['same-finger bigrams', res.pairs ? res.sameFinger + ' · ' + pct(res.sameFinger, res.pairs) + '%' : '—']);
+    facts.push(['hand change', res.pairs ? pct(res.handChange, res.pairs) + '%' : '—']);
+    facts.push(['home row share', res.typed ? pct(res.rows[2], res.typed) + '%' : '—']);
+    facts.push(['top row share', res.typed ? pct(res.rows[1], res.typed) + '%' : '—']);
+    facts.push(['number row', res.typed ? pct(res.rows[0], res.typed) + '%' : '—']);
+    $('facts').innerHTML = facts.map(function (f) {
+      return '<div class="fact"><b>' + esc(f[1]) + '</b><span>' + esc(f[0]) + '</span></div>';
+    }).join('');
+
+    $('empty').hidden = !!res.typed;
+    $('count').textContent = state.text.length.toLocaleString('en') + ' characters' +
+      (state.text.length > MAXCHARS ? ' · first ' + MAXCHARS.toLocaleString('en') + ' measured' : '');
+
+    // comparison table
+    var base = analyse(state.text, 'qwerty');
+    var order = ['qwerty', 'dvorak', 'colemak', 'workman'];
+    $('cmpbody').innerHTML = order.map(function (k) {
+      var r = k === lk ? res : analyse(state.text, k);
+      var delta = base.total ? ((r.total - base.total) / base.total) * 100 : 0;
+      var dTxt = k === 'qwerty' ? '—' : (delta <= 0 ? '−' : '+') + Math.abs(delta).toFixed(0) + '%';
+      return '<tr data-l="' + k + '" class="' + (k === lk ? 'on' : '') + '">' +
+        '<td class="lt">' + LAYOUTS[k].name + '<i>' + LAYOUTS[k].note + '</i></td>' +
+        '<td class="n">' + (r.total >= 1000 ? (r.total / 1000).toFixed(2) + ' m' : Math.round(r.total) + ' mm') + '</td>' +
+        '<td class="n">' + dTxt + '</td>' +
+        '<td class="n">' + (r.pairs ? pct(r.sameFinger, r.pairs) + '%' : '—') + '</td>' +
+        '<td class="n">' + (r.pairs ? pct(r.handChange, r.pairs) + '%' : '—') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  /* ---------------------------------------------------------------- controls */
+  function drawSwitch() {
+    $('switch').innerHTML = Object.keys(LAYOUTS).map(function (k, i) {
+      return '<button type="button" data-l="' + k + '" aria-pressed="' + (k === state.layout) + '" title="Alt+' + (i + 1) + '">' +
+        LAYOUTS[k].name + '</button>';
+    }).join('');
+  }
+
+  function setLayout(k) {
+    if (!LAYOUTS[k]) return;
+    state.layout = k;
+    drawSwitch();
+    save();
+    render();
+  }
+
+  $('switch').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-l]');
+    if (b) setLayout(b.dataset.l);
+  });
+
+  $('cmpbody').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-l]');
+    if (tr) { setLayout(tr.dataset.l); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+
+  var ta = $('text');
+  ta.value = state.text;
+  var timer = null;
+  ta.addEventListener('input', function () {
+    state.text = ta.value;
+    clearTimeout(timer);
+    timer = setTimeout(function () { save(); render(); }, 60);
+  });
+
+  $('sample').addEventListener('click', function () {
+    var pick = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+    if (pick === state.text && SAMPLES.length > 1) pick = SAMPLES[(SAMPLES.indexOf(pick) + 1) % SAMPLES.length];
+    ta.value = pick; state.text = pick; save(); render();
+  });
+
+  $('clear').addEventListener('click', function () {
+    ta.value = ''; state.text = ''; save(); render(); ta.focus();
+  });
+
+  $('copy').addEventListener('click', function () {
+    var r = analyse(state.text, state.layout);
+    var lines = ['Reach — finger travel on ' + LAYOUTS[state.layout].name,
+      r.typed + ' keystrokes, total finger travel ' + mm(r.total) + ' (' + (r.typed ? (r.total / r.typed).toFixed(1) : '0') + ' mm per key)'];
+    FINGERS.forEach(function (f) { lines.push('  ' + f.name + ': ' + r.counts[f.id] + ' keys, ' + mm(r.travel[f.id])); });
+    lines.push('  same-finger bigrams: ' + (r.pairs ? pct(r.sameFinger, r.pairs) + '%' : '—') +
+      ', hand change: ' + (r.pairs ? pct(r.handChange, r.pairs) + '%' : '—'));
+    var txt = lines.join('\n');
+    var btn = $('copy');
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy summary'; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  });
+
+  function fallbackCopy(txt, done) {
+    var t = document.createElement('textarea');
+    t.value = txt; t.style.position = 'fixed'; t.style.top = '-1000px';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  $('csv').addEventListener('click', function () {
+    var r = analyse(state.text, state.layout);
+    var rows = [['finger', 'keys', 'travel_mm', 'share_pct']];
+    var total = r.total || 1;
+    FINGERS.forEach(function (f) {
+      rows.push([f.name, r.counts[f.id], r.travel[f.id].toFixed(1), ((r.travel[f.id] / total) * 100).toFixed(1)]);
+    });
+    rows.push(['TOTAL', r.typed, r.total.toFixed(1), '100.0']);
+    var csv = rows.map(function (row) { return row.join(','); }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'reach-' + state.layout + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
+  // hover a key to name its finger
+  $('board').addEventListener('mouseover', function (e) {
+    var g = e.target.closest('.key');
+    if (!g) return;
+    var f = FBYID[g.dataset.finger];
+    var ch = g.dataset.ch;
+    $('keynote').textContent = (ch === ' ' ? 'space' : '"' + ch + '"') + ' → ' + f.name;
+  });
+  $('board').addEventListener('mouseout', function (e) {
+    if (e.target.closest('.key')) $('keynote').textContent = 'point at a key';
+  });
+  $('board').addEventListener('click', function (e) {
+    var g = e.target.closest('.key');
+    if (!g) return;
+    var f = FBYID[g.dataset.finger];
+    $('keynote').textContent = g.dataset.ch === ' ' ? 'space → ' + f.name : '"' + g.dataset.ch + '" → ' + f.name;
+  });
+
+  // keyboard shortcuts
+  document.addEventListener('keydown', function (e) {
+    if (!e.altKey) return;
+    var k = e.key.toLowerCase();
+    var order = ['qwerty', 'dvorak', 'colemak', 'workman'];
+    if (k >= '1' && k <= '4') { e.preventDefault(); setLayout(order[+k - 1]); }
+    else if (k === 's') { e.preventDefault(); $('sample').click(); }
+    else if (k === 'r') { e.preventDefault(); state.text = SAMPLES[0]; state.layout = 'qwerty'; ta.value = state.text; drawSwitch(); save(); render(); }
+    else if (k === 'c') { e.preventDefault(); $('copy').click(); }
+    else if (k === 'x') { e.preventDefault(); $('csv').click(); }
+  });
+
+  /* ---------------------------------------------------------------- easter egg */
+  var KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  var kpos = 0;
+  document.addEventListener('keydown', function (e) {
+    var want = KONAMI[kpos];
+    var got = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (got === want) {
+      kpos++;
+      if (kpos === KONAMI.length) {
+        kpos = 0;
+        celebrate();
+      }
+    } else {
+      kpos = (got === KONAMI[0]) ? 1 : 0;
+    }
+  });
+
+  function celebrate() {
+    document.body.classList.remove('party');
+    void document.body.offsetWidth;
+    document.body.classList.add('party');
+    var egg = $('egg');
+    egg.textContent = 'The keys do a wave. Your fingers say thanks.';
+    egg.classList.add('on');
+    setTimeout(function () { egg.classList.remove('on'); }, 3200);
+    setTimeout(function () { document.body.classList.remove('party'); }, 2200);
+  }
+
+  /* ---------------------------------------------------------------- go */
+  drawSwitch();
+  render();
+  if (document.fonts && document.fonts.load) {
+    ['400 16px "DotGothic16"', '600 16px "M PLUS 1 Code"', '400 16px "Zen Kaku Gothic New"'].forEach(function (f) {
+      document.fonts.load(f).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -850,5 +850,19 @@
       "Nunito",
       "SUSE Mono"
     ]
+  },
+  {
+    "slug": "reach",
+    "title": "Reach — finger travel on your keyboard",
+    "blurb": "Paste any text and it adds up how far each finger travels to type it, on QWERTY, Dvorak, Colemak or Workman — drawn on a to-scale keyboard.",
+    "category": "typing",
+    "date": "2027-01-01",
+    "file": "drops/reach/index.html",
+    "theme": "dot-matrix-wordprocessor-manual",
+    "fonts": [
+      "DotGothic16",
+      "Zen Kaku Gothic New",
+      "M PLUS 1 Code"
+    ]
   }
 ]
