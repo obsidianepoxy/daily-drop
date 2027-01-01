@@ -809,5 +809,18 @@
       "Reddit Sans",
       "Cascadia Mono"
     ]
+  },
+  {
+    "slug": "whipper",
+    "title": "Whipper — fall factor & impact force",
+    "blurb": "Set how far the rope is out and how far you fall: the fall factor, the peak force the rope puts on you, how much it stretches, and whether the catch stays under the rope's rating.",
+    "category": "climbing",
+    "theme": "climbing-gym-concrete-and-chalk",
+    "date": "2027-01-01",
+    "file": "drops/whipper/index.html",
+    "fonts": [
+      "Fjalla One",
+      "Schibsted Grotesk"
+    ]
   }
 ]

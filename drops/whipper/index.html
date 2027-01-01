@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whipper — fall factor &amp; impact force</title>
+<meta name="description" content="Set how far the rope is out and how far the climber falls: Whipper works out the fall factor, the peak force the rope puts on the climber, how much it stretches, and whether the catch stays under the rope's rating.">
+<meta name="theme-color" content="#C9C5BC">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315181C'/%3E%3Cpath d='M22 4v24' stroke='%23E9481C' stroke-width='3'/%3E%3Ccircle cx='22' cy='8' r='3' fill='%23F4F2EC'/%3E%3Ccircle cx='11' cy='22' r='4' fill='none' stroke='%23F4F2EC' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --concrete:#C9C5BC;
+    --chalk:#F4F2EC;
+    --ink:#15181C;
+    --dim:#5C636B;
+    --accent:#E9481C;
+    --steel:#2E5C8A;
+    --line:rgba(21,24,28,.16);
+    --disp:"Fjalla One","Arial Narrow",Impact,sans-serif;
+    --body:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    margin:0;
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    color:var(--ink);
+    background-color:var(--concrete);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
+      radial-gradient(900px 520px at 82% -8%, rgba(255,255,255,.5), transparent 62%),
+      radial-gradient(700px 520px at -5% 100%, rgba(21,24,28,.10), transparent 60%);
+    min-height:100vh;
+    padding:clamp(16px,2.6vw,34px) clamp(14px,2.6vw,34px) 28px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,p{ margin:0; }
+  :focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .shell{ max-width:1160px; margin:0 auto; }
+
+  /* ---------- masthead ---------- */
+  .top{
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap:8px 26px;
+    padding-bottom:12px;
+    border-bottom:3px solid var(--ink);
+  }
+  .brand{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.6rem,8vw,4.6rem); line-height:.86;
+    letter-spacing:.01em; text-transform:uppercase;
+  }
+  .kicker{
+    font-size:.72rem; letter-spacing:.22em; text-transform:uppercase;
+    font-weight:700; color:var(--dim);
+  }
+  .lede{ max-width:40ch; font-size:.94rem; color:var(--dim); }
+  .lede b{ color:var(--ink); font-weight:700; }
+
+  /* ---------- split layout ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:minmax(0,.82fr) minmax(0,1fr);
+    gap:clamp(16px,2.4vw,34px);
+    align-items:start;
+    margin-top:clamp(14px,2vw,24px);
+  }
+
+  .svgtxt{ font-family:var(--body); font-weight:700; letter-spacing:.06em; fill:#15181C;
+    paint-order:stroke; stroke:#F4F2EC; stroke-width:3px; stroke-linejoin:round; }
+  .svgtxt.onwall{ stroke:none; }
+
+  /* ---------- wall panel ---------- */
+  .wall{
+    position:sticky; top:14px;
+    background:var(--chalk);
+    border:2px solid var(--ink);
+    box-shadow:8px 8px 0 var(--ink);
+    padding:10px 10px 6px;
+  }
+  .wall svg{ display:block; width:100%; height:auto; }
+  .wallcap{
+    display:flex; justify-content:space-between; gap:10px;
+    font-size:.66rem; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--dim); padding:6px 2px 2px; border-top:1px solid var(--line); margin-top:6px;
+  }
+
+  /* ---------- readouts ---------- */
+  .bench{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+  .score{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    border:2px solid var(--ink);
+    background:var(--chalk);
+  }
+  .cell{ padding:12px 14px 13px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0; }
+  .cell:nth-child(2n){ border-right:0; }
+  .cell.wide{ grid-column:1 / -1; border-right:0; }
+  .lab{ display:block; font-size:.66rem; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); font-weight:700; }
+  .num{
+    display:block;
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.5rem,6.2vw,3.7rem); line-height:.92;
+    letter-spacing:.005em;
+    font-variant-numeric:tabular-nums;
+  }
+  .num small{ font-size:.36em; letter-spacing:.06em; margin-left:.22em; color:var(--dim); }
+  .ffnum{ color:var(--ink); }
+  .cell.over .num{ color:var(--accent); }
+  .note{ display:block; font-size:.79rem; line-height:1.35; color:var(--dim); margin-top:2px; }
+
+  /* ---------- force gauge ---------- */
+  .gauge{ background:var(--chalk); border:2px solid var(--ink); padding:12px 14px 14px; }
+  .gaugetop{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .gaugetitle{ font-size:.66rem; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); font-weight:700; }
+  .gaugeval{ font-family:var(--disp); font-size:1.4rem; font-variant-numeric:tabular-nums; }
+  .track{
+    position:relative; height:26px; margin-top:26px;
+    background:
+      repeating-linear-gradient(90deg, rgba(21,24,28,.16) 0 1px, transparent 1px 6.25%),
+      #E4E0D7;
+    border:1px solid var(--ink);
+  }
+  .fill{ position:absolute; left:0; top:0; bottom:0; width:0; background:var(--ink); transition:width .18s ease, background .18s ease; }
+  .fill.warn{ background:var(--accent); }
+  .marker{ position:absolute; top:-5px; bottom:-5px; width:2px; background:var(--steel); }
+  .marker.limit{ background:var(--accent); }
+  .marker span{
+    position:absolute; top:-1.35rem; left:50%; transform:translateX(-50%);
+    font-size:.6rem; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap;
+    color:var(--steel); font-weight:700;
+  }
+  .marker.limit span{ color:var(--accent); }
+  .marker.rope span{ top:auto; bottom:-1.55rem; }
+  .axis{ margin-top:22px; }
+  .axis{ display:flex; justify-content:space-between; font-size:.62rem; color:var(--dim); margin-top:5px; letter-spacing:.08em; }
+
+  .verdict{
+    display:flex; gap:10px; align-items:flex-start;
+    padding:11px 14px; border:2px solid var(--ink); background:var(--chalk);
+    font-size:.92rem; line-height:1.4;
+  }
+  .verdict .dot{ flex:0 0 auto; width:12px; height:12px; margin-top:5px; background:var(--steel); border:2px solid var(--ink); }
+  .verdict.bad{ background:#FBE9E3; border-color:var(--accent); }
+  .verdict.bad .dot{ background:var(--accent); }
+
+  /* ---------- controls ---------- */
+  .controls{ display:flex; flex-direction:column; gap:14px; }
+
+  .ropegrid{ display:flex; flex-wrap:wrap; gap:6px; }
+  .ropebtn{
+    font:inherit; font-size:.8rem; font-weight:500;
+    padding:7px 11px; cursor:pointer;
+    background:var(--chalk); color:var(--ink);
+    border:2px solid var(--ink);
+    transition:background .12s, color .12s;
+  }
+  .ropebtn:hover{ background:#E7E3DA; }
+  .ropebtn[aria-pressed="true"]{ background:var(--ink); color:var(--chalk); }
+  .ropebtn[aria-pressed="true"]::before{ content:"\2713  "; color:var(--accent); }
+  .ropenote{ font-size:.78rem; color:var(--dim); }
+
+  .ctl{ display:block; }
+  .ctlhead{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .ctlab{ font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); font-weight:700; }
+  .ctlval{ font-family:var(--disp); font-size:1.25rem; font-variant-numeric:tabular-nums; }
+  .ctlval i{ font-style:normal; font-size:.62em; color:var(--dim); margin-left:.2em; letter-spacing:.06em; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:30px; margin:2px 0 0; background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:10px; background:#E4E0D7; border:2px solid var(--ink); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:22px; height:26px; margin-top:-10px;
+    background:var(--accent); border:2px solid var(--ink);
+  }
+  input[type=range]::-moz-range-track{ height:10px; background:#E4E0D7; border:2px solid var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:20px; height:24px; background:var(--accent); border:2px solid var(--ink); border-radius:0; }
+  input[type=range]:focus-visible{ outline:3px solid var(--steel); outline-offset:3px; }
+
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; }
+  .preset{
+    font:inherit; font-size:.78rem; padding:6px 10px; cursor:pointer;
+    background:transparent; color:var(--ink); border:1px dashed var(--ink);
+    transition:background .12s;
+  }
+  .preset:hover{ background:var(--chalk); }
+  .preset kbd{ font-family:inherit; font-size:.72rem; color:var(--accent); margin-right:.4em; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    font:inherit; font-size:.84rem; font-weight:700; cursor:pointer;
+    padding:10px 14px; border:2px solid var(--ink); background:var(--ink); color:var(--chalk);
+    transition:background .12s, color .12s;
+  }
+  .btn:hover{ background:#2B3037; }
+  .btn.ghost{ background:var(--chalk); color:var(--ink); }
+  .btn.ghost:hover{ background:#E7E3DA; }
+  .btn:active{ transform:translate(1px,1px); }
+
+  .about{ font-size:.83rem; line-height:1.55; color:var(--dim); border-top:1px solid var(--line); padding-top:10px; }
+  .about b{ color:var(--ink); }
+
+  /* ---------- footer ---------- */
+  footer{
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 18px;
+    margin-top:clamp(18px,2.6vw,30px); padding-top:10px; border-top:3px solid var(--ink);
+    font-size:.76rem; color:var(--dim);
+  }
+  .keys{ display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .keys kbd{ font-family:inherit; font-size:.72rem; border:1px solid var(--line); padding:0 5px; }
+  .egg{ cursor:default; color:var(--dim); user-select:none; }
+
+  /* ---------- chalk burst + toast ---------- */
+  .chalk{
+    position:fixed; width:7px; height:7px; border-radius:50%; background:#fff;
+    pointer-events:none; z-index:60; opacity:.9;
+  }
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px);
+    background:var(--ink); color:var(--chalk);
+    font-size:.86rem; padding:9px 16px; border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--accent);
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:70;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:860px){
+    .grid{ grid-template-columns:1fr; }
+    .wall{ position:static; }
+    .wall svg{ max-height:52vh; }
+  }
+  @media (max-width:520px){
+    .score{ grid-template-columns:1fr; }
+    .cell{ border-right:0; }
+    .lede{ font-size:.88rem; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <div class="brand">
+      <h1>Whipper</h1>
+      <span class="kicker">fall factor &amp; impact force</span>
+    </div>
+    <p class="lede">Say how far the <b>rope is out</b> and how far you <b>fall</b>. The wall works out what the catch costs you.</p>
+  </header>
+
+  <main class="grid">
+
+    <section class="wall" id="wall" aria-label="Diagram of the fall">
+      <svg id="diagram" viewBox="0 0 340 430" role="img" aria-labelledby="svgtitle">
+        <title id="svgtitle">A climber above a belayer: rope out from the last bolt, fall distance, and rope stretch.</title>
+        <defs>
+          <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+            <line x1="0" y1="0" x2="0" y2="9" stroke="#15181C" stroke-width="2" opacity=".22"/>
+          </pattern>
+          <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#15181C"/>
+          </marker>
+        </defs>
+
+        <!-- wall face -->
+        <rect x="272" y="0" width="68" height="404" fill="url(#hatch)"/>
+        <line x1="272" y1="0" x2="272" y2="404" stroke="#15181C" stroke-width="4"/>
+
+        <!-- ground -->
+        <line x1="0" y1="406" x2="340" y2="406" stroke="#15181C" stroke-width="5"/>
+        <text x="6" y="422" class="svgtxt" font-size="10">GROUND</text>
+
+        <!-- other bolts on the wall -->
+        <g id="bolts" fill="#F4F2EC" stroke="#15181C" stroke-width="2">
+          <circle cx="266" cy="150" r="4"/><circle cx="266" cy="230" r="4"/>
+          <circle cx="266" cy="310" r="4"/><circle cx="266" cy="368" r="4"/>
+        </g>
+
+        <!-- rope: belayer up to the bolt, then down to the climber -->
+        <path id="rope" d="" fill="none" stroke="#15181C" stroke-width="3" stroke-linejoin="round"/>
+        <line id="stretchSeg" x1="0" y1="0" x2="0" y2="0" stroke="#E9481C" stroke-width="6" stroke-linecap="butt"/>
+
+        <!-- ghost of the position before the fall -->
+        <g id="ghost" opacity=".4">
+          <circle cx="0" cy="0" r="7" fill="none" stroke="#15181C" stroke-width="2" stroke-dasharray="3 3"/>
+          <line x1="0" y1="7" x2="0" y2="30" stroke="#15181C" stroke-width="2" stroke-dasharray="3 3"/>
+        </g>
+
+        <!-- fall + stretch measure line -->
+        <line id="fallLine" x1="206" y1="0" x2="206" y2="0" stroke="#15181C" stroke-width="2" marker-end="url(#arrow)"/>
+        <line id="stretchLine" x1="206" y1="0" x2="206" y2="0" stroke="#E9481C" stroke-width="4"/>
+        <text id="fallLabel" class="svgtxt" x="200" y="0" text-anchor="end" font-size="11">FALL</text>
+        <text id="stretchLabel" class="svgtxt" x="200" y="0" text-anchor="end" font-size="11" fill="#E9481C">STRETCH</text>
+
+        <!-- rope-out dimension -->
+        <line id="dimL" x1="108" y1="0" x2="108" y2="0" stroke="#15181C" stroke-width="1.5"/>
+        <line id="dimLtop" x1="101" y1="0" x2="115" y2="0" stroke="#15181C" stroke-width="1.5"/>
+        <line id="dimLbot" x1="101" y1="0" x2="115" y2="0" stroke="#15181C" stroke-width="1.5"/>
+        <text id="dimLlabel" class="svgtxt" x="94" y="0" text-anchor="end" font-size="11">ROPE OUT</text>
+
+        <!-- bolt -->
+        <circle id="bolt" cx="270" cy="0" r="6" fill="#F4F2EC" stroke="#15181C" stroke-width="3"/>
+        <text id="boltLabel" class="svgtxt onwall" x="286" y="0" font-size="10" fill="#F4F2EC">BOLT</text>
+
+        <!-- belayer -->
+        <g stroke="#15181C" stroke-width="3" stroke-linecap="round" fill="none">
+          <circle cx="56" cy="360" r="8"/>
+          <line x1="56" y1="368" x2="56" y2="392"/>
+          <line x1="56" y1="374" x2="66" y2="366"/>
+          <line x1="56" y1="392" x2="44" y2="404"/>
+          <line x1="56" y1="392" x2="68" y2="404"/>
+        </g>
+
+        <!-- climber -->
+        <g id="climber" stroke="#15181C" stroke-width="4" stroke-linecap="round" fill="none">
+          <circle cx="0" cy="17" r="8"/>
+          <line x1="0" y1="0" x2="0" y2="8"/>
+          <line x1="0" y1="25" x2="0" y2="48"/>
+          <line x1="0" y1="30" x2="-11" y2="14"/>
+          <line x1="0" y1="30" x2="10" y2="16"/>
+          <line x1="0" y1="48" x2="-12" y2="70"/>
+          <line x1="0" y1="48" x2="11" y2="70"/>
+        </g>
+      </svg>
+      <div class="wallcap"><span>bolt line &middot; rope &middot; stretch</span><span id="scaleCap">scale</span></div>
+    </section>
+
+    <section class="bench">
+
+      <div class="score">
+        <div class="cell">
+          <span class="lab">Fall factor</span>
+          <span class="num ffnum" id="outFF">1.17</span>
+          <span class="note" id="outFFnote">a hard fall</span>
+        </div>
+        <div class="cell" id="cellForce">
+          <span class="lab">Peak force on you</span>
+          <span class="num" id="outForce">8.9<small>kN</small></span>
+          <span class="note" id="outForceNote">vs 8.5 kN rope rating</span>
+        </div>
+        <div class="cell">
+          <span class="lab">Rope stretch</span>
+          <span class="num" id="outStretch">2.7<small>m</small></span>
+          <span class="note" id="outStretchNote">23% of the rope out</span>
+        </div>
+        <div class="cell">
+          <span class="lab">Total drop</span>
+          <span class="num" id="outDrop">16.7<small>m</small></span>
+          <span class="note" id="outDropNote">fall plus stretch &mdash; your clearance</span>
+        </div>
+      </div>
+
+      <div class="gauge">
+        <div class="gaugetop">
+          <span class="gaugetitle">Peak force against the limits</span>
+          <span class="gaugeval" id="gaugeVal">8.9 kN</span>
+        </div>
+        <div class="track" aria-hidden="true">
+          <div class="fill" id="fill"></div>
+          <div class="marker rope" id="markRope"><span>rope rating</span></div>
+          <div class="marker limit" id="markLimit" style="left:60%"><span>12 kN</span></div>
+        </div>
+        <div class="axis"><span>0</span><span>20 kN</span></div>
+      </div>
+
+      <div class="verdict" id="verdict">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="verdictText">Reading…</span>
+      </div>
+
+      <div class="controls">
+        <div>
+          <span class="lab" style="margin-bottom:6px">Rope</span>
+          <div class="ropegrid" id="ropeGrid" role="radiogroup" aria-label="Rope type"></div>
+          <p class="ropenote" id="ropeNote" style="margin-top:6px"></p>
+        </div>
+
+        <label class="ctl" for="ropeOut">
+          <span class="ctlhead"><span class="ctlab">Rope out from the last bolt</span><span class="ctlval"><b id="vL">12</b><i>m</i></span></span>
+          <input id="ropeOut" type="range" min="2" max="60" step="0.5" value="12">
+        </label>
+
+        <label class="ctl" for="fallDist">
+          <span class="ctlhead"><span class="ctlab">Distance fallen</span><span class="ctlval"><b id="vH">14</b><i>m</i></span></span>
+          <input id="fallDist" type="range" min="0.2" max="40" step="0.2" value="14">
+        </label>
+
+        <label class="ctl" for="mass">
+          <span class="ctlhead"><span class="ctlab">Climber, with kit</span><span class="ctlval"><b id="vM">80</b><i>kg</i></span></span>
+          <input id="mass" type="range" min="40" max="140" step="1" value="80">
+        </label>
+
+        <div>
+          <span class="lab" style="margin-bottom:6px">Set the scene</span>
+          <div class="presets" id="presets"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnCopy" type="button">Copy the numbers</button>
+          <button class="btn ghost" id="btnRandom" type="button">Surprise me</button>
+          <button class="btn ghost" id="btnReset" type="button">Reset</button>
+        </div>
+
+        <p class="about">
+          <b>What this is for.</b> A fall factor is the fall distance divided by the rope out, and it is the only number that
+          tells you how hard a catch will be. Force is modelled from each rope's UIAA impact-force rating (measured at factor 1.71
+          with an 80&nbsp;kg mass) using a simple spring model, so treat it as a good estimate rather than a lab result.
+          Factor 2 is the worst a single rope can do. 12&nbsp;kN is the limit single ropes must stay under; above that the
+          force starts breaking ribs and gear.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Daily Drop &middot; one page, one tool</span>
+    <span class="keys">
+      <span><kbd>1</kbd>&ndash;<kbd>5</kbd> scenes</span>
+      <span><kbd>R</kbd> reset</span>
+      <span><kbd>S</kbd> surprise</span>
+      <span><kbd>C</kbd> copy</span>
+    </span>
+    <span class="egg" id="egg" title="say it out loud">&#10022;</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var G = 9.81, M0 = 80, FF0 = 1.71, KN = 1000;
+
+  var ROPES = [
+    { id: 'dynamic',   name: 'Dynamic single',       fr: 8500,  note: 'UIAA dynamic single rope — rated about 8.5 kN at factor 1.71.' },
+    { id: 'half',      name: 'Half / twin',          fr: 7000,  note: 'Thinner half or twin rope — softer catch, rated about 7.0 kN.' },
+    { id: 'via',       name: 'Via ferrata lanyard',  fr: 6000,  note: 'Energy-absorbing lanyard — the absorber caps the force near 6 kN.' },
+    { id: 'semistatic',name: 'Semi-static',          fr: 15000, note: 'Rigging or haul line — little stretch, rated about 15 kN.' },
+    { id: 'static',    name: 'Static work rope',     fr: 20000, note: 'Static work rope — no give at all, rated about 20 kN.' }
+  ];
+
+  var PRESETS = [
+    { key: '1', label: 'First bolt',      L: 3,  h: 1.5, m: 80, rope: 'dynamic' },
+    { key: '2', label: 'Roof whip',       L: 12, h: 14,  m: 80, rope: 'dynamic' },
+    { key: '3', label: 'Factor two',      L: 5,  h: 10,  m: 80, rope: 'dynamic' },
+    { key: '4', label: 'Via ferrata',     L: 4,  h: 6,   m: 85, rope: 'via' },
+    { key: '5', label: 'Static line, 8 m',L: 8,  h: 6,   m: 80, rope: 'semistatic' }
+  ];
+
+  var DEFAULTS = { L: 12, h: 14, m: 80, rope: 'dynamic' };
+  var KEY = 'whipper-v1';
+
+  var state = Object.assign({}, DEFAULTS);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    ropeGrid: $('ropeGrid'), ropeNote: $('ropeNote'), presets: $('presets'),
+    ropeOut: $('ropeOut'), fallDist: $('fallDist'), mass: $('mass'),
+    vL: $('vL'), vH: $('vH'), vM: $('vM'),
+    outFF: $('outFF'), outFFnote: $('outFFnote'), outForce: $('outForce'), outForceNote: $('outForceNote'),
+    cellForce: $('cellForce'), outStretch: $('outStretch'), outStretchNote: $('outStretchNote'),
+    outDrop: $('outDrop'), outDropNote: $('outDropNote'),
+    fill: $('fill'), gaugeVal: $('gaugeVal'), markRope: $('markRope'), markLimit: $('markLimit'),
+    verdict: $('verdict'), verdictText: $('verdictText'), scaleCap: $('scaleCap'),
+    rope: $('rope'), stretchSeg: $('stretchSeg'), ghost: $('ghost'), climber: $('climber'),
+    fallLine: $('fallLine'), stretchLine: $('stretchLine'), fallLabel: $('fallLabel'), stretchLabel: $('stretchLabel'),
+    dimL: $('dimL'), dimLtop: $('dimLtop'), dimLbot: $('dimLbot'), dimLlabel: $('dimLlabel'),
+    bolt: $('bolt'), boltLabel: $('boltLabel'),
+    toast: $('toast'), egg: $('egg')
+  };
+
+  /* ---------- maths ---------- */
+
+  function ropeById(id) {
+    for (var i = 0; i < ROPES.length; i++) if (ROPES[i].id === id) return ROPES[i];
+    return ROPES[0];
+  }
+
+  function compute(s) {
+    var rope = ropeById(s.rope);
+    var m = s.m, L = s.L, h = s.h;
+    var mg = m * G;
+    // spring constant calibrated so the peak force at factor 1.71 with 80 kg equals the rope's rating
+    var C = (0.5 * rope.fr * rope.fr - M0 * G * rope.fr) / (M0 * G * FF0);
+    var ff = h / L;
+    var force = mg + Math.sqrt(mg * mg + 2 * mg * ff * C);
+    var stretch = force * L / C;           // metres
+    var energy = mg * (h + stretch) / 1000; // kJ
+    return {
+      rope: rope, ff: ff, force: force, stretch: stretch,
+      stretchPct: stretch / L * 100, drop: h + stretch, energy: energy,
+      clearance: h + stretch + 1
+    };
+  }
+
+  function ffWord(ff) {
+    if (ff > 2.001) return 'above factor two — no single-rope fall can do that';
+    if (ff >= 1.4)  return 'severe: you started above the last bolt';
+    if (ff >= 0.85) return 'a hard fall';
+    if (ff >= 0.35) return 'a typical lead fall';
+    if (ff >= 0.1)  return 'a short fall, barely a jolt';
+    return 'a hop';
+  }
+
+  /* ---------- build the rope buttons and presets ---------- */
+
+  ROPES.forEach(function (r) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ropebtn'; b.dataset.rope = r.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = r.name;
+    b.addEventListener('click', function () { state.rope = r.id; draw(true); });
+    el.ropeGrid.appendChild(b);
+  });
+
+  PRESETS.forEach(function (p, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset';
+    b.innerHTML = '<kbd>' + p.key + '</kbd>' + p.label;
+    b.addEventListener('click', function () { applyPreset(i); });
+    el.presets.appendChild(b);
+  });
+
+  function applyPreset(i) {
+    var p = PRESETS[i]; if (!p) return;
+    state.L = p.L; state.h = p.h; state.m = p.m; state.rope = p.rope;
+    draw(true);
+    toast('Scene: ' + p.label);
+  }
+
+  /* ---------- diagram ---------- */
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TOP = 30, BOTTOM = 326, GROUND = 406, BELAYER = { x: 56, y: 366 }, BOLT = { x: 270, y: 0 }, CLIMB = { x: 252 };
+
+  function setLine(node, x1, y1, x2, y2) {
+    node.setAttribute('x1', x1); node.setAttribute('y1', y1);
+    node.setAttribute('x2', x2); node.setAttribute('y2', y2);
+  }
+
+  function drawDiagram(s, r) {
+    var L = s.L, h = s.h, d = r.stretch;
+    var total = Math.max(0, h - L) + L + d;
+    var scale = Math.min(45, (BOTTOM - TOP) / Math.max(total, 0.01));
+    var span = total * scale;
+    var yTop = span < (BOTTOM - TOP) ? (BOTTOM - span) : TOP;
+    var startRel = Math.min(0, L - h);
+    var yBolt = yTop - startRel * scale;
+    var yStart = yBolt + (L - h) * scale;
+    var yTaut = yBolt + L * scale;
+    var yFinal = yTaut + d * scale;
+
+    // clamp the bolt so it never leaves the frame
+    if (yBolt < 14) { var shift = 14 - yBolt; yBolt += shift; yStart += shift; yTaut += shift; yFinal += shift; }
+
+    // rope: belayer -> bolt -> climber's hands
+    el.rope.setAttribute('d', 'M' + BELAYER.x + ' ' + BELAYER.y + ' L' + BOLT.x + ' ' + yBolt.toFixed(1) + ' L' + CLIMB.x + ' ' + yFinal.toFixed(1));
+
+    // stretch segment: the last stretch-length of the hanging rope
+    var dx = CLIMB.x - BOLT.x, dy = yFinal - yBolt;
+    var len = Math.max(Math.sqrt(dx * dx + dy * dy), 0.001);
+    var ux = dx / len, uy = dy / len;
+    var sx = CLIMB.x - ux * d * scale, sy = yFinal - uy * d * scale;
+    setLine(el.stretchSeg, sx.toFixed(1), sy.toFixed(1), CLIMB.x, yFinal.toFixed(1));
+    el.stretchSeg.style.opacity = d * scale > 2 ? 1 : 0;
+
+    // ghost + climber
+    el.ghost.setAttribute('transform', 'translate(' + CLIMB.x + ' ' + yStart.toFixed(1) + ')');
+    el.climber.setAttribute('transform', 'translate(' + CLIMB.x + ' ' + yFinal.toFixed(1) + ')');
+    el.ghost.style.opacity = Math.abs(yStart - yFinal) < 3 ? 0 : 0.4;
+
+    // measure lines
+    setLine(el.fallLine, 206, yStart.toFixed(1), 206, (yTaut - 2).toFixed(1));
+    el.fallLine.style.opacity = Math.abs(yTaut - yStart) > 3 ? 1 : 0;
+    el.fallLabel.setAttribute('y', ((yStart + yTaut) / 2 + 4).toFixed(1));
+    el.fallLabel.textContent = 'FALL ' + h.toFixed(1) + ' m';
+    el.fallLabel.style.opacity = Math.abs(yTaut - yStart) > 12 ? 1 : 0;
+
+    setLine(el.stretchLine, 206, (yTaut + 1).toFixed(1), 206, yFinal.toFixed(1));
+    el.stretchLine.style.opacity = d * scale > 2 ? 1 : 0;
+    el.stretchLabel.setAttribute('y', ((yTaut + yFinal) / 2 + 4).toFixed(1));
+    el.stretchLabel.textContent = 'STRETCH ' + d.toFixed(2) + ' m';
+    el.stretchLabel.style.opacity = d * scale > 12 ? 1 : 0;
+
+    // rope-out dimension
+    setLine(el.dimL, 108, yBolt.toFixed(1), 108, yTaut.toFixed(1));
+    setLine(el.dimLtop, 101, yBolt.toFixed(1), 115, yBolt.toFixed(1));
+    setLine(el.dimLbot, 101, yTaut.toFixed(1), 115, yTaut.toFixed(1));
+    el.dimLlabel.setAttribute('y', ((yBolt + yTaut) / 2 + 4).toFixed(1));
+    el.dimLlabel.textContent = 'ROPE OUT ' + L + ' m';
+    var dimVis = (yTaut - yBolt) > 22 ? 1 : 0;
+    el.dimL.style.opacity = dimVis; el.dimLtop.style.opacity = dimVis;
+    el.dimLbot.style.opacity = dimVis; el.dimLlabel.style.opacity = dimVis;
+
+    // bolt
+    el.bolt.setAttribute('cy', yBolt.toFixed(1));
+    el.boltLabel.setAttribute('y', (yBolt - 9).toFixed(1));
+
+    el.scaleCap.textContent = '1 m \u2248 ' + scale.toFixed(0) + ' px';
+  }
+
+  /* ---------- readouts ---------- */
+
+  function drawReadouts(s, r) {
+    var ff = r.ff;
+
+    el.outFF.textContent = ff.toFixed(2);
+    el.outFFnote.textContent = ffWord(ff);
+
+    el.outForce.innerHTML = (r.force / KN).toFixed(1) + '<small>kN</small>';
+    el.outForceNote.textContent = 'rope rated ' + (r.rope.fr / KN).toFixed(1) + ' kN';
+
+    el.outStretch.innerHTML = r.stretch.toFixed(2) + '<small>m</small>';
+    el.outStretchNote.textContent = r.stretchPct.toFixed(0) + '% of the rope out';
+
+    el.outDrop.innerHTML = r.drop.toFixed(1) + '<small>m</small>';
+    el.outDropNote.textContent = 'fall plus stretch \u2014 leave this much clearance';
+
+    // gauge: 0..20 kN
+    var frac = Math.max(0, Math.min(1, r.force / (20 * KN)));
+    el.fill.style.width = (frac * 100).toFixed(1) + '%';
+    var overRope = r.force > r.rope.fr;
+    var overLimit = r.force > 12 * KN;
+    el.fill.classList.toggle('warn', overRope);
+    el.gaugeVal.textContent = (r.force / KN).toFixed(1) + ' kN';
+    el.markRope.style.left = (r.rope.fr / (20 * KN) * 100).toFixed(1) + '%';
+    el.cellForce.classList.toggle('over', overRope);
+
+    var msg, bad = false;
+    if (overLimit) {
+      bad = true;
+      msg = 'Above 12 kN \u2014 the force single ropes are kept under. That is the range where ribs break and gear starts to fail.';
+    } else if (overRope) {
+      bad = true;
+      msg = 'Over this rope\u2019s rated impact force. It will probably hold, but you are past what it was tested for.';
+    } else if (r.force > 0.85 * r.rope.fr) {
+      msg = 'Close to the rope\u2019s rating. A normal catch on a worn rope would worry me here.';
+    } else {
+      msg = 'Within the rope\u2019s rating. The rope does the work, and the fall is caught as designed.';
+    }
+    if (ff > 2.001) {
+      bad = true;
+      msg = 'A fall factor above 2 is not possible on a single rope \u2014 check the two distances. ' + msg;
+    }
+    el.verdict.classList.toggle('bad', bad);
+    el.verdictText.textContent = msg;
+  }
+
+  /* ---------- draw everything ---------- */
+
+  function draw(save) {
+    // keep the controls and state in step
+    el.ropeOut.value = state.L; el.fallDist.value = state.h; el.mass.value = state.m;
+    el.vL.textContent = (+state.L).toFixed(state.L % 1 ? 1 : 0);
+    el.vH.textContent = (+state.h).toFixed(state.h % 1 ? 1 : 0);
+    el.vM.textContent = state.m;
+
+    var buttons = el.ropeGrid.querySelectorAll('.ropebtn');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', buttons[i].dataset.rope === state.rope ? 'true' : 'false');
+    }
+    el.ropeNote.textContent = ropeById(state.rope).note;
+
+    var r = compute(state);
+    drawReadouts(state, r);
+    drawDiagram(state, r);
+
+    if (save) {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+  }
+
+  /* ---------- toast ---------- */
+
+  var toastTimer = null;
+  function toast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('on'); }, 1900);
+  }
+
+  /* ---------- copy ---------- */
+
+  function summary() {
+    var r = compute(state);
+    return [
+      'Whipper \u2014 fall factor bench',
+      'rope: ' + r.rope.name + ' (rated ' + (r.rope.fr / KN).toFixed(1) + ' kN at factor 1.71)',
+      'rope out: ' + state.L + ' m  \u00b7  fall: ' + state.h + ' m  \u00b7  climber: ' + state.m + ' kg',
+      'fall factor: ' + r.ff.toFixed(2),
+      'peak force: ' + (r.force / KN).toFixed(1) + ' kN',
+      'rope stretch: ' + r.stretch.toFixed(2) + ' m (' + r.stretchPct.toFixed(0) + '%)',
+      'total drop: ' + r.drop.toFixed(1) + ' m  \u00b7  energy: ' + r.energy.toFixed(1) + ' kJ',
+      'clearance to leave: ' + r.clearance.toFixed(1) + ' m'
+    ].join('\n');
+  }
+
+  function copySummary() {
+    var text = summary();
+    var done = function () { toast('Copied the numbers.'); };
+    var fail = function () { toast('Could not copy \u2014 select the text instead.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text) ? done() : fail(); });
+    } else {
+      legacyCopy(text) ? done() : fail();
+    }
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  /* ---------- controls ---------- */
+
+  el.ropeOut.addEventListener('input', function () { state.L = parseFloat(el.ropeOut.value); draw(true); });
+  el.fallDist.addEventListener('input', function () { state.h = parseFloat(el.fallDist.value); draw(true); });
+  el.mass.addEventListener('input', function () { state.m = parseFloat(el.mass.value); draw(true); });
+
+  $('btnCopy').addEventListener('click', copySummary);
+  $('btnReset').addEventListener('click', function () {
+    state = Object.assign({}, DEFAULTS);
+    draw(true); toast('Back to the starting scene.');
+  });
+  $('btnRandom').addEventListener('click', function () {
+    state.L = Math.round((2 + Math.random() * 38) * 2) / 2;
+    var targetFF = 0.15 + Math.random() * 1.8;
+    state.h = Math.min(40, Math.max(0.2, Math.round(state.L * targetFF * 5) / 5));
+    state.m = Math.round(55 + Math.random() * 50);
+    state.rope = ROPES[Math.floor(Math.random() * ROPES.length)].id;
+    draw(true); toast('A random scene.');
+  });
+
+  /* ---------- keyboard ---------- */
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    var k = e.key.toLowerCase();
+
+    // secret word: type the name of a big fall (checked before the shortcuts)
+    if (e.key.length === 1 && !typing) {
+      secret = (secret + k).slice(-24);
+      if (secret.slice(-7) === 'whipper') { secret = ''; chalkBurst(); e.preventDefault(); return; }
+    }
+
+    if (!typing) {
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= PRESETS.length) { applyPreset(n - 1); e.preventDefault(); return; }
+      if (k === 'r') { $('btnReset').click(); e.preventDefault(); return; }
+      if (k === 's') { $('btnRandom').click(); e.preventDefault(); return; }
+      if (k === 'c') { copySummary(); e.preventDefault(); return; }
+    }
+  });
+
+  var secret = '';
+
+  /* ---------- the chalk burst (say the name of a big fall) ---------- */
+
+  function chalkBurst() {
+    var box = el.climber.getBoundingClientRect();
+    var cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    if (!isFinite(cx)) { cx = window.innerWidth / 2; cy = window.innerHeight / 2; }
+    for (var i = 0; i < 34; i++) {
+      var p = document.createElement('div');
+      p.className = 'chalk';
+      var ang = Math.random() * Math.PI * 2;
+      var dist = 40 + Math.random() * 180;
+      p.style.left = cx + 'px';
+      p.style.top = cy + 'px';
+      p.style.opacity = '0.9';
+      p.style.transition = 'transform .85s cubic-bezier(.2,.7,.3,1), opacity .85s ease';
+      document.body.appendChild(p);
+      (function (node, dx, dy, sz) {
+        node.style.width = sz + 'px'; node.style.height = sz + 'px';
+        requestAnimationFrame(function () {
+          node.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          node.style.opacity = '0';
+        });
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1000);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist + 40, 4 + Math.random() * 6);
+    }
+    toast('Take! \u2014 chalk everywhere.');
+  }
+
+  /* ---------- boot ---------- */
+
+  (function boot() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (saved && typeof saved === 'object') {
+          if (isFinite(saved.L)) state.L = Math.min(60, Math.max(2, +saved.L));
+          if (isFinite(saved.h)) state.h = Math.min(40, Math.max(0.2, +saved.h));
+          if (isFinite(saved.m)) state.m = Math.min(140, Math.max(40, +saved.m));
+          if (ropeById(saved.rope).id === saved.rope) state.rope = saved.rope;
+        }
+      }
+    } catch (e) {}
+    draw(false);
+  })();
+
+  // fonts are declared in the head; nudge the browser to fetch the faces we draw with
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Fjalla One"').catch(function () {});
+    document.fonts.load('400 16px "Schibsted Grotesk"').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
