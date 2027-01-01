@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick &amp; Mix — spot the three-card set</title>
+<meta name="description" content="Twelve cards sit on a sweets counter. Pick three that share every flavour or share none of them. Hints, a timer, a best score and your game all stay in the tab.">
+<meta name="theme-color" content="#fff4e1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff3d7f'/%3E%3Ccircle cx='10' cy='16' r='4' fill='%23fff4e1'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ffe14a'/%3E%3Ccircle cx='22' cy='16' r='4' fill='%231fc79b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Nunito:wght@400;600;800&family=SUSE+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --cream:#fff4e1;
+    --paper:#fffcf4;
+    --ink:#2b1633;
+    --pink:#ff3d7f;
+    --orange:#ff9a1f;
+    --mint:#1fc79b;
+    --lemon:#ffe14a;
+    --grape:#7a5cff;
+    --sky:#39b8ff;
+    --disp:"Shrikhand",Georgia,"Times New Roman",serif;
+    --body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"SUSE Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  }
+  body{
+    min-height:100vh;
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+    color:var(--ink);
+    background-color:var(--cream);
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(255,61,127,.12) 0 4px, rgba(255,61,127,0) 4.6px),
+      radial-gradient(circle at 50% 0, rgba(255,225,74,.30) 0, rgba(255,225,74,0) 46vw);
+    background-size:38px 38px, 100% 100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,p{ margin:0; }
+  button{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--grape); outline-offset:3px; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---------- awning ---------- */
+  .awning{
+    height:20px;
+    background:repeating-linear-gradient(90deg, var(--pink) 0 20px, #fff8ec 20px 40px);
+    position:relative; z-index:3;
+  }
+  .awning::after{
+    content:"";
+    position:absolute; left:0; right:0; top:100%; height:15px;
+    background-image:
+      radial-gradient(circle at 10px 0, var(--pink) 10px, rgba(255,61,127,0) 10.6px),
+      radial-gradient(circle at 30px 0, #fff8ec 10px, rgba(255,248,236,0) 10.6px);
+    background-size:40px 15px; background-repeat:repeat-x;
+  }
+
+  .shop{ max-width:1000px; margin:0 auto; padding:clamp(26px,4vw,44px) clamp(14px,3vw,28px) 30px; }
+
+  /* ---------- sign ---------- */
+  .counter{ display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end; justify-content:space-between; }
+  .kicker{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:rgba(43,22,51,.55);
+  }
+  h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(42px,9.5vw,86px); line-height:.94;
+    letter-spacing:.5px; margin:2px 0 0; color:var(--ink);
+    text-shadow:4px 4px 0 var(--lemon);
+  }
+  h1 i{ font-style:normal; color:var(--pink); }
+  .lede{ font-size:clamp(15px,2.2vw,18px); font-weight:600; color:rgba(43,22,51,.72); margin-top:8px; }
+
+  .till{ display:flex; flex-wrap:wrap; gap:8px; }
+  .stat{
+    display:flex; flex-direction:column; gap:1px;
+    min-width:82px; padding:7px 14px 8px;
+    background:var(--paper); border:2.5px solid var(--ink); border-radius:14px;
+    box-shadow:3px 3px 0 var(--ink);
+  }
+  .stat .k{ font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:rgba(43,22,51,.6); }
+  .stat b{ font-family:var(--mono); font-weight:600; font-size:22px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat.best b{ color:var(--pink); }
+
+  /* ---------- tray ---------- */
+  .tray{ margin-top:clamp(20px,3vw,30px); }
+  .board{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(8px,1.6vw,14px); }
+  .card{
+    position:relative; display:block; width:100%; aspect-ratio:5/6; padding:6%;
+    background:var(--paper); border:2.5px solid var(--ink); border-radius:16px;
+    box-shadow:4px 4px 0 var(--ink); cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  @media (hover:hover){
+    .card:hover{ transform:translate(-1px,-2px); box-shadow:6px 6px 0 var(--ink); }
+  }
+  .card:active{ transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
+  .card svg{ display:block; width:100%; height:100%; }
+  .card .idx{
+    position:absolute; top:5px; left:8px; font-family:var(--mono); font-size:10px;
+    color:rgba(43,22,51,.42); letter-spacing:.06em;
+  }
+  .card.on{
+    background:#fff9cf; transform:translate(-2px,-3px);
+    box-shadow:7px 7px 0 var(--ink); outline:4px solid var(--mint); outline-offset:2px;
+  }
+  .card.on .idx{ color:var(--ink); }
+  .card.good{ outline:4px solid var(--mint); outline-offset:2px; animation:pop .3s ease; }
+  .card.bad{ outline:4px solid var(--pink); outline-offset:2px; animation:shake .34s ease; }
+  .card.hint{ outline:4px dashed var(--grape); outline-offset:2px; animation:pulse 1s ease-in-out infinite; }
+  @keyframes pop{ 50%{ transform:scale(1.07) rotate(2deg); } }
+  @keyframes shake{ 25%{ transform:translateX(-5px) rotate(-2deg); } 75%{ transform:translateX(5px) rotate(2deg); } }
+  @keyframes pulse{ 50%{ background:#f2ecff; } }
+
+  .over{
+    grid-column:1/-1; text-align:center; padding:26px 16px;
+    background:var(--paper); border:2.5px dashed var(--ink); border-radius:20px;
+  }
+  .over .overt{ font-family:var(--disp); font-size:clamp(28px,5vw,42px); line-height:1; }
+  .over .sum{ font-family:var(--mono); font-size:14px; margin-top:8px; color:rgba(43,22,51,.75); }
+  .over .btn{ margin-top:14px; }
+
+  .tally{
+    margin-top:10px; font-family:var(--mono); font-size:12.5px; letter-spacing:.02em;
+    color:rgba(43,22,51,.7);
+  }
+  .tally b{ background:var(--lemon); padding:1px 7px; border-radius:6px; border:1.5px solid var(--ink); }
+
+  /* ---------- rail ---------- */
+  .rail{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
+  .btn{
+    font-family:var(--body); font-weight:800; font-size:15px; letter-spacing:.01em;
+    padding:10px 18px; border-radius:999px; border:2.5px solid var(--ink);
+    background:var(--paper); box-shadow:3px 3px 0 var(--ink); cursor:pointer;
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .btn.primary{ background:var(--pink); color:#fff8ec; }
+  .btn.ghost{ background:var(--lemon); }
+  .switch{
+    display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:14px;
+    padding:8px 14px 8px 10px; border:2.5px solid var(--ink); border-radius:999px;
+    background:var(--paper); box-shadow:3px 3px 0 var(--ink); cursor:pointer; user-select:none;
+  }
+  .switch input{ appearance:none; -webkit-appearance:none; width:34px; height:20px; border-radius:999px;
+    background:#e6dccb; border:2px solid var(--ink); position:relative; cursor:pointer; margin:0; transition:background .15s ease; }
+  .switch input::after{ content:""; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%;
+    background:var(--ink); transition:transform .15s ease; }
+  .switch input:checked{ background:var(--mint); }
+  .switch input:checked::after{ transform:translateX(14px); }
+
+  .msg{
+    min-height:22px; margin-top:12px; font-size:14.5px; font-weight:600; color:rgba(43,22,51,.78);
+  }
+
+  /* ---------- how to ---------- */
+  .how{ margin-top:18px; background:var(--paper); border:2.5px solid var(--ink); border-radius:18px; box-shadow:4px 4px 0 var(--ink); overflow:hidden; }
+  .how summary{
+    cursor:pointer; padding:12px 18px; font-weight:800; font-size:15px; list-style:none;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .how summary::-webkit-details-marker{ display:none; }
+  .how summary::after{ content:"+"; font-family:var(--mono); font-size:20px; line-height:1; }
+  .how[open] summary::after{ content:"\2013"; }
+  .howbody{ padding:0 18px 16px; font-size:15px; }
+  .howbody p{ margin:0 0 10px; }
+  .howbody ul{ margin:0 0 10px; padding-left:20px; }
+  .howbody li{ margin-bottom:5px; }
+  .howbody b{ font-weight:800; }
+  .keys{ font-family:var(--mono); font-size:12.5px; color:rgba(43,22,51,.7); }
+  kbd{
+    font-family:var(--mono); font-size:11.5px; padding:1px 6px; border-radius:6px;
+    border:1.5px solid var(--ink); background:#fff3d4; box-shadow:0 1.5px 0 var(--ink);
+  }
+
+  /* ---------- footer ---------- */
+  .foot{ margin-top:22px; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; justify-content:space-between; }
+  .footline{ font-size:13.5px; color:rgba(43,22,51,.6); }
+  .footlinks{ display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:12.5px; }
+  .footlinks a{ color:var(--ink); text-decoration:none; border-bottom:2px solid var(--pink); padding-bottom:1px; }
+  .footlinks a:hover{ background:var(--lemon); }
+  .sweet{ color:rgba(43,22,51,.35); cursor:default; font-size:11px; }
+
+  /* ---------- jelly (found by a certain old cheat code) ---------- */
+  body.jelly .card{ animation:wobble .7s ease-in-out infinite; }
+  body.jelly .card:nth-child(3n){ animation-delay:.12s; }
+  body.jelly .card:nth-child(3n+1){ animation-delay:.24s; }
+  @keyframes wobble{ 50%{ transform:translateY(-4px) rotate(1.6deg); } }
+
+  .sprinkles{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:70; }
+  .sprinkles i{ position:absolute; top:-18px; width:9px; height:15px; border-radius:3px; animation:fall linear forwards; }
+  @keyframes fall{ to{ transform:translateY(108vh) rotate(760deg); } }
+
+  @media (max-width:640px){
+    .board{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .stat{ min-width:72px; padding:6px 12px 7px; }
+    .stat b{ font-size:19px; }
+    .rail{ gap:8px; }
+    .btn{ padding:9px 15px; font-size:14.5px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card,.btn{ transition:none; }
+    .card.good,.card.bad,.card.hint,body.jelly .card{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="awning" aria-hidden="true"></div>
+
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <pattern id="st0" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#ff2e6e" stroke-width="2.4"/>
+    </pattern>
+    <pattern id="st1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#ff9a1f" stroke-width="2.4"/>
+    </pattern>
+    <pattern id="st2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#7a5cff" stroke-width="2.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<main class="shop">
+
+  <header class="counter">
+    <div class="sign">
+      <p class="kicker">Daily Drop &middot; sweets counter</p>
+      <h1>Pick <i>&amp;</i> Mix</h1>
+      <p class="lede">Three cards, four flavours, one rule.</p>
+    </div>
+    <div class="till" role="group" aria-label="Your score">
+      <div class="stat"><span class="k">Sets</span><b id="statSets">0</b></div>
+      <div class="stat"><span class="k">Misses</span><b id="statMiss">0</b></div>
+      <div class="stat"><span class="k">Time</span><b id="statTime">00:00</b></div>
+      <div class="stat best"><span class="k">Best</span><b id="statBest">0</b></div>
+    </div>
+  </header>
+
+  <section class="tray" aria-label="Cards on the counter">
+    <div class="board" id="board" role="group" aria-label="Twelve cards. Pick three that make a set."></div>
+    <p class="tally" id="tally" hidden></p>
+  </section>
+
+  <div class="rail">
+    <button class="btn primary" id="newBtn" type="button">New deal</button>
+    <button class="btn" id="hintBtn" type="button">Hint</button>
+    <button class="btn ghost" id="copyBtn" type="button">Copy result</button>
+    <label class="switch"><input type="checkbox" id="countChk"><span>Count sets on the counter</span></label>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+  <details class="how" id="how">
+    <summary>How to play</summary>
+    <div class="howbody">
+      <p>Each card carries four flavours: a <b>number</b> of symbols (one, two or three), a <b>shape</b> (oval, diamond or squiggle), a <b>fill</b> (solid, striped or open) and a <b>colour</b> (pink, orange or violet).</p>
+      <p>Three cards make a <b>set</b> when, for each of the four flavours separately, all three cards are the same <i>or</i> all three are different. Get all four flavours right at once and the cards go.</p>
+      <ul>
+        <li>Tap or click a card to pick it. Three picked cards are checked straight away.</li>
+        <li>A right pick swaps in three fresh cards from the tray. When no set is left, three more are dealt.</li>
+        <li>A wrong pick costs a miss. <b>Hint</b> rings one set that is on the table.</li>
+        <li>The tray closes when the deck runs out and no set remains. Your score, timer, best and the deal itself are kept in this browser.</li>
+      </ul>
+      <p class="keys"><kbd>1</kbd>&ndash;<kbd>9</kbd> pick a card &middot; <kbd>Tab</kbd> or arrows move &middot; <kbd>Enter</kbd> chooses &middot; <kbd>N</kbd> new deal &middot; <kbd>H</kbd> hint &middot; <kbd>C</kbd> copy &middot; <kbd>?</kbd> this panel</p>
+    </div>
+  </details>
+
+  <footer class="foot">
+    <p class="footline">A small Daily Drop toy &mdash; nothing to install, nothing to sign into.</p>
+    <p class="footlinks">
+      <a href="../../index.html">all of Daily Drop</a>
+      <span class="sweet" title="sweet things come to those who type">&loz;</span>
+    </p>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- model ---------- */
+  var COLOURS = [
+    { name: 'pink', hex: '#ff2e6e' },
+    { name: 'orange', hex: '#ff9a1f' },
+    { name: 'violet', hex: '#7a5cff' }
+  ];
+  var SHAPES = ['oval', 'diamond', 'squiggle'];
+  var SHADES = ['solid', 'striped', 'open'];
+  var COUNTS = ['one', 'two', 'three'];
+
+  var KEY = 'pickandmix.v1';
+
+  var boardEl = document.getElementById('board');
+  var tallyEl = document.getElementById('tally');
+  var msgEl = document.getElementById('msg');
+  var howEl = document.getElementById('how');
+  var countChk = document.getElementById('countChk');
+  var statSets = document.getElementById('statSets');
+  var statMiss = document.getElementById('statMiss');
+  var statTime = document.getElementById('statTime');
+  var statBest = document.getElementById('statBest');
+
+  var S = null;
+  var sel = [];
+  var lock = false;
+
+  function decode(code) {
+    return {
+      n: code % 3,
+      s: Math.floor(code / 3) % 3,
+      f: Math.floor(code / 9) % 3,
+      c: Math.floor(code / 27) % 3
+    };
+  }
+  function isSet(a, b, c) {
+    var A = decode(a), B = decode(b), C = decode(c);
+    return ((A.n + B.n + C.n) % 3 === 0) &&
+           ((A.s + B.s + C.s) % 3 === 0) &&
+           ((A.f + B.f + C.f) % 3 === 0) &&
+           ((A.c + B.c + C.c) % 3 === 0);
+  }
+  function allSets(board) {
+    var out = [], i, j, k, n = board.length;
+    for (i = 0; i < n; i++) {
+      for (j = i + 1; j < n; j++) {
+        for (k = j + 1; k < n; k++) {
+          if (isSet(board[i], board[j], board[k])) out.push([i, j, k]);
+        }
+      }
+    }
+    return out;
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------- card art ---------- */
+  function squiggleShape(y) {
+    var halfW = 29, amp = 6.4, band = 6.3, N = 26, top = [], bot = [], i, t, x, yc, dy, L, nx, ny;
+    for (i = 0; i <= N; i++) {
+      t = i / N;
+      x = 50 - halfW + 2 * halfW * t;
+      yc = y + amp * Math.sin(2 * Math.PI * t);
+      dy = amp * 2 * Math.PI * Math.cos(2 * Math.PI * t) / (2 * halfW);
+      L = Math.sqrt(1 + dy * dy);
+      nx = -dy / L; ny = 1 / L;
+      top.push((x + nx * band).toFixed(1) + ' ' + (yc + ny * band).toFixed(1));
+      bot.push((x - nx * band).toFixed(1) + ' ' + (yc - ny * band).toFixed(1));
+    }
+    var d = 'M' + top[0] + ' L' + top.slice(1).join(' L');
+    d += ' A' + band + ' ' + band + ' 0 0 1 ' + bot[N];
+    for (i = N - 1; i >= 0; i--) d += ' L' + bot[i];
+    d += ' A' + band + ' ' + band + ' 0 0 1 ' + top[0] + ' Z';
+    return '<path d="' + d + '"/>';
+  }
+
+  function symbolSvg(shape, colour, shade, y) {
+    var hex = COLOURS[colour].hex;
+    var fill = shade === 0 ? hex : (shade === 1 ? 'url(#st' + colour + ')' : 'none');
+    var stroke = shade === 0 ? 'none' : hex;
+    var sw = shade === 1 ? 2.2 : 2.6;
+    var inner;
+    if (shape === 0) {
+      inner = '<ellipse cx="50" cy="' + y + '" rx="30" ry="11"/>';
+    } else if (shape === 1) {
+      inner = '<path d="M50 ' + (y - 12) + ' L79 ' + y + ' L50 ' + (y + 12) + ' L21 ' + y + ' Z" stroke-linejoin="round"/>';
+    } else {
+      inner = squiggleShape(y);
+    }
+    return '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '">' + inner + '</g>';
+  }
+
+  function cardSvg(d) {
+    var ys = d.n === 0 ? [60] : (d.n === 1 ? [36, 84] : [24, 60, 96]);
+    var body = '';
+    for (var i = 0; i < ys.length; i++) body += symbolSvg(d.s, d.c, d.f, ys[i]);
+    return '<svg viewBox="0 0 100 120" aria-hidden="true" focusable="false">' + body + '</svg>';
+  }
+
+  function cardLabel(d) {
+    return COUNTS[d.n] + ' ' + SHADES[d.f] + ' ' + COLOURS[d.c].name + ' ' + SHAPES[d.s] +
+      (d.n === 0 ? '' : 's');
+  }
+
+  /* ---------- state ---------- */
+  function freshState() {
+    return {
+      board: [], deck: [],
+      score: 0, misses: 0, hints: 0,
+      elapsed: 0, since: Date.now(), running: true, done: false,
+      showCount: false,
+      bestSets: 0, bestTime: 0, games: 0, cleared: 0
+    };
+  }
+
+  function elapsedNow() {
+    return S.elapsed + (S.running ? Date.now() - S.since : 0);
+  }
+
+  function save() {
+    try {
+      S.elapsed = elapsedNow();
+      S.since = Date.now();
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch (e) { /* storage may be unavailable on file:// */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.board) || !Array.isArray(o.deck)) return null;
+      var all = o.board.concat(o.deck), seen = {}, i;
+      if (all.length === 0) return null;
+      for (i = 0; i < all.length; i++) {
+        var v = all[i];
+        if (typeof v !== 'number' || v < 0 || v > 80 || v % 1 !== 0 || seen[v]) return null;
+        seen[v] = 1;
+      }
+      var base = freshState();
+      for (var k in base) if (!(k in o)) o[k] = base[k];
+      o.since = Date.now();
+      return o;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- flow ---------- */
+  function afterSet() {
+    var guard = 0;
+    while (S.board.length < 12 && S.deck.length > 0) S.board.push(S.deck.pop());
+    while (S.deck.length > 0 && S.board.length > 0 && allSets(S.board).length === 0 && guard++ < 20) {
+      var take = Math.min(3, S.deck.length);
+      for (var t = 0; t < take; t++) S.board.push(S.deck.pop());
+    }
+    if (S.board.length === 0 && S.deck.length === 0) endGame();
+    else if (allSets(S.board).length === 0 && S.deck.length === 0) endGame();
+  }
+
+  function endGame() {
+    if (S.done) return;
+    S.done = true;
+    S.elapsed = elapsedNow();
+    S.running = false;
+    S.games++;
+    if (S.score > S.bestSets) S.bestSets = S.score;
+    var cleared = S.board.length === 0 && S.deck.length === 0;
+    if (cleared) {
+      S.cleared++;
+      if (!S.bestTime || S.elapsed < S.bestTime) S.bestTime = S.elapsed;
+      msg('Tray cleared \u2014 ' + S.score + ' sets in ' + fmt(S.elapsed) + '. Sweet picking.');
+    } else {
+      msg('No sets left on the counter and the tray is empty. Press New deal for another.');
+    }
+    save();
+    render();
+  }
+
+  function newGame() {
+    var deck = shuffle(Array.from({ length: 81 }, function (_, i) { return i; }));
+    S.board = deck.splice(0, 12);
+    S.deck = deck;
+    S.score = 0; S.misses = 0; S.hints = 0;
+    S.elapsed = 0; S.since = Date.now(); S.running = true; S.done = false;
+    sel = []; lock = false;
+    afterSet();
+    save();
+    render();
+    if (!S.done) msg('A fresh tray. Find a set.');
+  }
+
+  /* ---------- play ---------- */
+  function pick(i) {
+    if (lock || S.done || i < 0 || i >= S.board.length) return;
+    var at = sel.indexOf(i);
+    if (at >= 0) {
+      sel.splice(at, 1);
+    } else {
+      if (sel.length >= 3) return;
+      sel.push(i);
+    }
+    renderBoard();
+    if (sel.length === 3) check();
+  }
+
+  function mark(i, cls) {
+    var el = boardEl.querySelector('[data-i="' + i + '"]');
+    if (el) el.classList.add(cls);
+  }
+
+  function check() {
+    var a = S.board[sel[0]], b = S.board[sel[1]], c = S.board[sel[2]];
+    var picked = sel.slice();
+    if (isSet(a, b, c)) {
+      lock = true;
+      S.score++;
+      picked.forEach(function (i) { mark(i, 'good'); });
+      msg('Set \u2014 ' + cardLabel(decode(a)) + ', ' + cardLabel(decode(b)) + ' and ' + cardLabel(decode(c)) + '.');
+      save();
+      updateStats();
+      setTimeout(function () {
+        picked.sort(function (x, y) { return y - x; });
+        picked.forEach(function (i) { S.board.splice(i, 1); });
+        sel = [];
+        afterSet();
+        lock = false;
+        save();
+        render();
+      }, 330);
+    } else {
+      lock = true;
+      S.misses++;
+      picked.forEach(function (i) { mark(i, 'bad'); });
+      msg('Not a set \u2014 each flavour must be all the same or all different.');
+      save();
+      updateStats();
+      setTimeout(function () {
+        sel = [];
+        lock = false;
+        save();
+        render();
+      }, 640);
+    }
+  }
+
+  function hint() {
+    if (lock || S.done) return;
+    var sets = allSets(S.board);
+    if (!sets.length) { msg('No set on this table \u2014 try New deal.'); return; }
+    var pickSet = sets[Math.floor(Math.random() * sets.length)];
+    S.hints++;
+    pickSet.forEach(function (i) { mark(i, 'hint'); });
+    setTimeout(function () {
+      Array.prototype.forEach.call(boardEl.querySelectorAll('.hint'), function (el) {
+        el.classList.remove('hint');
+      });
+    }, 2400);
+    msg('Hint: three cards are ringing. ' + sets.length + ' set' + (sets.length === 1 ? '' : 's') + ' on the counter.');
+    save();
+  }
+
+  /* ---------- views ---------- */
+  function fmt(ms) {
+    var t = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(t / 60), s = t % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function renderBoard() {
+    if (S.board.length === 0) {
+      boardEl.innerHTML =
+        '<div class="over">' +
+          '<p class="overt">Closing time</p>' +
+          '<p class="sum">' + S.score + ' sets &middot; ' + S.misses + ' misses &middot; ' + fmt(S.elapsed) + '</p>' +
+          '<button class="btn primary" type="button" id="overNew">New deal</button>' +
+        '</div>';
+      var nb = document.getElementById('overNew');
+      if (nb) nb.addEventListener('click', newGame);
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < S.board.length; i++) {
+      var code = S.board[i], d = decode(code), on = sel.indexOf(i) >= 0;
+      html += '<button class="card' + (on ? ' on' : '') + '" type="button" data-i="' + i + '" ' +
+        'aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Card ' + (i + 1) + ': ' + cardLabel(d) + '">' +
+        cardSvg(d) + '<span class="idx" aria-hidden="true">' + (i + 1) + '</span></button>';
+    }
+    boardEl.innerHTML = html;
+  }
+
+  function updateStats() {
+    statSets.textContent = S.score;
+    statMiss.textContent = S.misses;
+    statTime.textContent = fmt(elapsedNow());
+    statBest.textContent = S.bestSets;
+  }
+
+  function renderTally() {
+    if (!S.showCount) { tallyEl.hidden = true; return; }
+    tallyEl.hidden = false;
+    var n = allSets(S.board).length;
+    tallyEl.innerHTML = 'sets on the counter: <b>' + n + '</b> &middot; hints used: <b>' + S.hints + '</b>';
+  }
+
+  function render() {
+    renderBoard();
+    updateStats();
+    renderTally();
+  }
+
+  function msg(t) { msgEl.textContent = t; }
+
+  /* ---------- export ---------- */
+  function resultText() {
+    return 'Pick & Mix \u2014 Daily Drop\n' +
+      'Sets: ' + S.score + ' \u00b7 Misses: ' + S.misses + ' \u00b7 Time: ' + fmt(elapsedNow()) +
+      ' \u00b7 Hints: ' + S.hints + '\n' +
+      'Best: ' + S.bestSets + ' sets' + (S.bestTime ? ' \u00b7 quickest clear ' + fmt(S.bestTime) : '');
+  }
+
+  function copyResult() {
+    var text = resultText();
+    function done(ok) {
+      msg(ok ? 'Result copied to the clipboard.' : 'Copy blocked \u2014 here it is: ' + text.replace(/\n/g, ' \u00b7 '));
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { legacyCopy(text, done); });
+    } else {
+      legacyCopy(text, done);
+    }
+  }
+
+  function legacyCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    cb(ok);
+  }
+
+  /* ---------- easter egg ---------- */
+  var KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  var kpos = 0;
+
+  function jelly() {
+    document.body.classList.add('jelly');
+    setTimeout(function () { document.body.classList.remove('jelly'); }, 9000);
+    sprinkles(70);
+    msg('Jelly mode. The whole tray wobbles.');
+  }
+
+  function sprinkles(n) {
+    var box = document.createElement('div');
+    box.className = 'sprinkles';
+    var cols = ['#ff3d7f', '#ff9a1f', '#ffe14a', '#1fc79b', '#7a5cff', '#39b8ff'];
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.background = cols[i % cols.length];
+      s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+      s.style.animationDelay = (Math.random() * 0.7) + 's';
+      s.style.transform = 'rotate(' + Math.floor(Math.random() * 180) + 'deg)';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4200);
+  }
+
+  /* ---------- wiring ---------- */
+  boardEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.card') : null;
+    if (!el) return;
+    pick(+el.getAttribute('data-i'));
+  });
+
+  document.getElementById('newBtn').addEventListener('click', newGame);
+  document.getElementById('hintBtn').addEventListener('click', hint);
+  document.getElementById('copyBtn').addEventListener('click', copyResult);
+
+  countChk.addEventListener('change', function () {
+    S.showCount = countChk.checked;
+    save();
+    renderTally();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    /* the old cheat code still works */
+    if (e.key === KONAMI[kpos]) {
+      kpos++;
+      if (kpos === KONAMI.length) { kpos = 0; jelly(); }
+    } else {
+      kpos = (e.key === KONAMI[0]) ? 1 : 0;
+    }
+
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.key >= '1' && e.key <= '9') {
+      var i = +e.key - 1;
+      if (i < S.board.length) { e.preventDefault(); pick(i); }
+      return;
+    }
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); newGame(); return; }
+    if (e.key === 'h' || e.key === 'H') { e.preventDefault(); hint(); return; }
+    if (e.key === 'c' || e.key === 'C') { e.preventDefault(); copyResult(); return; }
+    if (e.key === '?') { e.preventDefault(); howEl.open = !howEl.open; return; }
+
+    /* arrow keys walk the grid when focus is inside it */
+    if (e.key.indexOf('Arrow') === 0 && boardEl.contains(document.activeElement)) {
+      var cards = Array.prototype.slice.call(boardEl.querySelectorAll('.card'));
+      var cur = cards.indexOf(document.activeElement);
+      if (cur < 0) return;
+      var cols = getComputedStyle(boardEl).gridTemplateColumns.split(' ').length || 4;
+      var next = cur;
+      if (e.key === 'ArrowRight') next = cur + 1;
+      else if (e.key === 'ArrowLeft') next = cur - 1;
+      else if (e.key === 'ArrowDown') next = cur + cols;
+      else if (e.key === 'ArrowUp') next = cur - cols;
+      if (next >= 0 && next < cards.length) { e.preventDefault(); cards[next].focus(); }
+    }
+  });
+
+  setInterval(function () {
+    if (S && S.running) statTime.textContent = fmt(elapsedNow());
+  }, 250);
+
+  window.addEventListener('beforeunload', save);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+
+  /* ---------- boot ---------- */
+  var stored = load();
+  if (stored) {
+    S = stored;
+    countChk.checked = !!S.showCount;
+    if (S.done) msg('The last tray is finished \u2014 press New deal to open another.');
+    else msg('Welcome back \u2014 your tray is where you left it.');
+    render();
+  } else {
+    S = freshState();
+    countChk.checked = false;
+    newGame();
+  }
+})();
+</script>
+</body>
+</html>

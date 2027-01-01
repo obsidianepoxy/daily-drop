@@ -836,5 +836,19 @@
       "Wix Madefor Text",
       "Atkinson Hyperlegible Mono"
     ]
+  },
+  {
+    "slug": "pick-and-mix",
+    "title": "Pick & Mix — spot the three-card set",
+    "blurb": "Twelve cards on a sweets counter: click three that share every flavour or share none of them. A wrong pick costs a miss, a hint rings a set, and your score, timer and deal stay in the tab.",
+    "category": "game",
+    "theme": "sweetshop-pick-and-mix",
+    "date": "2027-01-01",
+    "file": "drops/pick-and-mix/index.html",
+    "fonts": [
+      "Shrikhand",
+      "Nunito",
+      "SUSE Mono"
+    ]
   }
 ]
