@@ -795,5 +795,19 @@
       "Instrument Sans",
       "Azeret Mono"
     ]
+  },
+  {
+    "slug": "domewright",
+    "title": "Domewright — geodesic sphere strut lengths",
+    "blurb": "Set a frequency and a diameter and it builds the strut schedule of a class-I geodesic sphere: every chord factor, length, count and hub, a wireframe you can turn, and a CSV cut list.",
+    "category": "geometry",
+    "theme": "deep-moss-wireframe-bench",
+    "date": "2027-01-01",
+    "file": "drops/domewright/index.html",
+    "fonts": [
+      "Lilita One",
+      "Reddit Sans",
+      "Cascadia Mono"
+    ]
   }
 ]
