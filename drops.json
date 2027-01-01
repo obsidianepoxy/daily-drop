@@ -1078,5 +1078,18 @@
       "Bellefair",
       "Faustina"
     ]
+  },
+  {
+    "slug": "light-character",
+    "title": "Light Character — read a lighthouse's rhythm",
+    "blurb": "Type the light character printed on a chart, like Fl(2) 10s 24m 14M, and the beam sweeps to its rhythm: a timeline you can scrub, flash and eclipse lengths, flashes per minute, colours, height and range.",
+    "category": "navigation",
+    "theme": "night-watch-beam-on-ink",
+    "date": "2027-01-02",
+    "file": "drops/light-character/index.html",
+    "fonts": [
+      "Syncopate",
+      "Exo 2"
+    ]
   }
 ]

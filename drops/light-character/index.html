@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Character — read a lighthouse's rhythm</title>
+<meta name="description" content="Type the light character printed on a chart, like Fl(2) 10s 24m 14M, and watch the beam sweep to its rhythm: timeline, flash and eclipse lengths, flashes per minute, colours, height and range.">
+<meta name="theme-color" content="#04080f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23071018'/%3E%3Cpath d='M16 16 L27 12 L27 20 Z' fill='%23ffd98a'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff3c9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --ink:#04080f;
+    --panel:rgba(9,20,31,.88);
+    --line:rgba(140,186,214,.16);
+    --line-2:rgba(140,186,214,.34);
+    --paper:#d9e8f2;
+    --mut:#6d8a9c;
+    --lamp:#ffe3a6;
+    --amber:#ffb84d;
+    --red:#ff6a4d;
+    --disp:"Syncopate",ui-sans-serif,system-ui,sans-serif;
+    --body:"Exo 2",ui-sans-serif,system-ui,sans-serif;
+  }
+  body{
+    font-family:var(--body); font-size:15px; line-height:1.5; color:var(--paper);
+    background-color:var(--ink);
+    background-image:radial-gradient(1100px 620px at 50% -10%, #0c2436 0%, rgba(12,36,54,0) 62%);
+    background-attachment:fixed;
+    min-height:100vh; overflow-x:hidden;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:clamp(10px,2vw,22px) clamp(12px,3vw,26px) 40px; }
+
+  /* ---- thin top bar ---- */
+  .bar{ display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+    padding-bottom:8px; margin-bottom:clamp(10px,1.6vw,16px);
+    border-bottom:1px solid var(--line); }
+  .bar span{ font-family:var(--disp); font-weight:400; font-size:9.5px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--mut); }
+  .bar .bar-r{ color:#41596a; }
+
+  /* ---- hero ---- */
+  .hero{ position:relative; border:1px solid var(--line); border-radius:9px; overflow:hidden;
+    background:#02060b; transition:box-shadow .35s ease; }
+  .hero.lit{ box-shadow:0 0 70px -12px rgba(255,214,130,.38), inset 0 0 0 1px rgba(255,214,130,.10); }
+  #scene{ display:block; width:100%; height:clamp(230px,40vh,410px); }
+  .hero-top{ position:absolute; inset:0; padding:clamp(12px,2.1vw,24px); pointer-events:none;
+    display:flex; flex-direction:column; }
+  h1{ margin:0; font-family:var(--disp); font-weight:700; font-size:clamp(1.05rem,4.3vw,2.45rem);
+    line-height:1.06; letter-spacing:.005em; text-transform:uppercase; color:#f3f9fd;
+    text-shadow:0 2px 26px rgba(0,0,0,.85); }
+  .tag{ margin:8px 0 0; font-family:var(--disp); font-weight:400; font-size:clamp(8.5px,1.25vw,10.5px);
+    letter-spacing:.3em; text-transform:uppercase; color:var(--amber); }
+  .phase{ margin-top:auto; display:flex; align-items:center; gap:9px;
+    font-size:13px; letter-spacing:.02em; color:#c6dbe8; text-shadow:0 1px 10px rgba(0,0,0,.9); }
+  .phase .dot{ width:9px; height:9px; border-radius:50%; background:#2c4354;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12); transition:background .08s linear, box-shadow .08s linear; flex:none; }
+  .phase.on .dot{ background:var(--lamp); box-shadow:0 0 14px 3px rgba(255,217,138,.8); }
+  .phase b{ font-weight:600; letter-spacing:.14em; font-size:10.5px; text-transform:uppercase; }
+
+  /* ---- tape ---- */
+  .tape-box{ margin-top:10px; border:1px solid var(--line); border-radius:9px; background:var(--panel);
+    padding:9px 11px 3px; }
+  .tape-box .lbl{ display:flex; justify-content:space-between; font-family:var(--disp); font-size:9px;
+    letter-spacing:.28em; text-transform:uppercase; color:var(--mut); padding:0 2px 2px; }
+  #tape{ display:block; width:100%; height:92px; cursor:ew-resize; touch-action:none; border-radius:6px; }
+  #tape:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+
+  /* ---- layout ---- */
+  .grid{ display:grid; gap:clamp(10px,1.6vw,16px); margin-top:clamp(10px,1.6vw,16px);
+    grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); align-items:start; }
+  @media (max-width:840px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{ border:1px solid var(--line); border-radius:9px; background:var(--panel);
+    padding:clamp(13px,1.9vw,19px); }
+  .panel h2{ margin:0 0 12px; font-family:var(--disp); font-weight:400; font-size:9.5px;
+    letter-spacing:.3em; text-transform:uppercase; color:var(--mut); }
+
+  /* ---- the code field ---- */
+  .field{ display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line-2); }
+  .field:focus-within{ border-color:var(--amber); }
+  .field .hash{ color:var(--amber); font-weight:700; font-size:18px; opacity:.8; }
+  #code{ flex:1; min-width:0; background:transparent; border:0; outline:0; color:#fff;
+    font-family:var(--body); font-weight:600; font-size:clamp(17px,2.3vw,21px); letter-spacing:.045em;
+    padding:11px 0; caret-color:var(--amber); }
+  #code::placeholder{ color:#45606f; font-weight:400; letter-spacing:.02em; }
+  .hint{ margin:8px 0 0; font-size:12.5px; color:var(--mut); }
+  .hint code{ font-family:var(--body); color:#a9c3d3; letter-spacing:.03em; }
+  #err{ min-height:1.15em; margin:6px 0 0; font-size:12.5px; color:var(--red); }
+  #err:empty{ display:none; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .chip{ font-family:var(--body); font-weight:600; font-size:12px; letter-spacing:.03em;
+    color:#b9d0de; background:rgba(140,186,214,.06); border:1px solid var(--line);
+    border-radius:100px; padding:5px 11px; cursor:pointer; transition:border-color .15s, color .15s, background .15s; }
+  .chip:hover{ border-color:var(--amber); color:var(--lamp); background:rgba(255,184,77,.08); }
+  .chip:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+
+  .acts{ display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
+  .btn{ font-family:var(--body); font-weight:600; font-size:12.5px; letter-spacing:.06em;
+    color:#c3d8e6; background:transparent; border:1px solid var(--line-2); border-radius:6px;
+    padding:8px 13px; cursor:pointer; transition:border-color .15s, color .15s, background .15s; }
+  .btn:hover{ border-color:var(--amber); color:var(--lamp); }
+  .btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .btn.primary{ background:var(--amber); border-color:var(--amber); color:#0c1319; font-weight:700; }
+  .btn.primary:hover{ background:var(--lamp); border-color:var(--lamp); color:#0c1319; }
+  .btn[aria-pressed="true"]{ border-color:var(--amber); color:var(--lamp); background:rgba(255,184,77,.1); }
+
+  /* ---- sliders ---- */
+  .slider{ margin-top:16px; }
+  .slider .row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .slider label{ font-family:var(--disp); font-size:9px; letter-spacing:.24em; text-transform:uppercase; color:var(--mut); }
+  .slider .val{ font-size:13px; font-weight:600; color:var(--lamp); font-variant-numeric:tabular-nums; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent;
+    margin:6px 0 0; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{ height:2px; background:var(--line-2); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:var(--amber); border:2px solid #071018; margin-top:-6px; box-shadow:0 0 0 1px var(--amber); }
+  input[type=range]::-moz-range-track{ height:2px; background:var(--line-2); }
+  input[type=range]::-moz-range-thumb{ width:13px; height:13px; border:2px solid #071018; border-radius:50%;
+    background:var(--amber); box-shadow:0 0 0 1px var(--amber); }
+  input[type=range]:focus-visible{ outline:2px solid var(--amber); outline-offset:4px; border-radius:4px; }
+  input[type=range]:disabled{ opacity:.3; cursor:not-allowed; }
+  .mini{ font-size:11.5px; color:var(--mut); margin:4px 0 0; }
+
+  /* ---- stats ---- */
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:9px; overflow:hidden;
+    transition:opacity .2s; }
+  .stats.stale{ opacity:.4; }
+  .stat{ background:#071320; padding:12px 13px 13px; min-height:74px; }
+  .stat .k{ font-family:var(--disp); font-size:8.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--mut); }
+  .stat .v{ margin-top:7px; font-size:20px; font-weight:600; line-height:1.1; color:#eaf5fb;
+    font-variant-numeric:tabular-nums; }
+  .stat .v small{ font-size:11px; font-weight:400; color:var(--mut); margin-left:2px; letter-spacing:.03em; }
+  .stat.wide{ grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    flex-wrap:wrap; min-height:0; }
+  .stat.wide .v{ margin-top:0; font-size:15px; letter-spacing:.05em; color:var(--lamp); }
+
+  details{ margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+  summary{ cursor:pointer; font-family:var(--disp); font-size:9px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--mut); list-style:none; }
+  summary::-webkit-details-marker{ display:none; }
+  summary:hover{ color:var(--amber); }
+  summary:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  details p{ margin:10px 0 0; font-size:13px; color:#a9c3d3; line-height:1.55; }
+  details p b{ color:#e6f2f9; font-weight:600; }
+
+  .foot{ margin-top:22px; padding-top:14px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:baseline;
+    font-size:12px; color:var(--mut); }
+  .foot .egg{ cursor:default; color:#2f4656; font-size:15px; user-select:none; }
+
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,18px); opacity:0;
+    background:var(--amber); color:#0c1319; font-weight:700; font-size:12.5px; letter-spacing:.05em;
+    padding:9px 16px; border-radius:100px; pointer-events:none; transition:opacity .22s, transform .22s;
+    z-index:20; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  .keeper{ display:none; margin-top:10px; border:1px dashed rgba(255,184,77,.45); border-radius:8px;
+    padding:10px 13px; font-size:12.5px; color:var(--lamp); background:rgba(255,184,77,.06); }
+  .keeper.show{ display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><span>Daily Drop</span><span class="bar-r">navigation lights</span></div>
+
+  <section class="hero" id="hero">
+    <canvas id="scene" aria-label="Top-down view of a lighthouse sweeping its beam over the sea"></canvas>
+    <div class="hero-top">
+      <h1>Light Character</h1>
+      <p class="tag">read the rhythm off a chart</p>
+      <div class="phase" id="phase" aria-live="off"><span class="dot"></span><span id="phaseText">reading…</span></div>
+    </div>
+  </section>
+
+  <div class="tape-box">
+    <div class="lbl"><span>one period, repeated</span><span id="tapeHint">drag to scrub</span></div>
+    <canvas id="tape" tabindex="0" role="slider" aria-label="Light timeline — arrow keys to scrub"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>the character</h2>
+      <div class="field">
+        <span class="hash">#</span>
+        <input id="code" type="text" value="Fl(2) 10s 24m 14M" spellcheck="false" autocomplete="off"
+               autocapitalize="off" aria-label="Light character" placeholder="Fl(2) 10s 24m 14M">
+      </div>
+      <p class="hint">A class (<code>Fl</code> <code>Oc</code> <code>Iso</code> <code>Q</code> <code>VQ</code> <code>UQ</code> <code>LFl</code> <code>F</code> <code>Mo(A)</code>), an optional group <code>Fl(2)</code>, a period <code>10s</code>, colour <code>WRG</code>, height <code>24m</code>, range <code>14M</code>.</p>
+      <div id="err" role="alert"></div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="acts">
+        <button class="btn primary" id="btnRandom" type="button">Surprise me</button>
+        <button class="btn" id="btnCopy" type="button">Copy code</button>
+        <button class="btn" id="btnPng" type="button">Save card</button>
+        <button class="btn" id="btnReset" type="button">Reset</button>
+      </div>
+
+      <div class="slider">
+        <div class="row"><label for="flash">flash length — assumed</label><span class="val" id="flashVal">1.0 s</span></div>
+        <input id="flash" type="range" min="0.1" max="5" step="0.1" value="1" aria-label="Assumed flash length in seconds">
+        <p class="mini" id="flashNote">The chart never gives a flash length, so this is a guess you can change.</p>
+      </div>
+
+      <div class="slider">
+        <div class="row"><label id="spdLbl">playback speed</label><span class="val" id="speedVal">1×</span></div>
+        <div class="acts" style="margin-top:8px">
+          <button class="btn" id="btnPlay" type="button" aria-pressed="true">Pause</button>
+          <button class="btn" data-speed="0.5" type="button">0.5×</button>
+          <button class="btn" data-speed="1" type="button">1×</button>
+          <button class="btn" data-speed="2" type="button">2×</button>
+          <button class="btn" data-speed="4" type="button">4×</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="stats" id="stats">
+        <div class="stat"><div class="k">class</div><div class="v" id="stClass">—</div></div>
+        <div class="stat"><div class="k">period</div><div class="v" id="stPeriod">—</div></div>
+        <div class="stat"><div class="k">flashes / min</div><div class="v" id="stRate">—</div></div>
+        <div class="stat"><div class="k">flash</div><div class="v" id="stFlash">—</div></div>
+        <div class="stat"><div class="k">longest dark</div><div class="v" id="stDark">—</div></div>
+        <div class="stat"><div class="k">lit share</div><div class="v" id="stDuty">—</div></div>
+        <div class="stat wide"><div class="k">on the chart</div><div class="v" id="stChart">—</div></div>
+      </div>
+
+      <details>
+        <summary>How this reads a character</summary>
+        <p><b>F</b> fixed, steady. <b>Fl</b> flashing — flash shorter than the dark. <b>LFl</b> long flashing. <b>Oc</b> occulting — lit longer than dark. <b>Iso</b> equal light and dark. <b>Q</b> quick, 60 flashes a minute; <b>VQ</b> 120; <b>UQ</b> 240. <b>IQ</b>, <b>IVQ</b>, <b>IUQ</b> are those quick flashes in a group, usually with a period of their own. <b>Mo(A)</b> spells one letter in Morse. Colour is written with the letter — W, R, G, Y, Bu. Height is metres with a small m; range is nautical miles with a capital M.</p>
+        <p><b>Assumptions.</b> A chart never tells you how long the flash lasts, so the beam here uses a default you can change with the slider: Fl 1 s, LFl 2 s, Oc an eclipse of 1 s, Iso half and half, Q/VQ/UQ lit for 40% of the period. A group spreads its flashes evenly across the period; a compound group like Fl(2+1) leaves one extra gap before the second part.</p>
+      </details>
+
+      <div class="keeper" id="keeper"></div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <span>For watchkeepers, chartplotters and anyone who has stared at a light and wondered what the rhythm means.</span>
+    <span class="egg" title="The keeper is on watch. He answers to his own name.">&#10035;</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- data ---------- */
+  var MORSE = {A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',
+    L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',
+    X:'-..-',Y:'-.--',Z:'--..'};
+
+  var CLS = {
+    F:   {name:'Fixed'},
+    FL:  {name:'Flashing', flash:1},
+    LFL: {name:'Long flashing', flash:2},
+    OC:  {name:'Occulting', eclipse:1},
+    ISO: {name:'Isophase'},
+    Q:   {name:'Quick', rate:60},
+    VQ:  {name:'Very quick', rate:120},
+    UQ:  {name:'Ultra quick', rate:240},
+    IQ:  {name:'Interrupted quick', flash:0.5, period:6},
+    IVQ: {name:'Interrupted very quick', flash:0.25, period:6},
+    IUQ: {name:'Interrupted ultra quick', flash:0.1, period:6},
+    MO:  {name:'Morse code'}
+  };
+  var TOKEN = {F:'F',FL:'Fl',LFL:'LFl',OC:'Oc',ISO:'Iso',Q:'Q',VQ:'VQ',UQ:'UQ',IQ:'IQ',IVQ:'IVQ',IUQ:'IUQ'};
+
+  var PRESETS = [
+    'Fl(2) 10s 24m 14M',
+    'Fl 5s 15m 12M',
+    'Oc(3) WRG 15s 30m 12M',
+    'Iso 4s 18m 11M',
+    'Q 1s 12m 8M',
+    'LFl 10s 40m 20M',
+    'Mo(A) 15s 22m 16M',
+    'Fl(2+1) 15s 28m 18M'
+  ];
+
+  var DEFAULT = 'Fl(2) 10s 24m 14M';
+  var KEY = 'light-character-v1';
+
+  var S = { code:DEFAULT, flashLen:null, speed:1, playing:true, t:0, keeper:false };
+
+  /* ---------- parse ---------- */
+  function num(x){ return (Math.round(x*100)/100).toString(); }
+
+  function parseCode(raw){
+    var src = (raw || '').trim();
+    if(!src) return {ok:false, error:'Type a light character — for example Fl(2) 10s 24m 14M.'};
+    if(src.length > 90) return {ok:false, error:'That is far too long to be a light character.'};
+
+    var toks = src.split(/[\s,]+/).filter(Boolean);
+    var pat=null, group=null, period=null, height=null, range=null, colour=null, morse=null;
+    var unknown = [];
+    var m, i, tk;
+
+    for(i=0; i<toks.length; i++){
+      tk = toks[i];
+      if((m = /^(\d+(?:\.\d+)?)s$/i.exec(tk))){ period = parseFloat(m[1]); continue; }
+      if((m = /^(\d+(?:\.\d+)?)m$/.exec(tk))){ height = parseFloat(m[1]); continue; }
+      if((m = /^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?M$/.exec(tk))){
+        if(m[2]){ var a=parseFloat(m[1]), b=parseFloat(m[2]); range = (a<b ? a+'–'+b : b+'–'+a); }
+        else range = m[1];
+        continue;
+      }
+      if(/^(?:W|R|G|Y|Bu)+$/i.test(tk)){ colour = tk.replace(/\bbu\b/gi,'Bu'); continue; }
+      if((m = /^(FFL|LFL|IVQ|IUQ|VQ|UQ|IQ|ISO|OC|FL|F|Q)(?:\((\d+(?:\+\d+)?)\))?$/i.exec(tk))){
+        pat = m[1].toUpperCase();
+        if(m[2]) group = m[2];
+        continue;
+      }
+      if((m = /^Mo\(([A-Za-z])\)$/i.exec(tk))){ pat = 'MO'; morse = m[1].toUpperCase(); continue; }
+      unknown.push(tk);
+    }
+
+    if(unknown.length) return {ok:false, error:'“'+unknown[0]+'” is not part of a light character. Try Fl, LFl, Oc, Iso, Q, VQ, UQ, IQ, Mo(A), 10s, 24m or 14M.'};
+    if(!pat) return {ok:false, error:'No light class found. Start with Fl, Oc, Iso, Q, VQ, UQ, LFl, F or Mo(A).'};
+
+    if(group){
+      var counts = group.split('+').map(Number);
+      var total = counts.reduce(function(a,b){ return a+b; }, 0);
+      if(counts.length > 2 || counts.some(function(c){ return c < 1 || c > 6; }) || total > 8)
+        return {ok:false, error:'A group holds 1 to 6 flashes — Fl(2), or Fl(2+1) for a compound group.'};
+      if(period === null) return {ok:false, error:'A group needs a period: Fl(2) 10s, not Fl(2) on its own.'};
+    }
+    if(period !== null && !(period > 0)) return {ok:false, error:'The period has to be longer than zero seconds.'};
+    if(period !== null && period > 60) return {ok:false, error:'A period over 60 seconds is unusual — check the number.'};
+    if(pat === 'ISO' && period === null) return {ok:false, error:'Iso is half light, half dark, so it needs a period — Iso 4s.'};
+    if(pat === 'MO'){
+      if(period === null) return {ok:false, error:'A Morse light needs a period — Mo(A) 15s.'};
+      if(!MORSE[morse]) return {ok:false, error:'A Morse light spells one letter, A to Z — Mo(A) 15s.'};
+    }
+    if(pat !== 'F' && pat !== 'MO' && !CLS[pat].rate && period === null)
+      return {ok:false, error:'A '+CLS[pat].name.toLowerCase()+' light needs a period — '+TOKEN[pat]+' 5s.'};
+    if(height !== null && (height < 0 || height > 200)) return {ok:false, error:'Height is in metres, 0 to 200.'};
+    if(range !== null && range.length > 12) return {ok:false, error:'Range looks wrong — write it like 14M or 12-10M.'};
+
+    var parts = [];
+    parts.push(pat === 'MO' ? 'Mo('+morse+')' : TOKEN[pat] + (group ? '('+group+')' : ''));
+    if(colour) parts.push(colour);
+    if(pat !== 'F' && period !== null) parts.push(num(period)+'s');
+    if(height !== null) parts.push(num(height)+'m');
+    if(range !== null) parts.push(range+'M');
+
+    return {ok:true, p:{pat:pat, group:group, period:period, height:height, range:range,
+      colour:colour, morse:morse, canonical:parts.join(' ')}};
+  }
+
+  /* ---------- schedule ---------- */
+  function buildSchedule(p, flashLen){
+    var c = CLS[p.pat];
+    var s = {label:c.name, steady:false, period:0, flashes:[], assumed:null, assumedKind:null, note:''};
+    if(p.pat === 'F'){ s.steady = true; s.note = 'steady — no rhythm to read'; return s; }
+
+    var T = p.period;
+    if(c.rate && T === null) T = 60 / c.rate;
+    if(T === null) T = c.period || 1;
+    s.period = T;
+
+    if(p.pat === 'MO'){
+      var code = MORSE[p.morse] || '.';
+      var units = [], total = 0, k;
+      for(k=0; k<code.length; k++){
+        var u = code.charAt(k) === '.' ? 1 : 3;
+        units.push(u); total += u + 1;
+      }
+      var sc = T / total, cur = 0;
+      for(k=0; k<units.length; k++){
+        s.flashes.push({start:cur, dur:units[k]*sc});
+        cur += (units[k] + 1) * sc;
+      }
+      s.assumedKind = 'morse';
+      s.note = 'letter ' + p.morse + ' in Morse';
+      return s;
+    }
+
+    if(p.pat === 'ISO'){
+      s.flashes = [{start:0, dur:T/2}];
+      s.assumedKind = 'iso';
+      return s;
+    }
+
+    /* groups of flashes: FL, LFL, OC, Q, VQ, UQ, IQ, IVQ, IUQ */
+    var counts = p.group ? p.group.split('+').map(Number) : [1];
+    var composite = !!(p.group && p.group.indexOf('+') >= 0);
+    var n = counts.reduce(function(a,b){ return a+b; }, 0);
+    var slots = composite ? n + 1 : n;
+    var slot = T / slots;
+    var starts = [], idx = 0, gi, kk;
+    if(composite){
+      for(gi=0; gi<counts.length; gi++){
+        for(kk=0; kk<counts[gi]; kk++){ starts.push(idx*slot); idx++; }
+        idx++;
+      }
+    } else {
+      for(kk=0; kk<n; kk++) starts.push(kk*slot);
+    }
+
+    if(p.pat === 'OC'){
+      /* occulting: long light, short eclipse — one eclipse per group member */
+      var e = (flashLen !== null) ? flashLen : (c.eclipse || 1);
+      e = Math.max(0.05, Math.min(e, slot*0.5));
+      s.assumed = e; s.assumedKind = 'eclipse';
+      s.flashes = starts.map(function(st){ return {start:st, dur:slot - e}; });
+      return s;
+    }
+
+    var def = (c.flash !== undefined) ? c.flash : (c.rate ? slot*0.4 : 1);
+    var f = (flashLen !== null) ? flashLen : def;
+    f = Math.max(0.02, Math.min(f, slot*0.92));
+    s.assumed = f; s.assumedKind = 'flash';
+    s.flashes = starts.map(function(st){ return {start:st, dur:f}; });
+    return s;
+  }
+
+  function segmentsOf(s){
+    if(s.steady) return [{t0:0, t1:Infinity, lit:true}];
+    var T = s.period, segs = [], fl = s.flashes.slice().sort(function(a,b){ return a.start-b.start; });
+    var cur = 0, i;
+    for(i=0; i<fl.length; i++){
+      if(fl[i].start > cur + 1e-9) segs.push({t0:cur, t1:fl[i].start, lit:false});
+      segs.push({t0:fl[i].start, t1:fl[i].start + fl[i].dur, lit:true});
+      cur = fl[i].start + fl[i].dur;
+    }
+    if(cur < T - 1e-9) segs.push({t0:cur, t1:T, lit:false});
+    return segs;
+  }
+
+  function statsOf(p, s){
+    var out = {};
+    if(s.steady){
+      out.period = null; out.perMin = null; out.flash = null; out.dark = null; out.duty = 100; return out;
+    }
+    var T = s.period, n = s.flashes.length, lit = 0, i;
+    for(i=0; i<n; i++) lit += s.flashes[i].dur;
+    out.period = T;
+    out.perMin = n / T * 60;
+    out.flash = Math.min.apply(null, s.flashes.map(function(f){ return f.dur; }));
+    out.flashMax = Math.max.apply(null, s.flashes.map(function(f){ return f.dur; }));
+    out.duty = lit / T * 100;
+    var dark = 0;
+    for(i=0; i<n; i++){
+      var cur = s.flashes[i];
+      var nxt = (i+1 < n) ? s.flashes[i+1].start : (s.flashes[0].start + T);
+      var g = nxt - (cur.start + cur.dur);
+      if(g > dark) dark = g;
+    }
+    out.dark = dark;
+    out.count = n;
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  var parsed = null, sched = null, segs = null, stat = null;
+
+  var sceneCv = $('scene'), tapeCv = $('tape');
+  var sctx = sceneCv.getContext('2d'), tctx = tapeCv.getContext('2d');
+  var SW=0, SH=0, TW=0, TH=0, DPR=1;
+
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    var r = sceneCv.getBoundingClientRect();
+    SW = r.width; SH = r.height;
+    sceneCv.width = Math.max(1, Math.round(SW*DPR));
+    sceneCv.height = Math.max(1, Math.round(SH*DPR));
+    sctx.setTransform(DPR,0,0,DPR,0,0);
+
+    r = tapeCv.getBoundingClientRect();
+    TW = r.width; TH = r.height;
+    tapeCv.width = Math.max(1, Math.round(TW*DPR));
+    tapeCv.height = Math.max(1, Math.round(TH*DPR));
+    tctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+
+  /* ---------- drawing helpers ---------- */
+  function rrect(ctx,x,y,w,h,r){
+    if(w < 0){ x += w; w = -w; }
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+    ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+    ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+    ctx.closePath();
+  }
+
+  function litAt(t){
+    if(!sched) return false;
+    if(sched.steady) return true;
+    var ph = t % sched.period, i;
+    for(i=0; i<sched.flashes.length; i++){
+      var f = sched.flashes[i];
+      if(ph >= f.start && ph < f.start + f.dur) return true;
+    }
+    return false;
+  }
+
+  var ISLAND = [[0.95,0.02],[1.16,0.6],[0.78,1.02],[0.2,1.18],[-0.48,1.04],[-1.04,0.66],[-1.0,0.04],[-0.6,-0.5],[0.02,-0.62]];
+
+  function drawScene(){
+    if(!sctx) return;
+    var ctx = sctx, W = SW, H = SH;
+    if(W < 2 || H < 2) return;
+    ctx.clearRect(0,0,W,H);
+
+    var g = ctx.createRadialGradient(W*0.5, H*0.42, 8, W*0.5, H*0.48, Math.max(W,H)*0.9);
+    g.addColorStop(0, '#0b1e2e'); g.addColorStop(0.5, '#061320'); g.addColorStop(1, '#02060b');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+    var lx = W*0.5, ly = H*0.42;
+    var R = Math.min(W*0.56, H*1.15);
+    var lit = litAt(S.t);
+    var beamGain = lit ? 1 : 0.32;
+    var ph = (sched && !sched.steady) ? (S.t % sched.period) : 0;
+    var rot = (sched && !sched.steady) ? (ph / sched.period) * Math.PI*2 : 0;
+
+    /* distance rings, like a chart */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,196,222,.075)';
+    ctx.lineWidth = 1;
+    for(var ri=1; ri<=3; ri++){
+      ctx.beginPath(); ctx.arc(lx, ly, R*0.36*ri, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* drifting ripples */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,200,225,.06)';
+    ctx.lineWidth = 1;
+    for(var q=0; q<26; q++){
+      var yy = (q*0.041*H + (S.t*4 % H)) % H;
+      var xx = ((q*137.5) % W);
+      var ww = 10 + (q%4)*7;
+      ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx+ww, yy); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* beam */
+    if(sched && !sched.steady){
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for(var bi=0; bi<sched.flashes.length; bi++){
+        var a = rot + (sched.flashes[bi].start / sched.period) * Math.PI*2;
+        var dx = Math.sin(a), dy = Math.cos(a);
+        var px = -dy, py = dx;
+        for(var layer=0; layer<3; layer++){
+          var spread = [2.6, 1.0, 0.42][layer];
+          var alpha  = [0.05, 0.10, 0.20][layer] * beamGain;
+          var half = Math.tan(0.09*spread) * R;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + dx*R + px*half, ly + dy*R + py*half);
+          ctx.lineTo(lx + dx*R - px*half, ly + dy*R - py*half);
+          ctx.closePath();
+          var lg = ctx.createLinearGradient(lx, ly, lx + dx*R, ly + dy*R);
+          lg.addColorStop(0, 'rgba(255,236,188,' + (alpha*1.5) + ')');
+          lg.addColorStop(0.5, 'rgba(255,230,170,' + (alpha*0.55) + ')');
+          lg.addColorStop(1, 'rgba(255,225,160,0)');
+          ctx.fillStyle = lg;
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    /* lamp bloom */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var bloom = Math.min(W,H) * (lit ? 0.26 : 0.085);
+    var gg = ctx.createRadialGradient(lx, ly, 0, lx, ly, bloom);
+    gg.addColorStop(0, lit ? 'rgba(255,247,214,.85)' : 'rgba(255,236,180,.20)');
+    gg.addColorStop(0.35, lit ? 'rgba(255,225,150,.30)' : 'rgba(255,225,150,.06)');
+    gg.addColorStop(1, 'rgba(255,215,130,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(lx, ly, bloom, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    /* the rock */
+    var k = Math.min(W,H) * 0.082;
+    ctx.save();
+    ctx.beginPath();
+    for(var ii=0; ii<ISLAND.length; ii++){
+      var px2 = lx + ISLAND[ii][0]*k, py2 = ly + ISLAND[ii][1]*k;
+      if(ii === 0) ctx.moveTo(px2, py2);
+      else {
+        var pv = ISLAND[ii-1];
+        var mx = lx + (pv[0]+ISLAND[ii][0])/2*k, my = ly + (pv[1]+ISLAND[ii][1])/2*k;
+        ctx.quadraticCurveTo(lx + pv[0]*k, ly + pv[1]*k, mx, my);
+      }
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#0a1723';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,196,222,.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    /* tower footprint + lamp */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(lx, ly, k*0.34, 0, Math.PI*2);
+    ctx.fillStyle = '#142534'; ctx.fill();
+    ctx.strokeStyle = 'rgba(170,210,235,.35)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx, ly, k*0.15, 0, Math.PI*2);
+    ctx.fillStyle = lit ? '#fff6d8' : '#7d7052'; ctx.fill();
+    ctx.restore();
+
+    /* the boat, looking up at the light */
+    var bx = W*0.5, by = H*0.9;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(160,200,225,.16)';
+    ctx.setLineDash([3,6]);
+    ctx.beginPath(); ctx.moveTo(bx, by - 8); ctx.lineTo(lx, ly + k*0.5); ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    var bs = Math.max(6, Math.min(W,H)*0.022);
+    ctx.beginPath();
+    ctx.moveTo(bx - bs, by - bs*0.35);
+    ctx.lineTo(bx + bs, by - bs*0.35);
+    ctx.lineTo(bx + bs*0.65, by + bs*0.75);
+    ctx.lineTo(bx - bs*0.65, by + bs*0.75);
+    ctx.closePath();
+    ctx.fillStyle = lit ? 'rgba(255,238,196,.92)' : 'rgba(196,222,238,.62)';
+    ctx.fill();
+    if(lit){
+      ctx.shadowColor = 'rgba(255,220,150,.9)'; ctx.shadowBlur = 18;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(190,220,238,.55)';
+    ctx.font = '600 ' + Math.max(9, Math.min(12, W*0.011)) + 'px "Exo 2", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('you', bx, by + bs*2.6);
+    ctx.restore();
+
+    /* the keeper's second light */
+    if(S.keeper){
+      var kx = W*0.82, ky = H*0.2, kR = R*0.4;
+      var kt = S.t % 4;
+      var klit = kt < 3;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var kg = ctx.createRadialGradient(kx, ky, 0, kx, ky, Math.min(W,H)*0.16);
+      kg.addColorStop(0, klit ? 'rgba(255,238,200,.6)' : 'rgba(255,238,200,.08)');
+      kg.addColorStop(1, 'rgba(255,238,200,0)');
+      ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, ky, Math.min(W,H)*0.16, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(kx, ky, Math.max(2, Math.min(W,H)*0.008), 0, Math.PI*2);
+      ctx.fillStyle = klit ? '#fff4d0' : '#6e6248'; ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = 'rgba(190,220,238,.45)';
+      ctx.font = '600 ' + Math.max(9, Math.min(11, W*0.0105)) + 'px "Exo 2", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Oc 4s', kx, ky + 20);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- tape ---------- */
+  var tapeDrag = false, tapeK = 1;
+
+  function drawTape(){
+    if(!tctx || !sched) return;
+    var ctx = tctx, W = TW, H = TH;
+    if(W < 2 || H < 2) return;
+    ctx.clearRect(0,0,W,H);
+
+    var padL = 12, padR = 12, w = W - padL - padR;
+    var top = H*0.30, bh = Math.max(14, Math.min(26, H*0.26));
+
+    if(sched.steady){
+      ctx.fillStyle = 'rgba(255,217,138,.55)';
+      rrect(ctx, padL, top, w, bh, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(160,196,220,.65)';
+      ctx.font = '600 11px "Exo 2", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('steady light — no rhythm', padL, top + bh + 20);
+      tapeK = 1;
+      return;
+    }
+
+    var T = sched.period;
+    tapeK = Math.max(1, Math.min(6, Math.floor(w / 104)));
+    var pp = w / tapeK, i, fi;
+
+    for(i=0; i<tapeK; i++){
+      var x0 = padL + i*pp;
+      ctx.fillStyle = 'rgba(140,186,214,.09)';
+      rrect(ctx, x0+1, top, pp-2, bh, 4); ctx.fill();
+      for(fi=0; fi<sched.flashes.length; fi++){
+        var f = sched.flashes[fi];
+        var fx = x0 + (f.start/T)*pp;
+        var fw = Math.max(2, (f.dur/T)*pp);
+        if(fx + fw > x0 + pp - 1) fw = Math.max(1, x0 + pp - 1 - fx);
+        var lg = ctx.createLinearGradient(fx, 0, fx+fw, 0);
+        lg.addColorStop(0, '#ffe6ae'); lg.addColorStop(1, '#ffb84d');
+        ctx.fillStyle = lg;
+        rrect(ctx, fx, top, fw, bh, 3); ctx.fill();
+      }
+    }
+
+    /* ticks */
+    ctx.fillStyle = 'rgba(140,186,214,.45)';
+    ctx.font = '500 10px "Exo 2", sans-serif';
+    for(i=0; i<=tapeK; i++){
+      var tx = padL + i*pp;
+      ctx.fillRect(Math.min(W-1, Math.max(0, tx)), top + bh + 6, 1, 6);
+      ctx.textAlign = (i === 0) ? 'left' : (i === tapeK ? 'right' : 'center');
+      ctx.fillText(num(i*T) + 's', tx, top + bh + 25);
+    }
+
+    /* cursor */
+    var ph = (S.t % T) / T;
+    var cx = padL + ph*pp;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, top - 9); ctx.lineTo(cx, top + bh + 5); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, top - 12); ctx.lineTo(cx + 5, top - 12); ctx.lineTo(cx, top - 4); ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.restore();
+
+    tapeCv.setAttribute('aria-valuenow', Math.round(ph*100));
+  }
+
+  /* ---------- DOM ---------- */
+  var elPhase = $('phase'), elPhaseText = $('phaseText'), elHero = $('hero');
+  var elStats = $('stats'), elErr = $('err');
+
+  function nf(x){
+    if(x === null || x === undefined || !isFinite(x)) return '—';
+    var v = Math.round(x*100)/100;
+    return String(v);
+  }
+  function secs(x){ return nf(x) + '<small>s</small>'; }
+
+  function setStats(p, s){
+    var st = statsOf(p, s);
+    $('stClass').textContent = s.label;
+    $('stPeriod').innerHTML = s.steady ? 'steady' : secs(st.period);
+    $('stRate').innerHTML = s.steady ? '—' : (nf(st.perMin) + '<small>/min</small>');
+    if(s.steady){ $('stFlash').innerHTML = '—'; $('stDark').innerHTML = '—'; }
+    else {
+      var fl = (Math.abs(st.flash - st.flashMax) < 1e-6) ? secs(st.flash) : secs(st.flash) + '–' + secs(st.flashMax);
+      $('stFlash').innerHTML = fl;
+      $('stDark').innerHTML = secs(st.dark);
+    }
+    $('stDuty').innerHTML = nf(st.duty) + '<small>%</small>';
+
+    var bits = [];
+    if(p.colour) bits.push(p.colour);
+    if(p.height !== null) bits.push(num(p.height) + ' m high');
+    if(p.range !== null) bits.push(p.range + ' M range');
+    $('stChart').textContent = bits.length ? bits.join('  ·  ') : 'no colour, height or range given';
+
+    /* flash slider */
+    var sl = $('flash'), note = $('flashNote');
+    if(s.assumedKind === 'flash' || s.assumedKind === 'eclipse'){
+      sl.disabled = false;
+      var v = S.flashLen !== null ? S.flashLen : s.assumed;
+      sl.value = String(Math.min(5, Math.max(0.1, v)));
+      $('flashVal').textContent = nf(s.assumed) + ' s';
+      note.textContent = (s.assumedKind === 'eclipse' ? 'Darkness assumed ' : 'Flash assumed ') +
+        nf(s.assumed) + ' s — the chart never gives it, so this is a guess you can change.';
+    } else {
+      sl.disabled = true;
+      $('flashVal').textContent = s.assumedKind === 'iso' ? 'half' : (s.assumedKind === 'morse' ? 'morse' : 'fixed');
+      note.textContent = s.assumedKind === 'iso' ? 'Iso is always half light, half dark.'
+        : s.assumedKind === 'morse' ? 'Morse timings come from the letter itself.'
+        : 'A fixed light never goes dark.';
+    }
+  }
+
+  function applyCode(raw, fromUser){
+    var res = parseCode(raw);
+    if(!res.ok){
+      elErr.textContent = res.error;
+      elStats.classList.add('stale');
+      return false;
+    }
+    elErr.textContent = '';
+    elStats.classList.remove('stale');
+    parsed = res.p;
+    sched = buildSchedule(parsed, S.flashLen);
+    segs = segmentsOf(sched);
+    setStats(parsed, sched);
+    if(fromUser) S.t = 0;
+    if(parsed.pat === 'F' || parsed.pat === 'MO'){ /* keep */ }
+    return true;
+  }
+
+  var lastLit = null;
+  function updatePhase(){
+    if(!sched || !segs){ return; }
+    var ph = sched.steady ? 0 : (S.t % sched.period);
+    var seg = segs[segs.length-1], i;
+    for(i=0; i<segs.length; i++){
+      if(ph >= segs[i].t0 && ph < segs[i].t1){ seg = segs[i]; break; }
+    }
+    var lit = sched.steady ? true : seg.lit;
+    if(lit !== lastLit){
+      elPhase.classList.toggle('on', lit);
+      elHero.classList.toggle('lit', lit);
+      lastLit = lit;
+    }
+    var txt;
+    if(sched.steady){ txt = 'STEADY LIGHT'; }
+    else if(lit){ txt = 'FLASH — ' + nf(seg.t1 - ph) + ' s left'; }
+    else { txt = 'DARK — next flash in ' + nf(seg.t1 - ph) + ' s'; }
+    if(elPhaseText.textContent !== txt) elPhaseText.textContent = txt;
+  }
+
+  /* ---------- loop ---------- */
+  var last = 0;
+  function loop(now){
+    if(!last) last = now;
+    var dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if(S.playing && sched && !sched.steady) S.t += dt * S.speed;
+    if(S.playing && sched && sched.steady) S.t += dt * S.speed;
+    drawScene();
+    drawTape();
+    updatePhase();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- persistence ---------- */
+  function save(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({code:S.code, flashLen:S.flashLen, speed:S.speed, playing:S.playing}));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(!o || typeof o !== 'object') return;
+      if(typeof o.code === 'string' && o.code.trim()) S.code = o.code;
+      if(typeof o.flashLen === 'number' && isFinite(o.flashLen)) S.flashLen = Math.min(5, Math.max(0.1, o.flashLen));
+      if(typeof o.speed === 'number' && o.speed > 0) S.speed = o.speed;
+      if(typeof o.playing === 'boolean') S.playing = o.playing;
+    }catch(e){}
+  }
+
+  /* ---------- toast ---------- */
+  var toastEl = $('toast'), toastTimer = 0;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------- actions ---------- */
+  function setCode(code, fromUser){
+    S.code = code;
+    $('code').value = code;
+    if(applyCode(code, fromUser !== false)) save();
+  }
+
+  function randomCode(){
+    var classes = ['Fl','Oc','Iso','LFl','Q','VQ','UQ','IQ','Mo(A)','Fl','Fl','Oc'];
+    var pat = classes[Math.floor(Math.random()*classes.length)];
+    var parts = [pat];
+    var isGroupClass = /^(Fl|Oc|LFl|IQ)$/.test(pat);
+    var needPeriod = pat !== 'Q' && pat !== 'VQ' && pat !== 'UQ';
+    var period = null;
+
+    if(isGroupClass && Math.random() < 0.55){
+      var n = 1 + Math.floor(Math.random()*4);
+      if(n > 1 && Math.random() < 0.25) parts[0] = pat + '(' + (n-1) + '+1)';
+      else if(n > 1) parts[0] = pat + '(' + n + ')';
+      else parts[0] = pat + '(1)';
+    }
+    if(needPeriod){
+      if(pat === 'Iso') period = 2 + Math.floor(Math.random()*6);
+      else if(pat === 'Q' || pat === 'VQ' || pat === 'UQ') period = 1;
+      else period = 4 + Math.floor(Math.random()*16);
+      if(pat === 'IQ') period = 6 + Math.floor(Math.random()*5);
+      parts.push(period + 's');
+    }
+    if(Math.random() < 0.5) parts.push(['W','R','G','WRG','RG'][Math.floor(Math.random()*5)]);
+    parts.push((10 + Math.floor(Math.random()*50)) + 'm');
+    parts.push((6 + Math.floor(Math.random()*20)) + 'M');
+    return parts.join(' ');
+  }
+
+  function copyText(txt, okMsg){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast(okMsg); }, function(){ fallbackCopy(txt, okMsg); });
+    } else fallbackCopy(txt, okMsg);
+  }
+  function fallbackCopy(txt, okMsg){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(okMsg); }catch(e){ toast('Could not copy'); }
+    document.body.removeChild(ta);
+  }
+
+  function exportCard(){
+    if(!parsed || !sched){ toast('Nothing to save yet'); return; }
+    var W = 1200, H = 780;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+
+    var bg = x.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#07161f'); bg.addColorStop(1,'#03080f');
+    x.fillStyle = bg; x.fillRect(0,0,W,H);
+
+    x.fillStyle = 'rgba(140,186,214,.25)';
+    x.fillRect(60, 40, W-120, 1);
+
+    x.fillStyle = '#ffb84d';
+    x.font = '700 22px "Syncopate", sans-serif';
+    x.fillText('LIGHT CHARACTER', 60, 88);
+
+    x.fillStyle = '#ffffff';
+    x.font = '600 46px "Exo 2", sans-serif';
+    x.fillText(parsed.canonical, 60, 152);
+
+    var st = statsOf(parsed, sched);
+    x.fillStyle = '#9db6c6';
+    x.font = '500 19px "Exo 2", sans-serif';
+    var line = sched.label + (sched.steady ? ' · steady' :
+      ' · period ' + nf(st.period) + ' s · ' + nf(st.perMin) + ' flashes/min · flash ' + nf(st.flash) + ' s · longest dark ' + nf(st.dark) + ' s');
+    x.fillText(line, 60, 196);
+
+    var sceneBox = {x:60, y:226, w:W-120, h:330};
+    x.drawImage(sceneCv, sceneBox.x, sceneBox.y, sceneBox.w, sceneBox.h);
+    x.strokeStyle = 'rgba(140,186,214,.22)';
+    x.strokeRect(sceneBox.x + .5, sceneBox.y + .5, sceneBox.w - 1, sceneBox.h - 1);
+
+    x.drawImage(tapeCv, 60, 580, W-120, 96);
+
+    x.fillStyle = 'rgba(140,186,214,.25)';
+    x.fillRect(60, H-64, W-120, 1);
+    x.fillStyle = '#6d8a9c';
+    x.font = '500 15px "Exo 2", sans-serif';
+    x.fillText('Daily Drop', 60, H-34);
+    x.textAlign = 'right';
+    x.fillText('flash lengths assumed — the chart gives none', W-60, H-34);
+
+    cv.toBlob(function(b){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'light-character.png';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+      toast('Card saved');
+    });
+  }
+
+  function resetAll(){
+    S.flashLen = null; S.speed = 1; S.playing = true; S.t = 0;
+    $('flash').value = '1';
+    setSpeed(1);
+    setCode(DEFAULT, false);
+    $('btnPlay').textContent = 'Pause';
+    $('btnPlay').setAttribute('aria-pressed','true');
+    save();
+    toast('Reset');
+  }
+
+  function setSpeed(v){
+    S.speed = v;
+    $('speedVal').textContent = v + '×';
+    var btns = document.querySelectorAll('[data-speed]');
+    for(var i=0; i<btns.length; i++){
+      btns[i].setAttribute('aria-pressed', String(parseFloat(btns[i].dataset.speed) === v));
+    }
+  }
+
+  function togglePlay(){
+    S.playing = !S.playing;
+    $('btnPlay').textContent = S.playing ? 'Pause' : 'Play';
+    $('btnPlay').setAttribute('aria-pressed', String(S.playing));
+    save();
+  }
+
+  /* ---------- keeper easter egg ---------- */
+  function wakeKeeper(){
+    if(S.keeper) return;
+    S.keeper = true;
+    var k = $('keeper');
+    k.innerHTML = 'The keeper has put up his second light on the far point: <b>Oc 4s</b>, dark for one second in every four. Watch the corner of the water.';
+    k.classList.add('show');
+    toast('The keeper answers');
+  }
+
+  /* ---------- events ---------- */
+  var codeEl = $('code');
+  codeEl.addEventListener('input', function(){
+    S.code = codeEl.value;
+    applyCode(S.code, true);
+    save();
+  });
+  codeEl.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); applyCode(S.code, true); codeEl.blur(); }
+  });
+
+  (function buildChips(){
+    var box = $('chips');
+    PRESETS.forEach(function(p){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = p;
+      b.addEventListener('click', function(){ S.t = 0; setCode(p, true); });
+      box.appendChild(b);
+    });
+  })();
+
+  $('btnRandom').addEventListener('click', function(){
+    S.t = 0; setCode(randomCode(), true); toast('A new light');
+  });
+  $('btnReset').addEventListener('click', resetAll);
+  $('btnCopy').addEventListener('click', function(){
+    if(!parsed){ toast('Nothing to copy'); return; }
+    copyText(parsed.canonical, 'Code copied');
+  });
+  $('btnPng').addEventListener('click', exportCard);
+  $('btnPlay').addEventListener('click', togglePlay);
+
+  (function speedBtns(){
+    var btns = document.querySelectorAll('[data-speed]');
+    for(var i=0; i<btns.length; i++){
+      btns[i].addEventListener('click', function(){
+        setSpeed(parseFloat(this.dataset.speed)); save();
+      });
+    }
+  })();
+
+  $('flash').addEventListener('input', function(){
+    S.flashLen = parseFloat(this.value);
+    applyCode(S.code, false);
+    save();
+  });
+
+  /* tape scrubbing */
+  function scrubTo(clientX){
+    if(!sched || sched.steady) return;
+    var r = tapeCv.getBoundingClientRect();
+    var padL = 12, w = TW - 24, pp = w / tapeK;
+    var frac = (clientX - r.left - padL) / pp;
+    frac = Math.max(0, Math.min(1, frac));
+    S.t = frac * sched.period;
+  }
+  tapeCv.addEventListener('pointerdown', function(e){
+    tapeDrag = true;
+    if(tapeCv.setPointerCapture) tapeCv.setPointerCapture(e.pointerId);
+    scrubTo(e.clientX);
+    e.preventDefault();
+  });
+  tapeCv.addEventListener('pointermove', function(e){ if(tapeDrag) scrubTo(e.clientX); });
+  tapeCv.addEventListener('pointerup', function(){ tapeDrag = false; });
+  tapeCv.addEventListener('pointercancel', function(){ tapeDrag = false; });
+  tapeCv.addEventListener('keydown', function(e){
+    if(!sched || sched.steady) return;
+    if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+      var step = sched.period * 0.02;
+      S.t += (e.key === 'ArrowRight' ? step : -step);
+      if(S.t < 0) S.t += sched.period;
+      e.preventDefault();
+    }
+  });
+
+  /* global keyboard */
+  var buf = '';
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target && e.target.tagName) ? e.target.tagName : '';
+    var inField = (tag === 'INPUT' || tag === 'TEXTAREA');
+    if(e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){
+      buf = (buf + e.key.toLowerCase()).slice(-12);
+      if(buf.indexOf('keeper') >= 0){ wakeKeeper(); buf = ''; }
+    }
+    if(inField) return;
+    if(e.key === ' ' || e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+    else if(e.key === 'r' || e.key === 'R'){ S.t = 0; setCode(randomCode(), true); toast('A new light'); }
+  });
+
+  /* resize */
+  var ro = null;
+  if(window.ResizeObserver){
+    ro = new ResizeObserver(function(){ resize(); });
+    ro.observe(sceneCv); ro.observe(tapeCv);
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---------- boot ---------- */
+  load();
+  codeEl.value = S.code;
+  resize();
+  if(!applyCode(S.code, false)){
+    codeEl.value = DEFAULT;
+    S.code = DEFAULT;
+    applyCode(DEFAULT, false);
+  }
+  setSpeed(S.speed);
+  $('btnPlay').textContent = S.playing ? 'Pause' : 'Play';
+  $('btnPlay').setAttribute('aria-pressed', String(S.playing));
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    S.playing = false;
+    $('btnPlay').textContent = 'Play';
+    $('btnPlay').setAttribute('aria-pressed', 'false');
+  }
+  resize();
+  drawScene(); drawTape(); updatePhase();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
