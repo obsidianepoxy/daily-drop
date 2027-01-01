@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slipstick — multiply on a slide rule</title>
+<meta name="description" content="A working ten-inch slide rule: drag the slide, set the brass hairline, read the A, B, C and D scales, and see how a product is laid out on the rule.">
+<meta name="theme-color" content="#3a1216">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233a1216'/%3E%3Crect x='3' y='9' width='26' height='14' rx='2' fill='%23f2e8cf'/%3E%3Crect x='11' y='12' width='10' height='8' fill='%23e3d4ae' stroke='%239a8354'/%3E%3Crect x='15.4' y='5' width='1.6' height='22' fill='%23c9962e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --ox:#3a1216;
+    --ox-d:#2a0c0f;
+    --cream:#f2e5c6;
+    --cream-2:#d6c5a2;
+    --brass:#d3a23c;
+    --brass-d:#8a6516;
+    --red:#e2513a;
+    --ink:#241713;
+    --disp:"Saira Condensed","Arial Narrow",Impact,sans-serif;
+    --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    min-height:100vh;
+    background-color:var(--ox);
+    background-image:
+      radial-gradient(130% 80% at 50% -10%, rgba(255,196,120,.13), transparent 62%),
+      repeating-linear-gradient(36deg, rgba(0,0,0,.07) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-36deg, rgba(255,255,255,.024) 0 1px, transparent 1px 6px),
+      radial-gradient(120% 100% at 50% 110%, rgba(0,0,0,.45), transparent 60%);
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+  }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  .desk{ max-width:1020px; margin:0 auto; padding:26px clamp(12px,3vw,30px) 44px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+  .kicker{ margin:0 0 2px; font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--brass); }
+  .mast h1{
+    margin:0; font-family:var(--disp); font-weight:700; font-size:clamp(46px,11vw,88px);
+    line-height:.82; letter-spacing:.02em; text-transform:uppercase; color:var(--cream);
+    text-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  .sub{ margin:8px 0 0; max-width:46ch; font-size:14.5px; color:var(--cream-2); }
+  .eggmark{
+    margin-left:auto; width:40px; height:40px; flex:0 0 auto; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f0c869, #b3821f);
+    color:#3a1216; border:1px solid #6d4d12; font-size:18px; line-height:1; cursor:pointer;
+    box-shadow:0 2px 0 #6d4d12, 0 6px 14px rgba(0,0,0,.35);
+  }
+  .eggmark:hover{ filter:brightness(1.08); }
+  .eggmark:focus-visible{ outline:3px solid var(--cream); outline-offset:3px; }
+
+  /* ---------- the rule ---------- */
+  .stage{ margin-top:22px; }
+  #rule{
+    display:block; width:100%; height:176px; touch-action:none; cursor:ew-resize;
+    border-radius:8px; outline:0;
+  }
+  #rule:focus-visible{ box-shadow:0 0 0 3px var(--brass); }
+  .hintline{ margin:8px 2px 0; font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase; color:#c0a97f; }
+  .hintline b{ color:var(--brass); font-weight:700; }
+
+  /* ---------- gauges ---------- */
+  .gauges{
+    margin-top:16px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+  }
+  .g{
+    background:rgba(0,0,0,.26); border:1px solid rgba(211,162,60,.4); border-radius:6px;
+    padding:9px 12px 10px; min-width:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .g.res{ border-color:var(--brass); background:rgba(211,162,60,.13); }
+  .gl{ display:block; font-family:var(--disp); font-weight:600; font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:#c7ac79; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gv{ display:block; font-size:clamp(19px,4.6vw,30px); font-weight:600; line-height:1.15; color:var(--cream); font-variant-numeric:tabular-nums; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .g.res .gv{ color:#ffd884; }
+
+  /* ---------- panel ---------- */
+  .panel{ margin-top:16px; }
+  .row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .row + .row{ margin-top:12px; }
+  .num{ display:flex; align-items:center; gap:7px; flex:1 1 130px; min-width:0; }
+  .num span{ font-family:var(--disp); font-weight:700; font-size:20px; color:var(--brass); width:14px; text-align:center; }
+  .num input{
+    width:100%; min-width:0; font:inherit; font-size:17px; font-weight:600; padding:9px 10px;
+    background:#1e0a0c; color:var(--cream); border:1px solid #7a4a3a; border-radius:4px;
+    font-variant-numeric:tabular-nums;
+  }
+  .num input:focus{ outline:2px solid var(--brass); outline-offset:1px; }
+  .num input:disabled{ opacity:.35; }
+  .ops{ display:flex; gap:6px; }
+  .ops button, .btn{
+    font-family:var(--disp); font-weight:600; font-size:15px; letter-spacing:.05em;
+    padding:9px 14px; border-radius:4px; cursor:pointer;
+    background:#1e0a0c; color:var(--cream-2); border:1px solid #7a4a3a;
+  }
+  .ops button{ min-width:46px; font-size:17px; padding:9px 10px; }
+  .ops button:hover, .btn:hover{ border-color:var(--brass); color:var(--cream); }
+  .ops button.on{ background:var(--brass); color:#2a0c0f; border-color:var(--brass); font-weight:700; }
+  .btn:focus-visible, .ops button:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .btn.primary{ background:var(--brass); color:#2a0c0f; border-color:var(--brass); font-weight:700; }
+
+  /* ---------- how ---------- */
+  .how{ margin-top:20px; border-top:1px solid rgba(211,162,60,.35); padding-top:12px; }
+  .how summary{
+    cursor:pointer; font-family:var(--disp); font-weight:600; font-size:15px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--brass); list-style:none;
+  }
+  .how summary::-webkit-details-marker{ display:none; }
+  .how summary::before{ content:"+ "; font-weight:700; }
+  .how[open] summary::before{ content:"– "; }
+  .how summary:focus-visible{ outline:2px solid var(--brass); outline-offset:3px; }
+  .how ol{ margin:10px 0 0; padding-left:20px; font-size:14.5px; color:var(--cream-2); }
+  .how li{ margin-bottom:5px; }
+  .how p{ margin:10px 0 0; font-size:14px; color:var(--cream-2); }
+  .how b{ color:var(--cream); }
+
+  /* ---------- foot ---------- */
+  .foot{
+    margin-top:22px; padding-top:12px; border-top:1px solid rgba(211,162,60,.35);
+    display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center;
+    font-family:var(--disp); font-weight:500; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:#b89f78;
+  }
+  .foot .keys{ margin-left:auto; letter-spacing:.06em; }
+  .foot kbd{
+    font-family:var(--disp); font-size:12px; border:1px solid #7a4a3a; border-radius:3px;
+    padding:1px 5px; background:#1e0a0c; color:var(--cream-2);
+  }
+
+  /* ---------- toast + plaque ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px);
+    background:#f2e5c6; color:#2a0c0f; font-weight:600; font-size:14px; padding:9px 16px;
+    border-radius:4px; border:1px solid #8a6516; box-shadow:0 6px 20px rgba(0,0,0,.5);
+    opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; z-index:20;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .plaque{
+    margin:14px auto 0; max-width:520px; text-align:center; padding:11px 16px;
+    background:linear-gradient(180deg,#e6bd5c,#b8892a); color:#2a0c0f;
+    border:1px solid #6d4d12; border-radius:4px;
+    font-family:var(--disp); font-weight:700; letter-spacing:.16em; text-transform:uppercase; font-size:13px;
+    box-shadow:0 3px 0 #6d4d12, 0 10px 24px rgba(0,0,0,.45);
+  }
+  .plaque small{ display:block; font-family:var(--body); font-weight:500; letter-spacing:.02em; text-transform:none; font-size:12.5px; margin-top:3px; color:#3a2a12; }
+  @keyframes flash{ 0%{ filter:brightness(1); } 35%{ filter:brightness(1.35) saturate(1.3); } 100%{ filter:brightness(1); } }
+  body.egg #rule{ animation:flash .9s ease-out; }
+
+  @media (max-width:520px){
+    .gauges{ gap:7px; }
+    .g{ padding:8px 9px 9px; }
+    .row.buttons .btn{ flex:1 1 auto; }
+    .foot .keys{ margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="desk">
+  <header class="mast">
+    <div>
+      <p class="kicker">A B C D · ten inch</p>
+      <h1>Slipstick</h1>
+      <p class="sub">A working slide rule: drag the slide, set the brass hairline, read the scales.</p>
+    </div>
+    <button class="eggmark" id="eggmark" type="button" aria-label="About the case" title="a 1947 maker's name opens the case">✦</button>
+  </header>
+
+  <section class="stage">
+    <canvas id="rule" tabindex="0" role="application"
+      aria-label="Slide rule. Drag the slide or the hairline. Left and right arrow keys move the hairline, square brackets move the slide."></canvas>
+    <p class="hintline">Drag the <b>slide</b> · drag the <b>hairline</b> · <b>← →</b> hairline · <b>[ ]</b> slide</p>
+  </section>
+
+  <section class="gauges" aria-live="polite">
+    <div class="g"><span class="gl">D · hairline</span><output class="gv" id="dVal">2.000</output></div>
+    <div class="g"><span class="gl">C · hairline</span><output class="gv" id="cVal">3.000</output></div>
+    <div class="g res"><span class="gl" id="resLbl">2 × 3</span><output class="gv" id="resVal">6</output></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <label class="num"><span aria-hidden="true">a</span><input id="aIn" type="number" inputmode="decimal" step="any" min="0" value="2" aria-label="first number a"></label>
+      <div class="ops" role="group" aria-label="Operation">
+        <button type="button" data-op="mul" class="on" aria-pressed="true">×</button>
+        <button type="button" data-op="div" aria-pressed="false">÷</button>
+        <button type="button" data-op="sq" aria-pressed="false">a²</button>
+        <button type="button" data-op="sqrt" aria-pressed="false">√a</button>
+      </div>
+      <label class="num"><span aria-hidden="true">b</span><input id="bIn" type="number" inputmode="decimal" step="any" min="0" value="3" aria-label="second number b"></label>
+    </div>
+    <div class="row buttons">
+      <button type="button" class="btn primary" id="rand">Surprise me</button>
+      <button type="button" class="btn" id="reset">Reset</button>
+      <button type="button" class="btn" id="copy">Copy result</button>
+      <button type="button" class="btn" id="png">Save PNG</button>
+    </div>
+  </section>
+
+  <details class="how">
+    <summary>How to read a slide rule</summary>
+    <ol>
+      <li>Put the hairline on the first number on the <b>D</b> scale (the bottom strip, 1 to 10).</li>
+      <li>Slide the middle strip until the second number on the <b>C</b> scale sits under the hairline.</li>
+      <li>Read the answer on D under the index of C — the 1 at the left, or the 10 at the right when the answer runs past 10.</li>
+      <li><b>A</b> and <b>B</b> are two-decade scales: the hairline on A reads the square of D beneath it, and D reads the square root of A.</li>
+    </ol>
+    <p>The buttons do that setup for you. Numbers are split into a mantissa on the scale and a power of ten, so 45 × 60 is set up as 4.5 × 6 and read as 27, with the decimal point put back afterwards. The rule is the same A/B/C/D rule as a ten-inch instrument, drawn at whatever length the window allows.</p>
+  </details>
+
+  <footer class="foot">
+    <span>Slipstick · a Daily Drop page</span>
+    <span class="keys"><kbd>←</kbd><kbd>→</kbd> hairline · <kbd>[</kbd><kbd>]</kbd> slide · <kbd>r</kbd> reset</span>
+  </footer>
+
+  <div class="plaque" id="plaque" hidden>Pickett · magnesium · 1947<small>The case opens. Slide rules took Apollo to the Moon — no batteries, no screen, just logs.</small></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var cv = document.getElementById('rule');
+  var ctx = cv.getContext('2d');
+  var dEl = document.getElementById('dVal');
+  var cEl = document.getElementById('cVal');
+  var resVal = document.getElementById('resVal');
+  var resLbl = document.getElementById('resLbl');
+  var aIn = document.getElementById('aIn');
+  var bIn = document.getElementById('bIn');
+  var toastEl = document.getElementById('toast');
+  var plaque = document.getElementById('plaque');
+
+  var PAD = 30;          /* px from each canvas edge to the end of a decade */
+  var H = 176;           /* canvas height in CSS px */
+  var W = 320, L = 260, dpr = 1;
+  var slide = 0;         /* px offset of the C index (1) from the body's 1 */
+  var cursor = 0;        /* px position of the hairline */
+  var st = { a: 2, b: 3, op: 'mul' };
+  var manual = false;    /* true once the user has dragged by hand */
+  var KEY = 'slipstick-v1';
+
+  /* ---------- tick tables ---------- */
+  var TICKS = (function () {
+    var out = [];
+    function add(from, to, step) {
+      var n = Math.round((to - from) / step);
+      for (var i = 0; i < n; i++) {
+        var v = +(from + i * step).toFixed(3);
+        out.push({ v: v, major: Math.abs(v - Math.round(v)) < 1e-9, mid: Math.abs(v * 2 - Math.round(v * 2)) < 1e-9 });
+      }
+    }
+    add(1, 2, 0.05); add(2, 4, 0.1); add(4, 10, 0.2);
+    out.push({ v: 10, major: true, mid: true });
+    return out;
+  })();
+
+  var LABELS = (function () {
+    var set = {}, k;
+    for (k = 10; k <= 19; k++) set[(k / 10).toFixed(1)] = k / 10;
+    for (k = 10; k <= 20; k++) set[(k * 0.2).toFixed(1)] = k * 0.2;
+    for (k = 9; k <= 19; k++) set[(k * 0.5).toFixed(1)] = k * 0.5;
+    set['10.0'] = 10;
+    return Object.keys(set).map(function (x) { return set[x]; }).sort(function (a, b) { return a - b; });
+  })();
+
+  function labelText(v) {
+    if (Math.abs(v - 10) < 1e-9) return '10';
+    if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+    return v.toFixed(1);
+  }
+
+  /* ---------- helpers ---------- */
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function fmt(v, digits) {
+    if (!isFinite(v)) return '\u2014';
+    var a = Math.abs(v);
+    if (a !== 0 && (a >= 1e7 || a < 1e-4)) return v.toExponential(3).replace('e+', 'e');
+    return String(parseFloat(v.toPrecision(digits || 6)));
+  }
+  function norm(v) {
+    var e = Math.floor(Math.log10(v));
+    var m = v / Math.pow(10, e);
+    if (m >= 10) { m /= 10; e++; }
+    return { m: m, e: e };
+  }
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------- persistence ---------- */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        a: st.a, b: st.b, op: st.op, manual: manual,
+        slideR: L ? slide / L : 0,
+        curR: L ? (cursor - PAD) / L : 0.3
+      }));
+    } catch (e) { /* storage off: the page still works */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- the maths ---------- */
+  function compute() {
+    var op = st.op, a = st.a, b = st.b;
+    if (!(a > 0) || !isFinite(a)) return { ok: false, msg: 'a: enter a number above 0' };
+    var na = norm(a), ma = na.m;
+    if (op === 'mul' || op === 'div') {
+      if (!(b > 0) || !isFinite(b)) return { ok: false, msg: 'b: enter a number above 0' };
+      var nb = norm(b), mb = nb.m;
+      var ans = op === 'mul' ? a * b : a / b;
+      if (!isFinite(ans)) return { ok: false, msg: 'too big for the scales' };
+      if (op === 'mul') {
+        var sl = (ma * mb < 10) ? L * Math.log10(ma) : L * Math.log10(ma) - L;
+        var cur = PAD + sl + L * Math.log10(mb);
+        return { ok: true, ans: ans, expr: fmt(a) + ' \u00d7 ' + fmt(b), slide: sl, cursor: cur };
+      }
+      var sl2 = L * (Math.log10(ma) - Math.log10(mb));
+      var cur2 = PAD + L * Math.log10(ma);
+      return { ok: true, ans: ans, expr: fmt(a) + ' \u00f7 ' + fmt(b), slide: sl2, cursor: cur2 };
+    }
+    if (op === 'sq') {
+      var ans2 = a * a;
+      if (!isFinite(ans2)) return { ok: false, msg: 'too big for the scales' };
+      return { ok: true, ans: ans2, expr: fmt(a) + '\u00b2', slide: slide, cursor: PAD + L * Math.log10(ma) };
+    }
+    /* sqrt: put the hairline on the two-decade A scale, read D */
+    var e = Math.floor(Math.log10(a));
+    if (((e % 2) + 2) % 2 !== 0) e -= 1;
+    var m = a / Math.pow(10, e);
+    while (m < 1) { m *= 10; e -= 1; }
+    while (m >= 100) { m /= 10; e += 1; }
+    return { ok: true, ans: Math.sqrt(a), expr: '\u221a' + fmt(a), slide: slide, cursor: PAD + (L / 2) * Math.log10(m) };
+  }
+
+  function refreshResult() {
+    var r = compute();
+    if (r.ok) {
+      resLbl.textContent = r.expr;
+      resVal.textContent = fmt(r.ans);
+    } else {
+      resLbl.textContent = r.msg;
+      resVal.textContent = '\u2014';
+    }
+  }
+
+  function runOp() {
+    var r = compute();
+    if (r.ok) {
+      slide = clamp(r.slide, -L, L);
+      cursor = clamp(r.cursor, PAD, PAD + L);
+      manual = false;
+    }
+    refreshResult();
+    readouts();
+    paint();
+    save();
+  }
+
+  function readouts() {
+    if (!L) return;
+    var dv = Math.pow(10, (cursor - PAD) / L);
+    var cvv = Math.pow(10, (cursor - PAD - slide) / L);
+    dEl.textContent = dv.toFixed(3);
+    cEl.textContent = fmt(cvv, 4);
+  }
+
+  /* ---------- drawing ---------- */
+  function drawScale(baseY, dir, decLen, offsetX, decades, letter, spacing) {
+    var i, d, t, v, x, x0, lastX;
+    /* minor ticks */
+    ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(42,28,21,.72)';
+    ctx.beginPath();
+    for (d = 0; d < decades; d++) {
+      x0 = PAD + offsetX + d * decLen;
+      for (i = 0; i < TICKS.length; i++) {
+        t = TICKS[i]; if (t.major) continue;
+        x = x0 + decLen * Math.log10(t.v);
+        if (x < 8 || x > W - 8) continue;
+        ctx.moveTo(x, baseY); ctx.lineTo(x, baseY + dir * (t.mid ? 5.5 : 3.5));
+      }
+    }
+    ctx.stroke();
+    /* major ticks */
+    ctx.lineWidth = 1.25; ctx.strokeStyle = '#2a1c15';
+    ctx.beginPath();
+    for (d = 0; d < decades; d++) {
+      x0 = PAD + offsetX + d * decLen;
+      for (i = 0; i < TICKS.length; i++) {
+        t = TICKS[i]; if (!t.major) continue;
+        x = x0 + decLen * Math.log10(t.v);
+        if (x < 8 || x > W - 8) continue;
+        ctx.moveTo(x, baseY); ctx.lineTo(x, baseY + dir * 8.5);
+      }
+    }
+    ctx.stroke();
+    /* numbers */
+    ctx.fillStyle = '#2a1c15';
+    ctx.font = '600 11px "Saira Condensed","Arial Narrow",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    for (d = 0; d < decades; d++) {
+      x0 = PAD + offsetX + d * decLen;
+      lastX = -1e9;
+      for (i = 0; i < LABELS.length; i++) {
+        v = LABELS[i];
+        x = x0 + decLen * Math.log10(v);
+        if (x < 12 || x > W - 12) continue;
+        if (x - lastX < spacing) continue;
+        lastX = x;
+        ctx.fillText(labelText(v), x, baseY - dir * 11);
+      }
+    }
+    /* scale letter */
+    var lx = PAD + offsetX - 15;
+    if (lx > 8 && lx < W - 24) {
+      ctx.font = '700 12px "Saira Condensed","Arial Narrow",sans-serif';
+      ctx.fillStyle = '#a8321f';
+      ctx.textAlign = 'left';
+      ctx.fillText(letter, lx, baseY + 4);
+    }
+  }
+
+  function paint() {
+    if (!L) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic';
+
+    /* the body of the rule */
+    var g = ctx.createLinearGradient(0, 10, 0, 168);
+    g.addColorStop(0, '#f8f0db');
+    g.addColorStop(0.45, '#f0e4c8');
+    g.addColorStop(1, '#e3d5b1');
+    rr(6, 10, W - 12, 158, 7);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#8d784f'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    /* everything inside the body is clipped to it */
+    ctx.save();
+    rr(7, 11, W - 14, 156, 6); ctx.clip();
+
+    /* A scale, top band */
+    drawScale(40, -1, L / 2, 0, 2, 'A', 17);
+
+    /* the slide: B and C */
+    var sx1 = PAD + slide - 12, sx2 = PAD + slide + L + 12;
+    ctx.save();
+    ctx.shadowColor = 'rgba(60,40,20,.34)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+    rr(sx1, 60, sx2 - sx1, 66, 4);
+    ctx.fillStyle = '#e2d3ac'; ctx.fill();
+    ctx.restore();
+    rr(sx1, 60, sx2 - sx1, 66, 4);
+    ctx.strokeStyle = '#9a8354'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx1 + 4, 62); ctx.lineTo(sx2 - 4, 62); ctx.stroke();
+
+    drawScale(80, -1, L / 2, slide, 2, 'B', 17);
+    drawScale(112, 1, L, slide, 1, 'C', 20);
+
+    /* D scale, bottom band */
+    drawScale(148, 1, L, 0, 1, 'D', 20);
+
+    /* faint centre rule between slide and body */
+    ctx.strokeStyle = 'rgba(120,98,62,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(7, 126.5); ctx.lineTo(W - 7, 126.5); ctx.stroke();
+
+    ctx.restore();
+
+    /* the hairline */
+    var x = cursor;
+    ctx.save();
+    ctx.fillStyle = 'rgba(211,162,60,.14)';
+    ctx.fillRect(x - 2.5, 3, 5, H - 6);
+    ctx.strokeStyle = '#7a5a16'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, H - 4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,228,158,.95)'; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, H - 4); ctx.stroke();
+    ctx.fillStyle = '#cf9c31'; ctx.strokeStyle = '#6d4d12'; ctx.lineWidth = 1;
+    rr(x - 8, 0, 16, 9, 3); ctx.fill(); ctx.stroke();
+    rr(x - 8, H - 9, 16, 9, 3); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    var w = cv.clientWidth || 320;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(H * dpr);
+    cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var oldL = L;
+    W = w; L = Math.max(80, w - PAD * 2);
+    if (oldL > 0) {
+      var k = L / oldL;
+      slide *= k;
+      cursor = PAD + (cursor - PAD) * k;
+    } else {
+      slide = 0; cursor = PAD + L * Math.log10(2);
+    }
+    slide = clamp(slide, -L, L);
+    cursor = clamp(cursor, PAD, PAD + L);
+    paint();
+    readouts();
+  }
+
+  /* ---------- pointer dragging ---------- */
+  var drag = null, dragStartX = 0, dragStartVal = 0;
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    var p = pos(e);
+    dragStartX = p.x;
+    if (Math.abs(p.x - cursor) <= 14) { drag = 'cursor'; dragStartVal = cursor; }
+    else if (p.y >= 56 && p.y <= 130) { drag = 'slide'; dragStartVal = slide; }
+    else { drag = 'cursor'; dragStartVal = cursor; cursor = clamp(p.x, PAD, PAD + L); }
+    manual = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    if (drag === 'cursor' && Math.abs(p.x - cursor) > 0.5) { /* jumped */ }
+    readouts(); paint(); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var p = pos(e);
+    var dx = p.x - dragStartX;
+    if (drag === 'cursor') cursor = clamp(dragStartVal + dx, PAD, PAD + L);
+    else slide = clamp(dragStartVal + dx, -L, L);
+    readouts(); paint();
+    e.preventDefault();
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    drag = null;
+    try { cv.releasePointerCapture(e.pointerId); } catch (err) {}
+    save();
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  /* ---------- keyboard on the rule ---------- */
+  cv.addEventListener('keydown', function (e) {
+    var step = e.shiftKey ? 6 : 1;
+    var k = e.key;
+    if (k === 'ArrowLeft') cursor = clamp(cursor - step, PAD, PAD + L);
+    else if (k === 'ArrowRight') cursor = clamp(cursor + step, PAD, PAD + L);
+    else if (k === '[' || k === ',') slide = clamp(slide - step, -L, L);
+    else if (k === ']' || k === '.') slide = clamp(slide + step, -L, L);
+    else if (k === 'Home') cursor = PAD;
+    else if (k === 'End') cursor = PAD + L;
+    else return;
+    e.preventDefault();
+    manual = true;
+    readouts(); paint(); save();
+  });
+
+  /* ---------- the panel ---------- */
+  function setOp(op) {
+    st.op = op;
+    var btns = document.querySelectorAll('.ops button');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-op') === op;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    bIn.disabled = (op === 'sq' || op === 'sqrt');
+    runOp();
+  }
+  function readInputs() {
+    var av = parseFloat(aIn.value);
+    var bv = parseFloat(bIn.value);
+    st.a = isFinite(av) ? av : NaN;
+    st.b = isFinite(bv) ? bv : NaN;
+  }
+  aIn.addEventListener('input', function () { readInputs(); runOp(); });
+  bIn.addEventListener('input', function () { readInputs(); runOp(); });
+  var opBtns = document.querySelectorAll('.ops button');
+  for (var i = 0; i < opBtns.length; i++) {
+    opBtns[i].addEventListener('click', function () { setOp(this.getAttribute('data-op')); });
+  }
+
+  document.getElementById('rand').addEventListener('click', function () {
+    var ops = ['mul', 'div', 'sq', 'sqrt'];
+    var op = ops[Math.floor(Math.random() * ops.length)];
+    var a = +(Math.random() * 9 + 1).toFixed(2);
+    var b = +(Math.random() * 9 + 1).toFixed(2);
+    aIn.value = String(a); bIn.value = String(b);
+    st.a = a; st.b = b;
+    setOp(op);
+    toast('try ' + (op === 'mul' ? a + ' \u00d7 ' + b : op === 'div' ? a + ' \u00f7 ' + b : op === 'sq' ? a + '\u00b2' : '\u221a' + a));
+  });
+
+  document.getElementById('reset').addEventListener('click', function () {
+    aIn.value = '2'; bIn.value = '3'; st.a = 2; st.b = 3;
+    slide = 0; manual = false;
+    setOp('mul');
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    toast('back to 2 \u00d7 3');
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var r = compute();
+    var line = r.ok ? r.expr + ' = ' + fmt(r.ans) : 'Slipstick: ' + r.msg;
+    var done = function () { toast('copied \u2014 ' + line); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(line).then(done, function () { fallbackCopy(line, done); });
+    } else fallbackCopy(line, done);
+  });
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('copy failed'); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- save a PNG of the rule ---------- */
+  document.getElementById('png').addEventListener('click', function () {
+    var c = document.createElement('canvas');
+    c.width = 1000; c.height = 620;
+    var x = c.getContext('2d');
+    x.fillStyle = '#3a1216'; x.fillRect(0, 0, 1000, 620);
+    x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1;
+    for (var i = -620; i < 1000; i += 5) {
+      x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 620, 620); x.stroke();
+    }
+    x.fillStyle = '#f2e5c6';
+    x.font = '700 68px "Saira Condensed","Arial Narrow",sans-serif';
+    x.fillText('SLIPSTICK', 56, 108);
+    x.fillStyle = '#d3a23c';
+    x.font = '600 17px "Saira Condensed","Arial Narrow",sans-serif';
+    x.fillText('A  B  C  D  \u00b7  T E N   I N C H', 58, 138);
+
+    var rw = 880, rh = rw * H / W;
+    x.drawImage(cv, 60, 180, rw, rh);
+
+    var r = compute();
+    x.fillStyle = '#d6c5a2';
+    x.font = '500 20px "IBM Plex Sans",system-ui,sans-serif';
+    x.fillText('D ' + dEl.textContent + '   C ' + cEl.textContent, 60, 180 + rh + 46);
+    x.fillStyle = '#ffd884';
+    x.font = '600 44px "IBM Plex Sans",system-ui,sans-serif';
+    x.fillText(r.ok ? r.expr + ' = ' + fmt(r.ans) : 'Slipstick', 60, 180 + rh + 104);
+    x.fillStyle = '#b89f78';
+    x.font = '600 15px "Saira Condensed","Arial Narrow",sans-serif';
+    x.fillText('D A I L Y   D R O P', 60, 592);
+
+    c.toBlob(function (blob) {
+      if (!blob) { toast('could not save the PNG'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'slipstick.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('PNG saved');
+    }, 'image/png');
+  });
+
+  /* ---------- the word the case answers to (psst: a 1947 maker) ---------- */
+  var eggOn = false;
+  function egg() {
+    eggOn = !eggOn;
+    document.body.classList.toggle('egg', eggOn);
+    plaque.hidden = !eggOn;
+    toast(eggOn ? 'the case opens' : 'the case closes');
+    if (eggOn) {
+      try { plaque.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+  document.getElementById('eggmark').addEventListener('click', function () {
+    toast('a maker\u2019s name, typed anywhere, opens the case');
+  });
+
+  /* ---------- keys anywhere ---------- */
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = e.target && e.target.tagName ? e.target.tagName : '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.key && e.key.length === 1) {
+      buf = (buf + e.key.toLowerCase()).slice(-12);
+      if (buf.slice(-7) === 'pickett') { buf = ''; egg(); return; }
+      if (!typing && e.key.toLowerCase() === 'r') {
+        document.getElementById('reset').click();
+        return;
+      }
+    }
+  });
+
+  /* ---------- resize ---------- */
+  var rTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rTimer);
+    rTimer = setTimeout(function () { layout(); save(); }, 90);
+  });
+
+  /* ---------- go ---------- */
+  (function boot() {
+    var s = load();
+    if (s && typeof s === 'object') {
+      if (isFinite(s.a) && s.a > 0) { st.a = s.a; aIn.value = String(s.a); }
+      if (isFinite(s.b) && s.b > 0) { st.b = s.b; bIn.value = String(s.b); }
+      if (['mul', 'div', 'sq', 'sqrt'].indexOf(s.op) >= 0) {
+        st.op = s.op;
+        var btns = document.querySelectorAll('.ops button');
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute('data-op') === s.op;
+          btns[i].classList.toggle('on', on);
+          btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        bIn.disabled = (s.op === 'sq' || s.op === 'sqrt');
+      }
+    }
+    layout();
+    if (s && s.manual && isFinite(s.slideR) && isFinite(s.curR)) {
+      slide = clamp(s.slideR * L, -L, L);
+      cursor = clamp(PAD + s.curR * L, PAD, PAD + L);
+      manual = true;
+      refreshResult();
+      readouts(); paint();
+    } else {
+      runOp();
+    }
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('700 16px "Saira Condensed"').then(function () { paint(); }).catch(function () {});
+      document.fonts.load('500 16px "IBM Plex Sans"').catch(function () {});
+    }
+  })();
+})();
+</script>
+</body>
+</html>

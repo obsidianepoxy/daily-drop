@@ -4,169 +4,169 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Drop</title>
-<meta name="description" content="Daily Drop — a shelf of small browser tools. Pull one down and use it.">
-<meta name="theme-color" content="#f2c531">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2c531'/%3E%3Crect x='5' y='8' width='22' height='16' fill='%23fffdf4' stroke='%2315130f' stroke-width='2'/%3E%3Ccircle cx='10' cy='16' r='2' fill='%23f2c531' stroke='%2315130f' stroke-width='1.5'/%3E%3Crect x='14' y='13' width='10' height='2' fill='%2315130f'/%3E%3Crect x='14' y='18' width='7' height='2' fill='%2315130f'/%3E%3C/svg%3E">
+<meta name="description" content="Daily Drop — a contents page of small browser tools. Pick a line and it opens.">
+<meta name="theme-color" content="#f6f2e7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f2e7'/%3E%3Crect x='5' y='7' width='22' height='2' fill='%23171512'/%3E%3Crect x='5' y='13' width='14' height='2' fill='%23171512'/%3E%3Crect x='5' y='19' width='18' height='2' fill='%23171512'/%3E%3Crect x='5' y='25' width='10' height='2' fill='%23b03a26'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; }
   html,body{ margin:0; }
   :root{
-    --y:#f2c531;
-    --ink:#15130f;
-    --paper:#fffdf4;
-    --soft:#5a5340;
-    --disp:"Oswald","Arial Narrow",Impact,sans-serif;
-    --body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --paper:#f6f2e7;
+    --paper-2:#fbf8ef;
+    --ink:#171512;
+    --ink-2:#544d40;
+    --ink-3:#8b8371;
+    --rule:#c9c0ac;
+    --red:#b03a26;
+    --serif:"Libre Baskerville",Georgia,"Times New Roman",serif;
+    --sans:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   body{
     min-height:100vh;
-    background-color:var(--y);
-    background-image:radial-gradient(rgba(21,19,15,.10) 1px, transparent 1.5px);
-    background-size:7px 7px;
+    background-color:var(--paper);
+    background-image:repeating-linear-gradient(0deg, rgba(23,21,18,.022) 0 1px, transparent 1px 3px);
     color:var(--ink);
-    font-family:var(--body);
+    font-family:var(--sans);
     font-size:16px;
-    line-height:1.45;
+    line-height:1.5;
   }
   .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
+  .page{ max-width:940px; margin:0 auto; padding:30px clamp(14px,3.4vw,34px) 36px; }
+
   /* ---------- masthead ---------- */
-  .top{ padding:26px clamp(14px,3vw,36px) 0; }
-  .top-in{ max-width:1120px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 24px; }
-  .top h1{
-    margin:0; font-family:var(--disp); font-weight:700; text-transform:uppercase;
-    font-size:clamp(40px,8.4vw,78px); line-height:.86; letter-spacing:-.01em;
-    display:flex; flex-wrap:wrap; gap:0 .16em;
+  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 30px; }
+  .mast h1{
+    margin:0; font-family:var(--serif); font-weight:700; letter-spacing:-.03em;
+    font-size:clamp(40px,10vw,82px); line-height:.92;
   }
-  .top h1 .hi{ background:var(--ink); color:var(--y); padding:0 .12em .02em; }
-  .lede{ margin:0 0 4px; padding-left:10px; border-left:3px solid var(--ink); font-size:13.5px; max-width:30ch; color:var(--ink); }
+  .mast h1 em{ font-style:italic; font-weight:400; color:var(--red); }
+  .mast .line{ margin:0 0 6px; max-width:34ch; font-size:14.5px; color:var(--ink-2); }
+  .mast .line b{ font-weight:600; color:var(--ink); }
+  .mast .no{ margin:0 0 6px auto; font-family:var(--serif); font-style:italic; font-size:13.5px; color:var(--ink-3); white-space:nowrap; }
+  .rule{ margin-top:14px; height:0; border-top:3px solid var(--ink); border-bottom:1px solid var(--ink); height:5px; }
 
   /* ---------- finder ---------- */
-  .bar{ max-width:1120px; margin:18px auto 0; padding:0 clamp(14px,3vw,36px); display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; }
-  .find{ position:relative; flex:1 1 280px; }
+  .find{ margin-top:18px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; }
+  .find label{ flex:1 1 280px; display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--ink); padding-bottom:5px; }
+  .find label span.gl{ font-family:var(--serif); font-size:20px; color:var(--ink-3); line-height:1; }
   .find input{
-    width:100%; font:inherit; font-size:16px; padding:12px 46px 12px 14px;
-    background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:0;
-    box-shadow:4px 4px 0 var(--ink);
+    width:100%; border:0; background:transparent; font:inherit; font-size:20px; color:var(--ink);
+    padding:4px 0; outline:0;
   }
-  .find input::placeholder{ color:#8d8468; }
-  .find input:focus{ outline:3px solid #fff; outline-offset:2px; }
-  .find .key{
-    position:absolute; right:14px; top:50%; transform:translateY(-50%);
-    font-family:var(--disp); font-size:12px; letter-spacing:.06em; border:2px solid var(--ink);
-    background:var(--y); padding:1px 6px; pointer-events:none;
-  }
-  .count{ font-family:var(--disp); font-weight:600; font-size:14px; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+  .find input::placeholder{ color:#a49b88; font-family:var(--serif); font-style:italic; font-size:18px; }
+  .find label:focus-within{ border-bottom-color:var(--red); }
+  .find label:focus-within span.gl{ color:var(--red); }
+  .count{ font-size:12.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); white-space:nowrap; }
   .clear{
-    font:inherit; font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.06em;
-    text-transform:uppercase; padding:7px 11px; background:var(--paper); color:var(--ink);
-    border:2px solid var(--ink); cursor:pointer; box-shadow:2px 2px 0 var(--ink);
+    font:inherit; font-size:12.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+    background:none; border:1px solid var(--rule); border-radius:2px; color:var(--ink-2); padding:5px 9px; cursor:pointer;
   }
-  .clear:hover{ background:#fff; }
-  .clear:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  .clear:hover{ border-color:var(--ink); color:var(--ink); }
+  .clear:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
 
-  /* ---------- the shelf ---------- */
-  .shelf{
-    max-width:1120px; margin:16px auto 0; padding:12px;
-    max-height:70vh; overflow-y:auto;
-    border:3px solid var(--ink); background:rgba(255,253,244,.34);
-    box-shadow:6px 6px 0 var(--ink);
-    scrollbar-width:thin; scrollbar-color:var(--ink) rgba(255,253,244,.5);
+  /* ---------- the contents box ---------- */
+  .box{
+    margin-top:14px; padding:6px 12px 10px; max-height:70vh; overflow-y:auto;
+    border:1px solid var(--rule); border-radius:3px; background:var(--paper-2);
+    box-shadow:0 1px 0 rgba(23,21,18,.08), 0 12px 30px -22px rgba(23,21,18,.6);
+    scrollbar-width:thin; scrollbar-color:var(--ink-3) transparent;
   }
-  .shelf:focus-visible{ outline:3px solid #fff; outline-offset:-7px; }
-  .shelf::-webkit-scrollbar{ width:11px; }
-  .shelf::-webkit-scrollbar-track{ background:rgba(255,253,244,.5); }
-  .shelf::-webkit-scrollbar-thumb{ background:var(--ink); border:2px solid rgba(255,253,244,.6); border-radius:8px; }
-  .shelf::-webkit-scrollbar-thumb:hover{ background:#2f2a20; }
+  .box:focus-visible{ outline:2px solid var(--red); outline-offset:3px; }
+  .box::-webkit-scrollbar{ width:9px; }
+  .box::-webkit-scrollbar-track{ background:transparent; }
+  .box::-webkit-scrollbar-thumb{ background:#b7ae9a; border-radius:9px; border:2px solid var(--paper-2); }
+  .box::-webkit-scrollbar-thumb:hover{ background:var(--ink-2); }
 
-  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px; }
-
-  .tag{
-    position:relative; display:flex; gap:12px; align-items:flex-start;
-    background:var(--paper); border:2px solid var(--ink); border-radius:2px;
-    padding:13px 14px 12px; text-decoration:none; color:var(--ink);
-    box-shadow:4px 4px 0 rgba(21,19,15,.85);
+  .row{
+    display:grid; grid-template-columns:92px minmax(0,1fr) auto; gap:2px 16px; align-items:baseline;
+    padding:12px 8px 12px 10px; margin:0 -4px;
+    border-bottom:1px dotted var(--rule); border-left:3px solid transparent;
+    text-decoration:none; color:var(--ink);
   }
-  .tag:hover, .tag:focus-visible{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); background:#fff; outline:0; }
-  .tag:focus-visible{ outline:3px solid #fff; outline-offset:3px; }
-  .hole{ flex:0 0 auto; width:15px; height:15px; margin-top:4px; border-radius:50%; border:2px solid var(--ink); background:var(--y); }
-  .tag:hover .hole{ background:var(--ink); }
-  .body{ min-width:0; display:block; }
-  .name{ display:block; font-family:var(--disp); font-weight:700; font-size:20px; line-height:1.04; text-transform:uppercase; letter-spacing:.005em; }
-  .sub{ display:block; font-size:12.5px; color:var(--soft); margin-top:2px; }
-  .bl{ display:block; font-size:13.5px; line-height:1.45; margin-top:7px; color:#26231b; }
-  .meta{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:9px; }
-  .cat{ font-family:var(--disp); font-weight:600; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; background:var(--ink); color:var(--y); padding:2px 7px 1px; }
-  .dt{ font-family:var(--disp); font-size:12px; letter-spacing:.05em; color:#6b6350; }
-  .none{ margin:16px 6px; font-size:14px; color:#3a3527; }
+  .row:last-child{ border-bottom:0; }
+  .row:hover, .row:focus-visible{ background:#fff; border-left-color:var(--red); outline:0; }
+  .row:focus-visible{ box-shadow:0 0 0 2px var(--red) inset; }
+  .row .dt{ font-size:11.5px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); font-variant-numeric:tabular-nums; padding-top:4px; }
+  .row .nm{ font-family:var(--serif); font-weight:700; font-size:19px; line-height:1.2; letter-spacing:-.01em; }
+  .row:hover .nm{ color:var(--red); }
+  .row .sub{ display:block; font-family:var(--sans); font-weight:400; font-size:13.5px; color:var(--ink-2); letter-spacing:0; margin-top:3px; line-height:1.4; }
+  .row .cat{ font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--red); white-space:nowrap; padding-top:4px; text-align:right; }
+  .none{ margin:22px 8px; font-family:var(--serif); font-size:15px; color:var(--ink-2); }
   .none b{ color:var(--ink); }
 
-  /* ---------- footer ---------- */
-  .foot{ max-width:1120px; margin:0 auto; padding:16px clamp(14px,3vw,36px) 36px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
-  .keys{ font-size:12.5px; color:#4a432f; }
-  .keys kbd{ font-family:var(--disp); font-size:11px; border:2px solid var(--ink); background:var(--paper); padding:0 5px; }
-  .foot nav{ margin-left:auto; display:flex; flex-wrap:wrap; gap:8px; }
-  .foot nav a{
-    font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.07em; text-transform:uppercase;
-    text-decoration:none; color:var(--y); background:var(--ink); border:2px solid var(--ink); padding:7px 11px;
+  /* ---------- foot ---------- */
+  .foot{
+    margin-top:18px; padding-top:12px; border-top:1px solid var(--rule);
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 22px;
   }
-  .foot nav a:hover{ background:var(--paper); color:var(--ink); }
-  .foot nav a:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  .foot .keys{ font-size:12.5px; color:var(--ink-3); letter-spacing:.02em; }
+  .foot kbd{ font-family:var(--sans); font-size:11.5px; font-weight:600; border:1px solid var(--rule); border-radius:2px; padding:0 5px; color:var(--ink-2); }
+  .foot nav{ margin-left:auto; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .foot nav a{
+    font-family:var(--serif); font-size:14px; color:var(--ink); text-decoration:none;
+    border-bottom:1px solid var(--rule); padding-bottom:2px;
+  }
+  .foot nav a::after{ content:"\2197"; font-size:11px; color:var(--red); margin-left:3px; }
+  .foot nav a:hover, .foot nav a:focus-visible{ color:var(--red); border-bottom-color:var(--red); outline:0; }
 
-  @media (max-width:560px){
-    .lede{ font-size:12.5px; }
-    .name{ font-size:18px; }
+  @media (max-width:600px){
+    .row{ grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; }
+    .row .dt{ grid-column:1 / -1; padding-top:0; }
+    .row .cat{ grid-column:2; grid-row:1; align-self:end; }
+    .row .nm{ grid-column:1; }
+    .mast .no{ margin-left:0; }
     .foot nav{ margin-left:0; }
-    .grid{ grid-template-columns:1fr; }
   }
 </style>
 </head>
 <body>
+<main class="page">
 
-<header class="top">
-  <div class="top-in">
-    <h1><span>Daily</span><span class="hi">Drop</span></h1>
-    <p class="lede">Small browser tools, filed on one shelf.</p>
-  </div>
-</header>
+  <header class="mast">
+    <h1>Daily <em>Drop</em></h1>
+    <p class="line">A contents page of <b>small browser tools</b> — pick a line and it opens in its own tab.</p>
+    <p class="no">vol. 2027</p>
+  </header>
+  <div class="rule" aria-hidden="true"></div>
 
-<main>
-  <div class="bar">
-    <label class="find">
+  <div class="find">
+    <label>
+      <span class="gl" aria-hidden="true">&#8250;</span>
       <span class="sr">Search the drops</span>
-      <input id="q" type="search" placeholder="search a subject, a look, a word…" autocomplete="off" spellcheck="false">
-      <span class="key" aria-hidden="true">/</span>
+      <input id="q" type="search" placeholder="look up a subject, a look, a word…" autocomplete="off" spellcheck="false">
     </label>
     <span class="count" id="count" aria-live="polite">&nbsp;</span>
     <button class="clear" id="clear" type="button" hidden>clear</button>
   </div>
 
-  <div class="shelf" id="shelf" tabindex="0" role="region" aria-label="All drops, newest first, in a scrollable shelf">
-    <div class="grid" id="grid"></div>
+  <div class="box" id="box" tabindex="0" role="region" aria-label="All drops, newest first, in a scrollable contents box">
+    <div id="list"></div>
     <p class="none" id="none" hidden></p>
   </div>
-</main>
 
-<footer class="foot">
-  <span class="keys"><kbd>/</kbd> search · <kbd>Esc</kbd> clear · <kbd>↑</kbd><kbd>↓</kbd> scroll the shelf</span>
-  <nav aria-label="Footer links">
-    <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
-    <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
-    <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
-  </nav>
-</footer>
+  <footer class="foot">
+    <span class="keys"><kbd>/</kbd> search · <kbd>Esc</kbd> clear · <kbd>&uarr;</kbd><kbd>&darr;</kbd> scroll the box</span>
+    <nav aria-label="Footer links">
+      <a href="drops.json" target="_blank" rel="noopener">drops.json</a>
+      <a href="https://obsidianepoxy.github.io/" target="_blank" rel="noopener">obsidianepoxy.github.io</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    </nav>
+  </footer>
+
+</main>
 
 <script>
 (function () {
   'use strict';
 
-  var gridEl = document.getElementById('grid');
+  var listEl = document.getElementById('list');
   var noneEl = document.getElementById('none');
-  var shelf = document.getElementById('shelf');
+  var box = document.getElementById('box');
   var qEl = document.getElementById('q');
   var countEl = document.getElementById('count');
   var clearBtn = document.getElementById('clear');
@@ -175,7 +175,7 @@
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
   function hrefOf(d) { return d.file || ('drops/' + d.slug + '/index.html'); }
@@ -202,52 +202,47 @@
     var shown = drops.filter(function (d) { return !needle || hay(d).indexOf(needle) !== -1; });
 
     if (!shown.length) {
-      gridEl.innerHTML = '';
+      listEl.innerHTML = '';
       noneEl.hidden = false;
       noneEl.innerHTML = drops.length
-        ? 'Nothing on the shelf matches <b>' + esc(qEl.value.trim()) + '</b>. Try a shorter word, or clear the search.'
-        : 'The shelf is empty — <b>drops.json</b> could not be read.';
+        ? 'No line here matches <b>' + esc(qEl.value.trim()) + '</b>. Try a shorter word, or clear the search.'
+        : 'The contents box is empty \u2014 <b>drops.json</b> could not be read.';
       countEl.textContent = drops.length ? '0 of ' + drops.length : '\u2014';
       return;
     }
 
     noneEl.hidden = true;
     countEl.textContent = shown.length === drops.length
-      ? drops.length + ' tools'
+      ? drops.length + ' entries'
       : shown.length + ' of ' + drops.length;
 
-    gridEl.innerHTML = shown.map(function (d) {
+    listEl.innerHTML = shown.map(function (d) {
       var p = splitTitle(d.title || d.slug);
-      return '<a class="tag" href="' + esc(hrefOf(d)) + '">' +
-        '<span class="hole" aria-hidden="true"></span>' +
-        '<span class="body">' +
-          '<span class="name">' + esc(p.name) + '</span>' +
-          (p.sub ? '<span class="sub">' + esc(p.sub) + '</span>' : '') +
-          (d.blurb ? '<span class="bl">' + esc(d.blurb) + '</span>' : '') +
-          '<span class="meta">' +
-            (d.category ? '<span class="cat">' + esc(d.category) + '</span>' : '') +
-            '<span class="dt">' + esc(dayOf(d.date)) + '</span>' +
-          '</span>' +
+      return '<a class="row" href="' + esc(hrefOf(d)) + '">' +
+        '<span class="dt">' + esc(dayOf(d.date)) + '</span>' +
+        '<span class="nm">' + esc(p.name) +
+          (p.sub ? '<span class="sub">' + esc(p.sub) + (d.blurb ? ' — ' + esc(d.blurb) : '') + '</span>' : (d.blurb ? '<span class="sub">' + esc(d.blurb) + '</span>' : '')) +
         '</span>' +
+        (d.category ? '<span class="cat">' + esc(d.category) + '</span>' : '<span class="cat"></span>') +
       '</a>';
     }).join('');
-    shelf.scrollTop = 0;
+    box.scrollTop = 0;
   }
 
   qEl.addEventListener('input', draw);
   clearBtn.addEventListener('click', function () { qEl.value = ''; draw(); qEl.focus(); });
 
-  shelf.addEventListener('keydown', function (e) {
+  box.addEventListener('keydown', function (e) {
     var jump = 0;
-    if (e.key === 'ArrowDown') jump = 200;
-    else if (e.key === 'ArrowUp') jump = -200;
-    else if (e.key === 'PageDown') jump = shelf.clientHeight * 0.85;
-    else if (e.key === 'PageUp') jump = -shelf.clientHeight * 0.85;
-    else if (e.key === 'Home') jump = -shelf.scrollHeight;
-    else if (e.key === 'End') jump = shelf.scrollHeight;
+    if (e.key === 'ArrowDown') jump = 180;
+    else if (e.key === 'ArrowUp') jump = -180;
+    else if (e.key === 'PageDown') jump = box.clientHeight * 0.85;
+    else if (e.key === 'PageUp') jump = -box.clientHeight * 0.85;
+    else if (e.key === 'Home') jump = -box.scrollHeight;
+    else if (e.key === 'End') jump = box.scrollHeight;
     else return;
     e.preventDefault();
-    shelf.scrollTop += jump;
+    box.scrollTop += jump;
   });
 
   document.addEventListener('keydown', function (e) {
@@ -256,8 +251,8 @@
   });
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load('700 16px "Oswald"').catch(function () {});
-    document.fonts.load('400 16px "Plus Jakarta Sans"').catch(function () {});
+    document.fonts.load('700 16px "Libre Baskerville"').catch(function () {});
+    document.fonts.load('500 16px "Urbanist"').catch(function () {});
   }
 
   fetch('drops.json', { cache: 'no-store' })

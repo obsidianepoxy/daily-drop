@@ -930,5 +930,18 @@
       "Calistoga",
       "Mulish"
     ]
+  },
+  {
+    "slug": "slipstick",
+    "title": "Slipstick — multiply on a slide rule",
+    "blurb": "Drag the slide, set the brass hairline and read the A, B, C and D scales: a working ten-inch slide rule that lays out a product for you and reads the answer off the rule.",
+    "category": "arithmetic",
+    "theme": "oxblood-leather-and-ivory-celluloid",
+    "date": "2027-01-01",
+    "file": "drops/slipstick/index.html",
+    "fonts": [
+      "Saira Condensed",
+      "IBM Plex Sans"
+    ]
   }
 ]
