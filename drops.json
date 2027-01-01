@@ -877,5 +877,18 @@
       "Jersey 15",
       "Overpass"
     ]
+  },
+  {
+    "slug": "bank-shot",
+    "title": "Bank Shot — where to hit the cushion",
+    "blurb": "Drag the cue ball and the object ball, pick a pocket and how many cushions the object ball may touch. Bank Shot unfolds the pocket across the rail and gives the bounce point, the ghost ball and the cut angle.",
+    "category": "billiards",
+    "theme": "1970s rec-room wood panel and avocado",
+    "date": "2027-01-01",
+    "file": "drops/bank-shot/index.html",
+    "fonts": [
+      "Righteous",
+      "Fredoka"
+    ]
   }
 ]

@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Shot — where to hit the cushion</title>
+<meta name="description" content="Drag two balls on a pool table, pick a pocket and how many cushions the object ball may touch. Bank Shot solves the mirror point, draws the ghost ball and gives you the cut angle to aim at.">
+<meta name="theme-color" content="#6b4223">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%236b4223'/%3E%3Crect x='4' y='7' width='24' height='18' rx='3' fill='%233f6f3a'/%3E%3Ccircle cx='11' cy='17' r='3.2' fill='%23fdf8ec'/%3E%3Ccircle cx='21' cy='14' r='3.2' fill='%23f2a51e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Righteous&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --wood:#6b4223;
+    --wood-l:#8b5a30;
+    --wood-d:#42260f;
+    --felt:#3f6f3a;
+    --gold:#e8a72b;
+    --orange:#d95f1c;
+    --cream:#f6ead0;
+    --ink:#2a1a0d;
+    --disp:"Righteous","Trebuchet MS",Impact,sans-serif;
+    --body:"Fredoka",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  body{
+    min-height:100vh;
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+    background-color:var(--wood);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 1px, rgba(255,255,255,.03) 1px 2px, rgba(0,0,0,0) 2px 11px),
+      repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 3px, rgba(255,255,255,.05) 3px 4px, rgba(0,0,0,0) 4px 104px),
+      linear-gradient(180deg,#7a4d28,#59361a 60%,#4a2b12);
+  }
+  .shag{
+    height:12px;
+    background:repeating-linear-gradient(90deg, var(--orange) 0 7px, var(--gold) 7px 14px, #8a4a1c 14px 21px, #4a7a3a 21px 28px);
+    border-bottom:3px solid var(--ink);
+  }
+  .room{ max-width:1180px; margin:0 auto; padding:22px clamp(12px,3vw,28px) 34px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; margin-bottom:18px; }
+  .plaque{
+    display:inline-block;
+    background:var(--orange);
+    border:4px solid var(--ink);
+    border-radius:16px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:8px 20px 10px;
+    transform:rotate(-1.4deg);
+  }
+  .plaque h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(28px,6vw,44px);
+    letter-spacing:.03em; margin:0; color:#fff4dd; line-height:1;
+    text-shadow:2px 2px 0 var(--ink);
+  }
+  .plaque .tag{ display:block; font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:#ffe9bd; margin-top:5px; }
+  .mast .about{ margin:0; max-width:52ch; font-size:15px; color:#f0dcb6; }
+  .mast .about b{ color:#ffd97a; font-weight:600; }
+
+  /* ---------- layout ---------- */
+  .layout{ display:grid; grid-template-columns:minmax(0,1.62fr) minmax(300px,1fr); gap:20px; align-items:start; }
+  @media (max-width:880px){ .layout{ grid-template-columns:minmax(0,1fr); } }
+
+  .tablewrap{
+    background:#3a2410;
+    border:4px solid var(--ink);
+    border-radius:18px;
+    box-shadow:7px 7px 0 rgba(0,0,0,.45);
+    padding:10px;
+  }
+  canvas{
+    display:block; width:100%; height:auto; border-radius:10px;
+    touch-action:none; cursor:grab;
+    outline:none;
+  }
+  canvas:focus-visible{ box-shadow:0 0 0 3px #ffd97a; }
+  canvas.dragging{ cursor:grabbing; }
+  .status{
+    margin:10px 2px 0; min-height:2.6em; font-size:14px; color:#ffe9bd;
+    background:rgba(0,0,0,.28); border-radius:10px; padding:7px 11px;
+    border-left:5px solid var(--gold);
+  }
+  .status.warn{ border-left-color:#ff7a4d; color:#ffd9c4; }
+
+  /* ---------- panel ---------- */
+  .panel{ display:flex; flex-direction:column; gap:14px; }
+  .board{
+    background:var(--cream); color:var(--ink);
+    border:4px solid var(--ink); border-radius:16px;
+    box-shadow:6px 6px 0 rgba(0,0,0,.42);
+    padding:14px;
+  }
+  .board h2{
+    font-family:var(--disp); font-weight:400; font-size:13px; letter-spacing:.18em;
+    text-transform:uppercase; margin:0 0 10px; color:#8a4a1c;
+  }
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .cell{ background:#fbf3e0; border:2px solid #d8c49a; border-radius:10px; padding:7px 10px 8px; }
+  .cell .k{ font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#8a6a44; }
+  .cell .v{ font-family:var(--disp); font-size:20px; line-height:1.15; color:var(--ink); margin-top:2px; word-break:break-word; }
+  .cell.wide{ grid-column:1 / -1; }
+  .cell .v small{ font-family:var(--body); font-size:12px; font-weight:500; color:#7a5a36; letter-spacing:0; }
+
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .row + .row{ margin-top:10px; }
+  .row .lbl{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#8a6a44; margin-right:2px; }
+
+  .btn{
+    font-family:var(--body); font-weight:600; font-size:14.5px;
+    color:var(--ink); background:var(--cream);
+    border:3px solid var(--ink); border-radius:999px;
+    padding:7px 15px; cursor:pointer;
+    box-shadow:3px 3px 0 var(--ink);
+    transition:transform .09s ease, box-shadow .09s ease, background .12s ease;
+    line-height:1.2;
+  }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .btn:focus-visible{ outline:3px dashed var(--orange); outline-offset:2px; }
+  .btn[aria-pressed="true"]{ background:var(--orange); color:#fff4dd; }
+  .btn.chip{ padding:6px 12px; font-size:13.5px; }
+  .btn.go{ background:var(--gold); }
+  .btn.small{ font-size:13px; padding:5px 12px; }
+
+  .alts{ display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .alts .btn{ font-size:12.5px; padding:4px 11px; box-shadow:2px 2px 0 var(--ink); }
+  .alts .none{ font-size:13px; color:#8a6a44; font-style:italic; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:22px; display:flex; flex-wrap:wrap; gap:10px 22px;
+    align-items:center; justify-content:space-between;
+    font-size:13px; color:#e7d2ab;
+  }
+  .foot a{ color:#ffe9bd; text-decoration:none; border-bottom:1px solid rgba(255,233,189,.45); }
+  .foot a:hover{ color:#ffd97a; border-bottom-color:#ffd97a; }
+  .foot .egg{ color:rgba(255,233,189,.45); cursor:help; letter-spacing:.3em; }
+  .foot .keys kbd{
+    font-family:var(--disp); font-size:11px; background:rgba(0,0,0,.35);
+    border-radius:4px; padding:1px 5px; margin:0 1px; color:#ffd97a;
+  }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="shag" aria-hidden="true"></div>
+<main class="room">
+
+  <header class="mast">
+    <div class="plaque">
+      <h1>Bank Shot</h1>
+      <span class="tag">the cushion calculator</span>
+    </div>
+    <p class="about">Drag the cue ball and the object ball, tap a pocket, choose how many cushions the object ball may touch. Bank Shot reflects the pocket across the rail, draws the <b>mirror point</b> and the <b>ghost ball</b>, and tells you the cut angle.</p>
+  </header>
+
+  <div class="layout">
+
+    <section class="tablewrap">
+      <canvas id="tbl" tabindex="0" role="application" aria-label="Pool table. Drag the two balls, or use the arrow keys to move the selected ball. Keys 1 to 6 pick a pocket."></canvas>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+
+      <div class="board">
+        <h2>What the shot needs</h2>
+        <div class="stats">
+          <div class="cell"><div class="k">Cushions</div><div class="v" id="v-cush">–</div></div>
+          <div class="cell"><div class="k">Bounce</div><div class="v" id="v-bounce">–</div></div>
+          <div class="cell"><div class="k">Object travel</div><div class="v" id="v-len">–</div></div>
+          <div class="cell"><div class="k">Cut angle</div><div class="v" id="v-cut">–</div></div>
+          <div class="cell"><div class="k">Cue to ghost</div><div class="v" id="v-ghost">–</div></div>
+          <div class="cell"><div class="k">Aim</div><div class="v" id="v-aim">–</div></div>
+        </div>
+        <div class="alts" id="alts"></div>
+      </div>
+
+      <div class="board">
+        <h2>Set the table</h2>
+        <div class="row" id="cushrow">
+          <span class="lbl">Cushions</span>
+          <button class="btn chip" type="button" data-cush="1" aria-pressed="true">1</button>
+          <button class="btn chip" type="button" data-cush="2" aria-pressed="false">2</button>
+          <button class="btn chip" type="button" data-cush="3" aria-pressed="false">3</button>
+        </div>
+        <div class="row" id="pockrow">
+          <span class="lbl">Pocket</span>
+          <button class="btn chip" type="button" data-pocket="0" aria-pressed="false">TL</button>
+          <button class="btn chip" type="button" data-pocket="1" aria-pressed="false">TM</button>
+          <button class="btn chip" type="button" data-pocket="2" aria-pressed="true">TR</button>
+          <button class="btn chip" type="button" data-pocket="3" aria-pressed="false">BR</button>
+          <button class="btn chip" type="button" data-pocket="4" aria-pressed="false">BM</button>
+          <button class="btn chip" type="button" data-pocket="5" aria-pressed="false">BL</button>
+        </div>
+        <div class="row">
+          <button class="btn go" type="button" id="surprise">Surprise me</button>
+          <button class="btn" type="button" id="reset">Reset</button>
+        </div>
+        <div class="row">
+          <button class="btn small" type="button" id="copy">Copy the shot</button>
+          <button class="btn small" type="button" id="png">Save PNG</button>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move ball · <kbd>1</kbd>–<kbd>6</kbd> pocket · <kbd>[</kbd><kbd>]</kbd> cushions · <kbd>R</kbd> reset · <kbd>S</kbd> shuffle</span>
+    <span><a href="../../index.html">Daily Drop</a> · <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a> · <span class="egg" id="egg" title="one word about the table, and the table answers">▪▪▪</span></span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     geometry: a 9-foot table, 254 x 127 cm, ball radius 2.85 cm.
+     The ball centre lives in the rectangle [BR, W-BR] x [BR, H-BR];
+     its four edges are the cushions and the six pockets sit on them.
+     --------------------------------------------------------------- */
+  var W = 254, H = 127, BR = 2.85, RAIL = 16, CLEAR = 14, PCLEAR = 9, PR = 6.5;
+
+  var POCKETS = [
+    { id: 0, key: 'TL', name: 'top left',      x: BR,     y: BR },
+    { id: 1, key: 'TM', name: 'top middle',    x: W / 2,  y: BR },
+    { id: 2, key: 'TR', name: 'top right',     x: W - BR, y: BR },
+    { id: 3, key: 'BR', name: 'bottom right',  x: W - BR, y: H - BR },
+    { id: 4, key: 'BM', name: 'bottom middle', x: W / 2,  y: H - BR },
+    { id: 5, key: 'BL', name: 'bottom left',   x: BR,     y: H - BR }
+  ];
+  var CUSH = {
+    L: { axis: 'x', v: BR },
+    R: { axis: 'x', v: W - BR },
+    T: { axis: 'y', v: BR },
+    B: { axis: 'y', v: H - BR }
+  };
+  var CNAME = { L: 'left rail', R: 'right rail', T: 'top rail', B: 'bottom rail' };
+  var CS = ['T', 'R', 'B', 'L'];
+
+  /* ---------- small maths ---------- */
+  function reflect(p, c) {
+    var k = CUSH[c];
+    return k.axis === 'x' ? { x: 2 * k.v - p.x, y: p.y } : { x: p.x, y: 2 * k.v - p.y };
+  }
+  function firstCross(a, b) {
+    var best = null;
+    for (var i = 0; i < CS.length; i++) {
+      var c = CS[i], k = CUSH[c];
+      var A = k.axis === 'x' ? a.x : a.y, Bv = k.axis === 'x' ? b.x : b.y, d = Bv - A;
+      if (Math.abs(d) < 1e-9) continue;
+      var t = (k.v - A) / d;
+      if (t <= 1e-6 || t > 1 + 1e-6) continue;
+      if (!best || t < best.t - 1e-9) best = { t: t, c: c, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    return best;
+  }
+  function onRail(c, p) {
+    if (c === 'L' || c === 'R') return p.y >= BR + CLEAR && p.y <= H - BR - CLEAR;
+    return (p.x >= BR + CLEAR && p.x <= W / 2 - CLEAR) || (p.x >= W / 2 + CLEAR && p.x <= W - BR - CLEAR);
+  }
+  function segDist(p, a, b) {
+    var vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy;
+    var t = L2 > 0 ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
+  }
+  function nearPocket(a, b, skipId) {
+    for (var i = 0; i < POCKETS.length; i++) {
+      if (POCKETS[i].id === skipId) continue;
+      if (segDist(POCKETS[i], a, b) < PCLEAR) return true;
+    }
+    return false;
+  }
+
+  /* ---------- the solver: unfold the pocket across each rail ---------- */
+  function build(O, P, seq) {
+    var n = seq.length, imgs = new Array(n), i, q = { x: P.x, y: P.y };
+    for (i = n - 1; i >= 0; i--) { q = reflect(q, seq[i]); imgs[i] = q; }
+
+    var cur = O, bounces = [];
+    for (i = 0; i < n; i++) {
+      var tgt = imgs[i], k = CUSH[seq[i]];
+      var A = k.axis === 'x' ? cur.x : cur.y, Bv = k.axis === 'x' ? tgt.x : tgt.y, d = Bv - A;
+      if (Math.abs(d) < 1e-9) return null;
+      var t = (k.v - A) / d;
+      if (!(t > 1e-6 && t < 1 - 1e-6)) return null;
+      var bp = { x: cur.x + (tgt.x - cur.x) * t, y: cur.y + (tgt.y - cur.y) * t };
+      var fc = firstCross(cur, tgt);
+      if (!fc || fc.c !== seq[i] || Math.abs(fc.t - t) > 1e-4) return null;
+      if (!onRail(seq[i], bp)) return null;
+      if (nearPocket(cur, bp, -1)) return null;
+      bounces.push(bp);
+      cur = bp;
+    }
+    var end = { x: P.x, y: P.y };
+    var fc2 = firstCross(cur, end);
+    if (fc2 && fc2.t < 1 - 1e-4) return null;
+    if (nearPocket(cur, end, P.id)) return null;
+
+    var len = 0, prev = O;
+    for (i = 0; i < bounces.length; i++) { len += Math.hypot(bounces[i].x - prev.x, bounces[i].y - prev.y); prev = bounces[i]; }
+    len += Math.hypot(P.x - prev.x, P.y - prev.y);
+    return { seq: seq, bounces: bounces, len: len, image: imgs[0] };
+  }
+
+  function sequences(n) {
+    var out = [];
+    (function gen(cur) {
+      if (cur.length === n) { out.push(cur.slice()); return; }
+      for (var i = 0; i < CS.length; i++) {
+        if (cur.length && cur[cur.length - 1] === CS[i]) continue;
+        cur.push(CS[i]); gen(cur); cur.pop();
+      }
+    })([]);
+    return out;
+  }
+
+  function solve(O, P, n) {
+    var seqs = sequences(n), out = [], i, r;
+    for (i = 0; i < seqs.length; i++) {
+      r = build(O, P, seqs[i]);
+      if (r) out.push(r);
+    }
+    out.sort(function (a, b) { return a.len - b.len; });
+    return out;
+  }
+
+  /* ---------- cue ball side of the shot ---------- */
+  function cueFor(sol, O, C) {
+    var b1 = sol.bounces[0];
+    var dx = b1.x - O.x, dy = b1.y - O.y, L = Math.hypot(dx, dy);
+    dx /= L; dy /= L;
+    var G = { x: O.x - 2 * BR * dx, y: O.y - 2 * BR * dy };
+    var gx = G.x - C.x, gy = G.y - C.y, gl = Math.hypot(gx, gy);
+    var cos = gl > 1e-6 ? (gx * dx + gy * dy) / gl : 0;
+    var cut = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+    var inside = G.x >= BR - 0.05 && G.x <= W - BR + 0.05 && G.y >= BR - 0.05 && G.y <= H - BR + 0.05;
+    var fc = firstCross(C, G);
+    var clear = !fc || fc.t >= 1 - 1e-4;
+    var blocked = segDist(O, C, G) < 2 * BR - 0.25;
+    var pocketHit = nearPocket(C, G, -1);
+    var aim = Math.atan2(-(gy), gx) * 180 / Math.PI;
+    var why = '';
+    if (!inside) why = 'The ghost ball falls off the table from here — the object ball is frozen to that rail.';
+    else if (!clear) why = 'The cue ball would hit a cushion before it reached the ghost ball.';
+    else if (blocked) why = 'The cue ball would run into the object ball too early — slide the cue ball around.';
+    else if (pocketHit) why = 'The cue ball path crosses a pocket.';
+    else if (cut > 90.5) why = 'The cue ball is on the wrong side of this shot — it cannot push the object ball that way.';
+    return {
+      G: G, cut: cut, aim: aim, gl: gl, ok: why === '', why: why,
+      dir: { x: dx, y: dy }
+    };
+  }
+
+  /* ---------- state ---------- */
+  var KEY = 'bank-shot-v1';
+  var DEF = { cue: { x: 55, y: 22 }, obj: { x: 145, y: 77 }, pocket: 2, cushions: 1, alt: 0 };
+  var state = loadState();
+  var view = { sols: [], idx: 0, sol: null, cue: null };
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return clone(DEF);
+      var s = JSON.parse(raw);
+      var out = clone(DEF);
+      if (s && s.cue && isFinite(s.cue.x) && isFinite(s.cue.y)) out.cue = clampBall({ x: +s.cue.x, y: +s.cue.y });
+      if (s && s.obj && isFinite(s.obj.x) && isFinite(s.obj.y)) out.obj = clampBall({ x: +s.obj.x, y: +s.obj.y });
+      if (s && s.pocket >= 0 && s.pocket < 6) out.pocket = Math.floor(s.pocket);
+      if (s && s.cushions >= 1 && s.cushions <= 3) out.cushions = Math.floor(s.cushions);
+      if (s && s.alt >= 0) out.alt = Math.floor(s.alt);
+      return out;
+    } catch (e) { return clone(DEF); }
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function clampBall(p) {
+    var q = {
+      x: Math.max(BR + 1.2, Math.min(W - BR - 1.2, p.x)),
+      y: Math.max(BR + 1.2, Math.min(H - BR - 1.2, p.y))
+    };
+    for (var i = 0; i < POCKETS.length; i++) {
+      var pk = POCKETS[i], dx = q.x - pk.x, dy = q.y - pk.y, d = Math.hypot(dx, dy), min = PCLEAR + 2;
+      if (d < min) {
+        if (d < 1e-4) { dx = (q.x - W / 2) || 1; dy = (q.y - H / 2) || 1; d = Math.hypot(dx, dy); }
+        q.x = pk.x + dx / d * min; q.y = pk.y + dy / d * min;
+      }
+    }
+    return q;
+  }
+
+  /* ---------- canvas ---------- */
+  var canvas = document.getElementById('tbl');
+  var ctx = canvas.getContext('2d');
+  var statusEl = document.getElementById('status');
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  var particles = [], raf = 0, chalkUntil = 0;
+
+  function draw() {
+    var cssW = canvas.clientWidth;
+    if (!cssW) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var scale = cssW / (W + 2 * RAIL);
+    var cssH = (H + 2 * RAIL) * scale;
+    canvas.style.height = cssH.toFixed(1) + 'px';
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    var g = ctx;
+    g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * RAIL * scale, dpr * RAIL * scale);
+    g.clearRect(-RAIL, -RAIL, W + 2 * RAIL, H + 2 * RAIL);
+
+    /* rails */
+    var wg = g.createLinearGradient(0, -RAIL, 0, H + RAIL);
+    wg.addColorStop(0, '#96633a'); wg.addColorStop(.5, '#6b4223'); wg.addColorStop(1, '#4c2d13');
+    g.fillStyle = wg;
+    roundRect(g, -RAIL, -RAIL, W + 2 * RAIL, H + 2 * RAIL, 7);
+    g.fill();
+    g.lineWidth = 1.2; g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
+
+    /* diamonds on the rails */
+    g.fillStyle = '#f6ead0';
+    function dia(x, y) {
+      g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-1.5, -1.5, 3, 3); g.restore();
+    }
+    [1, 2, 3, 5, 6, 7].forEach(function (i) { dia(i * W / 8, -RAIL / 2); dia(i * W / 8, H + RAIL / 2); });
+    [1, 2, 3].forEach(function (i) { dia(-RAIL / 2, i * H / 4); dia(W + RAIL / 2, i * H / 4); });
+
+    /* felt */
+    var fg = g.createRadialGradient(W / 2, H / 2, 8, W / 2, H / 2, W * 0.62);
+    fg.addColorStop(0, '#4e8246'); fg.addColorStop(1, '#2b4f27');
+    g.fillStyle = fg;
+    g.fillRect(0, 0, W, H);
+
+    /* cushion shadow on each edge */
+    function edge(x0, y0, x1, y1, rx, ry, rw, rh) {
+      var lg = g.createLinearGradient(x0, y0, x1, y1);
+      lg.addColorStop(0, 'rgba(0,0,0,.42)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+    }
+    edge(0, 0, 0, 7, 0, 0, W, 7);
+    edge(0, H, 0, H - 7, 0, H - 7, W, 7);
+    edge(0, 0, 7, 0, 0, 0, 7, H);
+    edge(W, 0, W - 7, 0, W - 7, 0, 7, H);
+
+    /* pockets */
+    for (var i = 0; i < POCKETS.length; i++) {
+      var pk = POCKETS[i];
+      g.beginPath(); g.arc(pk.x, pk.y, PR, 0, Math.PI * 2);
+      g.fillStyle = '#0e0b06'; g.fill();
+      g.lineWidth = 0.7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke();
+      g.beginPath(); g.arc(pk.x, pk.y, PR + 0.9, 0, Math.PI * 2);
+      g.lineWidth = 0.5; g.strokeStyle = 'rgba(255,230,170,.22)'; g.stroke();
+    }
+    /* target pocket ring */
+    var TP = POCKETS[state.pocket];
+    g.beginPath(); g.arc(TP.x, TP.y, PR + 2.6, 0, Math.PI * 2);
+    g.lineWidth = 1.3; g.strokeStyle = '#ffcf3f'; g.stroke();
+
+    /* the shot */
+    var sol = view.sol, ci = view.cue;
+    if (sol) {
+      /* mirror point and the unfolded line */
+      g.save();
+      g.setLineDash([2.4, 2.4]);
+      g.lineWidth = 0.6; g.strokeStyle = 'rgba(255,214,120,.5)';
+      g.beginPath(); g.moveTo(state.obj.x, state.obj.y); g.lineTo(sol.image.x, sol.image.y); g.stroke();
+      g.restore();
+      g.beginPath(); g.arc(sol.image.x, sol.image.y, PR - 1.2, 0, Math.PI * 2);
+      g.setLineDash([1.6, 1.6]); g.lineWidth = 0.6; g.strokeStyle = 'rgba(255,214,120,.75)'; g.stroke();
+      g.setLineDash([]);
+
+      /* object ball path */
+      g.beginPath();
+      g.moveTo(state.obj.x, state.obj.y);
+      for (var b = 0; b < sol.bounces.length; b++) g.lineTo(sol.bounces[b].x, sol.bounces[b].y);
+      g.lineTo(TP.x, TP.y);
+      g.lineWidth = 1.5; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,122,26,.95)'; g.stroke();
+
+      /* bounce markers */
+      for (b = 0; b < sol.bounces.length; b++) {
+        g.beginPath(); g.arc(sol.bounces[b].x, sol.bounces[b].y, 3.1, 0, Math.PI * 2);
+        g.fillStyle = '#ff7a1a'; g.fill();
+        g.lineWidth = 0.5; g.strokeStyle = '#2a1a0d'; g.stroke();
+        g.fillStyle = '#2a1a0d';
+        g.font = '600 4.4px Fredoka, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(b + 1), sol.bounces[b].x, sol.bounces[b].y + 0.2);
+      }
+
+      if (ci) {
+        /* cue ball line to the ghost ball */
+        g.save();
+        g.setLineDash([3, 2]);
+        g.beginPath(); g.moveTo(state.cue.x, state.cue.y); g.lineTo(ci.G.x, ci.G.y);
+        g.lineWidth = 0.85; g.strokeStyle = ci.ok ? '#fdf8ec' : 'rgba(253,248,236,.45)'; g.stroke();
+        g.restore();
+        /* ghost ball */
+        g.beginPath(); g.arc(ci.G.x, ci.G.y, BR, 0, Math.PI * 2);
+        g.setLineDash([2, 1.7]); g.lineWidth = 0.7;
+        g.strokeStyle = ci.ok ? '#fdf8ec' : 'rgba(253,248,236,.5)'; g.stroke();
+        g.setLineDash([]);
+      }
+    }
+
+    /* chalk dust (the easter egg) */
+    if (particles.length) {
+      for (var k = 0; k < particles.length; k++) {
+        var pa = particles[k];
+        g.globalAlpha = Math.max(0, Math.min(1, pa.life / pa.max));
+        g.beginPath(); g.arc(pa.x, pa.y, pa.r, 0, Math.PI * 2);
+        g.fillStyle = '#bfe3ff'; g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+
+    /* balls */
+    ball(state.cue.x, state.cue.y, 'cue', selected === 'cue');
+    ball(state.obj.x, state.obj.y, 'obj', selected === 'obj');
+  }
+
+  function ball(x, y, kind, sel) {
+    var g = ctx;
+    g.beginPath(); g.arc(x + 0.7, y + 1.0, BR, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(0,0,0,.34)'; g.fill();
+    var rg = g.createRadialGradient(x - BR * 0.35, y - BR * 0.4, BR * 0.12, x, y, BR * 1.06);
+    if (kind === 'cue') { rg.addColorStop(0, '#fffdf5'); rg.addColorStop(.68, '#efe7d2'); rg.addColorStop(1, '#b3a88f'); }
+    else { rg.addColorStop(0, '#ffe89b'); rg.addColorStop(.55, '#f2a51e'); rg.addColorStop(1, '#9c520a'); }
+    g.beginPath(); g.arc(x, y, BR, 0, Math.PI * 2); g.fillStyle = rg; g.fill();
+    if (kind === 'obj') {
+      g.save();
+      g.beginPath(); g.arc(x, y, BR, 0, Math.PI * 2); g.clip();
+      g.fillStyle = 'rgba(255,252,240,.9)';
+      g.fillRect(x - BR, y - BR * 0.4, BR * 2, BR * 0.8);
+      g.restore();
+      g.beginPath(); g.arc(x, y, BR, 0, Math.PI * 2);
+      g.lineWidth = 0.3; g.strokeStyle = 'rgba(80,40,5,.5)'; g.stroke();
+    }
+    if (sel) {
+      g.beginPath(); g.arc(x, y, BR + 2.6, 0, Math.PI * 2);
+      g.setLineDash([2, 1.6]); g.lineWidth = 0.75; g.strokeStyle = '#ffe6a8'; g.stroke();
+      g.setLineDash([]);
+    }
+  }
+
+  /* ---------- the readout ---------- */
+  function el(id) { return document.getElementById(id); }
+  function fmtLen(cm) { return Math.round(cm) + ' cm'; }
+
+  function paintPanel() {
+    var sols = view.sols, sol = view.sol, ci = view.cue;
+    var idx = view.idx;
+    el('v-cush').textContent = String(state.cushions);
+
+    if (!sol) {
+      el('v-bounce').textContent = 'none';
+      el('v-len').textContent = '–';
+      el('v-cut').textContent = '–';
+      el('v-ghost').textContent = '–';
+      el('v-aim').textContent = '–';
+      statusEl.className = 'status warn';
+      statusEl.textContent = 'No bank off ' + state.cushions + ' cushion' + (state.cushions > 1 ? 's' : '') +
+        ' from here. Move a ball, or try another pocket or cushion count.';
+    } else {
+      var names = sol.seq.map(function (c) { return CNAME[c].replace(' rail', ''); }).join(' \u2192 ');
+      el('v-bounce').textContent = names;
+      el('v-len').innerHTML = fmtLen(sol.len);
+      el('v-cut').textContent = ci ? Math.round(ci.cut) + '\u00b0' : '–';
+      el('v-ghost').textContent = ci ? fmtLen(ci.gl) : '–';
+      el('v-aim').textContent = ci ? Math.round(Math.abs(ci.aim)) + '\u00b0 ' + (ci.aim >= 0 ? 'up' : 'down') : '–';
+      if (ci && ci.ok) {
+        statusEl.className = 'status';
+        statusEl.textContent = 'Aim the cue ball at the dashed circle (the ghost ball). The object ball leaves at ' +
+          Math.round(ci.cut) + '\u00b0 and takes ' + names + '.';
+      } else {
+        statusEl.className = 'status warn';
+        statusEl.textContent = (ci ? ci.why : 'No path.') + ' Path length ' + fmtLen(sol.len) + '.';
+      }
+    }
+
+    /* alternatives */
+    var box = el('alts');
+    box.innerHTML = '';
+    if (sols.length > 1) {
+      var lab = document.createElement('span');
+      lab.className = 'none';
+      lab.textContent = 'other routes:';
+      box.appendChild(lab);
+      for (var i = 0; i < sols.length && i < 6; i++) {
+        (function (i) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn';
+          b.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+          b.textContent = sols[i].seq.map(function (c) { return CNAME[c].replace(' rail', ''); }).join('\u2192') +
+            ' · ' + Math.round(sols[i].len) + ' cm';
+          b.addEventListener('click', function () { state.alt = i; update(true); });
+          box.appendChild(b);
+        })(i);
+      }
+    } else if (sols.length === 1) {
+      var only = document.createElement('span');
+      only.className = 'none';
+      only.textContent = 'one route off ' + state.cushions + ' cushion' + (state.cushions > 1 ? 's' : '') + ' from here.';
+      box.appendChild(only);
+    }
+
+    /* pressed states */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cush]'), function (b) {
+      b.setAttribute('aria-pressed', (+b.getAttribute('data-cush')) === state.cushions ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pocket]'), function (b) {
+      b.setAttribute('aria-pressed', (+b.getAttribute('data-pocket')) === state.pocket ? 'true' : 'false');
+    });
+  }
+
+  function update(save) {
+    var P = POCKETS[state.pocket];
+    view.sols = solve(state.obj, P, state.cushions);
+    view.idx = Math.max(0, Math.min(state.alt, view.sols.length - 1));
+    view.sol = view.sols[view.idx] || null;
+    view.cue = view.sol ? cueFor(view.sol, state.obj, state.cue) : null;
+    draw();
+    paintPanel();
+    if (save) persist();
+  }
+
+  /* ---------- pointer interaction ---------- */
+  var selected = 'obj';
+  var drag = null;
+
+  function toTable(e) {
+    var r = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) / r.width * (W + 2 * RAIL) - RAIL,
+      y: (e.clientY - r.top) / r.height * (H + 2 * RAIL) - RAIL
+    };
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    var p = toTable(e), i, pk;
+    for (i = 0; i < POCKETS.length; i++) {
+      pk = POCKETS[i];
+      if (Math.hypot(p.x - pk.x, p.y - pk.y) < PR + 5) {
+        state.pocket = pk.id; state.alt = 0; update(true);
+        canvas.focus();
+        return;
+      }
+    }
+    var dCue = Math.hypot(p.x - state.cue.x, p.y - state.cue.y);
+    var dObj = Math.hypot(p.x - state.obj.x, p.y - state.obj.y);
+    if (dCue < 11 && dCue <= dObj + 3) selected = 'cue';
+    else if (dObj < 11) selected = 'obj';
+    else return;
+    drag = selected;
+    state.alt = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    canvas.classList.add('dragging');
+    canvas.focus();
+    e.preventDefault();
+    update(false);
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var p = toTable(e);
+    var q = clampBall(p);
+    var other = drag === 'cue' ? state.obj : state.cue;
+    if (Math.hypot(q.x - other.x, q.y - other.y) < 2 * BR + 0.6) return;
+    state[drag] = q;
+    update(false);
+  });
+
+  function endDrag(e) {
+    if (!drag) return;
+    drag = null;
+    canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    update(true);
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  /* ---------- keyboard ---------- */
+  canvas.addEventListener('keydown', function (e) {
+    var step = e.shiftKey ? 8 : 2, k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      e.preventDefault();
+      var cur = state[selected];
+      var n = {
+        x: cur.x + (k === 'ArrowLeft' ? -step : k === 'ArrowRight' ? step : 0),
+        y: cur.y + (k === 'ArrowUp' ? -step : k === 'ArrowDown' ? step : 0)
+      };
+      n = clampBall(n);
+      var other = selected === 'cue' ? state.obj : state.cue;
+      if (Math.hypot(n.x - other.x, n.y - other.y) >= 2 * BR + 0.6) { state[selected] = n; state.alt = 0; update(true); }
+      return;
+    }
+    if (k >= '1' && k <= '6') { state.pocket = (+k) - 1; state.alt = 0; update(true); e.preventDefault(); }
+    if (k === 'Tab') {
+      selected = selected === 'cue' ? 'obj' : 'cue';
+      e.preventDefault(); update(false);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '[' || e.key === ']') {
+      state.cushions = Math.max(1, Math.min(3, state.cushions + (e.key === ']' ? 1 : -1)));
+      state.alt = 0; update(true); return;
+    }
+    if (e.key === 'r' || e.key === 'R') { reset(); return; }
+    if (e.key === 's' || e.key === 'S') { surprise(); return; }
+
+    /* the table answers to one word */
+    var ch = e.key;
+    if (ch && ch.length === 1) {
+      word = (word + ch.toLowerCase()).slice(-8);
+      if (word.slice(-5) === 'chalk') { chalkUp(); word = ''; }
+    }
+  });
+  var word = '';
+
+  /* ---------- buttons ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cush]'), function (b) {
+    b.addEventListener('click', function () {
+      state.cushions = +b.getAttribute('data-cush'); state.alt = 0; update(true);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pocket]'), function (b) {
+    b.addEventListener('click', function () {
+      state.pocket = +b.getAttribute('data-pocket'); state.alt = 0; update(true);
+    });
+  });
+
+  function reset() {
+    state = clone(DEF);
+    selected = 'obj';
+    update(true);
+  }
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  function surprise() {
+    var tries = 0, found = null;
+    while (tries < 80 && !found) {
+      tries++;
+      var o = clampBall({ x: rnd(24, W - 24), y: rnd(18, H - 18) });
+      var c = clampBall({ x: rnd(20, W - 20), y: rnd(16, H - 16) });
+      if (Math.hypot(o.x - c.x, o.y - c.y) < 26) continue;
+      var pk = Math.floor(Math.random() * 6);
+      var nc = 1 + Math.floor(Math.random() * 3);
+      var sols = solve(o, POCKETS[pk], nc);
+      if (!sols.length) continue;
+      var ci = cueFor(sols[0], o, c);
+      if (!ci.ok) continue;
+      found = { cue: c, obj: o, pocket: pk, cushions: nc, alt: 0 };
+    }
+    if (!found) { found = clone(DEF); }
+    state = found;
+    update(true);
+  }
+  el('surprise').addEventListener('click', surprise);
+  el('reset').addEventListener('click', reset);
+
+  /* ---------- copy ---------- */
+  function shotText() {
+    var sol = view.sol, ci = view.cue;
+    if (!sol) return 'Bank Shot: no ' + state.cushions + '-cushion bank from this layout.';
+    var names = sol.seq.map(function (c) { return CNAME[c]; }).join(' then ');
+    var lines = [
+      'Bank Shot \u2014 cushion bank',
+      'Table: 254 \u00d7 127 cm (9 ft)',
+      'Cushions: ' + state.cushions + ' (' + names + ')',
+      'Pocket: ' + POCKETS[state.pocket].name,
+      'Object ball: ' + state.obj.x.toFixed(0) + ', ' + state.obj.y.toFixed(0) + ' cm from the top-left corner',
+      'Cue ball: ' + state.cue.x.toFixed(0) + ', ' + state.cue.y.toFixed(0) + ' cm',
+      'Mirror point: ' + sol.image.x.toFixed(0) + ', ' + sol.image.y.toFixed(0) + ' cm',
+      'Bounce point' + (sol.bounces.length > 1 ? 's' : '') + ': ' + sol.bounces.map(function (b) {
+        return b.x.toFixed(0) + ', ' + b.y.toFixed(0);
+      }).join(' | '),
+      'Object travel: ' + Math.round(sol.len) + ' cm',
+      'Cut angle: ' + Math.round(ci.cut) + '\u00b0',
+      'Cue to ghost ball: ' + Math.round(ci.gl) + ' cm'
+    ];
+    return lines.join('\n');
+  }
+
+  el('copy').addEventListener('click', function () {
+    var txt = shotText();
+    var btn = el('copy');
+    function flash(msg) {
+      btn.textContent = msg;
+      setTimeout(function () { btn.textContent = 'Copy the shot'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { flash('Copied \u2713'); }, fallback);
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); flash('Copied \u2713'); }
+      catch (err) { flash('Copy failed'); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  el('png').addEventListener('click', function () {
+    draw();
+    var name = 'bank-shot.png';
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      });
+    } catch (err) {}
+  });
+
+  /* ---------- chalk ---------- */
+  function chalkUp() {
+    chalkUntil = Date.now() + 1700;
+    var cx = state.cue.x, cy = state.cue.y;
+    for (var i = 0; i < 90; i++) {
+      var a = Math.random() * Math.PI * 2, sp = rnd(3, 26);
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 6,
+        r: rnd(0.25, 0.9), life: rnd(0.5, 1), max: 1
+      });
+    }
+    statusEl.className = 'status';
+    statusEl.textContent = 'Chalked. Dust off the tip and take the shot.';
+    setTimeout(function () {
+      if (view.sol) paintPanel();
+    }, 1800);
+    if (!raf) tick();
+  }
+
+  function tick() {
+    raf = requestAnimationFrame(function () {
+      var alive = 0;
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        p.x += p.vx * 0.02; p.y += p.vy * 0.02;
+        p.vy += 0.09; p.vx *= 0.985; p.vy *= 0.985;
+        p.life -= 0.016;
+        if (p.life > 0) alive++;
+      }
+      particles = particles.filter(function (p) { return p.life > 0; });
+      draw();
+      if (alive > 0 || Date.now() < chalkUntil) { tick(); }
+      else { raf = 0; particles = []; draw(); }
+    });
+  }
+
+  /* ---------- boot ---------- */
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { draw(); }, 120);
+  });
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Righteous"').catch(function () {});
+    document.fonts.load('600 16px "Fredoka"').catch(function () {});
+  }
+
+  update(false);
+  window.addEventListener('load', function () { draw(); });
+  setTimeout(function () { draw(); }, 350);
+})();
+</script>
+</body>
+</html>
