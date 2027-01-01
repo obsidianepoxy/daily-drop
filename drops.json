@@ -890,5 +890,19 @@
       "Righteous",
       "Fredoka"
     ]
+  },
+  {
+    "slug": "bottom-time",
+    "title": "Bottom Time — gas for your dive, before you splash",
+    "blurb": "Set the depth, the bottom time, the cylinder and your breathing rate: it adds up the gas for the descent, the bottom, the ascent and the safety stop, then gives the pressure you surface with, the pressure to turn on and the longest bottom time the fill allows.",
+    "category": "diving",
+    "theme": "mid-century-aqua-lung-poster",
+    "date": "2027-01-01",
+    "file": "drops/bottom-time/index.html",
+    "fonts": [
+      "Bevan",
+      "League Spartan",
+      "Electrolize"
+    ]
   }
 ]

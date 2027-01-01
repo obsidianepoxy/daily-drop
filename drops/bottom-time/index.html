@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottom Time — gas for your dive, before you splash</title>
+<meta name="description" content="Set the depth, the bottom time and your cylinder: Bottom Time adds up the gas for the descent, the bottom, the ascent and the safety stop, then tells you the pressure you surface with, the pressure to turn on, and the deepest your mix is safe to go.">
+<meta name="theme-color" content="#0d6a68">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d6a68'/%3E%3Ccircle cx='16' cy='15' r='8' fill='none' stroke='%23fbf5e6' stroke-width='2.4'/%3E%3Cpath d='M16 15l5-4' stroke='%23e6a41f' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='15' r='2' fill='%23e2563a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bevan&family=Electrolize&family=League+Spartan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; }
+  :root{
+    --cream:#f2e5c9;
+    --paper:#fbf5e6;
+    --teal:#0d6a68;
+    --teal-d:#0a4b4c;
+    --teal-l:#2b8f8a;
+    --coral:#e2563a;
+    --mustard:#e6a41f;
+    --ink:#12393b;
+    --disp:"Bevan",Georgia,"Times New Roman",serif;
+    --body:"League Spartan","Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+    --num:"Electrolize","Courier New",ui-monospace,monospace;
+  }
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px; line-height:1.45;
+    min-height:100vh; overflow-x:hidden;
+  }
+  body::before,body::after{
+    content:""; position:fixed; border-radius:50%; pointer-events:none; z-index:0;
+  }
+  body::before{ right:-190px; bottom:-230px; width:560px; height:560px;
+    background:radial-gradient(circle,rgba(230,164,31,.30),rgba(230,164,31,0) 66%); }
+  body::after{ left:-230px; top:-240px; width:520px; height:520px;
+    background:radial-gradient(circle,rgba(13,106,104,.20),rgba(13,106,104,0) 68%); }
+
+  .poster{ position:relative; z-index:1; max-width:1120px; margin:0 auto;
+    padding:clamp(16px,3vw,34px) clamp(14px,3vw,30px) 44px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ position:relative; padding:4px 0 14px; }
+  .club{ display:flex; align-items:center; gap:10px; margin:0;
+    font-size:11.5px; letter-spacing:.3em; text-transform:uppercase;
+    font-weight:700; color:var(--teal); }
+  .club i{ display:block; width:36px; height:3px; border-radius:2px; background:var(--coral); }
+  h1{ font-family:var(--disp); font-weight:400; text-transform:uppercase;
+    font-size:clamp(50px,13.5vw,128px); line-height:.82; letter-spacing:-.015em;
+    margin:8px 0 0; color:var(--teal-d); }
+  h1 .c{ color:var(--coral); }
+  .lede{ margin:12px 0 0; max-width:44ch; font-size:clamp(15px,1.9vw,19px);
+    font-weight:500; color:#2c575a; }
+  .lede b{ color:var(--teal-d); }
+  .starburst{ position:absolute; right:0; top:2px; width:clamp(88px,15vw,150px); height:auto;
+    animation:spin 90s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce){ .starburst{ animation:none; } }
+
+  /* ---------- layout ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);
+    gap:clamp(14px,2vw,22px); align-items:start; margin-top:18px; }
+  @media (max-width:840px){ .grid{ grid-template-columns:minmax(0,1fr); } }
+
+  .slate{
+    background:var(--paper); border-radius:26px; padding:20px 20px 8px;
+    box-shadow:0 14px 30px rgba(18,57,59,.14);
+  }
+  .slate h2,.readout h2,.profile h2{
+    font-size:12px; letter-spacing:.24em; text-transform:uppercase; font-weight:700;
+    margin:0 0 14px; color:var(--teal);
+  }
+  .ctl{ margin-bottom:15px; }
+  .ctl .top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .ctl .name{ font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    font-weight:700; color:#3f6c6e; }
+  .ctl .val{ font-family:var(--num); font-size:22px; color:var(--coral); white-space:nowrap; }
+  .ctl .val small{ font-family:var(--body); font-size:12px; letter-spacing:.06em;
+    color:#7d9492; margin-left:3px; }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:32px;
+    background:transparent; cursor:pointer; display:block; margin:0; }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:12px; border-radius:6px;
+    background:linear-gradient(90deg,var(--teal) 0 var(--fill,50%),#dfd0ae var(--fill,50%) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:28px; height:28px;
+    border-radius:50%; background:var(--coral); border:5px solid var(--paper);
+    margin-top:-8px; box-shadow:0 2px 6px rgba(18,57,59,.3); }
+  input[type=range]::-moz-range-track{ height:12px; border-radius:6px; background:#dfd0ae; }
+  input[type=range]::-moz-range-progress{ height:12px; border-radius:6px; background:var(--teal); }
+  input[type=range]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%;
+    background:var(--coral); border:5px solid var(--paper); }
+  input[type=range]:focus-visible{ outline:3px solid var(--mustard); outline-offset:3px; border-radius:10px; }
+
+  select{
+    font:inherit; font-weight:600; font-size:15px; color:var(--ink);
+    background:#f0e4c8; border:0; border-radius:999px;
+    padding:9px 34px 9px 16px; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230d6a68' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 13px center; background-size:11px 8px;
+  }
+  select:focus-visible{ outline:3px solid var(--mustard); outline-offset:2px; }
+
+  .seg{ display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+  .seg button{
+    font:inherit; font-size:13px; font-weight:600; letter-spacing:.03em;
+    padding:8px 14px; border-radius:999px; border:0; cursor:pointer;
+    background:#e9dcbe; color:#2c5a5c; transition:background .12s,color .12s;
+  }
+  .seg button:hover{ background:#dfd0ae; }
+  .seg button[aria-pressed=true]{ background:var(--teal); color:var(--paper); }
+  .seg button:focus-visible{ outline:3px solid var(--mustard); outline-offset:2px; }
+
+  .check{ display:flex; align-items:center; gap:10px; margin:4px 0 16px; cursor:pointer;
+    font-size:14px; font-weight:500; color:#2c5a5c; }
+  .check input{ width:20px; height:20px; accent-color:var(--teal); cursor:pointer; }
+  .check input:focus-visible{ outline:3px solid var(--mustard); outline-offset:2px; }
+
+  /* ---------- readout ---------- */
+  .readout{ background:var(--teal); color:var(--paper); border-radius:26px;
+    padding:20px; box-shadow:0 14px 30px rgba(10,75,76,.28); position:relative; overflow:hidden; }
+  .readout::after{ content:""; position:absolute; right:-70px; top:-70px; width:210px; height:210px;
+    border-radius:50%; border:26px solid rgba(251,245,230,.07); pointer-events:none; }
+  .readout h2{ color:#8ed6cf; }
+  .hero{ display:flex; align-items:flex-end; flex-wrap:wrap; gap:0 8px; }
+  .hero-num{ font-family:var(--num); font-size:clamp(46px,9vw,68px); line-height:.9;
+    color:var(--paper); letter-spacing:-.01em; }
+  .hero-unit{ font-family:var(--num); font-size:24px; color:var(--mustard); padding-bottom:6px; }
+  .hero-sub{ width:100%; margin:6px 0 0; font-size:13.5px; color:#a9dcd6; font-weight:500; }
+  .verdict{ display:inline-block; margin:12px 0 4px; padding:6px 14px; border-radius:999px;
+    font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    background:var(--mustard); color:#3d2b06; }
+  .verdict.bad{ background:var(--coral); color:#fff6ee; }
+
+  .stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 6px; }
+  @media (max-width:520px){ .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .stats > div{ background:rgba(251,245,230,.10); border-radius:14px; padding:9px 11px 10px; }
+  .stats .k{ display:block; font-size:10.5px; letter-spacing:.13em; text-transform:uppercase;
+    color:#9ed5cf; font-weight:700; }
+  .stats .v{ display:block; font-family:var(--num); font-size:20px; color:var(--paper); margin-top:2px; }
+  .stats .v i{ font-style:normal; font-family:var(--body); font-size:11.5px; color:#9ed5cf; margin-left:2px; }
+
+  #gauge{ display:block; width:100%; height:172px; margin-top:10px; }
+
+  .warns{ list-style:none; margin:4px 0 0; padding:0; }
+  .warns li{ display:flex; gap:8px; align-items:flex-start; font-size:13.5px; font-weight:500;
+    color:#ffe6c6; background:rgba(226,86,58,.22); border-radius:12px;
+    padding:8px 12px; margin-top:7px; }
+  .warns li::before{ content:"!"; flex:0 0 auto; width:18px; height:18px; border-radius:50%;
+    background:var(--coral); color:#fff6ee; font-size:12px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .warns li.calm{ background:rgba(251,245,230,.10); color:#b9e4df; }
+  .warns li.calm::before{ content:"ok"; background:var(--mustard); color:#3d2b06; font-size:9px; }
+
+  /* ---------- profile ---------- */
+  .profile{ background:var(--paper); border-radius:26px; padding:18px 18px 12px;
+    margin-top:clamp(14px,2vw,22px); box-shadow:0 14px 30px rgba(18,57,59,.14); }
+  .profile .phead{ display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline;
+    justify-content:space-between; }
+  .profile h2{ margin:0 0 8px; }
+  .profile .pnote{ font-size:12px; letter-spacing:.04em; color:#7d9492; font-weight:500; }
+  #profile{ display:block; width:100%; height:250px; }
+  @media (max-width:560px){ #profile{ height:210px; } }
+
+  /* ---------- actions ---------- */
+  .actions{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:18px; }
+  .actions button{
+    font:inherit; font-size:14px; font-weight:700; letter-spacing:.03em;
+    border:0; border-radius:999px; padding:12px 20px; cursor:pointer;
+    background:var(--teal); color:var(--paper); transition:transform .1s, background .12s;
+  }
+  .actions button:hover{ transform:translateY(-1px); background:var(--teal-d); }
+  .actions button:focus-visible{ outline:3px solid var(--mustard); outline-offset:2px; }
+  .actions button.ghost{ background:transparent; color:var(--teal-d);
+    box-shadow:inset 0 0 0 2px var(--teal); }
+  .actions button.ghost:hover{ background:var(--teal); color:var(--paper); }
+  .actions button.hot{ background:var(--coral); }
+  .actions button.hot:hover{ background:#c8442b; }
+  .toast{ font-size:13px; font-weight:600; color:var(--coral); margin-left:4px; }
+
+  /* ---------- notes + foot ---------- */
+  .notes{ margin-top:22px; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+    gap:16px 28px; }
+  @media (max-width:760px){ .notes{ grid-template-columns:minmax(0,1fr); } }
+  .notes p{ margin:0; font-size:14px; color:#2f5b5d; max-width:62ch; }
+  .notes p b{ color:var(--teal-d); }
+  .keys{ font-size:12.5px; color:#4c7778; margin:0; line-height:1.9; }
+  .keys kbd{ font-family:var(--num); font-size:11px; background:var(--paper);
+    border:1px solid #d9caa8; border-bottom-width:2px; border-radius:5px; padding:1px 6px; color:var(--ink); }
+  .foot{ display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline;
+    justify-content:space-between; margin-top:20px; padding-top:14px;
+    border-top:2px solid rgba(13,106,104,.22); font-size:12.5px; color:#5c8283; }
+  .foot a{ color:var(--teal-d); text-decoration:none; border-bottom:1.5px solid var(--coral); }
+  .foot a:hover{ background:var(--coral); color:#fff6ee; }
+  .foot .oO{ font-family:var(--num); letter-spacing:.05em; color:#a9b89a; cursor:default; }
+
+  .bub{ position:fixed; bottom:-40px; border-radius:50%; pointer-events:none; z-index:60;
+    border:2px solid rgba(13,106,104,.5); background:rgba(255,255,255,.35);
+    animation:rise linear forwards; }
+  @keyframes rise{
+    0%{ transform:translate(0,0) scale(.7); opacity:.9; }
+    100%{ transform:translate(var(--dx),-118vh) scale(1.1); opacity:0; }
+  }
+  .bubmsg{ position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:61;
+    background:var(--teal-d); color:var(--paper); font-size:13px; font-weight:600;
+    padding:9px 18px; border-radius:999px; animation:fade 3.4s ease forwards; }
+  @keyframes fade{ 0%{opacity:0;transform:translate(-50%,10px);} 12%{opacity:1;transform:translate(-50%,0);} 82%{opacity:1;} 100%{opacity:0;} }
+</style>
+</head>
+<body>
+<!-- °oO  eight letters, and the water wakes up -->
+<main class="poster">
+
+  <header class="mast">
+    <p class="club"><i></i> Aqua-Lung Club · Gas Planner</p>
+    <h1>Bottom<br>Time<span class="c">.</span></h1>
+    <p class="lede">How much gas your dive will drink — added up <b>before</b> you splash.</p>
+    <svg class="starburst" viewBox="0 0 200 200" aria-hidden="true">
+      <path d="M100 6 L116 84 L194 100 L116 116 L100 194 L84 116 L6 100 L84 84 Z" fill="#e2563a"/>
+      <circle cx="100" cy="100" r="13" fill="#f2e5c9"/>
+      <circle cx="158" cy="42" r="6" fill="#0d6a68"/>
+      <circle cx="42" cy="158" r="6" fill="#0d6a68"/>
+      <circle cx="160" cy="160" r="4" fill="#e6a41f"/>
+      <circle cx="40" cy="40" r="4" fill="#e6a41f"/>
+    </svg>
+  </header>
+
+  <section class="grid">
+
+    <div class="slate">
+      <h2>The dive</h2>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="rDepth">Depth</label>
+          <span class="val" id="vDepth">24<small>m</small></span></div>
+        <input id="rDepth" type="range" min="5" max="45" step="1" value="24">
+      </div>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="rTime">Bottom time</label>
+          <span class="val" id="vTime">25<small>min</small></span></div>
+        <input id="rTime" type="range" min="5" max="60" step="1" value="25">
+      </div>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="rSac">Your breathing rate · SAC</label>
+          <span class="val" id="vSac">16<small>L/min</small></span></div>
+        <input id="rSac" type="range" min="8" max="30" step="0.5" value="16">
+      </div>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="selTank">Cylinder</label></div>
+        <select id="selTank" aria-label="Cylinder size in litres">
+          <option value="7">7 L — pony</option>
+          <option value="10">10 L — short</option>
+          <option value="12" selected>12 L — standard</option>
+          <option value="15">15 L — long</option>
+          <option value="18">18 L — twin set</option>
+        </select>
+      </div>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="rStart">Fill pressure</label>
+          <span class="val" id="vStart">200<small>bar</small></span></div>
+        <input id="rStart" type="range" min="120" max="300" step="10" value="200">
+      </div>
+
+      <div class="ctl">
+        <div class="top"><label class="name" for="rMix">Breathing gas · oxygen</label>
+          <span class="val" id="vMix">21<small>%</small></span></div>
+        <input id="rMix" type="range" min="21" max="40" step="1" value="21">
+        <div class="seg" role="group" aria-label="Quick gas mixes">
+          <button type="button" data-mix="21" aria-pressed="true">Air 21%</button>
+          <button type="button" data-mix="32" aria-pressed="false">EAN32</button>
+          <button type="button" data-mix="36" aria-pressed="false">EAN36</button>
+        </div>
+      </div>
+
+      <div class="ctl">
+        <div class="top"><span class="name">Reserve rule</span></div>
+        <div class="seg" role="group" aria-label="Reserve rule">
+          <button type="button" data-res="thirds" aria-pressed="false">Rule of thirds</button>
+          <button type="button" data-res="fifty" aria-pressed="true">50 bar floor</button>
+        </div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="chkStop" checked> Safety stop — 3 min at 5 m</label>
+    </div>
+
+    <div class="readout" aria-live="polite">
+      <h2>The readout</h2>
+      <div class="hero">
+        <span class="hero-num" id="oGas">1,860</span><span class="hero-unit">L</span>
+        <p class="hero-sub" id="oGasSub">of 2,400 L in the cylinder · 78% of the fill</p>
+      </div>
+      <span class="verdict" id="oVerdict">fits your reserve</span>
+
+      <div class="stats">
+        <div><span class="k" id="kSurf">Surface with</span><span class="v"><span id="oSurf">86</span><i>bar</i></span></div>
+        <div><span class="k" id="kTurn">Turn at</span><span class="v"><span id="oTurn">133</span><i>bar</i></span></div>
+        <div><span class="k">Longest bottom time</span><span class="v"><span id="oMax">21</span><i>min</i></span></div>
+        <div><span class="k">Total dive time</span><span class="v"><span id="oTotal">34</span><i>min</i></span></div>
+        <div><span class="k">Gas at the bottom</span><span class="v"><span id="oRate">64</span><i>L/min</i></span></div>
+        <div><span class="k">Ambient pressure</span><span class="v"><span id="oAmb">3.4</span><i>bar</i></span></div>
+        <div><span class="k">ppO₂ at depth</span><span class="v"><span id="oPPO2">0.71</span><i>bar</i></span></div>
+        <div><span class="k">MOD at 1.4 bar</span><span class="v"><span id="oMOD">56</span><i>m</i></span></div>
+        <div><span class="k">EAD — air equivalent</span><span class="v"><span id="oEAD">24</span><i>m</i></span></div>
+      </div>
+
+      <canvas id="gauge" aria-label="Cylinder pressure gauge"></canvas>
+
+      <ul class="warns" id="oWarn"></ul>
+    </div>
+  </section>
+
+  <section class="profile">
+    <div class="phead">
+      <h2>The profile</h2>
+      <span class="pnote" id="pNote">descent 15 m/min · ascent 9 m/min · stop 3 min at 5 m</span>
+    </div>
+    <canvas id="profile" aria-label="Dive profile chart, depth against time"></canvas>
+  </section>
+
+  <div class="actions">
+    <button type="button" id="btnCopy">Copy plan</button>
+    <button type="button" class="ghost" id="btnPng">Save PNG</button>
+    <button type="button" class="hot" id="btnRandom">Surprise me</button>
+    <button type="button" class="ghost" id="btnReset">Reset</button>
+    <span class="toast" id="toast" role="status"></span>
+  </div>
+
+  <section class="notes">
+    <p><b>What this is.</b> A gas planner for a recreational scuba dive. It adds up the gas for the
+      descent, the bottom, the ascent and the safety stop, then compares that with what is in your
+      cylinder — so you know the pressure to turn on, the pressure you surface with, and the longest
+      bottom time the fill allows. It is arithmetic, not a dive computer: no decompression tables,
+      no dive history, no tissue model. The reserve rule is yours to choose: a <b>50 bar floor</b> is the
+      recreational habit, while the <b>rule of thirds</b> — turn at two thirds of your fill — is how cave and
+      technical divers budget one leg of a dive, and it is strict on a single cylinder. Plan a real dive with
+      your training, your buddy and your computer.</p>
+    <p class="keys">
+      <kbd>↑</kbd><kbd>↓</kbd> adjust a slider · <kbd>R</kbd> surprise me · <kbd>C</kbd> copy the plan<br>
+      Your dive is kept in this browser.
+    </p>
+  </section>
+
+  <footer class="foot">
+    <span>Daily Drop — one page, no sign-in, works offline.</span>
+    <span class="oO" title="something small rises if you say it">°oO</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var LS = 'bottom-time-v1';
+  var DESCENT_RATE = 15;   // m per minute
+  var ASCENT_RATE = 9;     // m per minute
+  var STOP_DEPTH = 5;      // m
+  var STOP_TIME = 3;       // min
+  var SCALE_MAX = 300;     // bar, gauge scale
+
+  var DEF = { depth: 24, time: 25, sac: 16, tank: 12, start: 200, mix: 21, reserve: 'fifty', stop: true };
+  var state = { depth: 24, time: 25, sac: 16, tank: 12, start: 200, mix: 21, reserve: 'fifty', stop: true };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    rDepth: $('rDepth'), rTime: $('rTime'), rSac: $('rSac'), selTank: $('selTank'),
+    rStart: $('rStart'), rMix: $('rMix'), chkStop: $('chkStop'),
+    vDepth: $('vDepth'), vTime: $('vTime'), vSac: $('vSac'), vStart: $('vStart'), vMix: $('vMix'),
+    oGas: $('oGas'), oGasSub: $('oGasSub'), oVerdict: $('oVerdict'), oSurf: $('oSurf'),
+    oTurn: $('oTurn'), oMax: $('oMax'), oTotal: $('oTotal'), oRate: $('oRate'),
+    oAmb: $('oAmb'), oPPO2: $('oPPO2'), oMOD: $('oMOD'), oEAD: $('oEAD'),
+    kSurf: $('kSurf'), kTurn: $('kTurn'), oWarn: $('oWarn'), pNote: $('pNote'),
+    gauge: $('gauge'), profile: $('profile'), toast: $('toast'),
+    btnCopy: $('btnCopy'), btnPng: $('btnPng'), btnRandom: $('btnRandom'), btnReset: $('btnReset')
+  };
+
+  function ambient(d) { return 1 + d / 10; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function commas(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /* ---------------- the arithmetic ---------------- */
+  function compute(s) {
+    var depth = s.depth, bt = s.time, sac = s.sac;
+    var fO2 = s.mix / 100;
+    var amb = ambient(depth);
+    var ppO2 = fO2 * amb;
+    var mod14 = (1.4 / fO2 - 1) * 10;
+    var mod16 = (1.6 / fO2 - 1) * 10;
+    var ead = ((depth + 10) * (1 - fO2) / 0.79) - 10;
+
+    var descentT = depth / DESCENT_RATE;
+    var descentGas = sac * ((1 + amb) / 2) * descentT;
+    var bottomGas = sac * amb * bt;
+
+    var topDepth = s.stop ? STOP_DEPTH : 0;
+    var ascentT = Math.max(0, depth - topDepth) / ASCENT_RATE;
+    var ascentGas = sac * ((amb + ambient(topDepth)) / 2) * ascentT;
+    var stopT = s.stop ? STOP_TIME : 0;
+    var stopGas = s.stop ? sac * ambient(topDepth) * stopT : 0;
+    var finalT = s.stop ? topDepth / ASCENT_RATE : 0;
+    var finalGas = s.stop ? sac * ((ambient(topDepth) + 1) / 2) * finalT : 0;
+
+    var totalGas = descentGas + bottomGas + ascentGas + stopGas + finalGas;
+    var totalTime = descentT + bt + ascentT + stopT + finalT;
+
+    var available = s.tank * s.start;          // litres in the cylinder
+    var usable = s.reserve === 'thirds' ? available / 3 : s.tank * Math.max(0, s.start - 50);
+    var remainingBar = s.start - totalGas / s.tank;
+    var turnBar = s.reserve === 'thirds' ? s.start * 2 / 3 : 50;
+    var otherGas = descentGas + ascentGas + stopGas + finalGas;
+    var maxBottom = Math.max(0, (usable - otherGas) / (sac * amb));
+    var over = totalGas - usable;
+
+    return {
+      depth: depth, bt: bt, sac: sac, fO2: fO2, amb: amb, ppO2: ppO2,
+      mod14: mod14, mod16: mod16, ead: ead,
+      descentT: descentT, descentGas: descentGas, bottomGas: bottomGas,
+      ascentT: ascentT, ascentGas: ascentGas, stopT: stopT, stopGas: stopGas,
+      finalT: finalT, finalGas: finalGas,
+      totalGas: totalGas, totalTime: totalTime, available: available, usable: usable,
+      remainingBar: remainingBar, turnBar: turnBar, maxBottom: maxBottom,
+      over: over, ok: over <= 0, topDepth: topDepth,
+      frac: totalGas / available
+    };
+  }
+
+  /* ---------------- drawing: the profile ---------------- */
+  function fit(cv) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return null;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function niceStep(span, target) {
+    var raw = span / target;
+    var steps = [1, 2, 5, 10, 15, 20, 30, 60, 120];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= raw) return steps[i];
+    return steps[steps.length - 1];
+  }
+
+  function drawProfile(p) {
+    var f = fit(els.profile); if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h;
+    var padL = 44, padR = 14, padT = 16, padB = 32;
+    var maxT = Math.max(1, p.totalTime);
+    var maxD = Math.max(10, Math.ceil(p.depth / 5) * 5);
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fbf5e6';
+    ctx.fillRect(0, 0, w, h);
+
+    var X = function (t) { return padL + (t / maxT) * (w - padL - padR); };
+    var Y = function (d) { return padT + (d / maxD) * (h - padT - padB); };
+
+    // depth grid
+    ctx.lineWidth = 1;
+    ctx.font = (w < 520 ? 10 : 11) + 'px "Electrolize", monospace';
+    ctx.textBaseline = 'middle';
+    var dStep = niceStep(maxD, 4);
+    for (var d = 0; d <= maxD; d += dStep) {
+      var yy = Y(d);
+      ctx.strokeStyle = d === 0 ? 'rgba(13,106,104,.55)' : 'rgba(13,106,104,.14)';
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+      ctx.fillStyle = '#5f8688'; ctx.textAlign = 'right';
+      ctx.fillText(d + ' m', padL - 8, yy);
+    }
+
+    // time ticks
+    var tStep = niceStep(maxT, 5);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (var t = 0; t <= maxT + 0.001; t += tStep) {
+      var xx = X(t);
+      ctx.strokeStyle = 'rgba(13,106,104,.14)';
+      ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, h - padB); ctx.stroke();
+      ctx.fillStyle = '#5f8688';
+      ctx.fillText(Math.round(t) + '′', xx, h - padB + 8);
+    }
+
+    // the dive line
+    var t1 = p.descentT, t2 = t1 + p.bt, t3 = t2 + p.ascentT, t4 = t3 + p.stopT, t5 = t4 + p.finalT;
+    var pts = [[0, 0], [t1, p.depth], [t2, p.depth], [t3, p.topDepth], [t4, p.topDepth], [t5, 0]];
+
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    ctx.lineTo(X(t5), Y(0)); ctx.closePath();
+    var grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+    grad.addColorStop(0, 'rgba(226,86,58,.30)');
+    grad.addColorStop(1, 'rgba(226,86,58,.05)');
+    ctx.fillStyle = grad; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    for (var j = 1; j < pts.length; j++) ctx.lineTo(X(pts[j][0]), Y(pts[j][1]));
+    ctx.strokeStyle = '#e2563a'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // bottom marker + label
+    var bx = X((t1 + t2) / 2), by = Y(p.depth);
+    ctx.fillStyle = '#0d6a68';
+    ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = (w < 520 ? 10 : 11) + 'px "Electrolize", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#0a4b4c';
+    var lab = p.depth + ' m · ' + p.bt + ' min';
+    var tw = ctx.measureText(lab).width;
+    var lx = clamp(bx, padL + tw / 2 + 4, w - padR - tw / 2 - 4);
+    ctx.fillText(lab, lx, by - 8);
+
+    // stop marker
+    if (p.stopT > 0) {
+      var sx = X((t3 + t4) / 2), sy = Y(STOP_DEPTH);
+      ctx.fillStyle = '#e6a41f';
+      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a6206'; ctx.textBaseline = 'middle';
+      var slab = '3 min @ 5 m';
+      if (sx > w * 0.52) { ctx.textAlign = 'right'; ctx.fillText(slab, sx - 9, sy); }
+      else { ctx.textAlign = 'left'; ctx.fillText(slab, sx + 9, sy); }
+    }
+
+    // gas tag, top right
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillStyle = '#0d6a68';
+    ctx.font = (w < 520 ? 11 : 12) + 'px "Electrolize", monospace';
+    ctx.fillText(commas(p.totalGas) + ' L · ' + p.totalTime.toFixed(0) + ' min', w - padR, padT - 2);
+  }
+
+  /* ---------------- drawing: the pressure gauge ---------------- */
+  function drawGauge(p) {
+    var f = fit(els.gauge); if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var cx = w / 2, cy = h - 30, r = Math.min(w / 2 - 34, h - 56);
+    if (r < 20) return;
+    var A0 = Math.PI, A1 = Math.PI * 2;
+
+    // track
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 15;
+    ctx.strokeStyle = 'rgba(251,245,230,.18)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, A0, A1); ctx.stroke();
+
+    // remaining pressure arc
+    var frac = clamp(p.remainingBar / SCALE_MAX, 0, 1);
+    if (frac > 0.001) {
+      ctx.strokeStyle = p.ok ? '#fbf5e6' : '#e2563a';
+      ctx.beginPath(); ctx.arc(cx, cy, r, A0, A0 + frac * Math.PI); ctx.stroke();
+    }
+
+    // ticks every 50 bar
+    ctx.lineWidth = 2;
+    ctx.font = '10px "Electrolize", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var v = 0; v <= SCALE_MAX; v += 50) {
+      var a = A0 + (v / SCALE_MAX) * Math.PI;
+      var x1 = cx + Math.cos(a) * (r - 17), y1 = cy + Math.sin(a) * (r - 17);
+      var x2 = cx + Math.cos(a) * (r - 25), y2 = cy + Math.sin(a) * (r - 25);
+      ctx.strokeStyle = 'rgba(251,245,230,.55)';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      var lx = cx + Math.cos(a) * (r - 37), ly = cy + Math.sin(a) * (r - 37);
+      ctx.fillStyle = '#8ed6cf';
+      ctx.fillText(String(v), lx, ly);
+    }
+
+    // reserve mark
+    var ra = A0 + clamp(p.turnBar / SCALE_MAX, 0, 1) * Math.PI;
+    ctx.strokeStyle = '#e6a41f'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ra) * (r - 20), cy + Math.sin(ra) * (r - 20));
+    ctx.lineTo(cx + Math.cos(ra) * (r + 12), cy + Math.sin(ra) * (r + 12));
+    ctx.stroke();
+
+    // needle
+    var na = A0 + frac * Math.PI;
+    ctx.strokeStyle = '#e6a41f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(na) * (r - 10), cy + Math.sin(na) * (r - 10));
+    ctx.stroke();
+    ctx.fillStyle = '#fbf5e6';
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+    // readout
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fbf5e6';
+    ctx.font = '22px "Electrolize", monospace';
+    ctx.fillText(Math.round(p.remainingBar) + ' bar', cx, cy + 26);
+    ctx.font = '10px "League Spartan", sans-serif';
+    ctx.fillStyle = '#8ed6cf';
+    ctx.fillText('IN THE CYLINDER ON SURFACING', cx, cy + 42);
+  }
+
+  /* ---------------- render everything ---------------- */
+  var lastPlan = null;
+
+  function setFill(el) {
+    var min = +el.min, max = +el.max, v = +el.value;
+    el.style.setProperty('--fill', ((v - min) / (max - min) * 100) + '%');
+  }
+
+  function render() {
+    els.rDepth.value = state.depth;
+    els.rTime.value = state.time;
+    els.rSac.value = state.sac;
+    els.selTank.value = String(state.tank);
+    els.rStart.value = state.start;
+    els.rMix.value = state.mix;
+    els.chkStop.checked = state.stop;
+    [els.rDepth, els.rTime, els.rSac, els.rStart, els.rMix].forEach(setFill);
+
+    els.vDepth.innerHTML = state.depth + '<small>m</small>';
+    els.vTime.innerHTML = state.time + '<small>min</small>';
+    els.vSac.innerHTML = (state.sac % 1 === 0 ? state.sac : state.sac.toFixed(1)) + '<small>L/min</small>';
+    els.vStart.innerHTML = state.start + '<small>bar</small>';
+    els.vMix.innerHTML = state.mix + '<small>% O₂</small>';
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mix]'), function (b) {
+      b.setAttribute('aria-pressed', String(+b.getAttribute('data-mix') === state.mix));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-res]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-res') === state.reserve));
+    });
+
+    var p = compute(state);
+    lastPlan = p;
+
+    els.oGas.textContent = commas(p.totalGas);
+    els.oGasSub.textContent = 'of ' + commas(p.available) + ' L in the cylinder · ' +
+      Math.round(p.frac * 100) + '% of the fill';
+    els.oSurf.textContent = Math.round(p.remainingBar);
+    els.oTurn.textContent = Math.round(p.turnBar);
+    els.oMax.textContent = p.maxBottom >= 1 ? Math.round(p.maxBottom) : 0;
+    els.oTotal.textContent = Math.round(p.totalTime);
+    els.oRate.textContent = Math.round(p.sac * p.amb);
+    els.oAmb.textContent = p.amb.toFixed(1);
+    els.oPPO2.textContent = p.ppO2.toFixed(2);
+    els.oMOD.textContent = p.mod14 < 0 ? 0 : Math.round(p.mod14);
+    els.oEAD.textContent = p.ead < 0 ? 0 : Math.round(p.ead);
+
+    els.kSurf.textContent = p.remainingBar < 0 ? 'Cylinder runs dry' : 'Surface with';
+    els.kTurn.textContent = state.reserve === 'thirds' ? 'Turn at' : 'Reserve floor';
+
+    els.oVerdict.textContent = p.ok
+      ? 'fits your reserve · ' + commas(-p.over) + ' L spare'
+      : 'breaks your reserve · ' + commas(p.over) + ' L short';
+    els.oVerdict.className = 'verdict' + (p.ok ? '' : ' bad');
+
+    // warnings
+    var w = [];
+    if (p.ppO2 > 1.6) w.push({ bad: true, t: 'ppO₂ of ' + p.ppO2.toFixed(2) + ' bar is above the 1.6 bar ceiling. Go shallower or lean the mix.' });
+    else if (p.ppO2 > 1.4) w.push({ bad: true, t: 'ppO₂ of ' + p.ppO2.toFixed(2) + ' bar is over the 1.4 bar working limit. Your mix is good to ' + Math.round(p.mod14) + ' m.' });
+    if (p.depth > 40) w.push({ bad: true, t: 'Below 40 m is beyond recreational limits — no gas plan makes that a good idea.' });
+    if (p.remainingBar < p.turnBar) w.push({ bad: true, t: 'You would surface at ' + Math.round(Math.max(0, p.remainingBar)) + ' bar, under the ' + Math.round(p.turnBar) + ' bar line. ' + (p.maxBottom >= 1 ? 'Trim the bottom time to ' + Math.round(p.maxBottom) + ' min, or bring a bigger cylinder.' : 'At this depth the fill will not cover the ascent — use a bigger cylinder.') });
+    if (p.remainingBar < 0) w.push({ bad: true, t: 'The cylinder empties before the stop. Shorten the dive.' });
+    if (!w.length) w.push({ bad: false, t: 'Clean plan — every phase of the dive fits inside the reserve.' });
+
+    els.oWarn.innerHTML = w.map(function (x) {
+      return '<li' + (x.bad ? '' : ' class="calm"') + '>' + x.t + '</li>';
+    }).join('');
+
+    els.pNote.textContent = 'descent ' + DESCENT_RATE + ' m/min · ascent ' + ASCENT_RATE +
+      ' m/min · ' + (state.stop ? 'stop 3 min at 5 m' : 'no safety stop');
+
+    drawProfile(p);
+    drawGauge(p);
+
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------------- persistence ---------------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      if (typeof s.depth === 'number') state.depth = clamp(Math.round(s.depth), 5, 45);
+      if (typeof s.time === 'number') state.time = clamp(Math.round(s.time), 5, 60);
+      if (typeof s.sac === 'number') state.sac = clamp(s.sac, 8, 30);
+      if (typeof s.tank === 'number') state.tank = clamp(s.tank, 7, 18);
+      if (typeof s.start === 'number') state.start = clamp(s.start, 120, 300);
+      if (typeof s.mix === 'number') state.mix = clamp(Math.round(s.mix), 21, 40);
+      if (s.reserve === 'fifty' || s.reserve === 'thirds') state.reserve = s.reserve;
+      if (typeof s.stop === 'boolean') state.stop = s.stop;
+    } catch (e) {}
+  }
+
+  /* ---------------- events ---------------- */
+  function bindRange(el, key, isFloat) {
+    el.addEventListener('input', function () {
+      state[key] = isFloat ? parseFloat(el.value) : parseInt(el.value, 10);
+      render();
+    });
+  }
+  bindRange(els.rDepth, 'depth');
+  bindRange(els.rTime, 'time');
+  bindRange(els.rSac, 'sac', true);
+  bindRange(els.rStart, 'start');
+  bindRange(els.rMix, 'mix');
+
+  els.selTank.addEventListener('change', function () {
+    state.tank = parseInt(els.selTank.value, 10); render();
+  });
+  els.chkStop.addEventListener('change', function () {
+    state.stop = els.chkStop.checked; render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mix]'), function (b) {
+    b.addEventListener('click', function () {
+      state.mix = parseInt(b.getAttribute('data-mix'), 10); render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-res]'), function (b) {
+    b.addEventListener('click', function () {
+      state.reserve = b.getAttribute('data-res'); render();
+    });
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.textContent = ''; }, 2600);
+  }
+
+  function randomise() {
+    var tanks = [10, 12, 15, 18];
+    var starts = [200, 200, 232, 300];
+    var mixes = [21, 21, 32, 36];
+    state.depth = 8 + Math.floor(Math.random() * 31);       // 8..38
+    state.time = 10 + Math.floor(Math.random() * 36);       // 10..45
+    state.sac = Math.round((10 + Math.random() * 12) * 2) / 2;
+    state.tank = tanks[Math.floor(Math.random() * tanks.length)];
+    state.start = starts[Math.floor(Math.random() * starts.length)];
+    state.mix = mixes[Math.floor(Math.random() * mixes.length)];
+    state.reserve = Math.random() < 0.6 ? 'thirds' : 'fifty';
+    state.stop = Math.random() < 0.85;
+    render();
+    toast('a new dive, picked at random');
+  }
+
+  function planText() {
+    var p = lastPlan; if (!p) return '';
+    var lines = [];
+    lines.push('BOTTOM TIME — dive gas plan');
+    lines.push('Depth ' + p.depth + ' m · bottom time ' + p.bt + ' min · ' + state.mix + '% O2' + (state.mix === 21 ? ' (air)' : ''));
+    lines.push('Cylinder ' + state.tank + ' L at ' + state.start + ' bar = ' + commas(p.available) + ' L');
+    lines.push('SAC ' + p.sac + ' L/min · ' + (state.stop ? 'safety stop 3 min at 5 m' : 'no safety stop'));
+    lines.push('Gas: bottom ' + commas(p.bottomGas) + ' L · descent ' + commas(p.descentGas) +
+      ' L · ascent ' + commas(p.ascentGas) + ' L · stop ' + commas(p.stopGas) + ' L · final ascent ' + commas(p.finalGas) + ' L');
+    lines.push('Total gas ' + commas(p.totalGas) + ' L (' + Math.round(p.frac * 100) + '% of the fill) · dive time ' + Math.round(p.totalTime) + ' min');
+    lines.push('Surface with ' + Math.round(p.remainingBar) + ' bar · ' +
+      (state.reserve === 'thirds' ? 'turn at ' : 'reserve floor ') + Math.round(p.turnBar) + ' bar');
+    lines.push('Longest bottom time on this fill: ' + Math.round(p.maxBottom) + ' min');
+    lines.push('ppO2 ' + p.ppO2.toFixed(2) + ' bar · MOD(1.4) ' + Math.round(p.mod14) + ' m · EAD ' + Math.round(p.ead) + ' m');
+    lines.push(p.ok ? 'Verdict: fits the reserve with ' + commas(-p.over) + ' L to spare.' : 'Verdict: breaks the reserve by ' + commas(p.over) + ' L.');
+    return lines.join('\n');
+  }
+
+  function copyPlan() {
+    var text = planText();
+    function done(ok) { toast(ok ? 'plan copied' : 'could not copy — select it instead'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { legacy(); });
+    } else legacy();
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        done(ok);
+      } catch (e) { done(false); }
+    }
+  }
+
+  els.btnCopy.addEventListener('click', copyPlan);
+  els.btnRandom.addEventListener('click', randomise);
+  els.btnReset.addEventListener('click', function () {
+    state = JSON.parse(JSON.stringify(DEF)); render(); toast('back to the default dive');
+  });
+  els.btnPng.addEventListener('click', function () {
+    try {
+      var a = document.createElement('a');
+      a.href = els.profile.toDataURL('image/png');
+      a.download = 'bottom-time-profile.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('profile saved as PNG');
+    } catch (e) { toast('could not save the PNG'); }
+  });
+
+  /* keyboard: r = random, c = copy; and the water wakes up on a word */
+  var buf = '';
+  document.addEventListener('keydown', function (e) {
+    var t = e.target || {};
+    var typing = t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT';
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typing) return;
+    if (e.key && e.key.length === 1) {
+      var k = e.key.toLowerCase();
+      buf = (buf + k).slice(-16);
+      if (buf.indexOf('bubbles') !== -1) { buf = ''; blowBubbles(); return; }
+      if (k === 'r') { randomise(); return; }
+      if (k === 'c') { copyPlan(); return; }
+    }
+  });
+
+  /* easter egg: type "bubbles" */
+  var bubbleTimer = null;
+  function blowBubbles() {
+    if (bubbleTimer) clearTimeout(bubbleTimer);
+    var n = 0;
+    bubbleTimer = setInterval(function () {
+      var b = document.createElement('span');
+      var size = 8 + Math.random() * 26;
+      b.className = 'bub';
+      b.style.width = size + 'px';
+      b.style.height = size + 'px';
+      b.style.left = (Math.random() * 96) + 'vw';
+      b.style.setProperty('--dx', ((Math.random() - 0.5) * 90) + 'px');
+      b.style.animationDuration = (4.5 + Math.random() * 3.5) + 's';
+      document.body.appendChild(b);
+      setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 9000);
+      if (++n > 46) { clearInterval(bubbleTimer); bubbleTimer = null; }
+    }, 70);
+    var m = document.createElement('div');
+    m.className = 'bubmsg';
+    m.textContent = '°oO  the water says hello  °oO';
+    document.body.appendChild(m);
+    setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 3600);
+  }
+
+  /* ---------------- boot ---------------- */
+  load();
+  render();
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('400 16px "Bevan"').catch(function () {});
+    document.fonts.load('600 16px "League Spartan"').catch(function () {});
+    document.fonts.load('400 16px "Electrolize"').catch(function () {});
+    if (document.fonts.ready) document.fonts.ready.then(function () { render(); });
+  }
+
+  var rz = null;
+  window.addEventListener('resize', function () {
+    if (rz) clearTimeout(rz);
+    rz = setTimeout(function () { if (lastPlan) { drawProfile(lastPlan); drawGauge(lastPlan); } }, 120);
+  });
+})();
+</script>
+</body>
+</html>
