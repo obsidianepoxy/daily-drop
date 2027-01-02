@@ -1171,5 +1171,18 @@
    "Russo One",
    "Urbanist"
   ]
+ },
+ {
+  "slug": "knights-tour",
+  "title": "Knight's Tour — walk every square once",
+  "blurb": "A lone knight on a chessboard: land on every square exactly once. Click a square or press a number key to jump, undo, let the solver finish the rest, and copy the finished tour.",
+  "category": "puzzle",
+  "theme": "walnut-chess-club-brass-and-ivory",
+  "date": "2027-01-02",
+  "file": "drops/knights-tour/index.html",
+  "fonts": [
+   "Oranienbaum",
+   "Literata"
+  ]
  }
 ]

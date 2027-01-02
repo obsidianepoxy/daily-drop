@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knight's Tour — walk every square once</title>
+<meta name="description" content="A lone knight on a chessboard: land on every square exactly once. Click a square or press a number key to move, undo, reset, or let the solver finish the rest — your trail is kept for next time.">
+<meta name="theme-color" content="#150f0b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23150f0b'/%3E%3Ctext x='16' y='25' font-size='22' text-anchor='middle' fill='%23d0a049'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Literata:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#150f0b;
+    --panel:#221913;
+    --line:#3a2c20;
+    --ink:#f2e6ce;
+    --dim:#a8947c;
+    --brass:#d0a049;
+    --brass-dk:#8a6a2a;
+    --red:#b4462c;
+    --lt:#e9d8b6;
+    --dk:#4b3320;
+    --disp:"Oranienbaum",Georgia,"Times New Roman",serif;
+    --body:"Literata",Georgia,"Times New Roman",serif;
+  }
+  body{
+    background:
+      radial-gradient(120% 80% at 50% -10%, #2b2015 0%, rgba(43,32,21,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.5;
+    min-height:100vh;
+    padding:0 0 26px;
+  }
+  button{ font:inherit; color:inherit; }
+
+  /* ---------- top rule ---------- */
+  .top{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px clamp(16px,4vw,40px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    font-family:var(--disp); font-size:15px; letter-spacing:.3em; text-transform:uppercase;
+    color:var(--brass); text-decoration:none;
+  }
+  .brand i{ font-style:normal; color:var(--ink); opacity:.55; }
+  .top .note{ font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--dim); }
+
+  .room{ max-width:1180px; margin:0 auto; padding:clamp(22px,3.4vw,42px) clamp(16px,4vw,40px) 0; }
+
+  /* ---------- head ---------- */
+  .kicker{
+    margin:0 0 8px; font-size:11px; letter-spacing:.32em; text-transform:uppercase;
+    color:var(--brass); font-weight:600;
+  }
+  h1{
+    margin:0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.8rem,7.4vw,5rem); line-height:.92; letter-spacing:.01em;
+  }
+  h1 em{ font-style:normal; color:var(--brass); }
+  .lede{
+    margin:12px 0 0; max-width:56ch; color:var(--dim); font-style:italic;
+    font-size:clamp(15px,1.7vw,17.5px);
+  }
+
+  .desk{
+    display:grid; grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);
+    gap:clamp(18px,3.4vw,46px); align-items:start; margin-top:clamp(18px,3vw,30px);
+  }
+
+  /* ---------- board ---------- */
+  .table{ min-width:0; }
+  .boardwrap{ max-width:620px; }
+  .board{
+    --n:8; --fs:14px;
+    display:grid; grid-template-columns:repeat(var(--n),1fr);
+    width:100%; aspect-ratio:1/1;
+    border:3px solid var(--brass); border-radius:2px;
+    background:#0c0805;
+    box-shadow:0 20px 44px rgba(0,0,0,.55), inset 0 0 0 1px #0c0805;
+    overflow:hidden;
+  }
+  .sq{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    border:0; margin:0; padding:0; border-radius:0;
+    font-family:var(--disp); font-size:var(--fs); line-height:1;
+    cursor:default; color:inherit; -webkit-tap-highlight-color:transparent;
+  }
+  .sq.lt{ background:var(--lt); }
+  .sq.dk{ background:var(--dk); }
+  .sq:focus-visible{ outline:2px solid var(--brass); outline-offset:-3px; z-index:3; }
+  .sq .num{ opacity:.9; }
+  .sq.lt .num{ color:#2a1c12; }
+  .sq.dk .num{ color:#efdfc0; }
+  .sq .kn{ font-size:1.32em; line-height:1; }
+  .sq.lt .kn{ color:#1a1209; text-shadow:0 1px 0 rgba(255,255,255,.35); }
+  .sq.dk .kn{ color:#f0d9a8; }
+  .sq.now{ box-shadow:inset 0 0 0 2px var(--brass); }
+  .sq.go{ cursor:pointer; }
+  .sq.go::after{
+    content:""; position:absolute; inset:33%; border-radius:50%;
+    background:rgba(208,160,73,.92); box-shadow:0 0 0 2px rgba(208,160,73,.3);
+  }
+  .sq.go:hover::after{ background:#f0c463; }
+  .sq .key{
+    position:absolute; top:1px; right:3px; font-family:var(--body);
+    font-size:.46em; font-weight:600; line-height:1.5; letter-spacing:0;
+  }
+  .sq.lt .key{ color:#6f4f14; }
+  .sq.dk .key{ color:#e8c26a; }
+  .sq .co{
+    position:absolute; right:3px; bottom:1px; font-family:var(--body);
+    font-size:.42em; line-height:1.4; opacity:.55; pointer-events:none;
+  }
+  .sq .rk{
+    position:absolute; left:3px; top:1px; font-family:var(--body);
+    font-size:.42em; line-height:1.4; opacity:.55; pointer-events:none;
+  }
+  .board.pick .sq{ cursor:pointer; }
+  .board.pick .sq:hover{ box-shadow:inset 0 0 0 2px var(--brass); }
+  .board.shake{ animation:shake .3s ease; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-5px); }
+    75%{ transform:translateX(5px); }
+  }
+  .status{
+    margin:12px 0 0; min-height:1.5em; font-size:14px; color:var(--dim); max-width:62ch;
+  }
+  .status b{ color:var(--ink); font-weight:600; }
+  .status.warn{ color:#e59a7c; }
+
+  /* ---------- side ---------- */
+  .side{ min-width:0; }
+  .sizes{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 16px; }
+  .sz{
+    border:1px solid var(--line); background:transparent; color:var(--dim);
+    padding:9px 13px; font-size:12.5px; letter-spacing:.08em; cursor:pointer; border-radius:2px;
+  }
+  .sz:hover{ border-color:var(--brass-dk); color:var(--ink); }
+  .sz[aria-pressed="true"]{ background:var(--brass); border-color:var(--brass); color:#1a1209; font-weight:600; }
+  .sz:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+  .stats{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); margin:0 0 16px;
+  }
+  .st{ background:var(--panel); padding:10px 12px 11px; min-width:0; }
+  .st b{
+    display:block; font-family:var(--disp); font-weight:400;
+    font-size:clamp(1.5rem,3vw,2.1rem); line-height:1.05; color:var(--brass);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .st span{ display:block; margin-top:3px; font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+  .b{
+    border:1px solid var(--brass-dk); background:transparent; color:var(--ink);
+    padding:10px 14px; font-size:13px; letter-spacing:.04em; cursor:pointer; border-radius:2px;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .b:hover{ background:rgba(208,160,73,.16); border-color:var(--brass); }
+  .b:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .b.main{ background:var(--brass); border-color:var(--brass); color:#1a1209; font-weight:600; }
+  .b.main:hover{ background:#e0b25c; }
+  .b small{ display:block; font-size:10px; letter-spacing:.14em; opacity:.6; text-transform:uppercase; }
+
+  .about{
+    margin:0 0 14px; padding-left:13px; border-left:2px solid var(--brass-dk);
+    font-size:13.5px; color:var(--dim);
+  }
+  .about strong{ color:var(--ink); font-weight:600; }
+  .keys{
+    margin:0; font-size:12.5px; color:var(--dim); line-height:2;
+  }
+  kbd{
+    display:inline-block; border:1px solid var(--line); border-bottom-width:2px; border-radius:3px;
+    padding:0 5px; font-family:var(--body); font-size:11px; color:var(--ink);
+    background:#1a120c; line-height:1.7;
+  }
+
+  /* ---------- foot ---------- */
+  .foot{
+    max-width:1180px; margin:26px auto 0; padding:14px clamp(16px,4vw,40px) 0;
+    border-top:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--dim);
+  }
+  .egg{
+    font-family:var(--disp); font-size:19px; letter-spacing:0; color:var(--brass);
+    cursor:default; user-select:none; line-height:1;
+  }
+
+  /* ---------- celebration ---------- */
+  .fly{
+    position:fixed; top:-40px; pointer-events:none; z-index:60;
+    font-family:var(--disp); font-size:24px; color:var(--brass);
+    animation:fly 2.4s linear forwards;
+  }
+  @keyframes fly{
+    0%{ transform:translateY(0) rotate(0deg); opacity:0; }
+    10%{ opacity:1; }
+    100%{ transform:translateY(110vh) rotate(300deg); opacity:0; }
+  }
+
+  @media (max-width:860px){
+    .desk{ grid-template-columns:1fr; }
+    .boardwrap{ max-width:520px; }
+  }
+  @media (max-width:420px){
+    .b{ padding:9px 11px; font-size:12.5px; }
+    .sz{ padding:8px 10px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .board.shake{ animation:none; }
+    .fly{ animation-duration:.01s; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="../../index.html">Daily&nbsp;Drop</a>
+  <span class="note">a knight's tour</span>
+</header>
+
+<main class="room">
+  <div class="head">
+    <p class="kicker">chessboard puzzle</p>
+    <h1>Knight's <em>Tour</em></h1>
+    <p class="lede">One knight, one board. Land on every square exactly once — the numbered trail shows where it has been, and the brass dots are the jumps open to you now.</p>
+  </div>
+
+  <div class="desk">
+    <div class="table">
+      <div class="boardwrap">
+        <div class="board pick" id="board" role="grid" aria-label="Chessboard"></div>
+      </div>
+      <p class="status" id="status" aria-live="polite">Empty board — click any square to place the knight.</p>
+    </div>
+
+    <aside class="side">
+      <div class="sizes" role="group" aria-label="Board size">
+        <button type="button" class="sz" data-n="5" aria-pressed="false">5 × 5</button>
+        <button type="button" class="sz" data-n="6" aria-pressed="false">6 × 6</button>
+        <button type="button" class="sz" data-n="7" aria-pressed="false">7 × 7</button>
+        <button type="button" class="sz" data-n="8" aria-pressed="true">8 × 8</button>
+      </div>
+
+      <div class="stats">
+        <div class="st"><b id="statSq">0</b><span>squares</span></div>
+        <div class="st"><b id="statMv">0</b><span>moves</span></div>
+        <div class="st"><b id="statTt">—</b><span>tour</span></div>
+      </div>
+
+      <div class="acts">
+        <button type="button" class="b" id="btnUndo">Undo</button>
+        <button type="button" class="b" id="btnReset">Reset</button>
+        <button type="button" class="b" id="btnRandom">Surprise me</button>
+        <button type="button" class="b main" id="btnSolve">Finish the tour</button>
+        <button type="button" class="b" id="btnCopy">Copy tour</button>
+      </div>
+
+      <p class="about"><strong>What it's for:</strong> a quiet minute with a very old puzzle. Every square carries the move number on which the knight reached it; the small digit beside each brass dot is the key you press to jump there. The trail is saved in this browser, so you can come back to it.</p>
+
+      <p class="keys">
+        <kbd>1</kbd>–<kbd>8</kbd> jump to that dot · <kbd>U</kbd> undo · <kbd>R</kbd> reset · <kbd>S</kbd> surprise · <kbd>T</kbd> finish · <kbd>C</kbd> copy
+      </p>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Daily Drop</span>
+  <!-- egg: five knocks on the horse in the footer -->
+  <span class="egg" id="egg" title="psst — knock five times" aria-hidden="true">&#9822;</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var SIZES = [5,6,7,8];
+  var KEY = 'dd-knights-tour-v1';
+  var FILES = 'abcdefgh';
+  var STEPS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+
+  var boardEl = document.getElementById('board');
+  var statusEl = document.getElementById('status');
+  var statSq = document.getElementById('statSq');
+  var statMv = document.getElementById('statMv');
+  var statTt = document.getElementById('statTt');
+  var sizeBtns = Array.prototype.slice.call(document.querySelectorAll('.sz'));
+
+  var state = { n: 8, path: [] };
+  var animToken = 0;
+  var msgTimer = null;
+
+  function nb(i){
+    var n = state.n, r = Math.floor(i/n), c = i%n, out = [];
+    for (var k=0;k<8;k++){
+      var R = r + STEPS[k][0], C = c + STEPS[k][1];
+      if (R >= 0 && R < n && C >= 0 && C < n) out.push(R*n + C);
+    }
+    return out;
+  }
+  function label(i){
+    var n = state.n;
+    return FILES[i % n] + (n - Math.floor(i / n));
+  }
+  function isClosed(){
+    var n = state.n, p = state.path;
+    if (p.length !== n*n || p.length < 2) return false;
+    return nb(p[p.length-1]).indexOf(p[0]) >= 0;
+  }
+
+  /* ---------- persistence ---------- */
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({ n: state.n, path: state.path })); }catch(e){}
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || SIZES.indexOf(d.n) < 0 || !Array.isArray(d.path)) return;
+      var n = d.n, seen = {}, prev = -1, ok = true;
+      for (var i=0;i<d.path.length;i++){
+        var x = d.path[i];
+        if (typeof x !== 'number' || x % 1 !== 0 || x < 0 || x >= n*n || seen[x]) { ok = false; break; }
+        if (prev >= 0){
+          var dr = Math.abs(Math.floor(x/n) - Math.floor(prev/n));
+          var dc = Math.abs((x%n) - (prev%n));
+          if (!((dr === 2 && dc === 1) || (dr === 1 && dc === 2))) { ok = false; break; }
+        }
+        seen[x] = true; prev = x;
+      }
+      if (!ok) return;
+      state.n = n; state.path = d.path.slice();
+    }catch(e){}
+  }
+
+  /* ---------- drawing ---------- */
+  function fitFont(){
+    var w = boardEl.clientWidth;
+    if (!w) return;
+    boardEl.style.setProperty('--fs', (w / state.n * 0.40).toFixed(1) + 'px');
+  }
+
+  function render(){
+    var n = state.n, path = state.path, total = n*n;
+    var vis = {};
+    for (var k=0;k<path.length;k++) vis[path[k]] = k;
+    var cur = path.length ? path[path.length-1] : -1;
+    var legal = cur >= 0 ? nb(cur).filter(function(x){ return vis[x] === undefined; }) : [];
+    var legalSet = {};
+    for (var a=0;a<legal.length;a++) legalSet[legal[a]] = a + 1;
+
+    var html = '';
+    for (var i=0;i<total;i++){
+      var r = Math.floor(i/n), c = i%n;
+      var cls = 'sq ' + (((r+c) % 2) ? 'dk' : 'lt');
+      if (vis[i] !== undefined) cls += ' on';
+      if (i === cur) cls += ' now';
+      if (legalSet[i]) cls += ' go';
+      var inner = '';
+      if (vis[i] !== undefined && i !== cur) inner += '<span class="num">' + (vis[i] + 1) + '</span>';
+      if (i === cur) inner += '<span class="kn" aria-hidden="true">&#9822;</span>';
+      if (legalSet[i]) inner += '<span class="key" aria-hidden="true">' + legalSet[i] + '</span>';
+      if (r === n-1) inner += '<span class="co" aria-hidden="true">' + FILES[c] + '</span>';
+      if (c === 0) inner += '<span class="rk" aria-hidden="true">' + (n - r) + '</span>';
+      var al = 'square ' + label(i);
+      if (vis[i] !== undefined) al += ', visited on move ' + (vis[i] + 1);
+      if (legalSet[i]) al += ', move ' + legalSet[i] + ' available';
+      html += '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + al + '">' + inner + '</button>';
+    }
+    boardEl.innerHTML = html;
+    boardEl.style.setProperty('--n', n);
+    boardEl.classList.toggle('pick', path.length === 0);
+    fitFont();
+    updateStats();
+    updateStatus();
+  }
+
+  function updateStats(){
+    var n = state.n, total = n*n, len = state.path.length;
+    statSq.textContent = len + '/' + total;
+    statMv.textContent = len ? len - 1 : 0;
+    var t = '\u2014';
+    if (len === total) t = isClosed() ? 'closed' : 'full';
+    else if (len > 0) t = 'open';
+    statTt.textContent = t;
+  }
+
+  function updateStatus(){
+    var n = state.n, total = n*n, len = state.path.length;
+    if (!len){
+      setStatus('Empty board — click any square to place the knight.', false);
+    } else if (len === total){
+      setStatus(isClosed()
+        ? 'Full tour and <b>closed</b> — the knight could step from ' + label(state.path[len-1]) + ' straight back to ' + label(state.path[0]) + '.'
+        : 'Full tour on the ' + n + ' × ' + n + ' board — every square, every one once.', false);
+    } else {
+      var cur = state.path[len-1];
+      var open = nb(cur).filter(function(x){ return state.path.indexOf(x) < 0; }).length;
+      setStatus(open
+        ? '<b>' + len + '</b> of ' + total + ' squares covered, sitting on ' + label(cur) + '. <b>' + open + '</b> move' + (open === 1 ? '' : 's') + ' open.'
+        : '<b>' + len + '</b> of ' + total + ' covered — no move left from ' + label(cur) + '. Undo, or start again.', true);
+    }
+  }
+
+  function setStatus(html, warn){
+    statusEl.innerHTML = html;
+    statusEl.classList.toggle('warn', !!warn);
+  }
+
+  function flash(msg){
+    setStatus(msg, true);
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function(){ msgTimer = null; updateStatus(); }, 2600);
+  }
+
+  function shake(){
+    boardEl.classList.remove('shake');
+    void boardEl.offsetWidth;
+    boardEl.classList.add('shake');
+  }
+
+  /* ---------- play ---------- */
+  function moveTo(i){
+    var path = state.path;
+    if (!path.length){ path.push(i); render(); save(); return; }
+    var cur = path[path.length-1];
+    if (i === cur) return;
+    if (path.indexOf(i) >= 0){ flash('That square is already behind you.'); return; }
+    if (nb(cur).indexOf(i) < 0){ flash('A knight cannot reach ' + label(i) + ' from ' + label(cur) + ' in one move.'); shake(); return; }
+    path.push(i); render(); save();
+  }
+
+  function undo(){
+    animToken++;
+    if (!state.path.length){ flash('Nothing to undo yet.'); return; }
+    state.path.pop(); render(); save();
+  }
+
+  function reset(){
+    animToken++;
+    state.path = []; render(); save();
+  }
+
+  function surprise(){
+    animToken++;
+    var n = SIZES[Math.floor(Math.random() * SIZES.length)];
+    state.n = n;
+    state.path = [Math.floor(Math.random() * n * n)];
+    syncSizes();
+    render(); save();
+    flash('Fresh ' + n + ' × ' + n + ' board, knight placed at ' + label(state.path[0]) + ' — go.');
+  }
+
+  function setSize(n){
+    if (state.n === n) return;
+    animToken++;
+    state.n = n; state.path = [];
+    syncSizes(); render(); save();
+  }
+
+  function syncSizes(){
+    sizeBtns.forEach(function(b){
+      b.setAttribute('aria-pressed', String(Number(b.dataset.n) === state.n));
+    });
+  }
+
+  /* ---------- the solver (Warnsdorff's rule with random ties) ---------- */
+  function tryTour(visArr, start, n){
+    var total = n*n, vis = visArr.slice(), count = 0;
+    for (var i=0;i<total;i++) if (vis[i]) count++;
+    if (vis[start]) return null;
+    vis[start] = 1; count++;
+    var out = [start], cur = start;
+    while (count < total){
+      var nbs = [], r = Math.floor(cur/n), c = cur%n;
+      for (var k=0;k<8;k++){
+        var R = r + STEPS[k][0], C = c + STEPS[k][1];
+        if (R >= 0 && R < n && C >= 0 && C < n) nbs.push(R*n + C);
+      }
+      var best = 99, picks = [];
+      for (var j=0;j<nbs.length;j++){
+        var x = nbs[j];
+        if (vis[x]) continue;
+        var d = 0, xr = Math.floor(x/n), xc = x%n;
+        for (var m=0;m<8;m++){
+          var XR = xr + STEPS[m][0], XC = xc + STEPS[m][1];
+          if (XR >= 0 && XR < n && XC >= 0 && XC < n && !vis[XR*n + XC]) d++;
+        }
+        if (d < best){ best = d; picks = [x]; }
+        else if (d === best) picks.push(x);
+      }
+      if (!picks.length) return null;
+      var nx = picks[Math.floor(Math.random() * picks.length)];
+      vis[nx] = 1; count++; out.push(nx); cur = nx;
+    }
+    return out;
+  }
+
+  function solveRest(){
+    animToken++;
+    var n = state.n, total = n*n;
+    var visArr = new Array(total).fill(0);
+    state.path.forEach(function(i){ visArr[i] = 1; });
+    var start = state.path.length ? state.path[state.path.length-1] : -1;
+    var sol = null, tries = 0;
+    if (start >= 0){
+      visArr[start] = 0; /* the knight is standing here: let the solver start from it */
+      for (; tries < 500 && !sol; tries++) sol = tryTour(visArr, start, n);
+    } else {
+      for (; tries < 500 && !sol; tries++){
+        var s = Math.floor(Math.random() * total);
+        sol = tryTour(visArr, s, n);
+      }
+    }
+    if (!sol){
+      flash('No complete tour from this position. Undo a move or start again.');
+      return;
+    }
+    var rest = sol.slice(1);
+    if (!state.path.length) state.path.push(sol[0]);
+    if (!rest.length){ render(); return; }
+    var my = animToken, k = 0;
+    (function step(){
+      if (my !== animToken) return;
+      if (k >= rest.length){ render(); return; }
+      state.path.push(rest[k++]); render(); save();
+      setTimeout(step, rest.length > 40 ? 45 : 90);
+    })();
+  }
+
+  /* ---------- export ---------- */
+  function tourText(){
+    var n = state.n, p = state.path, lines = [];
+    lines.push("Knight's Tour \u2014 " + n + " \u00d7 " + n);
+    if (!p.length){ lines.push('(empty board)'); return lines.join('\n'); }
+    lines.push('start ' + label(p[0]) + ' \u00b7 ' + p.length + ' of ' + (n*n) + ' squares' + (p.length === n*n ? (isClosed() ? ' \u00b7 closed' : ' \u00b7 open') : ''));
+    lines.push('');
+    for (var i=0;i<p.length;i++) lines.push((i+1) + '. ' + label(p[i]));
+    return lines.join('\n');
+  }
+
+  function legacyCopy(t){
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyTour(){
+    var t = tourText();
+    function done(ok){ flash(ok ? 'Tour copied to the clipboard.' : 'Copy was blocked — the tour is ' + state.path.length + ' moves long.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ done(true); }, function(){ done(legacyCopy(t)); });
+    } else {
+      done(legacyCopy(t));
+    }
+  }
+
+  /* ---------- events ---------- */
+  boardEl.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.sq') : null;
+    if (!b) return;
+    moveTo(Number(b.dataset.i));
+  });
+
+  sizeBtns.forEach(function(b){
+    b.addEventListener('click', function(){ setSize(Number(b.dataset.n)); });
+  });
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnReset').addEventListener('click', reset);
+  document.getElementById('btnRandom').addEventListener('click', surprise);
+  document.getElementById('btnSolve').addEventListener('click', solveRest);
+  document.getElementById('btnCopy').addEventListener('click', copyTour);
+
+  document.addEventListener('keydown', function(e){
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k >= '1' && k <= '8'){
+      var path = state.path;
+      if (!path.length) return;
+      var cur = path[path.length-1];
+      var legal = nb(cur).filter(function(x){ return path.indexOf(x) < 0; });
+      var m = legal[Number(k) - 1];
+      if (m !== undefined){ e.preventDefault(); moveTo(m); }
+      return;
+    }
+    if (k === 'u' || k === 'U'){ undo(); }
+    else if (k === 'r' || k === 'R'){ reset(); }
+    else if (k === 's' || k === 'S'){ surprise(); }
+    else if (k === 't' || k === 'T'){ solveRest(); }
+    else if (k === 'c' || k === 'C'){ copyTour(); }
+    else if (k === 'Backspace'){ e.preventDefault(); undo(); }
+  });
+
+  /* ---------- easter egg: five knocks on the footer horse ---------- */
+  var knocks = 0, knockTimer = null;
+  var egg = document.getElementById('egg');
+  egg.addEventListener('click', function(){
+    knocks++;
+    if (knockTimer) clearTimeout(knockTimer);
+    knockTimer = setTimeout(function(){ knocks = 0; }, 3000);
+    if (knocks >= 5){
+      knocks = 0;
+      celebrate();
+    }
+  });
+
+  function celebrate(){
+    for (var i=0;i<22;i++){
+      var s = document.createElement('span');
+      s.className = 'fly';
+      s.textContent = '\u265E';
+      s.style.left = (Math.random() * 94) + 'vw';
+      s.style.animationDelay = (Math.random() * 0.9) + 's';
+      s.style.fontSize = (18 + Math.random() * 20) + 'px';
+      document.body.appendChild(s);
+      (function(el){ setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 3600); })(s);
+    }
+    flash('\u265E The horse\u2019s secret: a closed tour exists on every even board from 6 \u00d7 6 upward.');
+  }
+
+  /* ---------- boot ---------- */
+  load();
+  syncSizes();
+  render();
+  if (window.ResizeObserver){
+    new ResizeObserver(fitFont).observe(boardEl);
+  } else {
+    window.addEventListener('resize', fitFont);
+  }
+})();
+</script>
+</body>
+</html>
