@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiet Zone — a barcode studio that scans</title>
+<meta name="description" content="Quiet Zone turns a product number into a real EAN-13 barcode, or a word into Code 39. It works out the check digit, draws the bars, and saves the label as a PNG or SVG.">
+<meta name="theme-color" content="#b98c5a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c39a67'/%3E%3Cg fill='%23231a0d'%3E%3Crect x='4' y='7' width='3' height='18'/%3E%3Crect x='9' y='7' width='1.5' height='18'/%3E%3Crect x='12.5' y='7' width='4' height='18'/%3E%3Crect x='18.5' y='7' width='1.5' height='18'/%3E%3Crect x='22' y='7' width='2.5' height='18'/%3E%3Crect x='26.5' y='7' width='1.5' height='18'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hepta+Slab:wght@600;800&family=Bai+Jamjuree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --board:#c39a67;
+    --board-hi:#cfa774;
+    --board-lo:#b98c5a;
+    --edge:#7c5a30;
+    --ink:#231a0d;
+    --ink-soft:#4d3b21;
+    --label:#fbf9f4;
+    --stamp:#1f4a76;
+    --disp:"Hepta Slab",Georgia,"Times New Roman",serif;
+    --body:"Bai Jamjuree","Segoe UI",system-ui,sans-serif;
+  }
+  body{
+    background-color:#a87c4f;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.055) 0 3px, rgba(255,255,255,.05) 3px 6px, rgba(0,0,0,0) 6px 11px),
+      radial-gradient(120% 70% at 50% 0%, #b98c5a 0%, #96703f 100%);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  button{ font:inherit; color:inherit; }
+
+  /* ---------- the carton ---------- */
+  .carton{
+    position:relative;
+    max-width:900px;
+    margin:clamp(16px,4vw,46px) auto clamp(24px,5vw,60px);
+    padding:clamp(20px,4vw,40px) clamp(14px,4vw,36px) 24px;
+    background:linear-gradient(178deg, var(--board-hi) 0%, var(--board) 46%, var(--board-lo) 100%);
+    border:1px solid var(--edge);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.24),
+      inset 0 0 70px rgba(122,88,44,.28),
+      0 22px 46px rgba(48,32,12,.34);
+  }
+  .carton::before{
+    content:"";
+    position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 3px, rgba(255,255,255,.045) 3px 6px, rgba(0,0,0,0) 6px 11px);
+  }
+  .carton > *{ position:relative; }
+  .tape{
+    position:absolute; top:-15px; left:6%; width:34%; height:34px;
+    background:linear-gradient(180deg, rgba(236,227,206,.82), rgba(224,212,188,.7));
+    transform:rotate(-2.4deg);
+    box-shadow:0 2px 5px rgba(0,0,0,.16);
+    z-index:2;
+  }
+  .tape.two{ left:auto; right:5%; width:20%; transform:rotate(1.6deg); }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 18px; }
+  h1{
+    margin:0;
+    font-family:var(--disp); font-weight:800; text-transform:uppercase;
+    font-size:clamp(2.3rem,9.5vw,4.6rem); line-height:.84; letter-spacing:-.02em;
+  }
+  .sub{
+    margin:6px 0 0; max-width:34ch; font-size:13.5px; line-height:1.45;
+    color:var(--ink-soft); font-weight:600;
+  }
+  .stamp{
+    flex:none; width:96px; height:96px; border-radius:50%;
+    border:2px solid var(--stamp); color:var(--stamp);
+    display:grid; place-items:center; text-align:center;
+    transform:rotate(-9deg); opacity:.86;
+    font-family:var(--disp); font-weight:800; line-height:1.05;
+    font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    padding:6px;
+  }
+  .stamp span{ display:block; }
+  .stamp .big{ font-size:17px; letter-spacing:0; }
+  .rule{ height:6px; border-top:3px solid var(--ink); border-bottom:1px solid var(--ink); margin:14px 0 0; }
+
+  /* ---------- controls ---------- */
+  .controls{ display:grid; gap:14px; margin:18px 0 0; }
+  .modes{ display:flex; border:3px solid var(--ink); width:fit-content; }
+  .modes button{
+    font-family:var(--disp); font-weight:800; font-size:14px; letter-spacing:.03em;
+    padding:8px 16px; background:transparent; border:0; border-right:3px solid var(--ink);
+    cursor:pointer;
+  }
+  .modes button:last-child{ border-right:0; }
+  .modes button[aria-pressed="true"]{ background:var(--ink); color:#dfbd8c; }
+  .modes button:focus-visible, .btn:focus-visible, input:focus-visible{ outline:3px solid var(--stamp); outline-offset:2px; }
+
+  .field label, .mini label{
+    display:block; font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+    font-weight:700; color:var(--ink-soft); margin-bottom:4px; white-space:nowrap;
+  }
+  #code{
+    width:100%; border:0; border-bottom:3px solid var(--ink);
+    background:rgba(255,255,255,.32); color:var(--ink);
+    font-family:var(--disp); font-weight:600; font-size:clamp(1.35rem,5vw,2rem);
+    letter-spacing:.07em; padding:6px 6px 4px; outline:none; border-radius:0;
+  }
+  #code:focus{ background:rgba(255,255,255,.62); }
+  .hint{ margin:5px 0 0; font-size:12.5px; color:var(--ink-soft); }
+  .hint.bad{ color:#8d1f10; font-weight:700; }
+
+  .knobs{ display:flex; flex-wrap:wrap; gap:10px 22px; align-items:flex-end; }
+  .mini{ display:flex; flex-direction:column; gap:2px; }
+  .mini output{ font-family:var(--disp); font-weight:800; font-size:15px; }
+  input[type=range]{ width:150px; accent-color:var(--ink); }
+  .tick{ display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; padding-bottom:6px; }
+  .tick input{ width:16px; height:16px; accent-color:var(--ink); cursor:pointer; }
+
+  /* ---------- the label ---------- */
+  .labelwrap{ margin:18px 0 0; }
+  .label{
+    position:relative; background:var(--label); border:1px solid #cdc5b1; border-radius:5px;
+    padding:14px 12px 12px;
+    box-shadow:0 3px 0 rgba(60,40,15,.16), 0 12px 26px rgba(60,40,15,.2);
+    overflow:hidden;
+  }
+  .label::after{
+    content:""; position:absolute; right:0; bottom:0; width:24px; height:24px;
+    background:linear-gradient(135deg, rgba(0,0,0,0) 48%, rgba(60,40,15,.16) 50%);
+    pointer-events:none;
+  }
+  .bar{ overflow-x:auto; padding:2px 0; scrollbar-width:thin; }
+  .bar canvas{ display:block; margin:0 auto; }
+  .empty{
+    border:2px dashed #bcb3a0; padding:30px 12px; text-align:center;
+    color:#8b8371; font-size:13px;
+  }
+  .empty strong{ display:block; color:#6c6350; font-family:var(--disp); font-weight:800; font-size:15px; margin-bottom:4px; }
+  .fixbtn{
+    margin-top:10px; font-family:var(--disp); font-weight:800; font-size:13px;
+    border:2px solid var(--ink); background:transparent; padding:6px 12px; cursor:pointer;
+  }
+  .fixbtn:hover{ background:var(--ink); color:#dfbd8c; }
+  .laser{
+    position:absolute; left:0; right:0; top:0; height:3px; pointer-events:none;
+    background:linear-gradient(90deg, rgba(200,30,20,0), #c81e14 12%, #ff6b52 50%, #c81e14 88%, rgba(200,30,20,0));
+    box-shadow:0 0 12px 3px rgba(220,60,40,.55); opacity:0;
+  }
+  .label.scanning .laser{ animation:sweep 1.15s cubic-bezier(.4,0,.6,1) 1; }
+  @keyframes sweep{
+    0%{ opacity:0; top:4%; } 8%{ opacity:1; }
+    50%{ opacity:1; top:88%; } 92%{ opacity:1; } 100%{ opacity:0; top:88%; }
+  }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 0; }
+  .btn{
+    font-family:var(--disp); font-weight:800; font-size:13.5px; letter-spacing:.02em;
+    padding:10px 15px; border:2px solid var(--ink); background:transparent; color:var(--ink);
+    cursor:pointer; border-radius:0;
+  }
+  .btn:hover{ background:var(--ink); color:#e0be8f; }
+  .btn.primary{ background:var(--ink); color:#e2c191; }
+  .btn.primary:hover{ background:#3b2d17; }
+  .btn[disabled]{ opacity:.38; cursor:not-allowed; }
+  .btn[disabled]:hover{ background:transparent; color:var(--ink); }
+  .btn.primary[disabled]:hover{ background:var(--ink); color:#e2c191; }
+
+  /* ---------- spec sheet ---------- */
+  .spec{ margin-top:22px; border-top:3px solid var(--ink); }
+  .spec h2{
+    font-family:var(--disp); font-weight:800; font-size:12px; letter-spacing:.22em;
+    text-transform:uppercase; margin:12px 0 4px;
+  }
+  .spec .row{
+    display:flex; align-items:baseline; gap:8px;
+    padding:5px 0; border-bottom:1px dotted rgba(35,26,13,.42); font-size:13px;
+  }
+  .spec dt{ font-weight:700; white-space:nowrap; flex:none; }
+  .spec .lead{ flex:1 1 24px; min-width:14px; align-self:flex-end; margin-bottom:5px; border-bottom:1px dotted rgba(35,26,13,.3); }
+  .spec dd{ margin:0; text-align:right; font-variant-numeric:tabular-nums; flex:0 1 auto; min-width:0; }
+  .about{
+    margin:16px 0 0; font-size:13px; line-height:1.55; color:var(--ink-soft);
+    border-left:3px solid var(--ink); padding:2px 0 2px 12px;
+  }
+  .about b{ color:var(--ink); }
+  .keys{ margin:8px 0 0; font-size:12px; color:var(--ink-soft); }
+  .keys kbd{
+    font-family:var(--disp); font-weight:800; font-size:11px; border:1px solid var(--ink-soft);
+    padding:1px 5px; border-radius:2px; background:rgba(255,255,255,.3);
+  }
+
+  .foot{
+    margin-top:20px; padding-top:10px; border-top:2px solid rgba(35,26,13,.5);
+    display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:space-between; align-items:center;
+    font-size:12px; color:var(--ink-soft);
+  }
+  .glyph{ cursor:help; letter-spacing:.12em; font-size:13px; }
+
+  .toast{
+    position:fixed; left:50%; bottom:20px; transform:translate(-50%,14px);
+    background:var(--ink); color:#e6c594; font-family:var(--disp); font-weight:800;
+    font-size:13px; padding:10px 18px; border-radius:2px; opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s; z-index:50; max-width:88vw; text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:520px){
+    .stamp{ width:78px; height:78px; font-size:9px; }
+    .stamp .big{ font-size:14px; }
+    .spec .row{ flex-wrap:wrap; gap:2px 8px; }
+    .spec .lead{ display:none; }
+    .spec dt{ flex:1 1 100%; }
+    .spec dd{ flex:1 1 100%; text-align:left; }
+    input[type=range]{ width:120px; }
+  }
+</style>
+</head>
+<body>
+<main class="carton">
+  <span class="tape" aria-hidden="true"></span>
+  <span class="tape two" aria-hidden="true"></span>
+
+  <header class="mast">
+    <div>
+      <h1>Quiet&nbsp;Zone</h1>
+      <p class="sub">Type a number or a word — get bars a scanner can actually read.</p>
+    </div>
+    <div class="stamp" aria-hidden="true">
+      <span>quiet</span><span class="big" id="stampBig">11</span><span>modules</span>
+    </div>
+  </header>
+  <div class="rule" aria-hidden="true"></div>
+
+  <div class="controls">
+    <div class="modes" role="group" aria-label="Barcode type">
+      <button type="button" id="mEan" aria-pressed="true">EAN-13</button>
+      <button type="button" id="mC39" aria-pressed="false">Code 39</button>
+    </div>
+
+    <div class="field">
+      <label for="code" id="codeLabel">Product number — 12 or 13 digits</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" maxlength="13" value="4006381333931" aria-describedby="hint">
+      <p class="hint" id="hint">Digits only. Give 12 and the 13th — the check digit — is worked out for you.</p>
+    </div>
+
+    <div class="knobs">
+      <div class="mini">
+        <label for="barh">Bar height <output id="barhOut">70 px</output></label>
+        <input id="barh" type="range" min="36" max="150" step="2" value="70">
+      </div>
+      <label class="tick"><input type="checkbox" id="guides" checked> Show quiet zone</label>
+      <label class="tick" id="c43wrap" hidden><input type="checkbox" id="c43"> Mod-43 check character</label>
+    </div>
+  </div>
+
+  <div class="labelwrap">
+    <div class="label" id="label">
+      <div class="bar" id="bar" aria-live="polite"></div>
+      <span class="laser" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="dl">Download PNG</button>
+    <button type="button" class="btn" id="copysvg">Copy SVG</button>
+    <button type="button" class="btn" id="copytext">Copy the number</button>
+    <button type="button" class="btn" id="surprise">Surprise me</button>
+    <button type="button" class="btn" id="reset">Reset</button>
+  </div>
+
+  <section class="spec" aria-labelledby="spech">
+    <h2 id="spech">Spec sheet</h2>
+    <dl id="spec"></dl>
+  </section>
+
+  <p class="about"><b>What it is for:</b> check that a product number is valid, see exactly how its bars are laid out, and print a label. Hold a phone camera over the screen — the bars read straight off it. EAN-13 carries a check digit and a country prefix; Code 39 carries letters and a few symbols.</p>
+  <p class="keys"><kbd>S</kbd> surprise · <kbd>D</kbd> download · <kbd>C</kbd> copy SVG · <kbd>R</kbd> reset · <kbd>/</kbd> jump to the number</p>
+
+  <footer class="foot">
+    <span>Quiet Zone · Daily Drop</span>
+    <!-- the label listens for a sound, not a word: four letters, typed anywhere -->
+    <span class="glyph" title="say the sound a scanner makes" aria-hidden="true">▮▯▮▯▮</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---- symbology tables ---- */
+  var EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+  var EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+  var EAN_R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+  var PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+
+  var C39 = {
+    "0":"000110100","1":"100100001","2":"001100001","3":"101100000","4":"000110001",
+    "5":"100110000","6":"001110000","7":"000100101","8":"100100100","9":"001100100",
+    "A":"100001001","B":"001001001","C":"101001000","D":"000011001","E":"100011000",
+    "F":"001011000","G":"000001101","H":"100001100","I":"001001100","J":"000011100",
+    "K":"100000011","L":"001000011","M":"101000010","N":"000010011","O":"100010010",
+    "P":"001010010","Q":"000000111","R":"100000110","S":"001000110","T":"000010110",
+    "U":"110000001","V":"011000001","W":"111000000","X":"010010001","Y":"110010000",
+    "Z":"011010000","-":"010000101",".":"110000100"," ":"011000100","$":"010101000",
+    "/":"010100010","+":"010001010","%":"000101010","*":"010010100"
+  };
+  var C39_ORDER = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%";
+
+  var PREFIX = [
+    [0,19,"US &amp; Canada"], [300,379,"France"], [400,440,"Germany"],
+    [450,459,"Japan"], [460,469,"Russia"], [471,471,"Taiwan"],
+    [480,480,"Philippines"], [490,499,"Japan"], [500,509,"United Kingdom"],
+    [690,695,"China"], [760,769,"Switzerland"], [800,839,"Italy"],
+    [840,849,"Spain"], [870,879,"Netherlands"], [880,880,"South Korea"],
+    [890,890,"India"], [893,893,"Vietnam"], [930,939,"Australia"],
+    [940,949,"New Zealand"], [955,955,"Malaysia"], [977,977,"ISSN — periodicals"],
+    [978,979,"ISBN — books"]
+  ];
+
+  /* ---- state ---- */
+  var KEY = "quietzone.v1";
+  var DEF = { mode:"ean", ean:"4006381333931", c39:"DAILY DROP", height:70, guides:true, check43:false };
+  var S = load();
+
+  var $ = function(id){ return document.getElementById(id); };
+  var el = {
+    code:$("code"), hint:$("hint"), codeLabel:$("codeLabel"), bar:$("bar"), label:$("label"),
+    spec:$("spec"), toast:$("toast"), barh:$("barh"), barhOut:$("barhOut"), guides:$("guides"),
+    c43:$("c43"), c43wrap:$("c43wrap"), stampBig:$("stampBig"),
+    mEan:$("mEan"), mC39:$("mC39"), dl:$("dl"), copysvg:$("copysvg"), copytext:$("copytext"),
+    surprise:$("surprise"), reset:$("reset")
+  };
+  var toastTimer = null;
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return Object.assign({}, DEF);
+      var o = JSON.parse(raw);
+      return {
+        mode: o.mode === "c39" ? "c39" : "ean",
+        ean: typeof o.ean === "string" ? o.ean : DEF.ean,
+        c39: typeof o.c39 === "string" ? o.c39 : DEF.c39,
+        height: Math.min(150, Math.max(36, +o.height || DEF.height)),
+        guides: o.guides !== false,
+        check43: !!o.check43
+      };
+    }catch(e){ return Object.assign({}, DEF); }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  }
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove("on"); }, 2100);
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c];
+    });
+  }
+
+  /* ---- EAN-13 ---- */
+  function eanCheck(d12){
+    var s = 0;
+    for(var i = 0; i < 12; i++) s += (+d12.charAt(i)) * (i % 2 === 0 ? 1 : 3);
+    return { sum:s, digit:(10 - (s % 10)) % 10 };
+  }
+  function eanBits(d13){
+    var out = "101", par = PARITY[+d13.charAt(0)];
+    for(var i = 0; i < 6; i++){
+      var dg = +d13.charAt(i + 1);
+      out += par.charAt(i) === "L" ? EAN_L[dg] : EAN_G[dg];
+    }
+    out += "01010";
+    for(var j = 0; j < 6; j++) out += EAN_R[+d13.charAt(j + 7)];
+    return out + "101";
+  }
+  function prefixOf(d13){
+    var p = parseInt(d13.slice(0, 3), 10);
+    for(var i = 0; i < PREFIX.length; i++){
+      if(p >= PREFIX[i][0] && p <= PREFIX[i][1]) return PREFIX[i][2];
+    }
+    return "not assigned";
+  }
+
+  /* ---- Code 39 ---- */
+  function c39Bits(text, withCheck){
+    var t = text.toUpperCase(), sum = 0, checkChar = null;
+    for(var i = 0; i < t.length; i++) sum += C39_ORDER.indexOf(t.charAt(i));
+    if(withCheck){
+      checkChar = C39_ORDER.charAt(sum % 43);
+      t += checkChar;
+    }
+    var frame = "*" + t + "*", bits = "";
+    for(var k = 0; k < frame.length; k++){
+      var p = C39[frame.charAt(k)];
+      for(var e = 0; e < 9; e++){
+        var wide = p.charAt(e) === "1";
+        if(e % 2 === 0) bits += wide ? "111" : "1";   /* bar  */
+        else            bits += wide ? "000" : "0";   /* space */
+      }
+      bits += "0";
+    }
+    bits = bits.slice(0, -1);
+    return { bits:bits, text:t, sum:sum, checkChar:checkChar };
+  }
+
+  /* ---- work out what to draw ---- */
+  function current(){
+    if(S.mode === "ean"){
+      var raw = S.ean.replace(/\D/g, "");
+      if(raw.length === 0) return { ok:false, kind:"ean", title:"No number yet", msg:"Type a 12-digit product number to draw its bars." };
+      if(raw.length !== 12 && raw.length !== 13){
+        return { ok:false, kind:"ean", title:"EAN-13 wants 12 or 13 digits", msg:"You have " + raw.length + " digit" + (raw.length === 1 ? "" : "s") + ". Type 12 and the check digit is worked out for you." };
+      }
+      var d12 = raw.slice(0, 12), ck = eanCheck(d12);
+      if(raw.length === 13 && (+raw.charAt(12)) !== ck.digit){
+        return { ok:false, kind:"ean", title:"Check digit mismatch", msg:"With " + d12 + " the last digit should be " + ck.digit + ", not " + raw.charAt(12) + ".",
+                 fix:{ label:"Fix the check digit", value:d12 + ck.digit } };
+      }
+      var d13 = raw.length === 13 ? raw : d12 + ck.digit;
+      return {
+        ok:true, kind:"ean", bits:eanBits(d13), quiet:11, digits:d13,
+        band:d13.charAt(0) + " " + d13.slice(1, 7) + " " + d13.slice(7),
+        ck:ck, prefix:prefixOf(d13), label:"EAN-13 barcode " + d13
+      };
+    }
+    var txt = S.c39.toUpperCase();
+    if(txt.length === 0) return { ok:false, kind:"c39", title:"Nothing to encode", msg:"Type letters, digits or one of - . $ / + % and space." };
+    var bad = [], seen = {};
+    for(var i = 0; i < txt.length; i++){
+      var ch = txt.charAt(i);
+      if(!C39[ch] || ch === "*"){ if(!seen[ch]){ seen[ch] = 1; bad.push(ch); } }
+    }
+    if(bad.length){
+      return { ok:false, kind:"c39", title:"Code 39 can't carry that",
+               msg:"These characters are outside the set: " + bad.map(function(c){ return '"' + c + '"'; }).join(", ") + ". Allowed: A–Z, 0–9, space and - . $ / + %" };
+    }
+    var r = c39Bits(txt, S.check43);
+    return { ok:true, kind:"c39", bits:r.bits, quiet:10, digits:r.text, band:r.text, sum:r.sum,
+             checkChar:r.checkChar, label:"Code 39 barcode " + r.text };
+  }
+
+  /* ---- canvas ---- */
+  function makeCanvas(cur, dpr, guides, availCss){
+    var bits = cur.bits, quiet = cur.quiet;
+    var total = bits.length + quiet * 2;
+    var availDev = Math.max(200, Math.floor(availCss * dpr));
+    var px = Math.floor(availDev / total);
+    if(px < 1) px = 1;
+    var W = total * px;
+    var barH = Math.round(S.height * dpr);
+    var bandH = Math.max(Math.round(12 * dpr), Math.round(barH * 0.34));
+    var pad = Math.round(7 * dpr);
+    var H = pad + barH + bandH + pad;
+
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    c.style.width = (W / dpr) + "px";
+    c.style.height = (H / dpr) + "px";
+    c.setAttribute("role", "img");
+    c.setAttribute("aria-label", cur.label);
+
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    if(guides){
+      ctx.fillStyle = "rgba(31,74,118,.13)";
+      ctx.fillRect(0, 0, quiet * px, H);
+      ctx.fillRect(W - quiet * px, 0, quiet * px, H);
+      ctx.strokeStyle = "#1f4a76";
+      ctx.lineWidth = Math.max(1, Math.round(dpr));
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath();
+      ctx.moveTo(quiet * px, 0); ctx.lineTo(quiet * px, H);
+      ctx.moveTo(W - quiet * px, 0); ctx.lineTo(W - quiet * px, H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = "#000000";
+    var x0 = quiet * px;
+    for(var i = 0; i < bits.length; i++){
+      if(bits.charAt(i) === "1"){
+        var j = i;
+        while(j < bits.length && bits.charAt(j) === "1") j++;
+        ctx.fillRect(x0 + i * px, pad, (j - i) * px, barH);
+        i = j - 1;
+      }
+    }
+
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    var fs = Math.round(Math.min(bandH * 0.7, 30 * dpr));
+    var family = '"Hepta Slab", Georgia, serif';
+    ctx.font = "600 " + fs + "px " + family;
+    while(fs > 8 * dpr && ctx.measureText(cur.band).width > W - 10 * dpr){
+      fs -= 1;
+      ctx.font = "600 " + fs + "px " + family;
+    }
+    ctx.fillText(cur.band, W / 2, pad + barH + bandH / 2);
+    return c;
+  }
+
+  function paint(){
+    var cur = current();
+    el.bar.innerHTML = "";
+    el.dl.disabled = !cur.ok;
+    el.copysvg.disabled = !cur.ok;
+    el.copytext.disabled = !cur.ok;
+
+    if(!cur.ok){
+      var box = document.createElement("div");
+      box.className = "empty";
+      box.innerHTML = "<strong>" + esc(cur.title) + "</strong>" + esc(cur.msg);
+      if(cur.fix){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "fixbtn"; b.textContent = cur.fix.label;
+        b.addEventListener("click", function(){
+          S.ean = cur.fix.value; save(); el.code.value = S.ean; paint();
+        });
+        box.appendChild(document.createElement("br"));
+        box.appendChild(b);
+      }
+      el.bar.appendChild(box);
+    } else {
+      var avail = Math.max(240, el.bar.clientWidth - 4);
+      var c = makeCanvas(cur, Math.min(window.devicePixelRatio || 1, 2), S.guides, avail);
+      el.bar.appendChild(c);
+    }
+    el.stampBig.textContent = String(cur.ok ? cur.quiet : (S.mode === "ean" ? 11 : 10));
+    drawSpec(cur);
+    el.hint.classList.toggle("bad", !cur.ok && (cur.title === "Check digit mismatch" || cur.title === "Code 39 can't carry that"));
+  }
+
+  function row(term, val){
+    return '<div class="row"><dt>' + esc(term) + '</dt><span class="lead"></span><dd>' + val + '</dd></div>';
+  }
+
+  function drawSpec(cur){
+    if(!cur.ok){ el.spec.innerHTML = row("Bars", "—") + row("Check", "—") + row("Modules", "—"); return; }
+    var out = "";
+    if(cur.kind === "ean"){
+      var d = cur.digits, par = PARITY[+d.charAt(0)].split("").join(" ");
+      out += row("Symbology", "EAN-13 · 95 modules");
+      out += row("Digits", d.slice(0, 12) + " + check " + d.charAt(12));
+      out += row("Check digit", "weights 1·3·1·3… sum " + cur.ck.sum + " → (10 − " + (cur.ck.sum % 10) + ") mod 10 = " + cur.ck.digit);
+      out += row("First digit", d.charAt(0) + " → left six in parity " + par);
+      out += row("GS1 prefix", d.slice(0, 3) + " → " + cur.prefix);
+      out += row("Quiet zone", "11 modules each side");
+      out += row("Total width", (cur.bits.length + cur.quiet * 2) + " modules");
+    } else {
+      var n = cur.digits.replace(/\*/g, "").length;
+      out += row("Symbology", "Code 39 · " + (n + 2) + " characters with start/stop *");
+      out += row("Modules", (n + 2) + " × 16 − 1 = " + cur.bits.length);
+      out += row("Wide element", "3 modules · narrow = 1");
+      if(S.check43){
+        out += row("Mod-43 check", "values sum " + cur.sum + " mod 43 = " + (cur.sum % 43) + " → " + cur.checkChar);
+      } else {
+        out += row("Mod-43 check", "off — tick the box to add one");
+      }
+      out += row("Quiet zone", "10 modules each side");
+    }
+    el.spec.innerHTML = out;
+  }
+
+  /* ---- input handling ---- */
+  function syncInput(){
+    if(S.mode === "ean"){
+      el.code.value = S.ean;
+      el.code.maxLength = 13;
+      el.code.setAttribute("inputmode", "numeric");
+      el.code.setAttribute("aria-label", "EAN-13 number");
+      el.codeLabel.textContent = "Product number — 12 or 13 digits";
+      el.hint.textContent = "Digits only. Give 12 and the 13th — the check digit — is worked out for you.";
+      el.c43wrap.hidden = true;
+    } else {
+      el.code.value = S.c39;
+      el.code.maxLength = 20;
+      el.code.setAttribute("inputmode", "text");
+      el.code.setAttribute("aria-label", "Code 39 text");
+      el.codeLabel.textContent = "Text to encode — A–Z, 0–9 and - . $ / + %";
+      el.hint.textContent = "Capitals only; up to 20 characters. The * start and stop bars are added for you.";
+      el.c43wrap.hidden = false;
+    }
+    el.mEan.setAttribute("aria-pressed", String(S.mode === "ean"));
+    el.mC39.setAttribute("aria-pressed", String(S.mode === "c39"));
+    el.barh.value = S.height;
+    el.barhOut.textContent = S.height + " px";
+    el.guides.checked = S.guides;
+    el.c43.checked = S.check43;
+  }
+
+  el.code.addEventListener("input", function(){
+    var v = el.code.value;
+    if(S.mode === "ean"){
+      var digits = v.replace(/\D/g, "").slice(0, 13);
+      if(digits !== v) el.code.value = digits;
+      S.ean = digits;
+    } else {
+      S.c39 = v.toUpperCase().slice(0, 20);
+      if(S.c39 !== v) el.code.value = S.c39;
+    }
+    save();
+    paint();
+  });
+
+  function setMode(m){
+    S.mode = m; save(); syncInput(); paint();
+  }
+  el.mEan.addEventListener("click", function(){ setMode("ean"); });
+  el.mC39.addEventListener("click", function(){ setMode("c39"); });
+
+  el.barh.addEventListener("input", function(){
+    S.height = +el.barh.value; el.barhOut.textContent = S.height + " px"; save(); paint();
+  });
+  el.guides.addEventListener("change", function(){ S.guides = el.guides.checked; save(); paint(); });
+  el.c43.addEventListener("change", function(){ S.check43 = el.c43.checked; save(); paint(); });
+
+  /* ---- actions ---- */
+  function downloadPNG(){
+    var cur = current();
+    if(!cur.ok){ toast("Nothing to save yet"); return; }
+    var avail = Math.max(240, el.bar.clientWidth - 4);
+    var c = makeCanvas(cur, 3, false, avail);
+    if(!c.toBlob){ toast("This browser can't export a PNG"); return; }
+    c.toBlob(function(blob){
+      if(!blob){ toast("Could not build the image"); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "quiet-zone-" + (cur.kind === "ean" ? cur.digits : cur.digits.replace(/[^A-Z0-9]+/g, "-").toLowerCase()) + ".png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+      toast("PNG saved — " + (cur.kind === "ean" ? "EAN-13" : "Code 39"));
+    }, "image/png");
+  }
+
+  function svgString(cur){
+    var px = 3, barH = 90, band = 36, pad = 8;
+    var total = cur.bits.length + cur.quiet * 2;
+    var W = total * px, H = pad + barH + band + pad;
+    var x0 = cur.quiet * px, rects = [];
+    for(var i = 0; i < cur.bits.length; i++){
+      if(cur.bits.charAt(i) === "1"){
+        var j = i;
+        while(j < cur.bits.length && cur.bits.charAt(j) === "1") j++;
+        rects.push('<rect x="' + (x0 + i * px) + '" y="' + pad + '" width="' + ((j - i) * px) + '" height="' + barH + '"/>');
+        i = j - 1;
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
+      '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cur.label) + '">' +
+      '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>' +
+      '<g fill="#000000">' + rects.join("") + '</g>' +
+      '<text x="' + (W / 2) + '" y="' + (pad + barH + band * 0.74) +
+      '" text-anchor="middle" font-family="Hepta Slab, Georgia, serif" font-size="24" font-weight="600">' +
+      esc(cur.band) + '</text></svg>';
+  }
+
+  function copyText(str, okMsg){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = str; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.select();
+      var done = false;
+      try{ done = document.execCommand("copy"); }catch(e){}
+      ta.remove();
+      toast(done ? okMsg : "Copy failed — select it by hand");
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(str).then(function(){ toast(okMsg); }, fallback);
+    } else fallback();
+  }
+
+  function copySvg(){
+    var cur = current();
+    if(!cur.ok){ toast("Nothing to copy yet"); return; }
+    copyText(svgString(cur), "SVG copied — paste it anywhere");
+  }
+  function copyNumber(){
+    var cur = current();
+    if(!cur.ok){ toast("Nothing to copy yet"); return; }
+    copyText(cur.kind === "ean" ? cur.digits : cur.digits, "Copied " + (cur.kind === "ean" ? cur.digits : '"' + cur.digits + '"'));
+  }
+
+  function surprise(){
+    if(S.mode === "ean"){
+      var d = "";
+      for(var i = 0; i < 12; i++) d += Math.floor(Math.random() * 10);
+      S.ean = d + eanCheck(d).digit;
+      el.code.value = S.ean;
+    } else {
+      var pool = C39_ORDER, t = "";
+      var len = 5 + Math.floor(Math.random() * 6);
+      for(var k = 0; k < len; k++) t += pool.charAt(Math.floor(Math.random() * 43));
+      S.c39 = t.replace(/\s+/g, " ").trim() || "DROP";
+      el.code.value = S.c39;
+    }
+    save(); paint(); toast("A fresh one");
+  }
+
+  function reset(){
+    S = Object.assign({}, DEF);
+    save(); syncInput(); paint(); toast("Back to the first label");
+  }
+
+  el.dl.addEventListener("click", downloadPNG);
+  el.copysvg.addEventListener("click", copySvg);
+  el.copytext.addEventListener("click", copyNumber);
+  el.surprise.addEventListener("click", surprise);
+  el.reset.addEventListener("click", reset);
+
+  /* ---- keyboard ---- */
+  var buf = "";
+  document.addEventListener("keydown", function(e){
+    var t = e.target || {};
+    var typing = t.tagName === "INPUT" || t.tagName === "TEXTAREA";
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){
+      e.preventDefault(); downloadPNG(); return;
+    }
+    if(typing){ buf = ""; return; }
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if(k === "/"){ e.preventDefault(); el.code.focus(); el.code.select(); return; }
+    if(k.length !== 1) return;
+
+    /* the label knows one sound, not a word */
+    buf = (buf + k).slice(-12);
+    if(buf.slice(-4) === "beep"){ buf = ""; scannerEgg(); return; }
+
+    if(k === "s"){ surprise(); return; }
+    if(k === "d"){ downloadPNG(); return; }
+    if(k === "c"){ copySvg(); return; }
+    if(k === "r"){ reset(); return; }
+  });
+
+  /* ---- the little scanner ---- */
+  function beep(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ac = new AC();
+      [1180, 1480].forEach(function(f, i){
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = "square"; o.frequency.value = f;
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(ac.destination);
+        var t0 = ac.currentTime + i * 0.11;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+        o.start(t0); o.stop(t0 + 0.1);
+      });
+      setTimeout(function(){ try{ ac.close(); }catch(e){} }, 900);
+    }catch(e){}
+  }
+  function scannerEgg(){
+    el.label.classList.remove("scanning");
+    void el.label.offsetWidth;
+    el.label.classList.add("scanning");
+    beep();
+    var cur = current();
+    toast(cur.ok ? "beep — " + (cur.kind === "ean" ? cur.digits : cur.digits) + " read in one pass" : "beep — nothing on the label to read");
+    setTimeout(function(){ el.label.classList.remove("scanning"); }, 1300);
+  }
+
+  /* ---- boot ---- */
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(paint, 160);
+  });
+
+  syncInput();
+  paint();
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ paint(); });
+  }
+  window.addEventListener("load", function(){ paint(); });
+})();
+</script>
+</body>
+</html>

@@ -1198,5 +1198,18 @@
    "Tinos",
    "Julius Sans One"
   ]
+ },
+ {
+  "slug": "quiet-zone",
+  "title": "Quiet Zone — a barcode studio that scans",
+  "blurb": "Type a product number or a word: it works out the check digit, draws real EAN-13 or Code 39 bars, spells out what each part encodes, and saves the label as a PNG or an SVG.",
+  "category": "barcode",
+  "date": "2027-01-02",
+  "file": "drops/quiet-zone/index.html",
+  "theme": "corrugated-kraft-carton-black-ink",
+  "fonts": [
+   "Hepta Slab",
+   "Bai Jamjuree"
+  ]
  }
 ]

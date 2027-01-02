@@ -4,140 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Drop</title>
-<meta name="description" content="Daily Drop — small single-page tools to open, use, and close again.">
-<meta name="theme-color" content="#f4ecd8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4ecd8'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%231d2a1f' stroke-width='2'/%3E%3Cpath d='M8 22h16M8 16h16M8 10h16' stroke='%23c6512a' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="description" content="Daily Drop — a shelf of small single-page tools. Open one, use it, close it.">
+<meta name="theme-color" content="#e9ebf2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1f3d'/%3E%3Crect x='6' y='9' width='4' height='14' rx='2' fill='%23ff5a1f'/%3E%3Crect x='13' y='9' width='4' height='14' rx='2' fill='%23ffffff'/%3E%3Crect x='20' y='9' width='4' height='14' rx='2' fill='%238c93c9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cutive&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Asap:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html,body{ margin:0; }
   html{ -webkit-text-size-adjust:100%; }
   :root{
-    --paper:#f4ecd8;
-    --paper-2:#ece0c4;
-    --ink:#1d2a1f;
-    --mute:#6d6b55;
-    --rust:#c6512a;
-    --disp:"Merriweather",Georgia,"Times New Roman",serif;
-    --body:"Libre Baskerville",Georgia,"Times New Roman",serif;
-    --mono:"Cutive","Courier New",Courier,monospace;
+    --paper:#e9ebf2;
+    --paper-2:#dfe2ec;
+    --card:#ffffff;
+    --ink:#1a1f3d;
+    --mute:#5d6488;
+    --accent:#ff5a1f;
+    --line:#c3c8db;
+    --disp:"Gasoek One",Impact,"Arial Black",sans-serif;
+    --body:"Asap","Segoe UI",system-ui,sans-serif;
   }
   body{
     background:
-      radial-gradient(90% 60% at 12% 0%, #fbf6e8 0%, rgba(251,246,232,0) 60%),
+      radial-gradient(70% 50% at 82% -8%, #f4f5fa 0%, rgba(244,245,250,0) 62%),
+      radial-gradient(60% 40% at 4% 100%, #d9dcea 0%, rgba(217,220,234,0) 60%),
       var(--paper);
     color:var(--ink);
     font-family:var(--body);
     font-size:15px;
-    line-height:1.55;
+    line-height:1.5;
     min-height:100vh;
   }
-  .page{
-    max-width:900px; margin:0 auto;
-    padding:clamp(18px,4vw,42px) clamp(14px,4vw,40px) 0;
-  }
+  .wrap{ max-width:1040px; margin:0 auto; padding:clamp(20px,4vw,40px) clamp(14px,4vw,34px) 0; }
 
-  /* ---------- masthead ---------- */
-  .mast{ border-top:6px solid var(--ink); border-bottom:2px solid var(--ink); padding:16px 0 14px; }
-  .mast-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  /* ---- header ---- */
+  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px 28px; }
   h1{
-    margin:0; font-family:var(--disp); font-weight:900; letter-spacing:-.025em;
-    font-size:clamp(2.5rem,8.4vw,4.6rem); line-height:.9;
+    margin:0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.6rem,9vw,4.8rem); line-height:.9; letter-spacing:-.01em;
   }
-  .stamp{
-    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
-    color:var(--rust); border:1.5px solid var(--rust); padding:4px 9px; transform:rotate(-2deg);
-    margin-bottom:6px; white-space:nowrap;
-  }
-  .one{ margin:12px 0 0; font-style:italic; color:var(--mute); font-size:14.5px; }
+  h1 em{ font-style:normal; color:var(--accent); }
+  .line{ margin:8px 0 0; font-size:14px; color:var(--mute); max-width:38ch; }
 
-  /* ---------- search ---------- */
-  .search{ display:flex; align-items:center; gap:14px; margin:18px 0 12px; border-bottom:2px solid var(--ink); padding-bottom:4px; }
-  .search label{
-    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+  .search{
+    flex:1 1 240px; min-width:200px; display:flex; align-items:center; gap:10px;
+    background:var(--card); border:2px solid var(--ink); border-radius:999px;
+    padding:8px 16px; box-shadow:4px 4px 0 rgba(26,31,61,.14);
   }
+  .search:focus-within{ border-color:var(--accent); box-shadow:4px 4px 0 rgba(255,90,31,.25); }
+  .search svg{ flex:none; width:16px; height:16px; stroke:var(--mute); fill:none; stroke-width:2.2; }
   .search input{
-    flex:1; min-width:0; border:0; background:transparent; outline:none; color:var(--ink);
-    font-family:var(--disp); font-weight:700; font-size:clamp(1.05rem,2.6vw,1.45rem);
-    padding:6px 0;
+    flex:1; min-width:0; border:0; background:transparent; outline:none;
+    font-family:var(--body); font-weight:600; font-size:15px; color:var(--ink);
   }
-  .search input::placeholder{ color:var(--mute); font-weight:400; font-style:italic; }
-  .count{ font-family:var(--mono); font-size:12px; color:var(--mute); white-space:nowrap; }
+  .search input::placeholder{ color:#8e94b3; font-weight:400; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .count{ flex:none; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); }
 
-  /* ---------- the scrolling ledger box ---------- */
+  /* ---- the scrolling shelf ---- */
   .box{
+    margin-top:18px;
     max-height:70vh;
     overflow-y:auto;
-    border:2px solid var(--ink);
+    padding:16px 14px 18px;
+    border:1px solid var(--line);
+    border-radius:20px;
     background:var(--paper-2);
-    padding:10px 16px 14px;
+    box-shadow:inset 0 2px 10px rgba(26,31,61,.07);
     scrollbar-width:thin;
     scrollbar-color:var(--ink) transparent;
   }
-  .box:focus-visible{ outline:3px solid var(--rust); outline-offset:2px; }
-  .box::-webkit-scrollbar{ width:8px; }
+  .box:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .box::-webkit-scrollbar{ width:9px; }
   .box::-webkit-scrollbar-track{ background:transparent; }
-  .box::-webkit-scrollbar-thumb{ background:var(--ink); border-radius:4px; }
-  .box::-webkit-scrollbar-thumb:hover{ background:var(--rust); }
+  .box::-webkit-scrollbar-thumb{ background:#aab0ca; border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
+  .box::-webkit-scrollbar-thumb:hover{ background:#1a1f3d; background-clip:padding-box; }
 
-  .ledger{ list-style:none; margin:0; padding:0; }
-  .ledger li{ margin:0; }
-  .row{
-    display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:2px 14px;
-    text-decoration:none; color:var(--ink);
-    padding:12px 6px;
-    border-bottom:1px dotted rgba(29,42,31,.4);
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(248px,1fr)); gap:14px; }
+  .card{
+    display:flex; flex-direction:column; gap:6px;
+    background:var(--card); color:var(--ink); text-decoration:none;
+    border:1px solid var(--line); border-radius:14px;
+    padding:14px 16px 12px;
+    box-shadow:0 4px 0 -1px rgba(26,31,61,.13);
+    transition:transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+    min-width:0;
   }
-  .ledger li:last-child .row{ border-bottom:0; }
-  .row:hover{ background:rgba(198,81,42,.08); }
-  .row:hover .ttl{ color:var(--rust); }
-  .row:focus-visible{ outline:2px solid var(--rust); outline-offset:-2px; }
-  .num{ font-family:var(--mono); font-size:14px; color:var(--rust); padding-top:2px; }
-  .main{ min-width:0; }
-  .ttl{ display:block; font-family:var(--disp); font-weight:700; font-size:clamp(1.05rem,2vw,1.25rem); line-height:1.25; }
-  .bl{ display:block; font-size:13px; color:var(--mute); line-height:1.5; margin-top:4px; }
-  .meta{ font-family:var(--mono); font-size:11px; color:var(--mute); text-align:right; white-space:nowrap; padding-top:3px; }
-  .meta b{ display:block; font-weight:400; color:var(--ink); }
-  @media (max-width:560px){
-    .row{ grid-template-columns:38px minmax(0,1fr); }
-    .meta{ grid-column:2; text-align:left; padding-top:2px; display:flex; flex-wrap:wrap; gap:2px 10px; }
-    .meta b{ display:inline; }
+  .card:hover{ transform:translateY(-3px); border-color:var(--ink); box-shadow:0 7px 0 -1px rgba(255,90,31,.55); }
+  .card:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .card:hover .t{ color:var(--accent); }
+  .card:hover .go{ color:var(--accent); letter-spacing:.1em; }
+  .head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .chip{
+    font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    background:var(--ink); color:#e9ebf2; border-radius:999px; padding:3px 9px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60%;
   }
+  .date{ font-size:11px; font-weight:600; color:var(--mute); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .t{ font-weight:700; font-size:16px; line-height:1.25; letter-spacing:-.005em; }
+  .b{
+    font-size:12.5px; line-height:1.45; color:var(--mute);
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .go{ margin-top:auto; padding-top:8px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); transition:letter-spacing .14s ease, color .14s ease; }
 
-  .note{ font-family:var(--mono); font-size:13px; color:var(--mute); margin:14px 6px; }
+  .note{ margin:16px 6px; font-size:13.5px; color:var(--mute); }
+  .note[hidden]{ display:none; }
 
-  /* ---------- footer ---------- */
+  /* ---- footer ---- */
   .foot{
-    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 22px;
-    margin-top:18px; padding:14px 0 28px; border-top:2px solid var(--ink);
-    font-family:var(--mono); font-size:12px;
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 24px;
+    margin-top:18px; padding:16px 0 30px;
+    font-size:12.5px;
   }
-  .mark{ letter-spacing:.06em; }
-  .foot nav{ display:flex; flex-wrap:wrap; gap:8px 20px; }
-  .foot a{ color:var(--ink); text-decoration:underline; text-decoration-color:var(--rust); text-underline-offset:3px; }
-  .foot a:hover{ color:var(--rust); }
+  .mark{ font-family:var(--disp); font-size:15px; letter-spacing:.02em; }
+  .foot nav{ display:flex; flex-wrap:wrap; gap:8px 18px; }
+  .foot a{ color:var(--ink); font-weight:600; text-decoration:none; border-bottom:2px solid var(--accent); padding-bottom:1px; }
+  .foot a:hover{ color:var(--accent); }
+
+  @media (max-width:560px){
+    .grid{ grid-template-columns:1fr; }
+    .search{ flex-basis:100%; }
+  }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="mast">
-    <div class="mast-row">
-      <h1>Daily Drop</h1>
-      <span class="stamp">the shelf</span>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Daily<em>Drop</em></h1>
+      <p class="line">A shelf of small single-page tools — pick one up, use it, put it down.</p>
     </div>
-    <p class="one">Small single-page tools to open, use, and close again.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <label class="sr" for="q">Search the shelf</label>
+      <input id="q" type="search" placeholder="search a tool…" autocomplete="off">
+      <span class="count" id="count"></span>
+    </div>
   </header>
 
-  <div class="search">
-    <label for="q">Search the shelf</label>
-    <input id="q" type="search" placeholder="a tide, a bell, a wheel…" autocomplete="off">
-    <span class="count" id="count"></span>
-  </div>
-
-  <div class="box" id="box" tabindex="0" aria-label="All drops, scrollable list">
-    <ol class="ledger" id="list"></ol>
+  <div class="box" id="box" tabindex="0" aria-label="All drops, scrollable grid">
+    <div class="grid" id="grid"></div>
     <p class="note" id="note">Reading the shelf…</p>
   </div>
 
@@ -153,7 +161,7 @@
 
 <script>
 (function(){
-  var list = document.getElementById('list');
+  var grid = document.getElementById('grid');
   var note = document.getElementById('note');
   var box  = document.getElementById('box');
   var q    = document.getElementById('q');
@@ -166,44 +174,39 @@
     });
   }
 
-  function num(i){ var s = String(i); while(s.length < 3) s = '0' + s; return s; }
-
   function draw(){
     var term = q.value.trim().toLowerCase();
     var rows = [];
     for(var i = 0; i < all.length; i++){
       var d = all[i];
-      if(!term){
-        rows.push(d);
-      } else {
-        var hay = [d.title, d.blurb, d.category, d.theme, d.slug, d.date].join(' ').toLowerCase();
-        if(hay.indexOf(term) >= 0) rows.push(d);
-      }
+      if(!term){ rows.push(d); continue; }
+      var hay = [d.title, d.blurb, d.category, d.theme, d.slug, d.date].join(' ').toLowerCase();
+      if(hay.indexOf(term) >= 0) rows.push(d);
     }
-    count.textContent = all.length ? (rows.length + ' of ' + all.length) : '';
+    count.textContent = all.length ? (rows.length + ' / ' + all.length) : '';
     if(!rows.length){
-      list.innerHTML = '';
+      grid.innerHTML = '';
       note.hidden = false;
-      note.textContent = all.length ? 'Nothing on the shelf matches that. Try a shorter word.' : 'The shelf is empty for now.';
+      note.textContent = all.length ? 'Nothing here matches that. Try a shorter word.' : 'The shelf is empty for now.';
       return;
     }
     note.hidden = true;
     var out = '';
     for(var j = 0; j < rows.length; j++){
       var r = rows[j];
-      out += '<li><a class="row" href="' + esc(r.file) + '">' +
-        '<span class="num">' + esc(num(r.no)) + '</span>' +
-        '<span class="main"><span class="ttl">' + esc(r.title) + '</span>' +
-        '<span class="bl">' + esc(r.blurb || '') + '</span></span>' +
-        '<span class="meta"><b>' + esc(r.date || '') + '</b>' + esc(r.category || 'tool') + '</span>' +
-        '</a></li>';
+      out += '<a class="card" href="' + esc(r.file) + '">' +
+        '<span class="head"><span class="chip">' + esc(r.category || 'tool') + '</span>' +
+        '<span class="date">' + esc(r.date || '') + '</span></span>' +
+        '<span class="t">' + esc(r.title) + '</span>' +
+        '<span class="b">' + esc(r.blurb || '') + '</span>' +
+        '<span class="go">open &rarr;</span>' +
+        '</a>';
     }
-    list.innerHTML = out;
+    grid.innerHTML = out;
   }
 
   fetch('drops.json').then(function(res){ return res.json(); }).then(function(data){
     all = Array.isArray(data) ? data.slice().reverse() : [];
-    for(var i = 0; i < all.length; i++) all[i].no = all.length - i;
     draw();
   }).catch(function(){
     all = [];
@@ -216,14 +219,14 @@
   box.addEventListener('keydown', function(e){
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp'){
       e.preventDefault();
-      var step = e.key === 'ArrowDown' ? 72 : e.key === 'ArrowUp' ? -72 : e.key === 'PageDown' ? box.clientHeight * 0.9 : -box.clientHeight * 0.9;
+      var step = e.key === 'ArrowDown' ? 90 : e.key === 'ArrowUp' ? -90 : e.key === 'PageDown' ? box.clientHeight * 0.9 : -box.clientHeight * 0.9;
       box.scrollTop += step;
     } else if(e.key === 'Home'){ e.preventDefault(); box.scrollTop = 0; }
     else if(e.key === 'End'){ e.preventDefault(); box.scrollTop = box.scrollHeight; }
   });
 
   document.addEventListener('keydown', function(e){
-    if(e.key === '/' && document.activeElement !== q){
+    if(e.key === '/' && document.activeElement !== q && document.activeElement !== box){
       e.preventDefault();
       q.focus();
     }
