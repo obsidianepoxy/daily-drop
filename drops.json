@@ -1264,5 +1264,19 @@
    "Quicksand",
    "B612"
   ]
+ },
+ {
+  "slug": "traverse",
+  "title": "Traverse — a compass walk that closes",
+  "blurb": "Give each leg a bearing and a distance; it plots the walk, measures how far off the finish you land, and nudges every leg so the loop closes.",
+  "category": "navigation",
+  "theme": "night-plotting-sheet",
+  "date": "2027-01-02",
+  "file": "drops/traverse/index.html",
+  "fonts": [
+   "Six Caps",
+   "Fira Sans Condensed",
+   "Fira Sans"
+  ]
  }
 ]

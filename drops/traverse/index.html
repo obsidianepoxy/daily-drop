@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traverse — a compass walk that closes</title>
+<meta name="description" content="Give every leg a compass bearing and a distance; Traverse plots the walk, measures how far off the finish you land, and adjusts the legs so the loop closes.">
+<meta name="theme-color" content="#0a2024">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a2024'/%3E%3Cpath d='M16 5 L21 16 L16 13.5 L11 16 Z' fill='%237ef0c9'/%3E%3Ccircle cx='16' cy='21' r='3' fill='none' stroke='%23ff6a45' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Six+Caps&family=Fira+Sans+Condensed:wght@500;600;700&family=Fira+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --ground:#0a2024;
+    --ground2:#0d282d;
+    --ink:#e9f7f2;
+    --dim:#87aaa4;
+    --dim2:#5c7d78;
+    --line:rgba(126,240,201,.15);
+    --line2:rgba(126,240,201,.34);
+    --mint:#7ef0c9;
+    --coral:#ff6a45;
+    --gold:#ffd166;
+    --disp:"Six Caps",Impact,"Arial Narrow",sans-serif;
+    --head:"Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;
+    --body:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  body{
+    font-family:var(--body); font-size:15px; line-height:1.5; color:var(--ink);
+    background-color:var(--ground);
+    background-image:
+      linear-gradient(rgba(126,240,201,.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(126,240,201,.055) 1px, transparent 1px),
+      radial-gradient(120% 80% at 68% -12%, #12434c 0%, rgba(18,67,76,0) 62%);
+    background-size:34px 34px, 34px 34px, auto;
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  h1,h2,p,ol,li,figure{ margin:0; }
+  :focus-visible{ outline:2px solid var(--mint); outline-offset:2px; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:clamp(18px,3.6vw,42px) clamp(14px,3vw,30px) 34px; }
+
+  /* ---------- masthead ---------- */
+  .row{ display:flex; align-items:center; gap:14px; font-family:var(--head); font-weight:600; font-size:12.5px;
+        letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  .row .bar{ flex:1; height:1px; background:var(--line2); }
+  h1{ font-family:var(--disp); font-weight:400; font-size:clamp(4.4rem,17vw,10.6rem); line-height:.8;
+      letter-spacing:.004em; margin:12px 0 0; }
+  .dek{ max-width:54ch; color:var(--dim); margin-top:8px; }
+  .dek b{ color:var(--ink); font-weight:500; }
+
+  /* ---------- layout ---------- */
+  .cols{ display:grid; gap:clamp(16px,2.2vw,28px); grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); align-items:start; margin-top:clamp(16px,2.6vw,28px); }
+  @media (max-width:840px){ .cols{ grid-template-columns:1fr; } }
+
+  /* ---------- plot ---------- */
+  .plotwrap{ position:relative; border:1px solid var(--line2); border-radius:6px; background:rgba(7,26,30,.66); padding:6px; }
+  .plotwrap .corner{ position:absolute; width:11px; height:11px; border:1px solid var(--mint); opacity:.55; }
+  .corner.tl{ top:-1px; left:-1px; border-right:0; border-bottom:0; }
+  .corner.tr{ top:-1px; right:-1px; border-left:0; border-bottom:0; }
+  .corner.bl{ bottom:-1px; left:-1px; border-right:0; border-top:0; }
+  .corner.br{ bottom:-1px; right:-1px; border-left:0; border-top:0; }
+  svg#plot{ display:block; width:100%; height:auto; }
+  svg#plot text{ font-family:var(--head); font-variant-numeric:tabular-nums; }
+  .legend{ display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; font-family:var(--head); font-size:12.5px;
+           letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .legend span{ display:inline-flex; align-items:center; gap:7px; }
+  .legend span[hidden]{ display:none; }
+  .sw{ display:inline-block; width:22px; height:0; border-top:2px solid var(--mint); }
+  .sw.adj{ border-top:2px dashed var(--gold); }
+  .sw.err{ border-top:2px dashed var(--coral); }
+  .sw.ghost{ border-top:2px dotted var(--dim2); }
+
+  .readsheet{ margin-top:18px; display:grid; gap:10px; }
+  .readsheet > div{ display:grid; grid-template-columns:104px minmax(0,1fr); gap:12px; align-items:baseline;
+                    padding-top:10px; border-top:1px solid var(--line); }
+  .readsheet dt{ font-family:var(--head); font-weight:600; font-size:11.5px; letter-spacing:.15em;
+                 text-transform:uppercase; color:var(--mint); }
+  .readsheet dd{ margin:0; font-size:13.5px; color:var(--dim); }
+  @media (max-width:420px){ .readsheet > div{ grid-template-columns:1fr; gap:2px; } }
+
+  /* ---------- the peg (see comment in script) ---------- */
+  .peg{ position:absolute; right:9px; bottom:9px; width:22px; height:22px; padding:0; border-radius:50%;
+        border:1px solid rgba(255,209,102,.5); background:radial-gradient(circle at 35% 32%, #ffe6a6, #c99a2e 68%, #6c5113);
+        opacity:.4; cursor:grab; touch-action:none; transition:opacity .2s; }
+  .peg:hover,.peg:focus-visible{ opacity:.95; }
+  .peg.dragging{ opacity:1; cursor:grabbing; z-index:40; box-shadow:0 6px 20px rgba(0,0,0,.55); }
+
+  /* ---------- stats ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line);
+          border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  @media (max-width:420px){ .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .stat{ background:var(--ground2); padding:11px 13px 12px; }
+  .stat .k{ font-family:var(--head); font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--dim); }
+  .stat .v{ font-family:var(--head); font-weight:600; font-size:clamp(1.12rem,2.5vw,1.55rem); line-height:1.15;
+            margin-top:3px; font-variant-numeric:tabular-nums; }
+  .stat .v.good{ color:var(--mint); }
+  .stat .v.bad{ color:var(--coral); }
+  .note{ margin-top:10px; font-size:14px; color:var(--dim); }
+  .note b{ color:var(--ink); font-weight:500; font-variant-numeric:tabular-nums; }
+
+  /* ---------- field book ---------- */
+  .side{ display:flex; flex-direction:column; gap:clamp(16px,2vw,22px); }
+  .fb h2, .tools h2{ font-family:var(--head); font-weight:700; font-size:12.5px; letter-spacing:.2em;
+                     text-transform:uppercase; color:var(--mint); margin-bottom:8px; }
+  ol#legList{ list-style:none; padding:0; display:flex; flex-direction:column; gap:6px; max-height:286px;
+              overflow-y:auto; padding-right:4px; }
+  ol#legList::-webkit-scrollbar{ width:8px; }
+  ol#legList::-webkit-scrollbar-thumb{ background:var(--line2); border-radius:8px; }
+  li.empty{ font-size:14px; color:var(--dim); border:1px dashed var(--line2); border-radius:5px; padding:12px 14px; }
+  li.empty b{ color:var(--ink); font-weight:500; }
+  .leg{ display:grid; grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 34px; gap:8px; align-items:end;
+        padding:5px 8px 6px; border:1px solid var(--line); border-radius:5px; background:rgba(7,26,30,.5); }
+  .leg .n{ font-family:var(--head); font-weight:700; font-size:13px; color:var(--dim); text-align:center;
+           padding-bottom:8px; font-variant-numeric:tabular-nums; }
+  .leg .f, .addrow .f{ display:block; min-width:0; }
+  .leg .f span, .addrow .f span{ display:block; font-family:var(--head); font-size:10.5px; letter-spacing:.13em;
+                                 text-transform:uppercase; color:var(--dim2); }
+  input[type=number]{
+    width:100%; background:transparent; border:0; border-bottom:1px solid var(--line2); color:var(--ink);
+    font-family:var(--head); font-weight:600; font-size:16px; padding:2px 0 4px; font-variant-numeric:tabular-nums;
+    border-radius:0;
+  }
+  input[type=number]:focus{ outline:none; border-bottom-color:var(--mint); }
+  input[type=number]::placeholder{ color:var(--dim2); font-weight:500; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+  .del{ height:33px; border:1px solid var(--line); border-radius:5px; background:transparent; color:var(--dim);
+        font-size:13px; cursor:pointer; }
+  .del:hover{ color:var(--coral); border-color:var(--coral); }
+  .addrow{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end;
+           margin-top:10px; padding:9px 10px 10px; border:1px solid var(--line2); border-radius:5px;
+           background:rgba(126,240,201,.05); }
+  @media (max-width:420px){ .addrow{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .addrow .btn{ grid-column:1 / -1; } }
+
+  .btn{ font-family:var(--head); font-weight:600; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase;
+        padding:9px 12px; border-radius:5px; border:1px solid var(--line2); background:transparent; color:var(--ink);
+        cursor:pointer; white-space:nowrap; }
+  .btn:hover{ border-color:var(--mint); color:var(--mint); }
+  .btn.primary{ background:var(--mint); border-color:var(--mint); color:#04251f; }
+  .btn.primary:hover{ background:#9ff6d8; color:#04251f; }
+  .btn[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:#2b2000; }
+  .tools .btns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .status{ margin-top:10px; font-size:13px; color:var(--dim); min-height:19px; }
+  .status b{ color:var(--mint); font-weight:500; }
+
+  /* ---------- egg note ---------- */
+  .eggline{ display:none; margin-top:14px; padding:10px 12px; border:1px solid var(--gold); border-radius:5px;
+            color:var(--gold); font-size:13.5px; background:rgba(255,209,102,.07); }
+  body.egg .eggline{ display:block; }
+  body.egg .peg{ opacity:.9; }
+
+  /* ---------- footer ---------- */
+  footer{ margin-top:clamp(26px,4vw,44px); padding-top:16px; border-top:1px solid var(--line2); }
+  .about{ max-width:70ch; font-size:14px; color:var(--dim); }
+  .about b{ color:var(--ink); font-weight:500; }
+  .keys{ margin-top:8px; font-size:13px; color:var(--dim2); }
+  kbd{ font-family:var(--head); font-weight:600; font-size:12px; border:1px solid var(--line2); border-radius:4px;
+       padding:1px 5px; color:var(--ink); }
+  .links{ display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:14px; font-family:var(--head); font-weight:600;
+          font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  .links a{ color:var(--mint); text-decoration:none; border-bottom:1px solid var(--line2); padding-bottom:2px; }
+  .links a:hover{ border-bottom-color:var(--mint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <div class="row"><span>plot sheet</span><span class="bar"></span><span>bearings &amp; distances</span></div>
+    <h1>Traverse</h1>
+    <p class="dek">Give each leg a <b>compass bearing</b> and a <b>distance</b>. The sheet plots the walk, measures how far off the finish you land, and can nudge every leg so the loop closes exactly.</p>
+  </header>
+
+  <div class="cols">
+    <section class="plotcol">
+      <figure class="plotwrap" id="plotwrap">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <svg id="plot" viewBox="0 0 1000 640" role="img" aria-label="Plot of the traverse"></svg>
+        <button class="peg" id="peg" type="button" title="a peg left in the corner of the sheet" aria-label="An old survey peg"></button>
+      </figure>
+      <p class="legend">
+        <span><i class="sw"></i> the walk</span>
+        <span id="lgAdj" hidden><i class="sw adj"></i> adjusted to close</span>
+        <span id="lgGhost" hidden><i class="sw ghost"></i> as given</span>
+        <span id="lgErr"><i class="sw err"></i> closing error</span>
+      </p>
+
+      <dl class="readsheet">
+        <div><dt>Bearing</dt><dd>0° is north, 90° east, 180° south, 270° west — clockwise.</dd></div>
+        <div><dt>Each leg</dt><dd>East = distance × sin(bearing); north = distance × cos(bearing).</dd></div>
+        <div><dt>Closing error</dt><dd>The gap between the finish and the start, in metres. Precision is the length of the walk divided by that gap.</dd></div>
+        <div><dt>Close the loop</dt><dd>The compass (Bowditch) rule: every leg is nudged in proportion to its length until the gap is zero.</dd></div>
+      </dl>
+    </section>
+
+    <section class="side">
+      <div>
+        <div class="stats" id="stats" aria-live="polite">
+          <div class="stat"><div class="k">Legs</div><div class="v" id="sLegs">—</div></div>
+          <div class="stat"><div class="k">Total length</div><div class="v" id="sTotal">—</div></div>
+          <div class="stat"><div class="k">Closing error</div><div class="v" id="sErr">—</div></div>
+          <div class="stat"><div class="k">Precision</div><div class="v" id="sRatio">—</div></div>
+          <div class="stat"><div class="k">Net east</div><div class="v" id="sE">—</div></div>
+          <div class="stat"><div class="k">Net north</div><div class="v" id="sN">—</div></div>
+        </div>
+        <p class="note" id="note">Nothing to measure yet.</p>
+      </div>
+
+      <div class="fb">
+        <h2>Field book</h2>
+        <ol id="legList"></ol>
+        <form class="addrow" id="addForm" autocomplete="off" novalidate>
+          <label class="f"><span>Bearing °</span><input id="nb" type="number" inputmode="decimal" min="0" max="360" step="1" placeholder="045" aria-label="New leg bearing in degrees"></label>
+          <label class="f"><span>Metres</span><input id="nd" type="number" inputmode="decimal" min="0" max="1000000" step="1" placeholder="250" aria-label="New leg distance in metres"></label>
+          <button class="btn primary" type="submit">Add leg</button>
+        </form>
+      </div>
+
+      <div class="tools">
+        <h2>Instruments</h2>
+        <div class="btns">
+          <button class="btn" id="closeBtn" type="button" aria-pressed="false">Close the loop</button>
+          <button class="btn" id="randBtn" type="button">Surprise me</button>
+          <button class="btn" id="csvBtn" type="button">Export CSV</button>
+          <button class="btn" id="copyBtn" type="button">Copy summary</button>
+          <button class="btn" id="resetBtn" type="button">Reset</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <p class="eggline" id="eggNote">The peg the first surveyor left in the corner. Its line runs <b>117°</b> for <b>250 m</b> and ends exactly where it began — which is the whole point of a traverse.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p class="about"><b>What it is for:</b> planning a compass walk — an orienteering course, a boundary survey, a circuit round a field — where you know the bearings and the distances, and want to see the shape before you walk it. Bearings run clockwise from north (0–360°), distances are in metres; east and north are the grid offsets of each leg.</p>
+    <p class="keys">Keys: <kbd>A</kbd> add a leg · <kbd>C</kbd> close the loop · <kbd>R</kbd> surprise me · <kbd>E</kbd> export CSV. Your legs stay in this browser.</p>
+    <p class="links">
+      <a href="../../index.html">← Daily Drop</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    </p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY = 'dd-traverse-v1';
+  var DEFAULT = [{ b:40, d:400 }, { b:130, d:430 }, { b:220, d:400 }, { b:310, d:380 }];
+  var MAXLEGS = 200;
+
+  var state = { legs: [], close:false, egg:false };
+
+  function clampBrg(v){ if(!isFinite(v)) v = 0; return ((v % 360) + 360) % 360; }
+  function clampDist(v){ if(!isFinite(v)) v = 0; return Math.max(0, Math.min(1000000, v)); }
+  function tidy(v){ return Math.round(v * 10) / 10; }
+
+  function load(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ raw = null; }
+    if(raw){
+      try{
+        var o = JSON.parse(raw);
+        if(o && Array.isArray(o.legs)){
+          state.legs = o.legs.slice(0, MAXLEGS).map(function(l){
+            return { b: clampBrg(parseFloat(l.b)), d: clampDist(parseFloat(l.d)) };
+          });
+          state.close = !!o.close;
+          state.egg = !!o.egg;
+        }
+      }catch(e){ state.legs = []; }
+    } else {
+      state.legs = DEFAULT.map(function(l){ return { b:l.b, d:l.d }; });
+    }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({ legs: state.legs, close: state.close, egg: state.egg })); }catch(e){}
+  }
+
+  /* ---------- geometry ---------- */
+  function brgOf(e, n){
+    var a = Math.atan2(e, n) * 180 / Math.PI;
+    return (a + 360) % 360;
+  }
+  function compute(){
+    var legs = state.legs, i;
+    var de = [], dn = [], total = 0, sumE = 0, sumN = 0;
+    for(i = 0; i < legs.length; i++){
+      var th = legs[i].b * Math.PI / 180;
+      var e = legs[i].d * Math.sin(th), n = legs[i].d * Math.cos(th);
+      de.push(e); dn.push(n); sumE += e; sumN += n; total += legs[i].d;
+    }
+    var pts = [{ e:0, n:0 }], ce = 0, cn = 0;
+    for(i = 0; i < legs.length; i++){ ce += de[i]; cn += dn[i]; pts.push({ e:ce, n:cn }); }
+    var err = Math.sqrt(sumE * sumE + sumN * sumN);
+
+    var adjPts = [{ e:0, n:0 }], adjLegs = [];
+    if(total > 0){
+      var ae = 0, an = 0;
+      for(i = 0; i < legs.length; i++){
+        var k = legs[i].d / total;
+        var xe = de[i] - sumE * k, xn = dn[i] - sumN * k;
+        ae += xe; an += xn;
+        adjPts.push({ e:ae, n:an });
+        adjLegs.push({ b: brgOf(xe, xn), d: Math.sqrt(xe * xe + xn * xn) });
+      }
+    }
+    return {
+      de:de, dn:dn, pts:pts, adjPts:adjPts, adjLegs:adjLegs,
+      total:total, sumE:sumE, sumN:sumN, err:err,
+      home: err > 1e-9 ? brgOf(-sumE, -sumN) : 0,
+      ratio: err > 1e-9 ? total / err : Infinity
+    };
+  }
+
+  /* ---------- formatting ---------- */
+  function num(v, dec){
+    var s = Math.abs(v).toFixed(dec);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (v < 0 ? '\u2212' : '') + parts.join('.');
+  }
+  function metres(v){
+    if(!isFinite(v)) return '—';
+    if(v >= 10000) return num(v, 0) + ' m';
+    if(v >= 100) return num(v, 0) + ' m';
+    return num(v, 1) + ' m';
+  }
+  function degs(v){ return num(v, 0) + '°'; }
+
+  /* ---------- svg plot ---------- */
+  function niceStep(span){
+    if(!(span > 0)) return 1;
+    var raw = span / 6;
+    var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var n = raw / p;
+    var m = n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10;
+    return m * p;
+  }
+  var NStag = 'http://www.w3.org/2000/svg';
+  function drawPlot(){
+    var svg = $('plot');
+    var narrow = window.innerWidth < 620;
+    var W = narrow ? 720 : 1000, H = narrow ? 720 : 640, PAD = narrow ? 56 : 66;
+    var C = compute();
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    if(!C.pts.length || state.legs.length === 0){
+      svg.innerHTML =
+        '<text x="' + (W / 2) + '" y="' + (H / 2 - 10) + '" text-anchor="middle" fill="#87aaa4" font-size="30" letter-spacing="4">NOTHING PLOTTED YET</text>' +
+        '<text x="' + (W / 2) + '" y="' + (H / 2 + 32) + '" text-anchor="middle" fill="#5c7d78" font-size="20">Add a leg — a bearing and a distance — and the sheet fills in.</text>';
+      svg.setAttribute('aria-label', 'Empty plot');
+      return;
+    }
+
+    var main = state.close ? C.adjPts : C.pts;
+    var ghost = state.close ? C.pts : null;
+
+    var minE = Infinity, maxE = -Infinity, minN = Infinity, maxN = -Infinity;
+    function scan(list){ for(var i = 0; i < list.length; i++){
+      var p = list[i];
+      if(p.e < minE) minE = p.e; if(p.e > maxE) maxE = p.e;
+      if(p.n < minN) minN = p.n; if(p.n > maxN) maxN = p.n;
+    } }
+    scan(main); if(ghost) scan(ghost);
+
+    var rE = maxE - minE, rN = maxN - minN;
+    var s, offE, offN;
+    if(rE < 1e-6 && rN < 1e-6){
+      s = 1; offE = (W - 2 * PAD) / 2; offN = (H - 2 * PAD) / 2;
+    } else {
+      s = Math.min((W - 2 * PAD) / Math.max(rE, 1e-6), (H - 2 * PAD) / Math.max(rN, 1e-6));
+      offE = (W - rE * s) / 2; offN = (H - rN * s) / 2;
+    }
+    function X(e){ return offE + (e - minE) * s; }
+    function Y(n){ return H - offN - (n - minN) * s; }
+
+    var out = [];
+    var step = niceStep(Math.max(rE, rN));
+    var gx0 = Math.floor(minE / step) * step, gx1 = Math.ceil(maxE / step) * step;
+    var gy0 = Math.floor(minN / step) * step, gy1 = Math.ceil(maxN / step) * step;
+
+    /* grid + ticks */
+    var v;
+    for(v = gx0; v <= gx1 + step * 0.001; v += step){
+      var px = X(v);
+      out.push('<line x1="' + px.toFixed(1) + '" y1="' + PAD * 0.5 + '" x2="' + px.toFixed(1) + '" y2="' + (H - PAD * 0.72) + '" stroke="rgba(126,240,201,.13)" stroke-width="1"/>');
+      out.push('<text x="' + px.toFixed(1) + '" y="' + (H - 26) + '" text-anchor="middle" fill="#5c7d78" font-size="18">' + Math.round(v) + '</text>');
+    }
+    for(v = gy0; v <= gy1 + step * 0.001; v += step){
+      var py = Y(v);
+      out.push('<line x1="' + PAD * 0.55 + '" y1="' + py.toFixed(1) + '" x2="' + (W - PAD * 0.5) + '" y2="' + py.toFixed(1) + '" stroke="rgba(126,240,201,.13)" stroke-width="1"/>');
+      out.push('<text x="12" y="' + (py + 6).toFixed(1) + '" fill="#5c7d78" font-size="18">' + Math.round(v) + '</text>');
+    }
+
+    function pathOf(list){
+      return list.map(function(p){ return X(p.e).toFixed(1) + ',' + Y(p.n).toFixed(1); }).join(' ');
+    }
+
+    if(ghost){
+      out.push('<polyline points="' + pathOf(ghost) + '" fill="none" stroke="#5c7d78" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>');
+    }
+    out.push('<polyline points="' + pathOf(main) + '" fill="none" stroke="#7ef0c9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>');
+
+    /* closing error line */
+    var last = main[main.length - 1];
+    if(!state.close && C.err > 0.05){
+      out.push('<line x1="' + X(last.e).toFixed(1) + '" y1="' + Y(last.n).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#ff6a45" stroke-width="2.5" stroke-dasharray="10 8"/>');
+      var dx0 = X(0) - X(last.e), dy0 = Y(0) - Y(last.n);
+      var lineLen = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+      var mx = (X(last.e) + X(0)) / 2, my = (Y(last.n) + Y(0)) / 2;
+      if(lineLen > 46){
+        var ux = dx0 / lineLen, uy = dy0 / lineLen;
+        var nx2 = -uy, ny2 = ux;
+        if(ny2 > 0){ nx2 = -nx2; ny2 = -ny2; }
+        out.push('<text x="' + (mx + nx2 * 30).toFixed(1) + '" y="' + (my + ny2 * 30).toFixed(1) + '" text-anchor="middle" fill="#ff6a45" font-size="' + (narrow ? 26 : 21) + '" font-weight="600">off ' + num(C.err, 1) + ' m</text>');
+      }
+    }
+
+    /* egg: the old line */
+    if(state.egg){
+      var te = 250 * Math.sin(117 * Math.PI / 180), tn = 250 * Math.cos(117 * Math.PI / 180);
+      out.push('<polyline points="' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' ' + X(te).toFixed(1) + ',' + Y(tn).toFixed(1) + ' ' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + '" fill="none" stroke="#ffd166" stroke-width="2" stroke-dasharray="14 7" opacity=".85"/>');
+      out.push('<circle cx="' + X(te).toFixed(1) + '" cy="' + Y(tn).toFixed(1) + '" r="6" fill="none" stroke="#ffd166" stroke-width="2"/>');
+      out.push('<text x="' + (X(te) + 12).toFixed(1) + '" y="' + (Y(tn) - 10).toFixed(1) + '" fill="#ffd166" font-size="19">the old line</text>');
+    }
+
+    /* vertices */
+    for(var i = 0; i < main.length; i++){
+      var p = main[i], cx = X(p.e), cy = Y(p.n);
+      if(i === 0){
+        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="15" fill="none" stroke="#7ef0c9" stroke-width="2.5"/>');
+        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4" fill="#7ef0c9"/>');
+        if(cx - 18 < 60){
+          out.push('<text x="' + (cx + 22).toFixed(1) + '" y="' + (cy - 20).toFixed(1) + '" fill="#7ef0c9" font-size="19" font-weight="600">START</text>');
+        } else {
+          out.push('<text x="' + (cx - 18).toFixed(1) + '" y="' + (cy - 20).toFixed(1) + '" text-anchor="end" fill="#7ef0c9" font-size="19" font-weight="600">START</text>');
+        }
+      } else {
+        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="12" fill="#0a2024" stroke="#7ef0c9" stroke-width="2"/>');
+        out.push('<text x="' + cx.toFixed(1) + '" y="' + (cy + 6).toFixed(1) + '" text-anchor="middle" fill="#e9f7f2" font-size="17" font-weight="600">' + i + '</text>');
+      }
+    }
+    if(main.length > 1){
+      var lx = X(last.e), ly = Y(last.n);
+      var gapPx = Math.sqrt(Math.pow(lx - X(0), 2) + Math.pow(ly - Y(0), 2));
+      if(gapPx > 90){
+        out.push('<text x="' + (lx + 20).toFixed(1) + '" y="' + (ly + 28).toFixed(1) + '" fill="#87aaa4" font-size="18">finish</text>');
+      }
+    }
+
+    /* distance labels, only when the sheet is not crowded */
+    if(state.legs.length <= 9 && state.legs.length > 0){
+      for(i = 0; i < state.legs.length; i++){
+        var a = main[i], b2 = main[i + 1];
+        var midx = (X(a.e) + X(b2.e)) / 2, midy = (Y(a.n) + Y(b2.n)) / 2;
+        var shown = state.close && C.adjLegs[i] ? C.adjLegs[i].d : state.legs[i].d;
+        out.push('<text x="' + midx.toFixed(1) + '" y="' + (midy - 12).toFixed(1) + '" text-anchor="middle" fill="#5c7d78" font-size="17">' + Math.round(shown) + ' m</text>');
+      }
+    }
+
+    /* north arrow */
+    var nx = W - 62, ny = 62;
+    out.push('<path d="M' + nx + ' ' + (ny - 26) + ' L' + (nx + 11) + ' ' + (ny + 8) + ' L' + nx + ' ' + (ny + 1) + ' L' + (nx - 11) + ' ' + (ny + 8) + ' Z" fill="#7ef0c9"/>');
+    out.push('<text x="' + nx + '" y="' + (ny + 34) + '" text-anchor="middle" fill="#87aaa4" font-size="20" font-weight="600">N</text>');
+
+    /* scale bar */
+    var barLen = step * 2, barPx = barLen * s;
+    var bx = PAD * 0.9, by = H - 54;
+    if(barPx > 8 && barPx < W * 0.5){
+      out.push('<line x1="' + bx + '" y1="' + by + '" x2="' + (bx + barPx).toFixed(1) + '" y2="' + by + '" stroke="#87aaa4" stroke-width="2"/>');
+      out.push('<line x1="' + bx + '" y1="' + (by - 5) + '" x2="' + bx + '" y2="' + (by + 5) + '" stroke="#87aaa4" stroke-width="2"/>');
+      out.push('<line x1="' + (bx + barPx).toFixed(1) + '" y1="' + (by - 5) + '" x2="' + (bx + barPx).toFixed(1) + '" y2="' + (by + 5) + '" stroke="#87aaa4" stroke-width="2"/>');
+      out.push('<text x="' + (bx + barPx / 2).toFixed(1) + '" y="' + (by - 12) + '" text-anchor="middle" fill="#87aaa4" font-size="17">' + Math.round(barLen) + ' m</text>');
+    }
+
+    svg.innerHTML = out.join('');
+    svg.setAttribute('aria-label', 'Plot of ' + state.legs.length + ' legs, closing error ' + num(C.err, 1) + ' metres');
+  }
+
+  /* ---------- readouts ---------- */
+  function renderStats(){
+    var C = compute();
+    var empty = state.legs.length === 0;
+    var err = state.close ? 0 : C.err;
+    var sumE = state.close ? 0 : C.sumE;
+    var sumN = state.close ? 0 : C.sumN;
+    $('sLegs').textContent = empty ? '0' : String(state.legs.length);
+    $('sTotal').textContent = empty ? '—' : metres(C.total);
+    var errEl = $('sErr');
+    if(empty){ errEl.textContent = '—'; errEl.className = 'v'; }
+    else if(err <= 0.05){ errEl.textContent = 'closed'; errEl.className = 'v good'; }
+    else { errEl.textContent = metres(err); errEl.className = 'v bad'; }
+
+    var ratioEl = $('sRatio');
+    if(empty){ ratioEl.textContent = '—'; ratioEl.className = 'v'; }
+    else if(err <= 0.05){ ratioEl.textContent = 'perfect'; ratioEl.className = 'v good'; }
+    else {
+      var r = C.ratio;
+      ratioEl.textContent = '1 in ' + (r < 10 ? num(r, 1) : num(r, 0));
+      ratioEl.className = 'v' + (r >= 1000 ? ' good' : '');
+    }
+    $('sE').textContent = empty ? '—' : (sumE >= 0 ? '+' : '\u2212') + num(Math.abs(sumE), 1) + ' m';
+    $('sN').textContent = empty ? '—' : (sumN >= 0 ? '+' : '\u2212') + num(Math.abs(sumN), 1) + ' m';
+
+    var note = $('note');
+    if(empty){
+      note.innerHTML = 'Add a leg to see where the walk goes. Bearings are measured clockwise from north.';
+    } else if(C.err <= 0.05){
+      note.innerHTML = 'The loop closes exactly — the finish is the start. Walk it and you land back on your first footprint.';
+    } else if(state.close){
+      note.innerHTML = 'Adjusted by the compass rule: each leg was nudged in proportion to its length, so the loop now closes at <b>0.0 m</b>. The original error was <b>' + num(C.err, 1) + ' m</b>.';
+    } else {
+      note.innerHTML = 'To walk home from the finish: <b>' + degs(C.home) + '</b> for <b>' + metres(C.err) + '</b>. Or press <b>Close the loop</b> to spread that error across the legs.';
+    }
+    $('lgAdj').hidden = !state.close;
+    $('lgGhost').hidden = !state.close;
+    $('lgErr').hidden = state.close;
+  }
+
+  /* ---------- field book ---------- */
+  function renderLegs(){
+    var ol = $('legList');
+    if(!state.legs.length){
+      ol.innerHTML = '<li class="empty">No legs yet. Put a bearing and a distance in the boxes below, or press <b>Surprise me</b>.</li>';
+      return;
+    }
+    var h = '', i, L;
+    for(i = 0; i < state.legs.length; i++){
+      L = state.legs[i];
+      h += '<li class="leg" data-i="' + i + '">' +
+        '<span class="n">' + (i + 1) + '</span>' +
+        '<label class="f"><span>Bearing °</span><input class="b" type="number" inputmode="decimal" min="0" max="360" step="1" value="' + tidy(L.b) + '" aria-label="Leg ' + (i + 1) + ' bearing in degrees"></label>' +
+        '<label class="f"><span>Metres</span><input class="d" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="' + tidy(L.d) + '" aria-label="Leg ' + (i + 1) + ' distance in metres"></label>' +
+        '<button class="del" type="button" data-del="' + i + '" aria-label="Remove leg ' + (i + 1) + '">✕</button>' +
+        '</li>';
+    }
+    ol.innerHTML = h;
+  }
+
+  function renderAll(){ renderLegs(); renderStats(); drawPlot(); }
+
+  function flash(msg){
+    var el = $('status');
+    el.textContent = msg || '';
+    clearTimeout(flash._t);
+    if(msg) flash._t = setTimeout(function(){ el.textContent = ''; }, 5000);
+  }
+
+  /* ---------- actions ---------- */
+  function addLeg(b, d){
+    if(state.legs.length >= MAXLEGS){ flash('That is ' + MAXLEGS + ' legs — enough for one walk.'); return; }
+    state.legs.push({ b: clampBrg(b), d: clampDist(d) });
+    save(); renderAll();
+  }
+  function surprise(){
+    var n = 3 + Math.floor(Math.random() * 4);
+    var base = Math.random() * 360, legs = [], i;
+    for(i = 0; i < n; i++){
+      var ang = base + i * (360 / n) + (Math.random() * 30 - 15);
+      legs.push({ b: Math.round(((ang % 360) + 360) % 360), d: 90 + Math.round(Math.random() * 520) });
+    }
+    state.legs = legs; state.close = false;
+    save(); renderAll(); syncCloseBtn();
+    flash('A random walk of ' + n + ' legs. It will not close — that is the interesting part.');
+  }
+  function reset(){
+    state.legs = DEFAULT.map(function(l){ return { b: l.b, d: l.d }; });
+    state.close = false; state.egg = false;
+    document.body.classList.remove('egg');
+    save(); renderAll(); syncCloseBtn(); flash('Back to the four-leg sample traverse.');
+  }
+  function syncCloseBtn(){
+    $('closeBtn').setAttribute('aria-pressed', state.close ? 'true' : 'false');
+    $('closeBtn').textContent = state.close ? 'Loop closed ✓' : 'Close the loop';
+  }
+  function summaryText(){
+    var C = compute(), i, lines = [];
+    lines.push('Traverse — ' + state.legs.length + ' legs, ' + metres(C.total) + (state.close ? ' (adjusted to close)' : ''));
+    for(i = 0; i < state.legs.length; i++){
+      var L = state.close && C.adjLegs[i] ? C.adjLegs[i] : state.legs[i];
+      lines.push((i + 1) + '. ' + degs(L.b) + ' for ' + metres(L.d));
+    }
+    lines.push('Closing error: ' + (C.err <= 0.05 ? 'none' : metres(C.err)) +
+      ' | net east ' + num(C.sumE, 1) + ' m, net north ' + num(C.sumN, 1) + ' m');
+    return lines.join('\n');
+  }
+  function exportCSV(){
+    if(!state.legs.length){ flash('Nothing to export — add a leg first.'); return; }
+    var C = compute(), rows = [['leg', 'bearing_deg', 'distance_m', 'easting_m', 'northing_m', 'adjusted_bearing_deg', 'adjusted_distance_m']], i;
+    for(i = 0; i < state.legs.length; i++){
+      rows.push([i + 1, state.legs[i].b.toFixed(1), state.legs[i].d.toFixed(1),
+        C.de[i].toFixed(2), C.dn[i].toFixed(2),
+        C.adjLegs[i] ? C.adjLegs[i].b.toFixed(2) : '', C.adjLegs[i] ? C.adjLegs[i].d.toFixed(2) : '']);
+    }
+    var csv = rows.map(function(r){ return r.join(','); }).join('\n') + '\n';
+    try{
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'traverse.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+      flash('traverse.csv — ' + state.legs.length + ' legs, with east and north for each.');
+    }catch(e){ flash('Could not build the file in this browser.'); }
+  }
+  function copySummary(){
+    if(!state.legs.length){ flash('Nothing to copy yet.'); return; }
+    var text = summaryText();
+    function done(ok){ flash(ok ? 'Summary copied to the clipboard.' : 'Clipboard is blocked here — the summary is in the box.'); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+      ta.remove(); done(ok);
+    }
+  }
+
+  /* ---------- the peg: a hidden draggable left in the corner of the sheet ---------- */
+  function egg(){
+    if(state.egg) return;
+    state.egg = true;
+    document.body.classList.add('egg');
+    save(); drawPlot();
+    flash('A peg, a line, and a straight answer.');
+  }
+  function wirePeg(){
+    var peg = $('peg'), drag = null;
+    peg.addEventListener('pointerdown', function(ev){
+      if(state.egg) return;
+      ev.preventDefault();
+      try{ peg.setPointerCapture(ev.pointerId); }catch(e){}
+      var r = peg.getBoundingClientRect();
+      drag = { px: ev.clientX, py: ev.clientY, ox: r.left, oy: r.top, moved: false };
+      peg.classList.add('dragging');
+    });
+    document.addEventListener('pointermove', function(ev){
+      if(!drag) return;
+      var dx = ev.clientX - drag.px, dy = ev.clientY - drag.py;
+      if(Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      peg.style.position = 'fixed';
+      peg.style.left = (drag.ox + dx) + 'px';
+      peg.style.top = (drag.oy + dy) + 'px';
+      peg.style.right = 'auto';
+      peg.style.bottom = 'auto';
+    });
+    document.addEventListener('pointerup', function(){
+      if(!drag) return;
+      var moved = drag.moved;
+      var pr = peg.getBoundingClientRect();
+      var wr = $('plotwrap').getBoundingClientRect();
+      var cx = pr.left + pr.width / 2, cy = pr.top + pr.height / 2;
+      var inside = cx > wr.left && cx < wr.right && cy > wr.top && cy < wr.bottom;
+      drag = null;
+      peg.classList.remove('dragging');
+      peg.style.position = ''; peg.style.left = ''; peg.style.top = '';
+      peg.style.right = ''; peg.style.bottom = '';
+      if(moved && inside) egg();
+    });
+    peg.addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); egg(); }
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  function wire(){
+    var ol = $('legList');
+    ol.addEventListener('input', function(ev){
+      var t = ev.target;
+      if(!t.matches || !t.matches('input')) return;
+      var li = t.closest('.leg');
+      if(!li) return;
+      var i = +li.getAttribute('data-i');
+      if(!state.legs[i]) return;
+      var v = parseFloat(t.value);
+      if(t.classList.contains('b')) state.legs[i].b = isFinite(v) ? v : 0;
+      else state.legs[i].d = isFinite(v) ? Math.max(0, Math.min(1000000, v)) : 0;
+      save(); renderStats(); drawPlot();
+    });
+    ol.addEventListener('change', function(){
+      for(var i = 0; i < state.legs.length; i++){
+        state.legs[i].b = clampBrg(state.legs[i].b);
+        state.legs[i].d = clampDist(state.legs[i].d);
+      }
+      save(); renderLegs(); renderStats(); drawPlot();
+    });
+    ol.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('[data-del]') : null;
+      if(!b) return;
+      var i = +b.getAttribute('data-del');
+      state.legs.splice(i, 1);
+      save(); renderAll(); flash('Leg removed.');
+    });
+
+    $('addForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var nb = $('nb'), nd = $('nd');
+      var b = parseFloat(nb.value), d = parseFloat(nd.value);
+      if(!isFinite(d) || d <= 0){
+        flash('A leg needs a distance in metres.');
+        nd.focus();
+        return;
+      }
+      addLeg(isFinite(b) ? b : 0, d);
+      nb.value = ''; nd.value = '';
+      nb.focus();
+      flash('Leg added.');
+    });
+
+    $('randBtn').addEventListener('click', surprise);
+    $('resetBtn').addEventListener('click', reset);
+    $('csvBtn').addEventListener('click', exportCSV);
+    $('copyBtn').addEventListener('click', copySummary);
+    $('closeBtn').addEventListener('click', function(){
+      if(!state.legs.length){ flash('Add a leg before closing the loop.'); return; }
+      state.close = !state.close;
+      syncCloseBtn(); save(); renderStats(); drawPlot();
+      flash(state.close ? 'Compass rule applied — every leg nudged in proportion to its length.' : 'Back to the legs as you gave them.');
+    });
+
+    document.addEventListener('keydown', function(ev){
+      if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var t = ev.target;
+      var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      var k = ev.key.toLowerCase();
+      if(k === 'a' && !typing){ ev.preventDefault(); $('nb').focus(); }
+      else if(k === 'r' && !typing){ ev.preventDefault(); surprise(); }
+      else if(k === 'c' && !typing){ ev.preventDefault(); $('closeBtn').click(); }
+      else if(k === 'e' && !typing){ ev.preventDefault(); exportCSV(); }
+    });
+
+    wirePeg();
+
+    var rz = 0;
+    window.addEventListener('resize', function(){
+      clearTimeout(rz);
+      rz = setTimeout(drawPlot, 160);
+    });
+  }
+
+  /* ---------- go ---------- */
+  load();
+  if(state.egg){ document.body.classList.add('egg'); }
+  wire();
+  syncCloseBtn();
+  renderAll();
+})();
+</script>
+</body>
+</html>
