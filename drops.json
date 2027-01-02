@@ -1250,5 +1250,19 @@
    "Rozha One",
    "Epilogue"
   ]
+ },
+ {
+  "slug": "rise",
+  "title": "Rise — a hot-air balloon's lift and ceiling",
+  "blurb": "Set the envelope, the burner, the load and the morning air: it works out the lift, the all-up mass and the exact height where the balloon settles, then flies it up the altitude ladder and logs the flight.",
+  "category": "ballooning",
+  "theme": "balloon-meet-poster-wicker-and-canvas",
+  "date": "2027-01-02",
+  "file": "drops/rise/index.html",
+  "fonts": [
+   "Luckiest Guy",
+   "Quicksand",
+   "B612"
+  ]
  }
 ]

@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rise — a hot-air balloon's lift and ceiling</title>
+<meta name="description" content="Set an envelope volume, a burner power, a load and the morning air. Rise works out the lift, the all-up mass, the spare lift and the altitude where the balloon settles — then flies it up the ladder.">
+<meta name="theme-color" content="#f7f0df">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23eaf7ff'/%3E%3Cpath d='M16 3c5 0 8 3.4 8 7.6 0 3.6-3.2 6.6-5 9h-6c-1.8-2.4-5-5.4-5-9C8 6.4 11 3 16 3z' fill='%23d2432f'/%3E%3Cpath d='M16 3c2.6 0 4.6 3.6 4.6 8 0 3.6-1.6 6.6-2.6 9h-4c-1-2.4-2.6-5.4-2.6-9C11.4 6.6 13.4 3 16 3z' fill='%23fdf6e6'/%3E%3Crect x='13' y='22' width='6' height='5' rx='1' fill='%23a9722f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Quicksand:wght@400;500;600;700&family=B612:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --cream:#f7f0df;
+    --card:#fdfaf2;
+    --well:#fff8e9;
+    --ink:#1f2d36;
+    --ink2:#5c6b73;
+    --red:#d2432f;
+    --teal:#1f7f8c;
+    --mustard:#e6a419;
+    --wicker:#a9722f;
+    --stitch:#d9bd93;
+    --disp:"Luckiest Guy","Trebuchet MS",system-ui,sans-serif;
+    --body:"Quicksand",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --num:"B612","Courier New",monospace;
+  }
+  body{
+    font-family:var(--body); font-weight:500; font-size:15px; line-height:1.5; color:var(--ink);
+    background-color:var(--cream);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(169,114,47,.055) 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(90deg, rgba(169,114,47,.055) 0 1px, transparent 1px 5px);
+    min-height:100vh;
+  }
+  h1,h2,p,dl,dt,dd{margin:0}
+  button{font:inherit;color:inherit}
+  :focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+
+  .wrap{ max-width:1240px; margin:0 auto; padding:clamp(16px,3vw,32px) clamp(12px,3vw,26px) 24px; }
+
+  /* ---------- masthead ---------- */
+  .mast{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 22px; margin-bottom:16px; }
+  .mast h1{
+    font-family:var(--disp); font-weight:400; font-size:clamp(2.9rem,8.4vw,5.1rem);
+    line-height:.86; letter-spacing:.005em;
+  }
+  .mast .tag{ max-width:46ch; color:var(--ink2); font-size:14px; font-weight:600; margin-bottom:8px; }
+  .mast .tag b{ color:var(--ink); }
+
+  /* ---------- stage ---------- */
+  .stage{ display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr); gap:clamp(14px,2.2vw,24px); align-items:start; }
+  @media (max-width:900px){ .stage{ grid-template-columns:minmax(0,1fr); } }
+
+  .skywrap{ position:relative; }
+  .sky{
+    position:relative; height:min(72vh,700px); min-height:330px; border-radius:28px; overflow:hidden;
+    border:3px solid #fff;
+    box-shadow:0 22px 44px -22px rgba(31,45,54,.65), 0 0 0 1px rgba(31,45,54,.10);
+  }
+  .sky canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .sky::after{
+    content:""; position:absolute; inset:9px; border-radius:20px; pointer-events:none;
+    border:2px dashed rgba(255,255,255,.5);
+  }
+  .hud{ position:absolute; left:18px; top:16px; pointer-events:none; }
+  .hud .k{ display:block; font-size:10px; letter-spacing:.2em; text-transform:uppercase; font-weight:700; color:rgba(255,255,255,.82); }
+  .hud .v{ display:block; font-family:var(--num); font-weight:700; font-size:clamp(22px,3.6vw,32px); line-height:1.02; color:#fff; text-shadow:0 2px 10px rgba(6,24,44,.55); }
+  .hud .sub{ display:block; font-family:var(--num); font-size:12.5px; color:rgba(255,255,255,.9); text-shadow:0 1px 6px rgba(6,24,44,.5); }
+  .hud.right{ left:auto; right:66px; top:16px; text-align:right; }
+
+  /* the tiny hidden corner target — see comment in the script */
+  .speck{
+    position:absolute; right:0; top:0; width:46px; height:46px; padding:0;
+    background:transparent; border:0; opacity:0; cursor:default;
+    border-top-right-radius:26px;
+  }
+  .speck:focus-visible{ opacity:1; outline:3px solid #fff; outline-offset:-8px; }
+
+  .how{ margin:12px 4px 0; font-size:12.8px; font-weight:400; line-height:1.55; color:var(--ink2); max-width:64ch; }
+  .how b{ color:var(--ink); }
+
+  /* ---------- console ---------- */
+  .console{ display:flex; flex-direction:column; gap:13px; }
+  .panel{
+    background:var(--card); border-radius:22px; padding:15px 16px 17px;
+    border:2px dashed var(--stitch);
+    box-shadow:0 14px 26px -22px rgba(31,45,54,.75);
+  }
+  .panel h2{
+    font-family:var(--disp); font-weight:400; font-size:1.08rem; letter-spacing:.01em; margin-bottom:12px;
+    display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+  }
+  .panel h2 small{ font-family:var(--num); font-size:11px; font-weight:400; color:var(--ink2); letter-spacing:.04em; }
+
+  /* sliders */
+  .field{ margin-bottom:15px; }
+  .field:last-child{ margin-bottom:0; }
+  .field .row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:5px; }
+  .field label{ font-weight:700; font-size:13.5px; }
+  .field output{ font-family:var(--num); font-weight:700; font-size:15px; color:var(--red); white-space:nowrap; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:26px; margin:0; background:transparent; cursor:pointer; display:block;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:12px; border-radius:9px;
+    background:linear-gradient(180deg,#ecdcbb,#d6b98c);
+    box-shadow:inset 0 1px 3px rgba(31,45,54,.28);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:26px; height:26px; margin-top:-7px; border-radius:50%;
+    background:radial-gradient(circle at 36% 30%,#fff4cf,#e6a419 58%,#b67c0c);
+    border:2px solid #fff; box-shadow:0 2px 6px rgba(31,45,54,.4);
+  }
+  input[type=range]::-moz-range-track{ height:12px; border-radius:9px; background:linear-gradient(180deg,#ecdcbb,#d6b98c); }
+  input[type=range]::-moz-range-thumb{
+    width:22px; height:22px; border-radius:50%; border:2px solid #fff;
+    background:radial-gradient(circle at 36% 30%,#fff4cf,#e6a419 58%,#b67c0c);
+  }
+  .field .hint{ display:block; margin-top:2px; font-size:11.5px; color:var(--ink2); }
+
+  /* figures */
+  .figs{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .figs > div{ background:var(--well); border:1px solid #f0e2c4; border-radius:14px; padding:9px 11px 10px; }
+  .figs dt{ font-size:11px; letter-spacing:.07em; text-transform:uppercase; font-weight:700; color:var(--ink2); }
+  .figs dd{ font-family:var(--num); font-weight:700; font-size:clamp(19px,2.8vw,25px); line-height:1.1; margin-top:1px; }
+  .figs dd small{ font-size:.52em; font-weight:400; color:var(--ink2); }
+  .figs .wide{ grid-column:1 / -1; }
+  .figs .wide dd{ color:var(--teal); }
+
+  .budget{ margin-top:13px; }
+  .bar{ display:flex; height:14px; border-radius:8px; overflow:hidden; background:#efe4cb; border:1px solid #e6d6b5; }
+  .bar span{ display:block; }
+  .legend{ display:flex; flex-wrap:wrap; gap:4px 15px; margin-top:7px; font-size:11.8px; color:var(--ink2); font-weight:600; }
+  .legend i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+
+  .verdict{
+    margin-top:13px; padding:9px 12px; border-radius:12px; font-size:13.6px; font-weight:700; line-height:1.4;
+    background:#fdf1dd; border-left:5px solid var(--mustard);
+  }
+  .verdict.bad{ background:#fbe4de; border-left-color:var(--red); }
+  .verdict.hot{ background:#fff0d0; border-left-color:#c97a10; }
+  .verdict.ok{ background:#e3f3ef; border-left-color:var(--teal); }
+
+  /* actions */
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .btn{
+    font-family:var(--body); font-weight:700; font-size:13.2px; padding:10px 15px; border-radius:999px;
+    border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer;
+    transition:transform .1s ease, background .12s ease, color .12s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--red); border-color:var(--red); color:#fff; }
+  .btn.primary:hover{ background:#bb3524; }
+  .btn.ghost{ border-style:dashed; border-color:var(--stitch); }
+  .btn.ghost:hover{ border-color:var(--ink); }
+
+  /* log */
+  .log{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-height:176px; overflow:auto; }
+  .log li{
+    display:flex; justify-content:space-between; gap:10px; align-items:baseline;
+    font-family:var(--num); font-size:12px; padding:6px 9px; border-radius:10px; background:var(--well); border:1px solid #f0e2c4;
+  }
+  .log li .t{ color:var(--ink2); }
+  .log li .c{ font-weight:700; color:var(--teal); white-space:nowrap; }
+  .log .empty{ display:block; font-family:var(--body); font-size:12.8px; color:var(--ink2); padding:4px 2px; }
+
+  .keys{ margin:2px 2px 0; font-size:11.8px; font-weight:400; color:var(--ink2); }
+  .keys kbd{
+    font-family:var(--num); font-size:11px; font-weight:700; background:#fff; border:1px solid var(--stitch);
+    border-bottom-width:2px; border-radius:5px; padding:1px 5px; color:var(--ink);
+  }
+
+  /* footer */
+  .foot{
+    margin-top:22px; padding-top:14px; border-top:2px dashed var(--stitch);
+    display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; justify-content:space-between;
+    font-size:12.8px; font-weight:400; color:var(--ink2);
+  }
+  .foot nav{ display:flex; flex-wrap:wrap; gap:6px 20px; }
+  .foot a{ color:var(--ink); font-weight:700; text-decoration:none; border-bottom:2px solid var(--mustard); padding-bottom:1px; }
+  .foot a:hover{ color:var(--red); border-color:var(--red); }
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,18px);
+    background:var(--ink); color:#fff; font-weight:700; font-size:13px; padding:10px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:9; max-width:88vw; text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:900px){
+    .skywrap{ position:static; }
+    .sky{ height:52vh; min-height:290px; }
+  }
+  @media (max-width:420px){
+    .figs{ grid-template-columns:1fr; }
+    .btn{ font-size:12.6px; padding:9px 13px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .btn{ transition:none; }
+    .toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <h1>Rise</h1>
+    <p class="tag"><b>What a hot-air balloon lifts, and the height where lift and weight agree.</b> Set the envelope, the burner and the load; watch her find her level.</p>
+  </header>
+
+  <main class="stage">
+
+    <section class="skywrap">
+      <div class="sky" id="sky">
+        <canvas id="cv" aria-label="A balloon on an altitude ladder from the ground up to 6000 metres"></canvas>
+        <div class="hud">
+          <span class="k">Altitude</span>
+          <span class="v" id="altOut">0 m</span>
+          <span class="sub" id="settleOut">settles at —</span>
+        </div>
+        <div class="hud right">
+          <span class="k">Air here</span>
+          <span class="sub" id="airOut">15.0 °C</span>
+          <span class="sub" id="presOut">101 kPa</span>
+        </div>
+        <!-- a speck in the corner of the sky: hold your cursor still, or tap it -->
+        <button class="speck" id="speck" type="button" title="a speck in the corner of the sky" aria-label="a speck in the corner of the sky"></button>
+      </div>
+      <p class="how">
+        A balloon floats because the air inside its envelope is warmer — and lighter — than the air around it.
+        <b>Rise</b> uses the standard atmosphere: the air cools 6.5 °C per kilometre and thins with it, while the envelope
+        sheds heat at about 8 W per m² per °C, so burner power decides how much hotter than the outside air it runs.
+        A rough model, not a flight plan — a real pilot trims with the vent and the burner all the way up.
+      </p>
+    </section>
+
+    <section class="console">
+
+      <div class="panel">
+        <h2>Fit out the balloon <small id="massOut">360 kg all-up</small></h2>
+
+        <div class="field">
+          <div class="row"><label for="vol">Envelope volume</label><output id="volOut" for="vol">2,200 m³</output></div>
+          <input id="vol" type="range" min="600" max="12000" step="50" value="2200" aria-describedby="volHint">
+          <span class="hint" id="volHint">2,200 m³ is a typical two-person envelope; the fabric is counted at 0.05 kg per m³.</span>
+        </div>
+
+        <div class="field">
+          <div class="row"><label for="pow">Burner power</label><output id="powOut" for="pow">400 kW</output></div>
+          <input id="pow" type="range" min="100" max="1500" step="10" value="400">
+          <span class="hint">Held open, it sets the envelope's temperature above the outside air.</span>
+        </div>
+
+        <div class="field">
+          <div class="row"><label for="load">Load carried</label><output id="loadOut" for="load">180 kg</output></div>
+          <input id="load" type="range" min="0" max="900" step="5" value="180">
+          <span class="hint">Pilot, passengers and anything else in the basket. Basket and burner add 70 kg.</span>
+        </div>
+
+        <div class="field">
+          <div class="row"><label for="amb">Air at the ground</label><output id="ambOut" for="amb">15 °C</output></div>
+          <input id="amb" type="range" min="-10" max="40" step="1" value="15">
+          <span class="hint">A cold morning lifts more for the same burner.</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>The flight card</h2>
+        <dl class="figs">
+          <div><dt>Lift at the ground</dt><dd id="fLift">—</dd></div>
+          <div><dt>All-up mass</dt><dd id="fMass">—</dd></div>
+          <div><dt>Spare lift</dt><dd id="fNet">—</dd></div>
+          <div><dt>Envelope temp</dt><dd id="fTemp">—</dd></div>
+          <div class="wide"><dt>Settles at</dt><dd id="fCeil">—</dd></div>
+        </dl>
+        <div class="budget">
+          <div class="bar" id="bar" aria-hidden="true"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <p class="verdict" id="verdict">—</p>
+      </div>
+
+      <div class="panel">
+        <h2>Fly it <small id="flyState">on the ground</small></h2>
+        <div class="acts">
+          <button class="btn primary" id="flyBtn" type="button">Fly &nbsp;·&nbsp; F</button>
+          <button class="btn" id="copyBtn" type="button">Copy card &nbsp;·&nbsp; C</button>
+          <button class="btn ghost" id="jsonBtn" type="button">Save JSON</button>
+          <button class="btn ghost" id="randBtn" type="button">Surprise me &nbsp;·&nbsp; S</button>
+          <button class="btn ghost" id="resetBtn" type="button">Reset &nbsp;·&nbsp; R</button>
+        </div>
+        <p class="keys">Keys: <kbd>F</kbd> fly · <kbd>S</kbd> surprise · <kbd>C</kbd> copy · <kbd>R</kbd> reset · arrow keys trim the slider you are on.</p>
+      </div>
+
+      <div class="panel">
+        <h2>The log <small id="logCount">no flights yet</small></h2>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="acts" style="margin-top:10px">
+          <button class="btn ghost" id="clearBtn" type="button">Clear the log</button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Rise is one page of Daily Drop. Nothing leaves your browser — the settings and the log live in this tab's storage.</span>
+    <nav>
+      <a href="../../index.html">← all drops</a>
+      <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    </nav>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- constants and the model ---------- */
+  var R = 287.05;          // J per kg per K, dry air
+  var G = 9.80665;         // m/s²
+  var U = 8.0;             // W per m² per °C, envelope heat loss
+  var P0 = 101325;         // Pa at sea level
+  var LAPSE = 0.0065;      // K per m
+  var ENV_KG_PER_M3 = 0.05;
+  var BASKET_KG = 70;
+  var HOT_LIMIT = 120;     // °C, fabric limit
+
+  var DEF = { V:2200, P:400, load:180, Tg:15 };
+
+  function area(V){ return 4.836 * Math.pow(V, 2/3); }             // m², a sphere's surface
+  function atmos(h, TgC){
+    var T = (TgC + 273.15) - LAPSE * h;
+    var p = P0 * Math.pow(T / (TgC + 273.15), 5.25588);
+    return { T:T, p:p };
+  }
+  function liftAt(h, V, P, Tg){
+    var dT = P * 1000 / (U * area(V));          // K above the outside air
+    var a = atmos(h, Tg);
+    var rhoOut = a.p / (R * a.T);
+    var rhoIn  = a.p / (R * (a.T + dT));
+    return V * (rhoOut - rhoIn);                // kg of lift
+  }
+
+  function compute(){
+    var V = S.V, P = S.P, load = S.load, Tg = S.Tg;
+    var envMass = ENV_KG_PER_M3 * V;
+    var mass = envMass + BASKET_KG + load;
+    var dT = P * 1000 / (U * area(V));
+    var lift0 = liftAt(0, V, P, Tg);
+    var net = lift0 - mass;
+    var ceil = 0;
+    if (net > 0){
+      for (var h = 10; h <= 14000; h += 10){
+        if (liftAt(h, V, P, Tg) <= mass){ ceil = h; break; }
+      }
+      if (!ceil) ceil = 14000;
+    }
+    var ca = atmos(ceil, Tg);
+    return {
+      envMass: envMass, mass: mass, dT: dT, tin0: Tg + dT, lift0: lift0, net: net,
+      ceil: ceil, ceilT: ca.T - 273.15, ceilP: ca.p / 1000, hot: (Tg + dT) > HOT_LIMIT
+    };
+  }
+
+  /* ---------- state ---------- */
+  var S = { V:DEF.V, P:DEF.P, load:DEF.load, Tg:DEF.Tg, night:false, log:[] };
+  var KEY = 'rise.v1';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (typeof o.V === 'number') S.V = clamp(Math.round(o.V), 600, 12000);
+      if (typeof o.P === 'number') S.P = clamp(Math.round(o.P), 100, 1500);
+      if (typeof o.load === 'number') S.load = clamp(Math.round(o.load), 0, 900);
+      if (typeof o.Tg === 'number') S.Tg = clamp(Math.round(o.Tg), -10, 40);
+      S.night = !!o.night;
+      if (Array.isArray(o.log)) S.log = o.log.slice(0, 12);
+    }catch(e){ /* a broken record just means defaults */ }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  }
+
+  /* ---------- elements ---------- */
+  var el = function(id){ return document.getElementById(id); };
+  var sky = el('sky'), cv = el('cv'), ctx = cv.getContext('2d');
+  var vol = el('vol'), pow = el('pow'), ld = el('load'), amb = el('amb');
+  var volOut = el('volOut'), powOut = el('powOut'), loadOut = el('loadOut'), ambOut = el('ambOut');
+  var altOut = el('altOut'), settleOut = el('settleOut'), airOut = el('airOut'), presOut = el('presOut');
+  var fLift = el('fLift'), fMass = el('fMass'), fNet = el('fNet'), fTemp = el('fTemp'), fCeil = el('fCeil');
+  var bar = el('bar'), legend = el('legend'), verdict = el('verdict');
+  var massOut = el('massOut'), flyState = el('flyState');
+  var logEl = el('log'), logCount = el('logCount');
+  var toastEl = el('toast');
+
+  function fmt(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function num(n){ return (Math.round(n*10)/10).toFixed(1); }
+
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 2200);
+  }
+
+  /* ---------- view state for the canvas ---------- */
+  var view = { alt:0, target:0, flying:false, ladderMax:2000 };
+  var lastShown = -1;
+
+  /* ---------- drawing ---------- */
+  var W = 0, H = 0, DPR = 1, groundY = 0, topY = 78, BR = 26, BH = 90;
+  var STARS = [], CLOUDS = [];
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  (function seed(){
+    var rnd = mulberry32(20270102), i;
+    for (i = 0; i < 110; i++){
+      STARS.push({ x: rnd(), y: rnd(), r: 0.4 + rnd()*1.1, a: 0.35 + rnd()*0.65, ph: rnd()*6.28, sp: 0.6 + rnd()*2 });
+    }
+    for (i = 0; i < 7; i++){
+      CLOUDS.push({ alt: 0.10 + rnd()*0.72, x: rnd(), s: 0.55 + rnd()*0.9, v: 0.0035 + rnd()*0.006, o: 0.55 + rnd()*0.4 });
+    }
+  })();
+
+  function yOf(a){
+    var span = Math.max(90, groundY - topY - BH);
+    return groundY - (a / view.ladderMax) * span;
+  }
+
+  function fit(){
+    var r = sky.getBoundingClientRect();
+    W = Math.max(240, Math.round(r.width));
+    H = Math.max(240, Math.round(r.height));
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    groundY = H - Math.max(26, Math.min(44, H * 0.08));
+    BR = Math.max(14, Math.min(40, W * 0.055));
+    BH = BR * 3.2 + 6;
+  }
+
+  function envPath(cx, top, mouth, r){
+    ctx.beginPath();
+    ctx.moveTo(cx, top);
+    ctx.bezierCurveTo(cx + r*1.05, top + r*0.28, cx + r*1.0, top + (mouth-top)*0.58, cx + r*0.3, mouth);
+    ctx.lineTo(cx - r*0.3, mouth);
+    ctx.bezierCurveTo(cx - r*1.0, top + (mouth-top)*0.58, cx - r*1.05, top + r*0.28, cx, top);
+    ctx.closePath();
+  }
+
+  function cloudBlob(cx, cy, s){
+    var parts = [
+      [0, 0, 0.55], [-0.62, 0.18, 0.42], [0.66, 0.14, 0.4], [0.2, -0.36, 0.4], [-0.26, 0.36, 0.36]
+    ];
+    ctx.beginPath();
+    for (var i = 0; i < parts.length; i++){
+      var px = cx + parts[i][0]*s, py = cy + parts[i][1]*s, pr = parts[i][2]*s;
+      ctx.moveTo(px + pr, py);
+      ctx.arc(px, py, pr, 0, 6.283);
+    }
+    ctx.fill();
+  }
+
+  function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawBalloon(cx, baseY, r, t, night){
+    var bh = r*0.46, rope = r*0.5, eh = r*2.3;
+    var mouth = baseY - bh - rope;
+    var top = mouth - eh;
+
+    // ropes
+    ctx.strokeStyle = night ? '#5a4630' : '#6b4a22';
+    ctx.lineWidth = Math.max(1, r*0.045);
+    ctx.beginPath();
+    ctx.moveTo(cx - r*0.28, mouth); ctx.lineTo(cx - r*0.3, baseY - bh);
+    ctx.moveTo(cx + r*0.28, mouth); ctx.lineTo(cx + r*0.3, baseY - bh);
+    ctx.stroke();
+
+    // flame
+    var fl = 1 + 0.18*Math.sin(t*11) + 0.1*Math.sin(t*17.3);
+    ctx.fillStyle = 'rgba(255,163,42,.95)';
+    ctx.beginPath(); ctx.ellipse(cx, mouth + r*0.16, r*0.15, r*0.3*fl, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,170,.95)';
+    ctx.beginPath(); ctx.ellipse(cx, mouth + r*0.1, r*0.07, r*0.17*fl, 0, 0, 6.283); ctx.fill();
+
+    // envelope
+    envPath(cx, top, mouth, r);
+    ctx.save();
+    ctx.clip();
+    var cols = ['#d2432f','#fdf6e6','#1f7f8c','#e6a419','#fdf6e6','#d2432f'];
+    var n = cols.length, pw = (r*2.2)/n;
+    for (var i = 0; i < n; i++){
+      ctx.fillStyle = cols[i];
+      ctx.fillRect(cx - r*1.1 + i*pw, top - 4, pw + 1, eh + 10);
+    }
+    var sh = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+    sh.addColorStop(0, 'rgba(18,28,40,.34)');
+    sh.addColorStop(.34, 'rgba(18,28,40,0)');
+    sh.addColorStop(.66, 'rgba(18,28,40,0)');
+    sh.addColorStop(1, 'rgba(18,28,40,.38)');
+    ctx.fillStyle = sh; ctx.fillRect(cx - r*1.1, top - 4, r*2.2, eh + 10);
+    ctx.restore();
+
+    envPath(cx, top, mouth, r);
+    ctx.strokeStyle = night ? 'rgba(20,26,44,.7)' : 'rgba(31,45,54,.5)';
+    ctx.lineWidth = Math.max(1, r*0.05);
+    ctx.stroke();
+
+    // basket
+    ctx.fillStyle = night ? '#8a6134' : '#a9722f';
+    roundRect(cx - r*0.34, baseY - bh, r*0.68, bh, r*0.1);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(60,36,12,.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var k = 1; k < 3; k++){
+      ctx.moveTo(cx - r*0.34, baseY - bh + (bh*k/3));
+      ctx.lineTo(cx + r*0.34, baseY - bh + (bh*k/3));
+    }
+    for (var j = 1; j < 4; j++){
+      ctx.moveTo(cx - r*0.34 + (r*0.68*j/4), baseY - bh);
+      ctx.lineTo(cx - r*0.34 + (r*0.68*j/4), baseY);
+    }
+    ctx.stroke();
+  }
+
+  function draw(now){
+    if (!W || !H) return;
+    var t = (now || 0) / 1000;
+    var night = S.night;
+
+    // sky
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    if (!night){
+      g.addColorStop(0, '#1d6cbb'); g.addColorStop(.42, '#63b0e6');
+      g.addColorStop(.78, '#bfe4fa'); g.addColorStop(1, '#ecf8ff');
+    } else {
+      g.addColorStop(0, '#04081a'); g.addColorStop(.45, '#101a3e');
+      g.addColorStop(.8, '#25315f'); g.addColorStop(1, '#3a3c68');
+    }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // stars
+    if (night){
+      for (var i = 0; i < STARS.length; i++){
+        var st = STARS[i];
+        ctx.globalAlpha = st.a * (0.45 + 0.55 * Math.abs(Math.sin(t*st.sp + st.ph)));
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(st.x*W, topY + st.y*(groundY - topY), st.r, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // sun / moon
+    var sx = W*0.8, sy = topY + 34, sr = Math.max(15, Math.min(26, W*0.032));
+    if (!night){
+      var sg = ctx.createRadialGradient(sx, sy, sr*0.4, sx, sy, sr*3.4);
+      sg.addColorStop(0, 'rgba(255,236,160,.9)'); sg.addColorStop(1, 'rgba(255,236,160,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr*3.4, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff4c8'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.283); ctx.fill();
+    } else {
+      var mg = ctx.createRadialGradient(sx, sy, sr*0.5, sx, sy, sr*3.6);
+      mg.addColorStop(0, 'rgba(226,232,255,.28)'); mg.addColorStop(1, 'rgba(226,232,255,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(sx, sy, sr*3.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f2eedd'; ctx.beginPath(); ctx.arc(sx, sy, sr*0.92, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(196,196,178,.55)';
+      ctx.beginPath(); ctx.arc(sx - sr*0.3, sy - sr*0.25, sr*0.2, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + sr*0.28, sy + sr*0.2, sr*0.15, 0, 6.283); ctx.fill();
+    }
+
+    // clouds
+    for (var c = 0; c < CLOUDS.length; c++){
+      var cl = CLOUDS[c];
+      var cy = yOf(cl.alt * view.ladderMax);
+      var cx = (((cl.x + t*cl.v) % 1.25) - 0.12) * W;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = night
+        ? 'rgba(159,178,224,' + (0.10 * cl.o).toFixed(3) + ')'
+        : 'rgba(255,255,255,' + (0.82 * cl.o).toFixed(3) + ')';
+      cloudBlob(cx, cy, cl.s * Math.max(24, W*0.07));
+    }
+    ctx.globalAlpha = 1;
+
+    // altitude rules
+    var step = view.ladderMax <= 3000 ? 500 : 1000;
+    ctx.font = '700 11px "B612","Courier New",monospace';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    for (var a = 0; a <= view.ladderMax; a += step){
+      var yy = yOf(a);
+      ctx.globalAlpha = night ? 0.45 : 0.5;
+      ctx.strokeStyle = night ? '#c9d3ff' : '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 9]);
+      ctx.beginPath(); ctx.moveTo(24, yy); ctx.lineTo(W - 12, yy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = night ? 0.75 : 0.92;
+      ctx.beginPath(); ctx.moveTo(8, yy); ctx.lineTo(22, yy); ctx.stroke();
+      ctx.fillStyle = night ? '#dbe3ff' : '#ffffff';
+      ctx.fillText(fmt(a) + ' m', 28, yy - 9);
+    }
+    ctx.globalAlpha = 1;
+
+    // ceiling line
+    var c0 = compute();
+    if (c0.ceil > 0 && c0.ceil <= view.ladderMax){
+      var cyy = yOf(c0.ceil);
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = night ? 'rgba(255,214,130,.85)' : 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.moveTo(60, cyy); ctx.lineTo(W - 14, cyy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = night ? '#ffd98a' : '#ffffff';
+      ctx.textAlign = 'right';
+      ctx.font = '700 11.5px "B612","Courier New",monospace';
+      ctx.fillText('settles at ' + fmt(c0.ceil) + ' m', W - 16, cyy - 11);
+      ctx.textAlign = 'left';
+    }
+
+    // ground
+    var gg = ctx.createLinearGradient(0, groundY, 0, H);
+    if (!night){ gg.addColorStop(0, '#a9cd77'); gg.addColorStop(1, '#77a34b'); }
+    else { gg.addColorStop(0, '#2a3a2c'); gg.addColorStop(1, '#16211a'); }
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.moveTo(0, groundY + 6);
+    ctx.quadraticCurveTo(W*0.25, groundY - 8, W*0.5, groundY + 4);
+    ctx.quadraticCurveTo(W*0.78, groundY + 14, W, groundY - 2);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    ctx.fill();
+
+    // a launch flag on the field
+    var fx = W*0.13, fy = groundY - 2;
+    ctx.strokeStyle = night ? '#9fb2c8' : '#5a6b3f';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 20); ctx.stroke();
+    ctx.fillStyle = night ? '#c04a38' : '#d2432f';
+    ctx.beginPath(); ctx.moveTo(fx, fy - 20); ctx.lineTo(fx + 15, fy - 15); ctx.lineTo(fx, fy - 10); ctx.closePath(); ctx.fill();
+
+    // balloon
+    var r = BR;
+    var bx = W*0.58;
+    var by = yOf(view.alt);
+
+    if (view.flying && view.alt > 4){
+      ctx.setLineDash([3, 7]);
+      ctx.strokeStyle = night ? 'rgba(255,214,130,.6)' : 'rgba(255,255,255,.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx, yOf(0) - 2); ctx.lineTo(bx, by - r*0.4); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // a soft glow at night
+    if (night){
+      var bg2 = ctx.createRadialGradient(bx, by - r*1.2, r*0.3, bx, by - r*1.2, r*3.2);
+      bg2.addColorStop(0, 'rgba(255,196,110,.22)');
+      bg2.addColorStop(1, 'rgba(255,196,110,0)');
+      ctx.fillStyle = bg2;
+      ctx.beginPath(); ctx.arc(bx, by - r*1.2, r*3.2, 0, 6.283); ctx.fill();
+    }
+
+    drawBalloon(bx, by, r, t, night);
+  }
+
+  /* ---------- the loop ---------- */
+  var prev = 0;
+  function tick(now){
+    var dt = Math.min(0.05, (now - prev) / 1000 || 0.016);
+    prev = now;
+
+    if (RM){
+      view.alt = view.target;
+      if (view.flying){ view.flying = false; arrive(); }
+    } else {
+      var k = view.flying ? 1.5 : 6;
+      view.alt += (view.target - view.alt) * Math.min(1, dt * k);
+      if (view.flying && Math.abs(view.target - view.alt) < Math.max(3, view.target * 0.006)){
+        view.alt = view.target; view.flying = false; arrive();
+      }
+    }
+
+    var shown = Math.round(view.alt);
+    if (shown !== lastShown){
+      lastShown = shown;
+      altOut.textContent = fmt(shown) + ' m';
+    }
+    draw(now);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- DOM sync ---------- */
+  function sync(){
+    vol.value = S.V; pow.value = S.P; ld.value = S.load; amb.value = S.Tg;
+    volOut.textContent = fmt(S.V) + ' m³';
+    powOut.textContent = fmt(S.P) + ' kW';
+    loadOut.textContent = fmt(S.load) + ' kg';
+    ambOut.textContent = S.Tg + ' °C';
+
+    var c = compute();
+
+    view.ladderMax = c.ceil > 0
+      ? Math.max(2000, Math.min(12000, Math.ceil((c.ceil + 400) / 1000) * 1000))
+      : 2000;
+
+    massOut.textContent = fmt(c.mass) + ' kg all-up';
+    fLift.innerHTML = fmt(c.lift0) + ' <small>kg</small>';
+    fMass.innerHTML = fmt(c.mass) + ' <small>kg</small>';
+    fNet.innerHTML = (c.net >= 0 ? '+' : '−') + fmt(Math.abs(c.net)) + ' <small>kg</small>';
+    fTemp.innerHTML = Math.round(c.tin0) + ' <small>°C</small>';
+    fCeil.innerHTML = c.ceil > 0 ? fmt(c.ceil) + ' <small>m</small>' : '— <small>on the ground</small>';
+
+    fNet.style.color = c.net >= 0 ? '' : 'var(--red)';
+
+    // the mass bar
+    var total = Math.max(1, c.mass);
+    var parts = [
+      ['envelope fabric', c.envMass, '#1f7f8c'],
+      ['basket & burner', BASKET_KG, '#a9722f'],
+      ['load', S.load, '#e6a419']
+    ];
+    var bh = '';
+    for (var i = 0; i < parts.length; i++){
+      bh += '<span style="width:' + (parts[i][1] / total * 100).toFixed(2) + '%;background:' + parts[i][2] + '"></span>';
+    }
+    bar.innerHTML = bh;
+    var lg = '';
+    for (var j = 0; j < parts.length; j++){
+      lg += '<span><i style="background:' + parts[j][2] + '"></i>' + parts[j][0] + ' ' + fmt(parts[j][1]) + ' kg</span>';
+    }
+    legend.innerHTML = lg;
+
+    // verdict
+    verdict.className = 'verdict';
+    if (c.net < 0){
+      verdict.classList.add('bad');
+      verdict.textContent = 'She will not leave the ground: ' + fmt(Math.abs(c.net)) + ' kg short. ' +
+        'Heat the air harder, fit a bigger envelope, or shed weight.';
+    } else if (c.hot){
+      verdict.classList.add('hot');
+      verdict.textContent = 'That burner would run the envelope at ' + Math.round(c.tin0) + ' °C — over the 120 °C fabric limit. ' +
+        'Ease it back; she settles at ' + fmt(c.ceil) + ' m on what she has.';
+    } else if (c.net < 40){
+      verdict.classList.add('hot');
+      verdict.textContent = 'Only ' + fmt(c.net) + ' kg of spare lift — she lifts, but barely, and tops out at ' + fmt(c.ceil) + ' m.';
+    } else {
+      verdict.classList.add('ok');
+      verdict.textContent = fmt(c.net) + ' kg of spare lift. She climbs to ' + fmt(c.ceil) + ' m, where the air is ' +
+        num(c.ceilT) + ' °C and ' + Math.round(c.ceilP) + ' kPa.';
+    }
+
+    settleOut.textContent = c.ceil > 0 ? 'settles at ' + fmt(c.ceil) + ' m' : 'will not lift';
+    airOut.textContent = num(S.Tg) + ' °C';
+    presOut.textContent = Math.round(atmos(0, S.Tg).p / 1000) + ' kPa';
+
+    if (!view.flying){
+      view.target = c.ceil;
+      if (RM) view.alt = view.target;
+      flyState.textContent = c.ceil > 0 ? 'at ' + fmt(Math.round(view.alt)) + ' m' : 'on the ground';
+    }
+
+    save();
+  }
+
+  /* ---------- flight ---------- */
+  function arrive(){
+    var c = compute();
+    flyState.textContent = 'settled at ' + fmt(c.ceil) + ' m';
+    logFlight();
+    toast('Settled at ' + fmt(c.ceil) + ' m — logged');
+  }
+
+  function fly(){
+    var c = compute();
+    if (c.ceil <= 0){ toast('Nothing to fly — she is too heavy.'); return; }
+    view.alt = 0;
+    view.target = c.ceil;
+    view.flying = true;
+    flyState.textContent = 'climbing…';
+    if (RM){ view.alt = c.ceil; view.flying = false; arrive(); }
+  }
+
+  function logFlight(){
+    var c = compute();
+    S.log.unshift({ t: Date.now(), V: S.V, P: S.P, load: S.load, Tg: S.Tg, ceil: c.ceil });
+    if (S.log.length > 12) S.log.length = 12;
+    save();
+    renderLog();
+  }
+
+  function renderLog(){
+    logCount.textContent = S.log.length ? S.log.length + (S.log.length === 1 ? ' flight' : ' flights') : 'no flights yet';
+    if (!S.log.length){
+      logEl.innerHTML = '<li class="empty">Nothing logged yet. Press <b>Fly</b> and she will climb and write the flight down here.</li>';
+      return;
+    }
+    var html = '', today = new Date().toDateString();
+    for (var i = 0; i < S.log.length; i++){
+      var e = S.log[i], d = new Date(e.t);
+      var when = d.toDateString() === today
+        ? d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })
+        : d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+      html += '<li><span class="t">' + when + ' · ' + fmt(e.V) + ' m³ · ' + fmt(e.P) + ' kW · ' + fmt(e.load) + ' kg</span>' +
+              '<span class="c">' + fmt(e.ceil) + ' m</span></li>';
+    }
+    logEl.innerHTML = html;
+  }
+
+  /* ---------- export ---------- */
+  function cardText(){
+    var c = compute();
+    var d = new Date();
+    var L = [];
+    L.push('RISE — flight card');
+    L.push(d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + ', ' +
+           d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }));
+    L.push('Envelope ' + fmt(S.V) + ' m³ · burner ' + fmt(S.P) + ' kW · load ' + fmt(S.load) +
+           ' kg · ground air ' + S.Tg + ' °C');
+    L.push('Lift at the ground ' + fmt(c.lift0) + ' kg · all-up mass ' + fmt(c.mass) +
+           ' kg · spare ' + (c.net >= 0 ? '+' : '−') + fmt(Math.abs(c.net)) + ' kg');
+    L.push('Envelope runs at ' + Math.round(c.tin0) + ' °C, ' + Math.round(c.dT) + ' °C above the outside air.');
+    if (c.ceil > 0){
+      L.push('Settles at ' + fmt(c.ceil) + ' m, where the air is ' + num(c.ceilT) + ' °C and ' + Math.round(c.ceilP) + ' kPa.');
+    } else {
+      L.push('Does not leave the ground: ' + fmt(Math.abs(c.net)) + ' kg short.');
+    }
+    return L.join('\n');
+  }
+
+  function copyCard(){
+    var txt = cardText();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+      toast(ok ? 'Flight card copied' : 'Copy blocked — select the text instead');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('Flight card copied'); }, fallback);
+    } else fallback();
+  }
+
+  function saveJSON(){
+    var c = compute();
+    var data = {
+      tool: 'Rise', generated: new Date().toISOString(),
+      inputs: { envelope_m3: S.V, burner_kW: S.P, load_kg: S.load, ground_air_C: S.Tg },
+      results: {
+        lift_ground_kg: Math.round(c.lift0 * 10) / 10,
+        all_up_mass_kg: Math.round(c.mass * 10) / 10,
+        spare_kg: Math.round(c.net * 10) / 10,
+        envelope_temp_C: Math.round(c.tin0 * 10) / 10,
+        settles_at_m: c.ceil,
+        air_at_ceiling_C: Math.round(c.ceilT * 10) / 10,
+        pressure_at_ceiling_kPa: Math.round(c.ceilP * 10) / 10
+      },
+      assumptions: {
+        envelope_fabric_kg_per_m3: ENV_KG_PER_M3, basket_and_burner_kg: BASKET_KG,
+        envelope_heat_loss_W_per_m2_K: U, lapse_K_per_km: LAPSE * 1000, fabric_limit_C: HOT_LIMIT
+      }
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'rise-flight-card.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast('Flight card saved as JSON');
+  }
+
+  /* ---------- actions ---------- */
+  function surprise(){
+    S.V = 700 + Math.round(Math.random() * 60) * 100;        // 700 – 6700 m³
+    S.P = 200 + Math.round(Math.random() * 40) * 20;         // 200 – 1000 kW
+    S.load = 60 + Math.round(Math.random() * 42) * 10;       // 60 – 480 kg
+    S.Tg = Math.round(Math.random() * 34) - 4;               // −4 – 30 °C
+    var c = compute(), tries = 0;
+    while (c.net <= 20 && tries < 24){ S.P = Math.min(1500, S.P + 40); tries++; c = compute(); }
+    sync();
+    toast('A fresh balloon: ' + fmt(S.V) + ' m³, ' + fmt(S.P) + ' kW');
+  }
+
+  function reset(){
+    S.V = DEF.V; S.P = DEF.P; S.load = DEF.load; S.Tg = DEF.Tg;
+    view.alt = 0; view.flying = false;
+    sync();
+    toast('Back to the standard two-seater');
+  }
+
+  /* the corner speck: a tap or a click flips the sky to a night flight */
+  var speck = el('speck');
+  speck.addEventListener('click', function(){
+    S.night = !S.night;
+    save();
+    toast(S.night ? 'Night flight. Mind the horizon.' : 'Morning again.');
+    speck.blur();
+  });
+
+  /* ---------- wiring ---------- */
+  function onInput(){
+    S.V = +vol.value; S.P = +pow.value; S.load = +ld.value; S.Tg = +amb.value;
+    view.flying = false;
+    sync();
+  }
+  [vol, pow, ld, amb].forEach(function(i){ i.addEventListener('input', onInput); });
+
+  el('flyBtn').addEventListener('click', fly);
+  el('copyBtn').addEventListener('click', copyCard);
+  el('jsonBtn').addEventListener('click', saveJSON);
+  el('randBtn').addEventListener('click', surprise);
+  el('resetBtn').addEventListener('click', reset);
+  el('clearBtn').addEventListener('click', function(){
+    S.log = []; save(); renderLog(); toast('Log cleared');
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    var key = e.key.toLowerCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (tag === 'BUTTON' && (key === ' ' || key === 'enter')) return;
+    if (key === 'f'){ e.preventDefault(); fly(); }
+    else if (key === 's'){ e.preventDefault(); surprise(); }
+    else if (key === 'c'){ e.preventDefault(); copyCard(); }
+    else if (key === 'r'){ e.preventDefault(); reset(); }
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  renderLog();
+  fit();
+  sync();
+  view.alt = 0;
+  sync();
+  view.alt = view.target;
+  if (RM) view.alt = view.target;
+  lastShown = -1;
+
+  var ro = null;
+  if (window.ResizeObserver){
+    ro = new ResizeObserver(function(){ fit(); });
+    ro.observe(sky);
+  }
+  window.addEventListener('resize', function(){ fit(); });
+  if (document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ /* redraw happens each frame */ }); }
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
