@@ -1184,5 +1184,19 @@
    "Oranienbaum",
    "Literata"
   ]
+ },
+ {
+  "slug": "euclid",
+  "title": "Euclid's Drum — k beats spread over n steps",
+  "blurb": "Four drum voices, each spreading k beats over n steps by Euclid's algorithm and drawn as a ring of dots. Turn the sliders, click a dot to flip a beat, press play for a polymeter, then copy the pattern or save it as JSON.",
+  "category": "rhythm",
+  "theme": "attic-black-figure-terracotta",
+  "date": "2027-01-02",
+  "file": "drops/euclid/index.html",
+  "fonts": [
+   "Philosopher",
+   "Tinos",
+   "Julius Sans One"
+  ]
  }
 ]
