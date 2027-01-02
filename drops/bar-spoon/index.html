@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar Spoon — how strong is your drink?</title>
+<meta name="description" content="Bar Spoon is a drink-building bench. Name your pours, choose how it is mixed, and read the glass: final strength after dilution, alcohol in grams, standard drinks and a rough time to zero.">
+<meta name="theme-color" content="#f4e2bf">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232e5d43'/%3E%3Cpath d='M9 6h14l-2.4 17q-4.6 2-9.2 0z' fill='%23f6c453' stroke='%23f4e2bf' stroke-width='1.5'/%3E%3Cpath d='M10.4 14h11.2l-.9 8.4h-9.4z' fill='%23e24a2d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Modak&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --sand:#f4e2bf;
+    --cream:#fff8e9;
+    --ink:#24150f;
+    --wood:#5a3520;
+    --green:#2e5d43;
+    --coral:#e24a2d;
+    --gold:#f2b23a;
+    --teal:#0e7b78;
+    --line:rgba(36,21,15,.22);
+    --mute:#7a5b3f;
+    --disp:"Modak","Arial Black",system-ui,sans-serif;
+    --body:"Plus Jakarta Sans",system-ui,"Segoe UI",sans-serif;
+  }
+  body{
+    background-color:var(--sand);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(36,21,15,.075) 0 2px, rgba(36,21,15,0) 2px 66px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 12px, rgba(255,255,255,0) 12px 66px);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.45;
+    min-height:100vh;
+  }
+  button{ font:inherit; color:inherit; cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+
+  .wrap{ max-width:1140px; margin:0 auto; padding:16px clamp(10px,3vw,26px) 46px; }
+
+  /* ---- the carved sign ---- */
+  .sign{
+    display:flex; align-items:center; gap:clamp(10px,2vw,20px);
+    background:linear-gradient(180deg,#6d4227,#472816);
+    border:4px solid #1a0e09; border-radius:16px;
+    padding:14px clamp(12px,3vw,26px);
+    box-shadow:0 8px 0 rgba(26,14,9,.32), inset 0 2px 0 rgba(255,255,255,.14);
+    color:#fbe7bf;
+  }
+  .flower{ flex:none; width:clamp(46px,9vw,78px); height:auto; filter:drop-shadow(0 3px 0 rgba(0,0,0,.35)); transform-origin:50% 50%; }
+  body.egg .flower{ animation:spin 1.1s ease-in-out; }
+  @keyframes spin{ 0%{transform:rotate(0)} 50%{transform:rotate(200deg) scale(1.15)} 100%{transform:rotate(360deg)} }
+  .signtext{ min-width:0; }
+  .eyebrow{ margin:0; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:#e8b64c; font-weight:800; }
+  .sign h1{
+    margin:2px 0 0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(2.3rem,7.6vw,4.3rem); line-height:.94; color:#f6c453;
+    text-shadow:0 3px 0 #2a1508; letter-spacing:.01em;
+  }
+  .pitch{ margin:6px 0 0; max-width:56ch; font-size:13.5px; color:#f2d9ab; }
+
+  /* ---- two panels ---- */
+  .bench{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:16px; margin-top:16px; align-items:start; }
+  .panel{
+    background:var(--cream); border:3px solid var(--ink); border-radius:18px;
+    box-shadow:6px 6px 0 rgba(36,21,15,.26);
+    padding:13px clamp(11px,2vw,18px) 16px;
+    min-width:0;
+  }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; padding-bottom:8px; border-bottom:2px dashed var(--line); }
+  .panel h2{ margin:0; font-family:var(--disp); font-weight:400; font-size:clamp(1.35rem,3vw,1.7rem); line-height:1.1; color:var(--green); }
+  .drinktag{ font-size:12px; font-weight:800; color:var(--mute); text-align:right; max-width:50%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .btn{
+    background:var(--gold); border:2.5px solid var(--ink); border-radius:999px;
+    padding:6px 14px; font-weight:800; font-size:13px; line-height:1.3;
+    box-shadow:0 3px 0 var(--ink); transition:transform .08s ease, box-shadow .08s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn:active{ transform:translateY(3px); box-shadow:0 0 0 var(--ink); }
+  .btn.coral{ background:var(--coral); color:#fff8e9; }
+  .btn.green{ background:var(--green); color:#f7f0dd; }
+  .btn.ghost{ background:var(--cream); }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .chip{ border:2px solid var(--ink); border-radius:999px; background:#fffdf6; padding:4px 11px; font-size:12.5px; font-weight:700; box-shadow:0 2px 0 rgba(36,21,15,.35); }
+  .chip:hover{ background:var(--gold); }
+  .chip[aria-pressed="true"]{ background:var(--green); color:#f7f0dd; }
+
+  .namebar{ display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+  .namebar label{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); font-weight:800; }
+  .namebar input{
+    flex:1; min-width:0; font-family:var(--disp); font-size:1.45rem; line-height:1.2;
+    border:0; border-bottom:2px solid var(--line); background:transparent; color:var(--ink);
+    padding:2px 2px 4px; outline:none; border-radius:0;
+  }
+  .namebar input:focus{ border-bottom-color:var(--coral); }
+
+  .rows{ display:flex; flex-direction:column; gap:8px; }
+  .row{
+    display:grid; grid-template-columns:minmax(84px,1.15fr) minmax(0,1fr) minmax(0,1fr) 30px;
+    gap:8px; align-items:center;
+    background:#fffdf6; border:2px solid var(--line); border-radius:12px; padding:7px 8px;
+  }
+  .row .nm{ width:100%; min-width:0; border:0; border-bottom:2px solid var(--line); background:transparent; font:inherit; font-weight:700; font-size:13.5px; color:var(--ink); padding:3px 2px; outline:none; border-radius:0; }
+  .row .nm:focus{ border-bottom-color:var(--coral); }
+  .slide{ display:flex; flex-direction:column; min-width:0; }
+  .slide .val{ font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--mute); text-align:right; letter-spacing:.02em; }
+  .del{ width:30px; height:30px; border-radius:50%; border:2px solid var(--ink); background:var(--cream); font-size:18px; line-height:1; padding:0; }
+  .del:hover{ background:var(--coral); color:#fff; }
+  .empty{ margin:4px 0; font-size:13px; color:var(--mute); font-weight:600; }
+
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:10px; border-radius:99px; border:2px solid var(--ink);
+    background:linear-gradient(90deg, var(--coral) 0 var(--p,50%), #eadcc0 var(--p,50%) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%;
+    background:#fff8e9; border:3px solid var(--ink); box-shadow:0 2px 0 rgba(36,21,15,.3);
+  }
+  input[type=range]::-moz-range-track{ height:10px; border-radius:99px; background:#eadcc0; border:2px solid var(--ink); }
+  input[type=range]::-moz-range-progress{ height:10px; border-radius:99px; background:var(--coral); border:2px solid var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:13px; height:13px; border-radius:50%; background:#fff8e9; border:3px solid var(--ink); }
+
+  #add{ margin-top:10px; }
+
+  .method{ border:0; padding:0; margin:14px 0 0; }
+  .method legend{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--mute); padding:0 0 6px; }
+  .method .opts{ display:flex; flex-wrap:wrap; gap:6px; }
+  .method label{
+    position:relative; display:inline-flex; align-items:center; gap:5px;
+    border:2px solid var(--ink); border-radius:10px; padding:5px 10px;
+    background:#fffdf6; font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+  .method label small{ font-weight:600; opacity:.65; font-size:11px; margin-left:3px; }
+  .method input{ position:absolute; opacity:0; width:1px; height:1px; }
+  .method label:has(input:checked){ background:var(--green); color:#f7f0dd; }
+  .method label:has(input:focus-visible){ outline:3px solid var(--teal); outline-offset:2px; }
+
+  .controls{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .ctl{ display:flex; flex-direction:column; gap:4px; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:800; color:var(--mute); }
+  .ctl select,.ctl input[type=number]{
+    font:inherit; font-size:14px; letter-spacing:0; text-transform:none; font-weight:700; color:var(--ink);
+    background:#fffdf6; border:2px solid var(--ink); border-radius:9px; padding:5px 8px; width:100%;
+  }
+  .ctlval{ font-weight:800; color:var(--coral); letter-spacing:0; text-transform:none; font-size:13px; }
+  .ctl input[type=range]{ height:26px; }
+
+  /* ---- the reading ---- */
+  .glasswrap{ display:grid; grid-template-columns:minmax(112px,164px) minmax(0,1fr); gap:14px; align-items:center; }
+  .glass svg{ display:block; width:100%; height:auto; }
+  .bub{ animation:bub 3.2s ease-in-out infinite alternate; }
+  .bub:nth-of-type(2){ animation-delay:.7s; }
+  .bub:nth-of-type(3){ animation-delay:1.4s; }
+  @keyframes bub{ from{ transform:translateY(0); } to{ transform:translateY(-16px); } }
+  .readout .big{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-family:var(--disp); color:var(--coral); line-height:.9; }
+  .readout #abvBig{ font-size:clamp(2.8rem,10vw,4rem); font-variant-numeric:tabular-nums; }
+  .readout .unit{ font-family:var(--disp); font-size:1.05rem; color:var(--ink); }
+  .readout p{ margin:8px 0 0; font-size:12.5px; color:var(--mute); font-weight:600; }
+
+  .warn{ margin:10px 0 0; background:#ffe6d6; border:2px solid var(--coral); border-radius:10px; padding:6px 10px; font-size:12.5px; font-weight:700; color:#8a2a12; }
+  .warn[hidden]{ display:none; }
+
+  .stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0 0; }
+  .stat{ background:#fffdf6; border:2px solid var(--line); border-radius:12px; padding:6px 10px 7px; }
+  .stat dt{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); font-weight:800; }
+  .stat dd{ margin:2px 0 0; font-size:16.5px; font-weight:800; font-variant-numeric:tabular-nums; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+
+  .saved{ margin-top:14px; border-top:2px dashed var(--line); padding-top:10px; }
+  .saved h3{ margin:0 0 6px; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mute); }
+  .savedlist{ display:flex; flex-wrap:wrap; gap:6px; }
+  .saveditem{ display:inline-flex; align-items:center; border:2px solid var(--ink); border-radius:999px; background:#fffdf6; font-size:12.5px; font-weight:700; padding:1px 4px 1px 2px; }
+  .saveditem .loadbtn{ border:0; background:transparent; padding:3px 6px 3px 8px; font-weight:800; }
+  .saveditem .loadbtn:hover{ color:var(--coral); }
+  .saveditem .rm{ border:0; background:transparent; padding:0 5px; font-size:15px; line-height:1; }
+  .saveditem .rm:hover{ color:var(--coral); }
+
+  /* ---- foot ---- */
+  .foot{ margin-top:18px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:flex-start; color:#5d4430; }
+  .about{ background:var(--cream); border:2px solid var(--ink); border-radius:14px; padding:7px 14px 9px; max-width:70ch; font-size:13px; }
+  .about summary{ cursor:pointer; font-weight:800; }
+  .about p{ margin:8px 0 0; font-size:13px; }
+  kbd{ font-family:var(--body); font-weight:800; font-size:11.5px; border:1.5px solid var(--ink); border-radius:5px; padding:0 5px; background:#fffdf6; }
+  .hint{ font-size:22px; line-height:1; user-select:none; cursor:default; }
+
+  .toast{
+    position:fixed; left:50%; bottom:20px; transform:translate(-50%,20px);
+    background:var(--ink); color:#fbe7bf; padding:9px 16px; border-radius:999px;
+    font-weight:800; font-size:14px; opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; z-index:70;
+    max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60; }
+  .confetti i{ display:block; position:absolute; top:-26px; width:12px; height:12px; animation:fall linear forwards; }
+  @keyframes fall{ to{ transform:translateY(112vh) rotate(720deg); } }
+
+  @media (max-width:880px){
+    .bench{ grid-template-columns:1fr; }
+  }
+  @media (max-width:560px){
+    .row{ grid-template-columns:minmax(0,1fr) 30px; grid-template-areas:"nm del" "ml ml" "abv abv"; }
+    .row .nm{ grid-area:nm; }
+    .row .del{ grid-area:del; }
+    .row .slide.ml{ grid-area:ml; }
+    .row .slide.abv{ grid-area:abv; }
+    .row .slide .val{ text-align:left; }
+    .glasswrap{ grid-template-columns:minmax(100px,140px) minmax(0,1fr); gap:10px; }
+  }
+  @media (max-width:400px){
+    .glasswrap{ grid-template-columns:1fr; justify-items:center; }
+    .glass{ max-width:150px; }
+    .readout{ text-align:center; }
+    .readout .big{ justify-content:center; }
+    .stats{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="sign">
+    <svg class="flower" viewBox="0 0 64 64" aria-hidden="true">
+      <g fill="#e8452c">
+        <ellipse cx="32" cy="15" rx="10" ry="14"/>
+        <ellipse cx="32" cy="15" rx="10" ry="14" transform="rotate(72 32 32)"/>
+        <ellipse cx="32" cy="15" rx="10" ry="14" transform="rotate(144 32 32)"/>
+        <ellipse cx="32" cy="15" rx="10" ry="14" transform="rotate(216 32 32)"/>
+        <ellipse cx="32" cy="15" rx="10" ry="14" transform="rotate(288 32 32)"/>
+      </g>
+      <circle cx="32" cy="32" r="6.5" fill="#f6c453"/>
+      <circle cx="32" cy="32" r="2.6" fill="#7a2a1a"/>
+    </svg>
+    <div class="signtext">
+      <p class="eyebrow">Daily Drop &middot; drinks bench</p>
+      <h1>Bar Spoon</h1>
+      <p class="pitch">Name your pours, say how it is mixed, and read the glass: final strength after dilution, alcohol in grams, standard drinks and a rough time to zero.</p>
+    </div>
+  </header>
+
+  <main class="bench">
+
+    <section class="panel" aria-labelledby="h-build">
+      <div class="panel-head">
+        <h2 id="h-build">The build</h2>
+        <button class="btn" id="surprise" type="button" title="Pick a classic at random (S)">Surprise me</button>
+      </div>
+
+      <div class="chips" id="chips" role="group" aria-label="Classic recipes"></div>
+
+      <div class="namebar">
+        <label for="drinkName">Drink</label>
+        <input id="drinkName" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Name this drink">
+      </div>
+
+      <div class="rows" id="rows"></div>
+      <button class="btn ghost" id="add" type="button">+ Add a pour</button>
+
+      <fieldset class="method">
+        <legend>How it is made</legend>
+        <div class="opts" id="methodOpts"></div>
+      </fieldset>
+
+      <div class="controls">
+        <label class="ctl">Glasses <span class="ctlval" id="scaleVal">&times;1</span>
+          <input type="range" id="scale" min="1" max="12" step="1" value="1">
+        </label>
+        <label class="ctl">Glass it goes in
+          <select id="glassSel"></select>
+        </label>
+        <label class="ctl">Body weight (kg)
+          <input type="number" id="weight" min="30" max="200" step="1" value="70" inputmode="numeric">
+        </label>
+        <label class="ctl">Body
+          <select id="sex">
+            <option value="m">Male</option>
+            <option value="f">Female</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-read">
+      <div class="panel-head">
+        <h2 id="h-read">The reading</h2>
+        <span class="drinktag" id="drinkTag"></span>
+      </div>
+
+      <div class="glasswrap">
+        <div class="glass">
+          <svg viewBox="0 0 200 306" role="img" aria-label="A glass that fills to show how much the drink makes">
+            <defs>
+              <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f6c453"/>
+                <stop offset="1" stop-color="#e24a2d"/>
+              </linearGradient>
+              <clipPath id="gclip"><path d="M42 50 L158 50 L138 282 Q100 296 62 282 Z"/></clipPath>
+            </defs>
+            <g clip-path="url(#gclip)">
+              <rect id="liquid" x="0" y="284" width="200" height="0" fill="url(#liq)"/>
+              <circle class="bub" cx="80" cy="240" r="4" fill="#fff" opacity=".5"/>
+              <circle class="bub" cx="118" cy="212" r="3" fill="#fff" opacity=".45"/>
+              <circle class="bub" cx="98" cy="256" r="2.5" fill="#fff" opacity=".5"/>
+            </g>
+            <path d="M42 50 L158 50 L138 282 Q100 296 62 282 Z" fill="none" stroke="#24150f" stroke-width="5" stroke-linejoin="round"/>
+            <ellipse cx="100" cy="50" rx="58" ry="8" fill="none" stroke="#24150f" stroke-width="5"/>
+            <text id="gvol" x="100" y="303" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#7a5b3f"></text>
+          </svg>
+        </div>
+        <div class="readout">
+          <div class="big"><span id="abvBig">&mdash;</span><span class="unit">% ABV</span></div>
+          <p id="abvNote">&nbsp;</p>
+        </div>
+      </div>
+
+      <p class="warn" id="warn" hidden></p>
+
+      <dl class="stats">
+        <div class="stat"><dt>In the glass</dt><dd id="sVol">&mdash;</dd></div>
+        <div class="stat"><dt>Water from ice</dt><dd id="sWater">&mdash;</dd></div>
+        <div class="stat"><dt>Alcohol</dt><dd id="sGrams">&mdash;</dd></div>
+        <div class="stat"><dt>US standard drinks</dt><dd id="sUS">&mdash;</dd></div>
+        <div class="stat"><dt>UK units</dt><dd id="sUK">&mdash;</dd></div>
+        <div class="stat"><dt>Calories (alcohol)</dt><dd id="sKcal">&mdash;</dd></div>
+        <div class="stat"><dt>Peak BAC, all of it</dt><dd id="sBAC">&mdash;</dd></div>
+        <div class="stat"><dt>Time to zero</dt><dd id="sHours">&mdash;</dd></div>
+      </dl>
+
+      <div class="actions">
+        <button class="btn coral" id="copy" type="button" title="Copy the recipe as text (C)">Copy recipe</button>
+        <button class="btn green" id="save" type="button">Save</button>
+        <button class="btn ghost" id="reset" type="button" title="Back to the starting drink (R)">Reset</button>
+      </div>
+
+      <div class="saved">
+        <h3>Saved drinks</h3>
+        <div class="savedlist" id="savedList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <details class="about">
+      <summary>What this is for</summary>
+      <p>Bar Spoon is a drink-building bench: list what goes in, pick how it is mixed, and it works out the strength after the ice has melted into it (a rough dilution figure for each method), the alcohol in grams, standard drinks and a rough time to zero. It is an estimate, not a breathalyser — never use it to decide whether to drive.</p>
+      <p>Keys: <kbd>S</kbd> surprise, <kbd>C</kbd> copy the recipe, <kbd>R</kbd> reset. Your pours are kept in this browser, so the page comes back the way you left it.</p>
+    </details>
+    <!-- psst: a toast is better typed than said -->
+    <span class="hint" title="some words are better typed than said" aria-hidden="true"><svg viewBox="0 0 40 32" width="34" height="28" fill="none" stroke="#5a3520" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12l-6 9z"/><path d="M12 14v11"/><path d="M8 26h8"/><path d="M22 5h12l-6 9z"/><path d="M28 14v11"/><path d="M24 26h8"/><path d="M18 8l4-2"/></svg></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'barspoon.state.v1';
+  var SKEY = 'barspoon.saved.v1';
+  var DIL = { neat:0, rocks:0.08, stirred:0.20, shaken:0.25, blended:0.30 };
+  var METHODS = [
+    ['neat','Neat','no ice'],
+    ['rocks','On the rocks','+8% water'],
+    ['stirred','Stirred','+20% water'],
+    ['shaken','Shaken','+25% water'],
+    ['blended','Blended','+30% water']
+  ];
+  var GLASSES = [
+    ['Coupe',150],['Nick & Nora',120],['Martini',200],['Rocks',300],
+    ['Highball',350],['Tiki mug',420],['Hurricane',450]
+  ];
+  var CLASSICS = [
+    { name:'Daiquiri', method:'shaken', glass:150, ing:[['White rum',50,40],['Lime juice',20,0],['Simple syrup',15,0]] },
+    { name:'Margarita', method:'shaken', glass:200, ing:[['Tequila',50,40],['Lime juice',20,0],['Triple sec',20,30]] },
+    { name:'Negroni', method:'stirred', glass:200, ing:[['Gin',30,43],['Campari',30,24],['Sweet vermouth',30,16]] },
+    { name:'Dry Martini', method:'stirred', glass:200, ing:[['Gin',60,43],['Dry vermouth',10,15]] },
+    { name:'Old Fashioned', method:'stirred', glass:300, ing:[['Bourbon',50,40],['Simple syrup',7,0],['Angostura',2,44]] },
+    { name:'Mojito', method:'rocks', glass:350, ing:[['White rum',45,40],['Lime juice',20,0],['Simple syrup',15,0],['Soda',60,0]] },
+    { name:'Whiskey Sour', method:'shaken', glass:200, ing:[['Bourbon',50,40],['Lemon juice',20,0],['Simple syrup',15,0],['Egg white',15,0]] },
+    { name:'Espresso Martini', method:'shaken', glass:200, ing:[['Vodka',40,40],['Espresso',30,0],['Coffee liqueur',20,20]] },
+    { name:'Aperol Spritz', method:'rocks', glass:350, ing:[['Prosecco',90,11],['Aperol',60,11],['Soda',30,0]] },
+    { name:'Paloma', method:'rocks', glass:350, ing:[['Tequila',45,40],['Grapefruit soda',90,0],['Lime juice',10,0]] },
+    { name:'Cuba Libre', method:'rocks', glass:350, ing:[['White rum',45,40],['Cola',90,0],['Lime juice',10,0]] },
+    { name:'Boulevardier', method:'stirred', glass:200, ing:[['Bourbon',30,40],['Campari',30,24],['Sweet vermouth',30,16]] },
+    { name:'Dark \u2019n\u2019 Stormy', method:'rocks', glass:350, ing:[['Dark rum',50,40],['Ginger beer',90,0],['Lime juice',10,0]] },
+    { name:'Gimlet', method:'shaken', glass:150, ing:[['Gin',50,43],['Lime cordial',20,0]] }
+  ];
+
+  var state, saved = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var rowsEl = $('rows'), chipsEl = $('chips'), methodOpts = $('methodOpts'),
+      glassSel = $('glassSel'), scaleEl = $('scale'), weightEl = $('weight'), sexEl = $('sex'),
+      nameEl = $('drinkName'), tagEl = $('drinkTag'), toastEl = $('toast');
+
+  function clamp(v, lo, hi){ return v < lo ? lo : v > hi ? hi : v; }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+
+  function fromClassic(c){
+    return {
+      name: c.name, method: c.method, glass: c.glass, scale: 1, weight: 70, sex: 'm',
+      ing: c.ing.map(function(r){ return { name: r[0], ml: r[1], abv: r[2] }; })
+    };
+  }
+  function defState(){ return fromClassic(CLASSICS[0]); }
+
+  function normalize(s){
+    var out = {};
+    out.name = String(s && s.name ? s.name : 'My drink').slice(0, 40);
+    out.method = (s && DIL.hasOwnProperty(s.method)) ? s.method : 'shaken';
+    out.glass = clamp(Math.round(+(s && s.glass) || 150), 60, 1000);
+    out.scale = clamp(Math.round(+(s && s.scale) || 1), 1, 12);
+    out.weight = clamp(Math.round(+(s && s.weight) || 70), 30, 200);
+    out.sex = (s && s.sex === 'f') ? 'f' : 'm';
+    out.ing = [];
+    if (s && Array.isArray(s.ing)) {
+      for (var i = 0; i < s.ing.length && i < 20; i++) {
+        var r = s.ing[i] || {};
+        out.ing.push({
+          name: String(r.name || 'Ingredient').slice(0, 24),
+          ml: clamp(Math.round(+r.ml || 0), 0, 120),
+          abv: clamp(Math.round(+r.abv || 0), 0, 60)
+        });
+      }
+    }
+    return out;
+  }
+
+  function loadState(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return normalize(JSON.parse(raw));
+    } catch (e) {}
+    return defState();
+  }
+  function persist(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function loadSaved(){
+    try {
+      var raw = localStorage.getItem(SKEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      saved = Array.isArray(arr) ? arr.slice(0, 30) : [];
+    } catch (e) { saved = []; }
+  }
+  function persistSaved(){
+    try { localStorage.setItem(SKEY, JSON.stringify(saved)); } catch (e) {}
+  }
+
+  function calc(){
+    var V0 = 0, alc = 0;
+    for (var i = 0; i < state.ing.length; i++) {
+      V0 += state.ing[i].ml;
+      alc += state.ing[i].ml * state.ing[i].abv / 100;
+    }
+    var d = DIL[state.method] || 0;
+    var water = V0 * d;
+    var finalV = V0 + water;
+    var abv = finalV > 0 ? alc / finalV * 100 : 0;
+    var preAbv = V0 > 0 ? alc / V0 * 100 : 0;
+    var grams = alc * 0.789 * state.scale;
+    var totalVol = finalV * state.scale;
+    var r = state.sex === 'f' ? 0.55 : 0.68;
+    var bac = grams / (state.weight * 1000 * r) * 100;
+    return {
+      empty: V0 <= 0,
+      V0: V0, water: water, finalV: finalV, totalVol: totalVol,
+      abv: abv, preAbv: preAbv, grams: grams,
+      us: grams / 14, uk: grams / 8, kcal: grams * 7,
+      bac: bac, hours: bac / 0.015,
+      fit: state.glass > 0 ? totalVol / state.glass : 0
+    };
+  }
+
+  /* ---------- building the controls ---------- */
+
+  function fillRange(el){
+    var min = +el.min || 0, max = +el.max || 100;
+    var pct = max > min ? (el.value - min) / (max - min) * 100 : 0;
+    el.style.setProperty('--p', pct + '%');
+  }
+
+  function buildChips(){
+    chipsEl.innerHTML = '';
+    CLASSICS.forEach(function(c, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = c.name;
+      b.setAttribute('aria-pressed', state.name === c.name ? 'true' : 'false');
+      b.addEventListener('click', function(){ applyClassic(CLASSICS[i]); });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function buildMethods(){
+    methodOpts.innerHTML = '';
+    METHODS.forEach(function(m){
+      var lab = document.createElement('label');
+      lab.innerHTML = '<input type="radio" name="method" value="' + m[0] + '">' +
+        '<span>' + m[1] + ' <small>' + m[2] + '</small></span>';
+      methodOpts.appendChild(lab);
+    });
+    methodOpts.addEventListener('change', function(e){
+      if (e.target && e.target.name === 'method') {
+        state.method = e.target.value;
+        update();
+      }
+    });
+  }
+
+  function buildGlasses(){
+    glassSel.innerHTML = '';
+    GLASSES.forEach(function(g){
+      var o = document.createElement('option');
+      o.value = g[1];
+      o.textContent = g[0] + ' \u2014 ' + g[1] + ' ml';
+      glassSel.appendChild(o);
+    });
+  }
+
+  function renderRows(){
+    rowsEl.innerHTML = '';
+    if (!state.ing.length) {
+      rowsEl.innerHTML = '<p class="empty">No pours yet. Add one below, or pick a classic above.</p>';
+      return;
+    }
+    state.ing.forEach(function(r, i){
+      var row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.i = i;
+      row.innerHTML =
+        '<input class="nm" type="text" maxlength="24" value="' + esc(r.name) + '" aria-label="Ingredient ' + (i + 1) + ' name">' +
+        '<div class="slide ml"><input type="range" class="mlr" min="0" max="120" step="1" value="' + r.ml + '" aria-label="' + esc(r.name) + ' volume in millilitres"><span class="val">' + r.ml + ' ml</span></div>' +
+        '<div class="slide abv"><input type="range" class="abvr" min="0" max="60" step="1" value="' + r.abv + '" aria-label="' + esc(r.name) + ' strength in percent"><span class="val">' + r.abv + '%</span></div>' +
+        '<button class="del" type="button" aria-label="Remove ' + esc(r.name) + '" title="Remove">\u00d7</button>';
+      rowsEl.appendChild(row);
+      fillRange(row.querySelector('.mlr'));
+      fillRange(row.querySelector('.abvr'));
+    });
+  }
+
+  function syncControls(){
+    nameEl.value = state.name;
+    scaleEl.value = state.scale;
+    weightEl.value = state.weight;
+    sexEl.value = state.sex;
+    glassSel.value = String(state.glass);
+    if (glassSel.value !== String(state.glass)) glassSel.value = '150';
+    var radios = methodOpts.querySelectorAll('input[name="method"]');
+    for (var i = 0; i < radios.length; i++) radios[i].checked = (radios[i].value === state.method);
+    fillRange(scaleEl);
+    $('scaleVal').textContent = '\u00d7' + state.scale;
+    tagEl.textContent = state.name;
+  }
+
+  function applyClassic(c){
+    var keepScale = state.scale, keepW = state.weight, keepSex = state.sex;
+    state = fromClassic(c);
+    state.scale = keepScale; state.weight = keepW; state.sex = keepSex;
+    renderRows(); syncControls(); buildChips(); update();
+  }
+
+  /* ---------- the reading ---------- */
+
+  function fmtTime(h){
+    if (!isFinite(h) || h <= 0) return '0 min';
+    var mins = Math.round(h * 60);
+    var hh = Math.floor(mins / 60), mm = mins % 60;
+    if (hh === 0) return mm + ' min';
+    return hh + ' h ' + (mm < 10 ? '0' + mm : mm) + ' min';
+  }
+
+  function update(){
+    var c = calc();
+
+    // glass fill
+    var pct = c.empty ? 0 : clamp(c.fit, 0, 1);
+    var h = pct * 222;
+    var rect = $('liquid');
+    rect.setAttribute('y', String(284 - h));
+    rect.setAttribute('height', String(h));
+    $('gvol').textContent = state.glass + ' ml glass';
+
+    // the big number
+    $('abvBig').textContent = c.empty ? '\u2014' : c.abv.toFixed(1);
+    if (c.empty) {
+      $('abvNote').textContent = 'Your glass is empty \u2014 add a pour or pick a classic.';
+    } else if (c.abv < 0.05) {
+      $('abvNote').textContent = 'No alcohol in this one. Before dilution it was ' + c.preAbv.toFixed(1) + '%.';
+    } else {
+      $('abvNote').textContent = 'Before the ice melts in: ' + c.preAbv.toFixed(1) + '% \u00b7 ' +
+        Math.round(c.finalV) + ' ml per glass' + (state.scale > 1 ? ' \u00b7 \u00d7' + state.scale + ' = ' + Math.round(c.totalVol) + ' ml' : '');
+    }
+
+    // overflow warning
+    var warn = $('warn');
+    if (!c.empty && c.fit > 1.001) {
+      warn.hidden = false;
+      warn.textContent = 'Overflows the ' + state.glass + ' ml glass by ' + Math.round(c.totalVol - state.glass) + ' ml \u2014 pick a bigger glass or fewer glasses.';
+    } else {
+      warn.hidden = true;
+    }
+
+    // stats
+    if (c.empty) {
+      ['sVol','sWater','sGrams','sUS','sUK','sKcal','sBAC','sHours'].forEach(function(id){ $(id).textContent = '\u2014'; });
+    } else {
+      $('sVol').textContent = Math.round(c.totalVol) + ' ml';
+      $('sWater').textContent = Math.round(c.water * state.scale) + ' ml';
+      $('sGrams').textContent = c.grams.toFixed(1) + ' g';
+      $('sUS').textContent = c.us.toFixed(1);
+      $('sUK').textContent = c.uk.toFixed(1);
+      $('sKcal').textContent = Math.round(c.kcal) + ' kcal';
+      $('sBAC').textContent = c.bac.toFixed(3) + '%';
+      $('sHours').textContent = fmtTime(c.hours);
+    }
+
+    tagEl.textContent = state.name || 'Unnamed';
+    persist();
+  }
+
+  /* ---------- recipe text ---------- */
+
+  function methodLabel(m){
+    for (var i = 0; i < METHODS.length; i++) if (METHODS[i][0] === m) return METHODS[i][1];
+    return m;
+  }
+
+  function recipeText(){
+    var c = calc(), L = [];
+    L.push('Bar Spoon \u2014 ' + (state.name || 'My drink'));
+    L.push('Glasses: ' + state.scale + '  \u00b7  Glass: ' + state.glass + ' ml');
+    state.ing.forEach(function(r){ L.push('\u2022 ' + r.name + ' \u2014 ' + r.ml + ' ml @ ' + r.abv + '%'); });
+    L.push('Method: ' + methodLabel(state.method) + ' (about +' + Math.round((DIL[state.method] || 0) * 100) + '% water from ice)');
+    if (!c.empty) {
+      L.push('Per glass: ' + Math.round(c.finalV) + ' ml at ' + c.abv.toFixed(1) + '% ABV');
+      L.push('Whole batch: ' + Math.round(c.totalVol) + ' ml, ' + c.grams.toFixed(1) + ' g alcohol \u2014 ' +
+             c.us.toFixed(1) + ' US standard drinks, ' + c.uk.toFixed(1) + ' UK units, ' + Math.round(c.kcal) + ' kcal');
+      L.push('Peak BAC if one person drinks it all (' + state.weight + ' kg, ' + (state.sex === 'f' ? 'female' : 'male') + '): ' + c.bac.toFixed(3) + '%');
+    }
+    return L.join('\n');
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+
+  function copyRecipe(){
+    var text = recipeText();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast('Recipe copied to the clipboard.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ toast('Recipe copied to the clipboard.'); }, fallback);
+    } else fallback();
+  }
+
+  /* ---------- saved drinks ---------- */
+
+  function renderSaved(){
+    var el = $('savedList');
+    el.innerHTML = '';
+    if (!saved.length) {
+      el.innerHTML = '<p class="empty">Nothing saved yet \u2014 hit Save to keep this one.</p>';
+      return;
+    }
+    saved.forEach(function(item, i){
+      var wrap = document.createElement('span');
+      wrap.className = 'saveditem';
+      wrap.innerHTML = '<button type="button" class="loadbtn" title="Load this drink">' + esc(item.name) + '</button>' +
+        '<button type="button" class="rm" aria-label="Delete ' + esc(item.name) + '" title="Delete">\u00d7</button>';
+      wrap.querySelector('.loadbtn').addEventListener('click', function(){
+        state = normalize(item);
+        renderRows(); syncControls(); buildChips(); update();
+        toast('Loaded \u201c' + item.name + '\u201d.');
+      });
+      wrap.querySelector('.rm').addEventListener('click', function(){
+        saved.splice(i, 1); persistSaved(); renderSaved();
+      });
+      el.appendChild(wrap);
+    });
+  }
+
+  function saveRecipe(){
+    var name = (state.name || '').trim() || 'My drink';
+    var snap = normalize(state);
+    snap.name = name;
+    var at = -1;
+    for (var i = 0; i < saved.length; i++) if (saved[i].name === name) at = i;
+    if (at >= 0) saved[at] = snap; else saved.unshift(snap);
+    if (saved.length > 30) saved.length = 30;
+    persistSaved(); renderSaved();
+    toast('Saved \u201c' + name + '\u201d.');
+  }
+
+  /* ---------- events ---------- */
+
+  rowsEl.addEventListener('input', function(e){
+    var row = e.target.closest('.row');
+    if (!row) return;
+    var i = +row.dataset.i, r = state.ing[i];
+    if (!r) return;
+    if (e.target.classList.contains('nm')) {
+      r.name = e.target.value.slice(0, 24);
+      return;
+    }
+    if (e.target.classList.contains('mlr')) {
+      r.ml = +e.target.value;
+      e.target.nextElementSibling.textContent = r.ml + ' ml';
+      fillRange(e.target);
+      update();
+    } else if (e.target.classList.contains('abvr')) {
+      r.abv = +e.target.value;
+      e.target.nextElementSibling.textContent = r.abv + '%';
+      fillRange(e.target);
+      update();
+    }
+  });
+
+  rowsEl.addEventListener('click', function(e){
+    var del = e.target.closest('.del');
+    if (!del) return;
+    var row = del.closest('.row');
+    var i = +row.dataset.i;
+    state.ing.splice(i, 1);
+    renderRows(); update();
+  });
+
+  $('add').addEventListener('click', function(){
+    if (state.ing.length >= 12) { toast('Twelve pours is plenty for one glass.'); return; }
+    state.ing.push({ name: 'Ingredient ' + (state.ing.length + 1), ml: 20, abv: 0 });
+    renderRows();
+    var last = rowsEl.lastElementChild;
+    if (last) { var nm = last.querySelector('.nm'); if (nm) { nm.focus(); nm.select(); } }
+    update();
+  });
+
+  nameEl.addEventListener('input', function(){
+    state.name = nameEl.value.slice(0, 40);
+    update(); buildChips();
+  });
+
+  scaleEl.addEventListener('input', function(){
+    state.scale = clamp(+scaleEl.value || 1, 1, 12);
+    $('scaleVal').textContent = '\u00d7' + state.scale;
+    fillRange(scaleEl);
+    update();
+  });
+  glassSel.addEventListener('change', function(){ state.glass = clamp(+glassSel.value || 150, 60, 1000); update(); });
+  weightEl.addEventListener('input', function(){ state.weight = clamp(Math.round(+weightEl.value) || 70, 30, 200); update(); });
+  weightEl.addEventListener('blur', function(){ weightEl.value = state.weight; });
+  sexEl.addEventListener('change', function(){ state.sex = sexEl.value === 'f' ? 'f' : 'm'; update(); });
+
+  $('copy').addEventListener('click', copyRecipe);
+  $('save').addEventListener('click', saveRecipe);
+  $('reset').addEventListener('click', function(){
+    var keepScale = 1;
+    state = defState();
+    state.scale = keepScale;
+    renderRows(); syncControls(); buildChips(); update();
+    toast('Back to the Daiquiri.');
+  });
+
+  $('surprise').addEventListener('click', function(){
+    var pick = CLASSICS[Math.floor(Math.random() * CLASSICS.length)];
+    for (var tries = 0; tries < 8 && pick.name === state.name; tries++) {
+      pick = CLASSICS[Math.floor(Math.random() * CLASSICS.length)];
+    }
+    applyClassic(pick);
+    toast('Tonight: ' + pick.name + '.');
+  });
+
+  /* ---------- keyboard + one small secret ---------- */
+
+  var buf = '';
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    var inField = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    if (inField || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!e.key || e.key.length !== 1) return;
+    var ch = e.key.toLowerCase();
+    buf = (buf + ch).slice(-16);
+    if (buf.slice(-6) === 'kanpai') { buf = ''; egg(); return; }
+    if (ch === 's') { $('surprise').click(); }
+    else if (ch === 'c') { copyRecipe(); }
+    else if (ch === 'r') { $('reset').click(); }
+  });
+
+  function egg(){
+    document.body.classList.add('egg');
+    setTimeout(function(){ document.body.classList.remove('egg'); }, 2600);
+    toast('Kanpai! The ice is on the house.');
+    var box = document.createElement('div');
+    box.className = 'confetti';
+    var cols = ['#e24a2d', '#f6c453', '#2e5d43', '#0e7b78', '#fff8e9'];
+    for (var i = 0; i < 46; i++) {
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.background = cols[i % cols.length];
+      p.style.animationDuration = (1.4 + Math.random() * 1.4) + 's';
+      p.style.animationDelay = (Math.random() * 0.5) + 's';
+      p.style.borderRadius = Math.random() < 0.4 ? '50%' : '3px';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 3400);
+  }
+
+  /* ---------- go ---------- */
+
+  state = loadState();
+  loadSaved();
+  buildChips();
+  buildMethods();
+  buildGlasses();
+  renderRows();
+  syncControls();
+  renderSaved();
+  update();
+})();
+</script>
+</body>
+</html>

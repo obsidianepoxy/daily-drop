@@ -1224,5 +1224,18 @@
    "Gilda Display",
    "Tenor Sans"
   ]
+ },
+ {
+  "slug": "bar-spoon",
+  "title": "Bar Spoon — how strong is your drink?",
+  "blurb": "List the pours, choose neat, stirred, shaken or blended, and the glass fills: final strength after dilution, alcohol in grams, standard drinks, a rough time to zero and a saved shelf of recipes.",
+  "category": "drinks",
+  "theme": "tiki-carved-sign-bamboo-and-hibiscus",
+  "date": "2027-01-02",
+  "file": "drops/bar-spoon/index.html",
+  "fonts": [
+   "Modak",
+   "Plus Jakarta Sans"
+  ]
  }
 ]
