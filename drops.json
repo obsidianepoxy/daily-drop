@@ -1158,5 +1158,18 @@
    "Permanent Marker",
    "Workbench"
   ]
+ },
+ {
+  "slug": "gearbox",
+  "title": "Gearbox — build a gear train, read the output",
+  "blurb": "Tap gears from the rack and mesh them in a row: set a drive speed and the bench works out every shaft's rpm, the overall ratio, the torque multiplier and the shaft span in millimetres — plus the closest pair of gears for a speed you want.",
+  "category": "machines",
+  "theme": "charcoal-machine-bay-with-lime-readout",
+  "date": "2027-01-02",
+  "file": "drops/gearbox/index.html",
+  "fonts": [
+   "Russo One",
+   "Urbanist"
+  ]
  }
 ]
