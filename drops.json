@@ -1278,5 +1278,18 @@
    "Fira Sans Condensed",
    "Fira Sans"
   ]
+ },
+ {
+  "slug": "brilliant",
+  "title": "Brilliant — what a round brilliant's angles do to its light",
+  "blurb": "Drag the crown, pavilion and table and the cross-section redraws while a ray trace follows light into the stone and counts what comes back out; each proportion is checked against the published ideal ranges, with a saved ledger and a report to copy, export or save as PNG.",
+  "category": "gemmology",
+  "theme": "holographic-foil-assay-slab",
+  "date": "2027-01-02",
+  "file": "drops/brilliant/index.html",
+  "fonts": [
+   "Tilt Prism",
+   "Anek Latin"
+  ]
  }
 ]
