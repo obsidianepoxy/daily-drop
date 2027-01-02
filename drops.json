@@ -1237,5 +1237,18 @@
    "Modak",
    "Plus Jakarta Sans"
   ]
+ },
+ {
+  "slug": "wet-mix",
+  "title": "Wet Mix — what two pigments really make",
+  "blurb": "Pick up to four tubes from the rack and drag the parts: a reflectance-curve mixing model turns the slab the colour they actually make, with the spectrum, hex, saved swatches and a PNG or JSON export.",
+  "category": "paint",
+  "theme": "gesso-slab-in-studio-light",
+  "date": "2027-01-02",
+  "file": "drops/wet-mix/index.html",
+  "fonts": [
+   "Rozha One",
+   "Epilogue"
+  ]
  }
 ]
