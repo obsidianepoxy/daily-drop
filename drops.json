@@ -1291,5 +1291,18 @@
    "Tilt Prism",
    "Anek Latin"
   ]
+ },
+ {
+  "slug": "catenoid",
+  "title": "Catenoid — the soap film between two rings",
+  "blurb": "Set two rings and the gap between them: it solves the soap film that spans them, draws it in 3D, and says whether the film holds, turns metastable or snaps.",
+  "category": "physics",
+  "theme": "iridescent-soap-film-on-ink",
+  "date": "2027-01-02",
+  "fonts": [
+   "Nabla",
+   "Gantari"
+  ],
+  "file": "drops/catenoid/index.html"
  }
 ]
