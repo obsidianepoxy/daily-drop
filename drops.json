@@ -1343,5 +1343,18 @@
       "Zen Dots",
       "Wix Madefor Display"
     ]
+  },
+  {
+    "slug": "marlinspike",
+    "title": "Marlinspike — which knot, and what it holds",
+    "blurb": "Pick a knot for the job, read how to tie it, and see what the knot costs your rope — then pull on it until it parts.",
+    "category": "knots",
+    "theme": "rope-locker deep green and copper",
+    "date": "2027-01-02",
+    "file": "drops/marlinspike/index.html",
+    "fonts": [
+      "Chonburi",
+      "Asap"
+    ]
   }
 ]

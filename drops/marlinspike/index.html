@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marlinspike — which knot, and what it holds</title>
+<meta name="description" content="Marlinspike is a knot bench: choose a knot for the job, read how to tie it, set your rope and see what the knot leaves you, then pull on it until it parts.">
+<meta name="theme-color" content="#0c1512">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1512'/%3E%3Cpath d='M8 23 C8 9 24 9 24 23' fill='none' stroke='%23d8914a' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='23' r='2.6' fill='%23f0e7d2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Asap:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Chonburi&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --bg:#0c1512;
+    --panel:#132019;
+    --panel2:#1a2c23;
+    --ink:#f0e7d2;
+    --soft:#a9b8a8;
+    --faint:#71897c;
+    --copper:#d8914a;
+    --copper2:#f3b877;
+    --line:rgba(240,231,210,.14);
+    --disp:"Chonburi",Georgia,"Times New Roman",serif;
+    --body:"Asap",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  body{
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(70% 46% at 88% -8%, rgba(216,145,74,.20), transparent 62%),
+      radial-gradient(56% 44% at 2% 106%, rgba(143,191,159,.12), transparent 62%),
+      radial-gradient(rgba(240,231,210,.05) 1px, transparent 1px);
+    background-size:auto, auto, 22px 22px;
+    background-repeat:no-repeat, no-repeat, repeat;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15.5px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .wrap{ max-width:1120px; margin:0 auto; padding:clamp(16px,3vw,34px) clamp(14px,3vw,30px) 30px; }
+
+  /* ---------- masthead ---------- */
+  .top{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px; }
+  h1{
+    font-family:var(--disp); font-weight:400;
+    font-size:clamp(40px,9vw,78px); line-height:.94; margin:0; letter-spacing:.005em;
+  }
+  h1 em{ font-style:normal; color:var(--copper); }
+  .tag{ margin:10px 0 0; max-width:46ch; color:var(--soft); font-size:15px; line-height:1.45; }
+
+  /* ---------- job chips ---------- */
+  .jobs{ margin-top:22px; display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+  .jobs .lab{ font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--faint); margin-right:4px; }
+  .job{
+    font:inherit; font-size:12.5px; color:var(--soft);
+    background:rgba(240,231,210,.04); border:1px solid var(--line); border-radius:999px;
+    padding:5px 12px; cursor:pointer; touch-action:manipulation;
+  }
+  .job:hover{ border-color:var(--copper); color:var(--ink); }
+  .job.on{ background:var(--copper); border-color:var(--copper); color:#1a1206; font-weight:600; }
+  .why{ margin:9px 0 0; min-height:1.3em; font-size:13px; color:var(--faint); }
+
+  /* ---------- bench ---------- */
+  .bench{ display:grid; grid-template-columns:252px minmax(0,1fr); gap:16px; margin-top:16px; align-items:start; }
+
+  .rack{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 10px 12px; min-width:0; }
+  .rack h2{ margin:0 0 10px 6px; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--copper); font-weight:600; }
+  .racklist{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .kbtn{
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px; width:100%;
+    font:inherit; font-size:14.5px; text-align:left; color:var(--soft); background:none;
+    border:0; border-left:3px solid transparent; border-radius:0 9px 9px 0;
+    padding:7px 8px 7px 10px; cursor:pointer; touch-action:manipulation;
+  }
+  .kbtn:hover{ color:var(--ink); background:rgba(240,231,210,.05); }
+  .kbtn.on{ color:var(--ink); background:rgba(216,145,74,.15); border-left-color:var(--copper); }
+  .kbtn .kf{ font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); }
+  .kbtn.on .kf{ color:var(--copper); }
+  .eggNote{ margin:12px 6px 0; padding-left:10px; border-left:3px solid var(--copper); font-size:12.5px; line-height:1.5; color:var(--soft); }
+
+  .desk{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; overflow:hidden;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:18px; padding:4px 4px 0;
+  }
+  .stage svg{ display:block; width:100%; height:auto; }
+  .sthead{ position:absolute; left:16px; top:13px; right:16px; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; pointer-events:none; }
+  .sttitle{ font-family:var(--disp); font-size:clamp(19px,3.2vw,26px); line-height:1.05; color:var(--ink); }
+  .stfam{ font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--copper); }
+  .cap{ margin:0; padding:6px 14px 12px; font-size:12.5px; line-height:1.45; color:var(--faint); }
+
+  .rope{ fill:none; stroke:url(#ropeGrad); stroke-width:16; stroke-linecap:round; stroke-linejoin:round; }
+  .twist{ fill:none; stroke:#9b8455; stroke-width:2.4; stroke-dasharray:2 9; stroke-linecap:round; }
+  #ropeL,#ropeR,#knotG{ transform-box:view-box; transform-origin:300px 160px;
+    transition:transform .5s cubic-bezier(.25,1.35,.45,1), opacity .25s ease; }
+  svg.snapped #ropeL{ transform:translate(-18px,38px) rotate(-6deg); }
+  svg.snapped #ropeR{ transform:translate(46px,32px) rotate(8deg); }
+  svg.snapped #knotG{ opacity:0; transform:scale(.5); }
+  #snapWord{ opacity:0; transition:opacity .18s ease; font-family:var(--disp); font-size:46px; fill:var(--copper); letter-spacing:.06em; }
+  svg.snapped #snapWord{ opacity:1; }
+
+  /* ---------- cards ---------- */
+  .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px 16px 18px; min-width:0; }
+  .card h3{ margin:0 0 12px; font-family:var(--disp); font-weight:400; font-size:19px; letter-spacing:.01em; color:var(--copper2); }
+
+  .stepnav{ display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+  .stepnum{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); }
+  .steptext{ margin:0 0 14px; font-size:18px; line-height:1.45; min-height:3.9em; }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; }
+  .dot{ width:26px; height:8px; padding:0; border:0; border-radius:4px; background:rgba(240,231,210,.16); cursor:pointer; touch-action:manipulation; }
+  .dot.done{ background:rgba(216,145,74,.42); }
+  .dot.on{ background:var(--copper); }
+  .dot:focus-visible{ outline:2px solid var(--copper2); outline-offset:3px; }
+  .note{ margin:14px 0 0; padding-left:11px; border-left:3px solid var(--copper); font-size:13px; line-height:1.55; color:var(--soft); }
+
+  /* ---------- controls ---------- */
+  .field{ display:flex; flex-direction:column; gap:5px; margin-bottom:10px; }
+  .field > label{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .field output{ color:var(--copper2); font-weight:600; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+  select,input[type=number]{
+    font:inherit; font-size:15px; color:var(--ink); background:var(--panel2);
+    border:1px solid var(--line); border-radius:9px; padding:8px 10px; width:100%;
+  }
+  select:focus-visible,input:focus-visible{ outline:2px solid var(--copper); outline-offset:1px; }
+  input[type=range]{ width:100%; height:26px; accent-color:var(--copper); margin:0; }
+  input[type=range]:disabled{ opacity:.35; }
+  .pair{ display:grid; grid-template-columns:1fr 96px; gap:8px; align-items:center; }
+  .matnote{ margin:-4px 0 12px; font-size:12.5px; line-height:1.45; color:var(--faint); }
+
+  .nums{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0 12px; }
+  .num{ background:rgba(240,231,210,.04); border:1px solid var(--line); border-radius:11px; padding:9px 11px; }
+  .num .k{ display:block; margin:0; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); }
+  .num .v{ display:block; margin:0; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .num.hi .v{ color:var(--copper2); }
+
+  .verdict{ margin:12px 0 0; padding-left:11px; border-left:3px solid var(--copper); font-size:13.5px; line-height:1.5; color:var(--soft); min-height:3em; }
+  .verdict.bad{ color:#ffb9a6; border-left-color:#e2674f; }
+
+  .tools{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .btn{
+    font:inherit; font-size:13.5px; font-weight:600; color:var(--ink);
+    background:rgba(240,231,210,.05); border:1px solid var(--line); border-radius:10px;
+    padding:9px 14px; cursor:pointer; touch-action:manipulation;
+  }
+  .btn:hover{ border-color:var(--copper); color:var(--copper2); }
+  .btn:focus-visible{ outline:2px solid var(--copper2); outline-offset:2px; }
+  .btn:disabled{ opacity:.35; cursor:default; }
+  .btn:disabled:hover{ border-color:var(--line); color:var(--ink); }
+  .stepbtn{ padding:6px 12px; font-size:15px; line-height:1; }
+  .spacer{ flex:1 1 auto; }
+
+  /* ---------- foot ---------- */
+  footer{
+    margin-top:24px; padding-top:14px; border-top:1px solid var(--line);
+    display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px 20px; font-size:13px; color:var(--soft);
+  }
+  footer a{ color:var(--ink); text-decoration:none; border-bottom:1px solid var(--copper); padding-bottom:2px; white-space:nowrap; }
+  footer a:hover,footer a:focus-visible{ color:var(--copper2); }
+  .about{ flex:1 1 380px; margin:0; font-size:12.5px; line-height:1.55; color:var(--faint); }
+  .tail{
+    flex:none; align-self:center; display:inline-flex; align-items:center; justify-content:center;
+    padding:6px 8px; border:0; border-radius:8px; background:transparent; color:rgba(240,231,210,.22);
+    cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  }
+  .tail:hover{ color:var(--copper); }
+  .tail:focus-visible{ outline:2px solid var(--copper); outline-offset:2px; }
+
+  #toast{
+    position:fixed; left:50%; bottom:20px; z-index:60;
+    transform:translate(-50%,18px); opacity:0; pointer-events:none;
+    background:var(--copper); color:#1a1206; font-weight:600; font-size:13.5px;
+    padding:9px 18px; border-radius:999px; transition:opacity .2s ease, transform .2s ease;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:860px){
+    .bench{ grid-template-columns:1fr; }
+    .rack{ padding:12px 10px; }
+    .rack h2{ margin-left:2px; }
+    .racklist{ flex-direction:row; gap:6px; overflow-x:auto; max-width:100%; padding-bottom:4px; scrollbar-width:thin; }
+    .kbtn{ width:auto; white-space:nowrap; border-left:0; border-bottom:3px solid transparent; border-radius:9px 9px 0 0; padding:7px 11px; }
+    .kbtn.on{ border-left-color:transparent; border-bottom-color:var(--copper); }
+    .kbtn .kf{ display:none; }
+    .cols{ grid-template-columns:1fr; }
+  }
+  @media (max-width:520px){
+    .steptext{ font-size:16.5px; min-height:4.6em; }
+    .nums{ grid-template-columns:1fr 1fr; }
+    .num .v{ font-size:17px; }
+    .pair{ grid-template-columns:1fr 84px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    #ropeL,#ropeR,#knotG,#snapWord,#toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Marlin<em>spike</em></h1>
+      <p class="tag">Pick a knot, read how to tie it, set your rope, then pull on it until it parts.</p>
+    </div>
+    <button class="btn" id="surprise" type="button">Surprise me</button>
+  </header>
+
+  <div class="jobs" id="jobs"></div>
+  <p class="why" id="why"></p>
+
+  <main class="bench">
+    <aside class="rack" aria-label="Knots">
+      <h2>The rack</h2>
+      <div class="racklist" id="knotList"></div>
+      <p class="eggNote" id="eggNote" hidden>You pulled the tail. The Gordian knot is in the rack now — and it has no efficiency figure at all.</p>
+    </aside>
+
+    <section class="desk">
+      <div class="stage">
+        <div class="sthead"><span class="sttitle" id="stTitle"></span><span class="stfam" id="stFam"></span></div>
+        <svg id="stage" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="Knot schematic">
+          <defs>
+            <linearGradient id="ropeGrad" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="210">
+              <stop offset="0" stop-color="#fbf2da"/>
+              <stop offset=".55" stop-color="#e3d3ab"/>
+              <stop offset="1" stop-color="#a98f58"/>
+            </linearGradient>
+          </defs>
+          <circle cx="20" cy="160" r="14" fill="none" stroke="#d8914a" stroke-width="5"/>
+          <g id="ropeL"><path class="rope" d="M30 160 H300"/><path class="twist" d="M30 160 H300"/></g>
+          <g id="ropeR"><path class="rope" d="M300 160 H592"/><path class="twist" d="M300 160 H592"/></g>
+          <g id="knotG"></g>
+          <path d="M566 138 L590 160 L566 182" fill="none" stroke="#d8914a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text id="snapWord" x="300" y="98" text-anchor="middle">SNAP</text>
+        </svg>
+        <p class="cap" id="stWhat"></p>
+      </div>
+
+      <div class="cols">
+        <section class="card">
+          <h3>How to tie it</h3>
+          <div class="stepnav">
+            <button class="btn stepbtn" id="prev" type="button" aria-label="Previous step">&larr;</button>
+            <span class="stepnum" id="stepNum">Step 1</span>
+            <button class="btn stepbtn" id="next" type="button" aria-label="Next step">&rarr;</button>
+            <span class="spacer"></span>
+          </div>
+          <p class="steptext" id="stepText"></p>
+          <div class="dots" id="dots"></div>
+          <p class="note" id="knote"></p>
+        </section>
+
+        <section class="card">
+          <h3>Will it hold?</h3>
+          <div class="field">
+            <label for="material">Rope</label>
+            <select id="material"></select>
+          </div>
+          <p class="matnote" id="matNote"></p>
+          <div class="field">
+            <label for="diamRange">Diameter <output id="diamOut">10 mm</output></label>
+            <div class="pair">
+              <input id="diamRange" type="range" min="2" max="26" step="0.5" value="10" aria-label="Rope diameter in millimetres">
+              <input id="diamNum" type="number" min="2" max="40" step="0.5" value="10" inputmode="decimal">
+            </div>
+          </div>
+          <div class="field">
+            <label for="sf">Safety factor</label>
+            <select id="sf"></select>
+          </div>
+          <dl class="nums">
+            <div class="num"><dt class="k">Rope rated</dt><dd class="v" id="mbs">&mdash;</dd></div>
+            <div class="num"><dt class="k">Knot keeps</dt><dd class="v" id="effv">&mdash;</dd></div>
+            <div class="num hi"><dt class="k">Knot strength</dt><dd class="v" id="ks">&mdash;</dd></div>
+            <div class="num hi"><dt class="k">Safe load</dt><dd class="v" id="swl">&mdash;</dd></div>
+          </dl>
+          <div class="field">
+            <label for="load">Pull on it <output id="loadOut">0 kN</output></label>
+            <input id="load" type="range" min="0" max="120" step="1" value="0">
+          </div>
+          <p class="verdict" id="verdict" aria-live="polite"></p>
+          <div class="tools">
+            <button class="btn" id="slack" type="button">Back to slack</button>
+            <button class="btn" id="copy" type="button">Copy knot card</button>
+            <button class="btn" id="png" type="button">Save PNG</button>
+            <button class="btn" id="reset" type="button">Reset</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="../../index.html">&larr; all drops</a>
+    <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    <p class="about">What it is for: choose a knot for the job, read the tying steps, then see what the knot costs you — rope rating &times; knot efficiency &divide; safety factor. The figures are typical values for new, dry rope and well-dressed knots; a rope maker's own rating wins, and anything that holds a person needs proper training.</p>
+    <button class="tail" id="tail" type="button" title="a loose end — pull it" aria-label="a loose rope end">
+      <svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="M2 12 H25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M25 12 C 31 12 31 5 38 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+    });
+  }
+
+  var FAM = { loop:'Loop', hitch:'Hitch', bend:'Bend', stopper:'Stopper' };
+
+  var MATERIALS = [
+    { id:'nylon', name:'Nylon', k:0.22, note:'Stretches and takes shock. The climbing rope.' },
+    { id:'polyester', name:'Polyester', k:0.19, note:'Low stretch, holds up in sun and water. Sheets and halyards.' },
+    { id:'polypropylene', name:'Polypropylene', k:0.13, note:'Floats, cheap, weakens in sunlight. Dinghy and tow lines.' },
+    { id:'dyneema', name:'Dyneema (HMPE)', k:0.45, note:'Very strong for its weight — and it hates knots. The knot figure above is already cut by a fifth.' },
+    { id:'manila', name:'Manila (hemp)', k:0.045, note:'Natural fibre, traditional and cheap. Rot and sun take their toll.' },
+    { id:'cotton', name:'Cotton', k:0.025, note:'Sash cord and curtain cord. Kind to hands, low strength.' }
+  ];
+
+  var SFS = [
+    { v:3, label:'3 — light duty, nothing at stake' },
+    { v:5, label:'5 — people, with training' },
+    { v:7, label:'7 — hauling and rescue' },
+    { v:10, label:'10 — rigging over a head' }
+  ];
+
+  var KNOTS = [
+    {
+      id:'bowline', name:'Bowline', family:'loop', eff:65,
+      what:'A fixed loop at the end of a rope that will not close up around what it holds.',
+      steps:[
+        'Lay the rope out with the working end towards you. Make a small loop in the standing part, with the end pointing up through it.',
+        'Bring the working end up through that loop from underneath.',
+        'Take the working end around the back of the standing part.',
+        'Bring it back down through the loop, beside its own strand.',
+        'Hold the working end and pull the standing part to set it, then finish the end with a stopper so it cannot shake loose.'
+      ],
+      note:'Easy to undo after a hard pull, which is why boats trust it — but it can loosen when the rope goes slack. Add a stopper.'
+    },
+    {
+      id:'figure-eight-loop', name:'Figure-eight loop', family:'loop', eff:78,
+      what:'The loop to trust under load: it keeps most of the rope\u2019s strength and still comes apart afterwards.',
+      steps:[
+        'Make a loop in the rope about an arm\u2019s length from the end.',
+        'Take the working end around the standing part and back through the loop — the rope now traces a figure of eight.',
+        'Pull the end through to bring the loop to the size you want.',
+        'Tighten by pulling the standing part and the loop together. Check the two strands lie parallel, with no crosses.',
+        'To tie into a harness, re-thread the same path back through the knot instead of making it in a single strand.'
+      ],
+      note:'Retains roughly three quarters of the rope\u2019s rating and is the standard tie-in loop for climbing.'
+    },
+    {
+      id:'alpine-butterfly', name:'Alpine butterfly', family:'loop', eff:73,
+      what:'A loop in the middle of a rope that takes load from either end and unties cleanly.',
+      steps:[
+        'Lay the rope across your palm so three strands run side by side.',
+        'Lift the middle strand, take it over the other two and back down behind them.',
+        'Pull that strand up as a bight through the middle of the wraps.',
+        'Slide the knot off your hand and pull the two outer strands to seat it.',
+        'Check the loop comes out of the middle, and dress the strands flat.'
+      ],
+      note:'Use it to isolate a damaged section, to haul three loads, or as a middle anchor point.'
+    },
+    {
+      id:'clove-hitch', name:'Clove hitch', family:'hitch', eff:65,
+      what:'Two crossing turns that grip a post or a rail in a couple of seconds.',
+      steps:[
+        'Pass the rope around the post and cross over the standing part.',
+        'Go around the post a second time, above the first turn.',
+        'Tuck the working end under the crossing turn you have just made.',
+        'Pull the standing part to seat the two turns.',
+        'Add a half hitch or two if the post can turn, or if the load will come and go.'
+      ],
+      note:'Quick on a rail or a bollard, but it creeps if the post turns. Back it up for anything you care about.'
+    },
+    {
+      id:'round-turn-two-half-hitches', name:'Round turn and two half hitches', family:'hitch', eff:65,
+      what:'Two full turns take the strain while you tie the rest — the mooring knot.',
+      steps:[
+        'Take the rope twice around the ring, rail or bollard — two full turns.',
+        'Bring the working end around the standing part and back through the loop it makes. That is one half hitch.',
+        'Repeat the half hitch once more, in the same direction.',
+        'Slide both hitches down snug against the turns and pull the standing part.',
+        'Check the two half hitches sit neatly side by side, not crossed.'
+      ],
+      note:'Holds a steady load well, holds on a wet ring, and is easy to release after.'
+    },
+    {
+      id:'taut-line', name:'Taut-line hitch', family:'hitch', eff:58,
+      what:'A hitch that slides when it is slack and grips when it is loaded — the guy line knot.',
+      steps:[
+        'Pass the rope around the anchor and bring the working end back along the standing part.',
+        'Make a turn around the standing part inside the loop you just formed, and bring the end out.',
+        'Make a second turn around the standing part below the first, outside the loop.',
+        'Tuck the end through that second turn.',
+        'Snug it down, then slide the hitch along the standing part to set the tension.'
+      ],
+      note:'For tent guy lines and garden ties. Not for anything a person hangs on.'
+    },
+    {
+      id:'constrictor', name:'Constrictor hitch', family:'hitch', eff:60,
+      what:'Bites down hard on a post, a bundle or a spar and does not let go.',
+      steps:[
+        'Pass the rope around the post, then cross over the standing part.',
+        'Bring it around the post again, crossing over the first turn.',
+        'Bring the working end back and tuck it under the crossing turn, beside the standing part.',
+        'Pull the standing part hard to seat it.',
+        'Work it tight as you go — a loose constrictor is just a tangle.'
+      ],
+      note:'Grips like a clamp, which also means it can be a fight to undo. Use it where that is fine.'
+    },
+    {
+      id:'timber-hitch', name:'Timber hitch', family:'hitch', eff:60,
+      what:'Grips a log or a pole by friction and lets go the moment the load is off.',
+      steps:[
+        'Pass the rope around the log and around the standing part.',
+        'Wrap the working end around the standing part three times or more.',
+        'Tuck the end back under the wraps, towards the log.',
+        'Pull the standing part so the wraps bite against the wood.',
+        'For a long haul, add a half hitch further up the log so it cannot roll.'
+      ],
+      note:'Made for logs, poles and hauling. It needs the pull to stay on to hold.'
+    },
+    {
+      id:'sheet-bend', name:'Sheet bend', family:'bend', eff:55,
+      what:'Joins two ropes, even when one is thicker than the other.',
+      steps:[
+        'Make a bight — a U — in the thicker rope.',
+        'Bring the thinner rope up through the bight from underneath.',
+        'Take it around behind both legs of the bight.',
+        'Tuck the end under itself, inside the bight.',
+        'Pull both standing parts to set it. Both ends should finish on the same side.'
+      ],
+      note:'A double sheet bend — one more turn — is worth it whenever the load matters.'
+    },
+    {
+      id:'double-fishermans', name:'Double fisherman\u2019s', family:'bend', eff:68,
+      what:'Joins two ropes for good: the knot of a prusik loop or a cordelette.',
+      steps:[
+        'Lay the two ends side by side, pointing opposite ways.',
+        'With the first end, take two turns around both strands, heading back towards its own rope.',
+        'Pass that end through both loops you have just made, then pull it snug.',
+        'Do the same with the other end, mirrored.',
+        'Pull the two standing parts so the two knots slide together and lock.'
+      ],
+      note:'Meant to stay put. Expect to cut it off rather than untie it.'
+    },
+    {
+      id:'water-knot', name:'Water knot', family:'bend', eff:62,
+      what:'The ring bend for flat webbing: a sling or a loop of tape.',
+      steps:[
+        'Tie a loose overhand knot in one end of the webbing, near the end.',
+        'Feed the other end back through the overhand, following the first end exactly.',
+        'Work the knot snug, keeping the webbing flat with no twists.',
+        'Leave tails at least ten centimetres long on both sides.',
+        'Check the tails before every use — this knot creeps.'
+      ],
+      note:'Tails creep under load, so it needs checking rather than trusting.'
+    },
+    {
+      id:'prusik', name:'Prusik', family:'hitch', eff:65,
+      what:'A friction hitch that grips a rope under load and slides freely when unloaded.',
+      steps:[
+        'Put the loop behind the main rope, with the loop\u2019s own knot at the bottom.',
+        'Pass the loop around the rope, then around again, and once more — three turns.',
+        'Each turn should sit inside the one before it.',
+        'Bring the loop down and through the turns, then pull it down to dress the knot.',
+        'Check the turns lie flat side by side; the hitch should slide freely when it is not loaded.'
+      ],
+      note:'Grips best when the cord is thinner than the rope it grips — around 60 to 80 per cent of its diameter.'
+    },
+    {
+      id:'munter', name:'Munter hitch', family:'hitch', eff:52,
+      what:'A belay over a plain carabiner, with no device at all — the Italian hitch.',
+      steps:[
+        'Hold a bight of rope in one hand.',
+        'Twist the bight once so it makes a loop.',
+        'Clip the carabiner through both loops of the bight.',
+        'Clip the carabiner to your anchor and pull the brake strand to test it.',
+        'The hitch flips over as it runs. Keep a hand on the brake strand the whole time.'
+      ],
+      note:'It works, and it twists the rope badly — that is the price of leaving the device at home.'
+    },
+    {
+      id:'figure-eight-stopper', name:'Figure-eight stopper', family:'stopper', eff:75,
+      what:'Stops the end of a rope running through a hole, a block or a belay plate.',
+      steps:[
+        'Make a loop in the end of the rope.',
+        'Take the working end around the standing part and through the loop.',
+        'Pull the end through until the knot sits as a figure of eight.',
+        'Tighten it, then pull the standing part to seat the strands.',
+        'Leave a tail at least as long as the knot is wide.'
+      ],
+      note:'Still unties after a load, which is more than can be said for a plain overhand.'
+    }
+  ];
+
+  var GORDIAN = {
+    id:'gordian', name:'Gordian knot', family:'loop', eff:null,
+    what:'A knot nobody could undo. The prophecy said whoever undid it would rule Asia.',
+    steps:[
+      'Take the rope and make a knot no one can untie.',
+      'Try the ends. Try the middle. Try again.',
+      'Then do what Alexander did: one stroke of the sword.'
+    ],
+    note:'There is no efficiency figure for this one. A blade is not a knot.'
+  };
+
+  var JOBS = [
+    { id:'loop-end', label:'A loop at the end', knot:'bowline', why:'it holds a fixed loop open and still comes apart after a hard pull.' },
+    { id:'loop-strong', label:'A loop under load', knot:'figure-eight-loop', why:'it keeps about three quarters of the rope\u2019s strength.' },
+    { id:'loop-mid', label:'A loop in the middle', knot:'alpine-butterfly', why:'it takes load from either end and unties cleanly.' },
+    { id:'post', label:'Onto a post or rail', knot:'clove-hitch', why:'two crossing turns, tied in seconds.' },
+    { id:'ring', label:'Onto a ring or bollard', knot:'round-turn-two-half-hitches', why:'the turns carry the strain while you tie the rest.' },
+    { id:'tension', label:'A line to tighten', knot:'taut-line', why:'it slides when slack and grips when loaded.' },
+    { id:'bind', label:'Bind something tight', knot:'constrictor', why:'it bites down like a clamp.' },
+    { id:'log', label:'Haul a log or pole', knot:'timber-hitch', why:'it grips by friction and lets go when the pull stops.' },
+    { id:'join', label:'Join two ropes', knot:'sheet-bend', why:'it works even when the ropes are different sizes.' },
+    { id:'join-equal', label:'Join two ropes for good', knot:'double-fishermans', why:'two mirrored knots lock into one permanent joint.' },
+    { id:'webbing', label:'Join flat webbing', knot:'water-knot', why:'it is the ring bend made for tape, not for round rope.' },
+    { id:'grip', label:'Grip a rope', knot:'prusik', why:'it slides free when unloaded and locks when loaded.' },
+    { id:'belay', label:'Belay with no device', knot:'munter', why:'it turns a carabiner into a belay.' },
+    { id:'stopper', label:'Stop the end slipping through', knot:'figure-eight-stopper', why:'it is the stopper that still comes undone.' }
+  ];
+
+  /* ---------- state ---------- */
+  var KEY = 'marlinspike.v1';
+  var S = { knot:'bowline', material:'nylon', diameter:10, sf:5, step:0, load:0, egg:false, job:'' };
+
+  function allKnots(){ return KNOTS; }
+  function currentKnot(){
+    for(var i=0;i<KNOTS.length;i++) if(KNOTS[i].id === S.knot) return KNOTS[i];
+    return KNOTS[0];
+  }
+  function material(){
+    for(var i=0;i<MATERIALS.length;i++) if(MATERIALS[i].id === S.material) return MATERIALS[i];
+    return MATERIALS[0];
+  }
+  function fmt(v){
+    if(v == null || !isFinite(v)) return '\u2014';
+    if(v >= 100) return v.toFixed(0);
+    if(v >= 10) return v.toFixed(1);
+    return v.toFixed(2);
+  }
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+
+  function loadState(){
+    try{
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(!o || typeof o !== 'object') return;
+      if(o.egg === true) S.egg = true;
+      if(S.egg && !KNOTS.some(function(k){ return k.id === 'gordian'; })) KNOTS.push(GORDIAN);
+      if(KNOTS.some(function(k){ return k.id === o.knot; })) S.knot = o.knot;
+      if(MATERIALS.some(function(m){ return m.id === o.material; })) S.material = o.material;
+      var d = +o.diameter; if(isFinite(d) && d > 0) S.diameter = clamp(d, 2, 40);
+      var sf = +o.sf; if(SFS.some(function(x){ return x.v === sf; })) S.sf = sf;
+      var st = +o.step; if(isFinite(st)) S.step = Math.max(0, st | 0);
+      var ld = +o.load; if(isFinite(ld)) S.load = clamp(ld, 0, 120);
+    }catch(e){}
+  }
+  function saveState(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({
+        knot:S.knot, material:S.material, diameter:S.diameter,
+        sf:S.sf, step:S.step, load:S.load, egg:S.egg
+      }));
+    }catch(e){}
+  }
+
+  /* ---------- maths ---------- */
+  function compute(){
+    var k = currentKnot(), m = material(), d = S.diameter;
+    var mbs = m.k * d * d;                       // kN, new and dry
+    var eff = k.eff;
+    if(eff != null && m.id === 'dyneema') eff = eff * 0.8;
+    var knotS = (eff == null) ? null : mbs * eff / 100;
+    var swl = (knotS == null) ? null : knotS / S.sf;
+    return { mbs:mbs, eff:eff, knotS:knotS, swl:swl };
+  }
+
+  /* ---------- stage drawing ---------- */
+  var GLYPH = {
+    loop:'<path class="rope" d="M284 160 C 284 104 300 72 340 70 C 382 68 396 106 378 134 C 358 164 314 160 314 160"/>' +
+         '<path class="twist" d="M284 160 C 284 104 300 72 340 70 C 382 68 396 106 378 134 C 358 164 314 160 314 160"/>',
+    hitch:'<rect x="288" y="54" width="24" height="212" rx="6" fill="#4b3a26"/>' +
+          '<ellipse class="rope" cx="300" cy="144" rx="32" ry="16"/>' +
+          '<ellipse class="rope" cx="300" cy="176" rx="32" ry="16"/>' +
+          '<ellipse class="twist" cx="300" cy="144" rx="32" ry="16"/>' +
+          '<ellipse class="twist" cx="300" cy="176" rx="32" ry="16"/>',
+    bend:'<circle class="rope" cx="280" cy="160" r="27"/>' +
+         '<circle class="rope" cx="320" cy="160" r="27"/>' +
+         '<circle class="twist" cx="280" cy="160" r="27"/>' +
+         '<circle class="twist" cx="320" cy="160" r="27"/>',
+    stopper:'<circle class="rope" cx="288" cy="138" r="23"/>' +
+            '<circle class="rope" cx="306" cy="182" r="23"/>' +
+            '<circle class="twist" cx="288" cy="138" r="23"/>' +
+            '<circle class="twist" cx="306" cy="182" r="23"/>'
+  };
+
+  function renderStage(){
+    var k = currentKnot();
+    $('knotG').innerHTML = GLYPH[k.family] || GLYPH.loop;
+    $('stage').classList.remove('snapped');
+    $('stTitle').textContent = k.name;
+    $('stFam').textContent = FAM[k.family] + ' \u00b7 ' + (k.eff == null ? 'no rating' : 'keeps ' + Math.round(k.eff) + '%');
+    $('stWhat').textContent = k.what + ' (Schematic.)';
+    $('stage').setAttribute('aria-label', 'Schematic of a ' + k.name + ' on a rope under load');
+  }
+
+  /* ---------- rack & jobs ---------- */
+  function renderRack(){
+    $('knotList').innerHTML = KNOTS.map(function(k){
+      return '<button class="kbtn' + (k.id === S.knot ? ' on' : '') + '" type="button" data-id="' + k.id +
+        '" aria-pressed="' + (k.id === S.knot) + '"><span class="kn">' + esc(k.name) +
+        '</span><span class="kf">' + FAM[k.family] + '</span></button>';
+    }).join('');
+  }
+
+  function renderJobs(){
+    $('jobs').innerHTML = '<span class="lab">What are you tying?</span>' + JOBS.map(function(j){
+      return '<button class="job' + (S.job === j.id ? ' on' : '') + '" type="button" data-job="' + j.id + '">' + esc(j.label) + '</button>';
+    }).join('');
+    var j = null;
+    for(var i=0;i<JOBS.length;i++) if(JOBS[i].id === S.job) j = JOBS[i];
+    var kn = '';
+    if(j){ for(var n=0;n<KNOTS.length;n++) if(KNOTS[n].id === j.knot) kn = KNOTS[n].name; }
+    $('why').textContent = j ? ('That job: ' + kn + ' \u2014 ' + j.why) : '';
+  }
+
+  /* ---------- steps ---------- */
+  function renderSteps(){
+    var k = currentKnot(), n = k.steps.length;
+    if(S.step > n - 1) S.step = 0;
+    if(S.step < 0) S.step = n - 1;
+    $('stepText').textContent = k.steps[S.step];
+    $('stepNum').textContent = 'Step ' + (S.step + 1) + ' of ' + n;
+    var html = '';
+    for(var i=0;i<n;i++){
+      html += '<button type="button" class="dot' + (i === S.step ? ' on' : (i < S.step ? ' done' : '')) +
+        '" data-i="' + i + '" aria-label="Step ' + (i + 1) + '"' + (i === S.step ? ' aria-current="step"' : '') + '></button>';
+    }
+    $('dots').innerHTML = html;
+    $('prev').disabled = (S.step === 0);
+    $('next').disabled = (S.step === n - 1);
+    $('knote').textContent = k.note;
+  }
+
+  function goStep(delta){
+    var n = currentKnot().steps.length;
+    S.step = (S.step + delta + n) % n;
+    renderSteps();
+    saveState();
+  }
+
+  /* ---------- numbers ---------- */
+  function renderCalc(){
+    var k = currentKnot(), c = compute(), m = material();
+    $('mbs').textContent = fmt(c.mbs) + ' kN';
+    $('effv').textContent = (c.eff == null) ? '\u2014' : Math.round(c.eff) + '%';
+    $('ks').textContent = (c.knotS == null) ? '\u2014' : fmt(c.knotS) + ' kN';
+    $('swl').textContent = (c.swl == null) ? '\u2014' : fmt(c.swl) + ' kN';
+    $('matNote').textContent = m.note;
+    $('diamOut').textContent = S.diameter + ' mm';
+    $('diamRange').value = S.diameter;
+    $('diamNum').value = S.diameter;
+    $('material').value = S.material;
+    $('sf').value = String(S.sf);
+
+    var lr = $('load');
+    if(c.knotS == null){
+      lr.disabled = true;
+      lr.value = 0;
+      $('loadOut').textContent = '\u2014';
+      $('verdict').textContent = 'No efficiency figure fits this knot. Alexander had a sword.';
+      $('verdict').classList.remove('bad');
+      $('stage').classList.remove('snapped');
+      return;
+    }
+    lr.disabled = false;
+    lr.value = S.load;
+    var pct = S.load, kn = c.knotS * pct / 100;
+    $('loadOut').textContent = fmt(kn) + ' kN \u00b7 ' + pct + '%';
+    var snapped = pct >= 100;
+    $('stage').classList.toggle('snapped', snapped);
+    var v = $('verdict');
+    if(snapped){
+      v.classList.add('bad');
+      v.textContent = 'It parted at ' + fmt(c.knotS) + ' kN \u2014 ' + Math.round(c.eff) + '% of the rope\u2019s ' +
+        fmt(c.mbs) + ' kN rating. The safe working load is ' + fmt(c.swl) + ' kN.';
+    } else {
+      v.classList.remove('bad');
+      v.textContent = fmt(kn) + ' kN on the rope \u2014 ' + pct + '% of what this knot holds. Working load: ' +
+        fmt(c.swl) + ' kN at a safety factor of ' + S.sf + '.';
+    }
+  }
+
+  function renderAll(){
+    renderRack(); renderJobs(); renderStage(); renderSteps(); renderCalc();
+  }
+
+  function selectKnot(id, jobId){
+    S.knot = id;
+    S.step = 0;
+    S.load = 0;
+    S.job = jobId || '';
+    renderAll();
+    saveState();
+  }
+
+  /* ---------- toast ---------- */
+  var toastT = 0;
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- export ---------- */
+  function cardText(){
+    var k = currentKnot(), c = compute(), m = material();
+    var L = [];
+    L.push('MARLINSPIKE \u2014 ' + k.name + ' (' + FAM[k.family] + ')');
+    L.push(k.what);
+    L.push('');
+    if(c.knotS != null){
+      L.push('Rope: ' + S.diameter + ' mm ' + m.name + ' \u2014 rated ' + fmt(c.mbs) + ' kN');
+      L.push('Knot keeps ' + Math.round(c.eff) + '% \u2192 ' + fmt(c.knotS) + ' kN');
+      L.push('Safe working load ' + fmt(c.swl) + ' kN at a safety factor of ' + S.sf);
+    } else {
+      L.push('No efficiency figure applies.');
+    }
+    L.push('');
+    L.push('How to tie it:');
+    for(var i=0;i<k.steps.length;i++) L.push(' ' + (i + 1) + '. ' + k.steps[i]);
+    L.push('');
+    L.push('Note: ' + k.note);
+    L.push('');
+    L.push('Figures are typical values for new, dry rope. A rope maker\u2019s rating wins.');
+    return L.join('\n');
+  }
+
+  function copyCard(){
+    var text = cardText();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+      toast(ok ? 'Knot card copied.' : 'Copy is blocked here — use Save PNG instead.');
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('Knot card copied.'); }, fallback);
+    } else fallback();
+  }
+
+  function exportPNG(){
+    document.fonts.ready.then(function(){
+      var k = currentKnot(), c = compute(), m = material();
+      var cv = document.createElement('canvas');
+      cv.width = 1200; cv.height = 630;
+      var x = cv.getContext('2d');
+      x.fillStyle = '#0c1512';
+      x.fillRect(0, 0, 1200, 630);
+      x.fillStyle = 'rgba(240,231,210,.06)';
+      for(var i = 22; i < 1200; i += 28) for(var j = 22; j < 630; j += 28) x.fillRect(i, j, 2, 2);
+      x.strokeStyle = '#d8914a'; x.lineWidth = 3;
+      x.strokeRect(40, 40, 1120, 550);
+
+      x.fillStyle = '#d8914a';
+      x.font = '600 20px Asap, sans-serif';
+      x.fillText('M A R L I N S P I K E', 84, 100);
+
+      var size = 92;
+      x.font = '400 ' + size + 'px Chonburi, Georgia, serif';
+      while(x.measureText(k.name).width > 1020 && size > 32){
+        size -= 4;
+        x.font = '400 ' + size + 'px Chonburi, Georgia, serif';
+      }
+      x.fillStyle = '#f0e7d2';
+      x.fillText(k.name, 84, 208);
+
+      x.font = '500 26px Asap, sans-serif';
+      x.fillStyle = '#a9b8a8';
+      x.fillText(FAM[k.family] + '  \u00b7  ' + (k.eff == null ? 'no efficiency figure' : 'keeps ' + Math.round(c.eff) + '% of the rope'), 84, 254);
+
+      x.strokeStyle = '#e3d3ab'; x.lineWidth = 16; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(110, 392); x.lineTo(1090, 392); x.stroke();
+      x.strokeStyle = '#d8914a'; x.lineWidth = 12;
+      x.beginPath(); x.arc(600, 392, 42, 0, Math.PI * 2); x.stroke();
+
+      x.fillStyle = '#f0e7d2';
+      x.font = '600 26px Asap, sans-serif';
+      if(c.knotS != null){
+        x.fillText(S.diameter + ' mm ' + m.name.toLowerCase() + '  \u00b7  rope rated ' + fmt(c.mbs) + ' kN', 110, 500);
+        x.fillText('knot strength ' + fmt(c.knotS) + ' kN  \u00b7  safe load ' + fmt(c.swl) + ' kN at a factor of ' + S.sf, 110, 542);
+      } else {
+        x.fillText('No efficiency figure applies to this knot.', 110, 500);
+      }
+      x.fillStyle = '#71897c';
+      x.font = '400 20px Asap, sans-serif';
+      x.fillText('daily-drop  \u00b7  obsidianepoxy.github.io/daily-drop', 110, 574);
+
+      var a = document.createElement('a');
+      a.download = 'marlinspike-' + k.id + '.png';
+      a.href = cv.toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast('Card saved as PNG.');
+    });
+  }
+
+  /* ---------- easter egg: the loose tail ---------- */
+  var eggDone = false, drag = null, presses = 0;
+
+  function ensureGordian(){
+    if(!KNOTS.some(function(k){ return k.id === 'gordian'; })) KNOTS.push(GORDIAN);
+  }
+
+  function egg(){
+    if(eggDone) return;
+    eggDone = true;
+    S.egg = true;
+    ensureGordian();
+    $('eggNote').hidden = false;
+    selectKnot('gordian');
+    toast('You pulled the tail.');
+  }
+
+  function wireEgg(){
+    var tail = $('tail');
+    tail.addEventListener('pointerdown', function(e){
+      if(eggDone) return;
+      drag = { x:e.clientX, y:e.clientY };
+      try{ tail.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    tail.addEventListener('pointermove', function(e){
+      if(!drag || eggDone) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if(dx * dx + dy * dy > 46 * 46){ drag = null; egg(); }
+    });
+    tail.addEventListener('pointerup', function(){ drag = null; });
+    tail.addEventListener('pointercancel', function(){ drag = null; });
+    tail.addEventListener('click', function(){
+      if(eggDone) return;
+      presses++;
+      if(presses >= 3) egg();
+    });
+  }
+
+  /* ---------- controls ---------- */
+  function buildSelects(){
+    $('material').innerHTML = MATERIALS.map(function(m){
+      return '<option value="' + m.id + '">' + esc(m.name) + '</option>';
+    }).join('');
+    $('sf').innerHTML = SFS.map(function(s){
+      return '<option value="' + s.v + '">' + esc(s.label) + '</option>';
+    }).join('');
+  }
+
+  function setDiameter(v){
+    if(!isFinite(v)) v = 10;
+    S.diameter = clamp(Math.round(v * 2) / 2, 2, 40);
+    renderCalc();
+    saveState();
+  }
+
+  function wire(){
+    $('knotList').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('.kbtn') : null;
+      if(b) selectKnot(b.getAttribute('data-id'));
+    });
+    $('jobs').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('.job') : null;
+      if(!b) return;
+      var id = b.getAttribute('data-job'), j = null;
+      for(var i=0;i<JOBS.length;i++) if(JOBS[i].id === id) j = JOBS[i];
+      if(j) selectKnot(j.knot, j.id);
+    });
+    $('dots').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('.dot') : null;
+      if(!b) return;
+      S.step = +b.getAttribute('data-i');
+      renderSteps();
+      saveState();
+    });
+    $('prev').addEventListener('click', function(){ goStep(-1); });
+    $('next').addEventListener('click', function(){ goStep(1); });
+    $('material').addEventListener('change', function(){ S.material = $('material').value; renderCalc(); saveState(); });
+    $('sf').addEventListener('change', function(){ S.sf = +$('sf').value; renderCalc(); saveState(); });
+    $('diamRange').addEventListener('input', function(){ setDiameter(+$('diamRange').value); });
+    $('diamNum').addEventListener('change', function(){
+      var v = +$('diamNum').value;
+      setDiameter(isFinite(v) && v > 0 ? v : 10);
+    });
+    $('load').addEventListener('input', function(){ S.load = clamp(+$('load').value, 0, 120); renderCalc(); saveState(); });
+    $('slack').addEventListener('click', function(){
+      S.load = 0;
+      renderCalc();
+      saveState();
+    });
+    $('copy').addEventListener('click', copyCard);
+    $('png').addEventListener('click', exportPNG);
+    $('surprise').addEventListener('click', function(){
+      var list = KNOTS.filter(function(k){ return k.id !== S.knot; });
+      var pick = list[Math.floor(Math.random() * list.length)];
+      selectKnot(pick.id);
+      toast('Try the ' + pick.name + '.');
+    });
+    $('reset').addEventListener('click', function(){
+      S.knot = 'bowline'; S.material = 'nylon'; S.diameter = 10; S.sf = 5; S.step = 0; S.load = 0; S.job = '';
+      renderAll();
+      saveState();
+      toast('Back to a 10 mm nylon bowline.');
+    });
+    document.addEventListener('keydown', function(e){
+      var t = e.target;
+      if(t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+      if(e.key === 'ArrowRight'){ e.preventDefault(); goStep(1); }
+      else if(e.key === 'ArrowLeft'){ e.preventDefault(); goStep(-1); }
+      else if(e.key === 'r' || e.key === 'R'){ $('surprise').click(); }
+    });
+  }
+
+  /* ---------- start ---------- */
+  loadState();
+  eggDone = S.egg;
+  if(S.egg) $('eggNote').hidden = false;
+  buildSelects();
+  wire();
+  wireEgg();
+  renderAll();
+})();
+</script>
+</body>
+</html>
