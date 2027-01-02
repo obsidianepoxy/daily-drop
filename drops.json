@@ -1211,5 +1211,18 @@
    "Hepta Slab",
    "Bai Jamjuree"
   ]
+ },
+ {
+  "slug": "escapement",
+  "title": "Escapement — the beat of a mechanical watch",
+  "blurb": "Set the vibrations per hour, watch a balance wheel swing against a live dial, tap a timegrapher to measure a beat, and read how many minutes a watch drifts in a year.",
+  "category": "horology",
+  "date": "2027-01-02",
+  "file": "drops/escapement/index.html",
+  "theme": "porcelain-dial-blued-steel",
+  "fonts": [
+   "Gilda Display",
+   "Tenor Sans"
+  ]
  }
 ]

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escapement — the beat of a mechanical watch</title>
+<meta name="description" content="Escapement is a watchmaker's beat bench. Choose the vibrations per hour, watch a balance wheel swing against a live dial, tap a timegrapher to measure a rate, and see how many minutes a watch drifts in a year.">
+<meta name="theme-color" content="#f5f2ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f5f2ea'/%3E%3Ccircle cx='16' cy='16' r='13.5' fill='none' stroke='%23151a1f' stroke-width='2'/%3E%3Cpath d='M16 16V7' stroke='%23151a1f' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16 16l6 3' stroke='%23c33a2c' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Tenor+Sans&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#f5f2ea;
+    --paper-2:#efebe0;
+    --dial:#fbf9f2;
+    --ink:#151a1f;
+    --ink-2:#5b6068;
+    --rule:#c8c2b3;
+    --steel:#1d4e89;
+    --red:#c33a2c;
+    --gold:#a67c00;
+    --disp:"Gilda Display",Georgia,"Times New Roman",serif;
+    --body:"Tenor Sans","Helvetica Neue",Arial,sans-serif;
+  }
+  body{
+    background-color:var(--paper);
+    background-image:radial-gradient(120% 60% at 50% 0%, #fdfbf5 0%, rgba(253,251,245,0) 60%);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  button{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--steel); outline-offset:2px; }
+
+  .sheet{ max-width:1180px; margin:0 auto; padding:clamp(18px,3.6vw,44px) clamp(16px,4vw,40px) 30px; }
+
+  /* ---------- masthead ---------- */
+  .masthead{ border-bottom:1px solid var(--ink); padding-bottom:16px; }
+  .kicker{ margin:0 0 12px; font-size:11px; letter-spacing:.32em; text-transform:uppercase; color:var(--ink-2); }
+  .kicker span{ color:var(--red); }
+  h1{
+    margin:0; font-family:var(--disp); font-weight:400;
+    font-size:clamp(3.1rem,11.5vw,7.4rem); line-height:.86; letter-spacing:.005em;
+  }
+  .standfirst{ margin:16px 0 0; max-width:54ch; font-size:clamp(14px,1.5vw,16.5px); line-height:1.6; color:var(--ink-2); }
+
+  /* ---------- bench: dial left, controls right ---------- */
+  .bench{
+    display:grid; grid-template-columns:minmax(280px,1.02fr) minmax(320px,1fr);
+    gap:clamp(24px,4vw,58px); padding-top:clamp(20px,3vw,32px); align-items:start;
+  }
+  .dialside{ min-width:0; }
+  #dial{ display:block; width:100%; height:auto; max-width:520px; margin:0 auto; filter:drop-shadow(0 14px 22px rgba(21,26,31,.16)); }
+  .dialfoot{
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px;
+    max-width:520px; margin:12px auto 0; padding-top:8px; border-top:1px solid var(--rule);
+    font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-2);
+  }
+  .dialfoot b{ color:var(--ink); font-weight:400; font-variant-numeric:tabular-nums; letter-spacing:.08em; }
+
+  /* ---------- controls ---------- */
+  .controls{ min-width:0; }
+  .row{
+    display:grid; grid-template-columns:104px minmax(0,1fr); gap:16px 20px;
+    padding:16px 0; border-top:1px solid var(--rule);
+  }
+  .row:first-child{ border-top:1px solid var(--ink); }
+  .lab label{ display:block; font-size:11px; letter-spacing:.22em; text-transform:uppercase; }
+  .lab small{ display:block; margin-top:5px; font-size:11px; line-height:1.35; color:var(--ink-2); letter-spacing:.02em; }
+
+  .seg{ display:flex; flex-wrap:wrap; border:1px solid var(--ink); }
+  .seg button{
+    flex:1 1 30%; padding:9px 6px; background:transparent; border:0; border-right:1px solid var(--ink);
+    font-size:13px; letter-spacing:.03em; font-variant-numeric:tabular-nums; cursor:pointer;
+  }
+  .seg button:nth-child(3n){ border-right:0; }
+  .seg button:nth-child(-n+3){ border-bottom:1px solid var(--ink); }
+  .seg button:hover{ background:var(--steel); color:#fff; }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .mini{ margin:10px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink-2); }
+
+  /* readout strip */
+  .readout{
+    display:grid; grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); margin:2px 0 0;
+  }
+  .readout > div{ padding:11px 10px 12px 0; border-right:1px solid var(--rule); }
+  .readout > div:last-child{ border-right:0; }
+  .readout .k{ display:block; font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-2); }
+  .readout b{ display:block; font-family:var(--disp); font-weight:400; font-size:clamp(19px,2.3vw,27px); line-height:1.15; font-variant-numeric:tabular-nums; }
+
+  /* rate */
+  .ratewrap{ display:flex; align-items:center; gap:14px; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; flex:1; min-width:0; height:24px; background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:2px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; margin-top:-7px; border-radius:50%;
+    background:var(--steel); border:2px solid var(--dial); box-shadow:0 0 0 1px var(--ink);
+  }
+  input[type=range]::-moz-range-track{ height:2px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background:var(--steel); border:2px solid var(--dial); box-shadow:0 0 0 1px var(--ink);
+  }
+  .rateout{ flex:none; min-width:96px; text-align:right; font-family:var(--disp); font-size:22px; font-variant-numeric:tabular-nums; }
+  .drift{ list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .drift li{ border-left:1px solid var(--rule); padding-left:9px; min-width:0; }
+  .drift span{ display:block; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); }
+  .drift b{ display:block; font-family:var(--disp); font-weight:400; font-size:15.5px; line-height:1.25; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+
+  /* timegrapher */
+  .taprow{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .tapbtn{
+    font-family:var(--disp); font-size:19px; letter-spacing:.08em; padding:11px 24px;
+    border:1px solid var(--ink); background:var(--dial); cursor:pointer;
+  }
+  .tapbtn:hover{ background:var(--ink); color:var(--paper); }
+  .tapbtn:active{ background:var(--steel); color:#fff; }
+  .tapbtn kbd{ font-family:var(--body); font-size:10px; letter-spacing:.08em; border:1px solid var(--rule); padding:1px 5px; margin-left:8px; color:var(--ink-2); }
+  .tapbtn:hover kbd{ color:var(--paper); border-color:var(--ink-2); }
+  .tapdots{ display:flex; gap:6px; }
+  .tapdots i{ display:block; width:9px; height:9px; border-radius:50%; border:1px solid var(--rule); background:transparent; }
+  .tapdots i.on{ background:var(--steel); border-color:var(--steel); }
+  .ghost{
+    margin-top:10px; font-size:12.5px; letter-spacing:.06em; padding:7px 12px;
+    border:1px solid var(--steel); color:var(--steel); background:transparent; cursor:pointer;
+  }
+  .ghost:hover{ background:var(--steel); color:#fff; }
+
+  /* actions */
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; padding-top:18px; border-top:1px solid var(--rule); }
+  .btn{ font-size:13px; letter-spacing:.06em; padding:10px 15px; border:1px solid var(--ink); background:transparent; cursor:pointer; }
+  .btn:hover{ background:var(--ink); color:var(--paper); }
+  .btn.primary{ background:var(--ink); color:var(--paper); }
+  .btn.primary:hover{ background:var(--steel); border-color:var(--steel); }
+
+  /* about */
+  .about{ margin-top:26px; border-top:1px solid var(--ink); padding-top:12px; }
+  .about summary{ cursor:pointer; font-size:11px; letter-spacing:.22em; text-transform:uppercase; }
+  .about p{ max-width:70ch; font-size:13.5px; line-height:1.65; color:var(--ink-2); }
+  .about p b{ color:var(--ink); font-weight:400; }
+
+  /* footer */
+  .foot{
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 20px;
+    margin-top:26px; border-top:1px solid var(--rule); padding-top:12px;
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2);
+  }
+  .hint{ cursor:help; letter-spacing:0; font-size:14px; }
+  .eggline{ display:none; font-size:12.5px; letter-spacing:.02em; text-transform:none; color:var(--ink); }
+  body.egg .eggline{ display:block; }
+  body.egg #secG *{ stroke:var(--gold); fill:var(--gold); }
+  body.egg .kicker span{ color:var(--gold); }
+
+  @media (max-width:880px){
+    .bench{ grid-template-columns:1fr; }
+    #dial{ max-width:400px; }
+  }
+  @media (max-width:560px){
+    .row{ grid-template-columns:1fr; gap:10px; }
+    .lab small{ margin-top:3px; }
+    .readout{ grid-template-columns:repeat(2,1fr); }
+    .readout > div:nth-child(2){ border-right:0; }
+    .readout > div:nth-child(1),.readout > div:nth-child(2){ border-bottom:1px solid var(--rule); }
+    .drift{ grid-template-columns:repeat(2,1fr); }
+    .rateout{ min-width:84px; font-size:19px; }
+    .dialfoot{ font-size:9.5px; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <header class="masthead">
+    <p class="kicker">Daily Drop <span>·</span> horology</p>
+    <h1>Escapement</h1>
+    <p class="standfirst">A watchmaker's beat bench. Set how fast the balance swings, watch a live dial tick at that rate, tap a timegrapher to measure a beat, and read how far the watch drifts over a year.</p>
+  </header>
+
+  <div class="bench">
+
+    <section class="dialside" aria-label="The watch under test">
+      <svg id="dial" viewBox="0 0 400 400" role="img" aria-label="A watch dial showing the current time, with an open balance wheel at six o'clock"></svg>
+      <div class="dialfoot">
+        <span>beat <b id="beatline">0</b></span>
+        <span>local time <b id="clock">--:--:--</b></span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Bench controls">
+
+      <div class="row">
+        <div class="lab">
+          <label id="vphLab">Beat rate</label>
+          <small>vibrations per hour</small>
+        </div>
+        <div>
+          <div class="seg" id="seg" role="group" aria-labelledby="vphLab"></div>
+          <p class="mini" id="beatNote">—</p>
+        </div>
+      </div>
+
+      <div class="readout" aria-label="Beat readouts">
+        <div><span class="k">Frequency</span><b id="rHz">—</b></div>
+        <div><span class="k">Beats a second</span><b id="rBps">—</b></div>
+        <div><span class="k">Beat interval</span><b id="rInt">—</b></div>
+        <div><span class="k">Beats a day</span><b id="rDay">—</b></div>
+      </div>
+
+      <div class="row" style="border-top:0;padding-top:18px">
+        <div class="lab">
+          <label for="rate">Rate</label>
+          <small>seconds a day · + is fast</small>
+        </div>
+        <div>
+          <div class="ratewrap">
+            <input id="rate" type="range" min="-30" max="30" step="0.5" value="5" aria-describedby="driftNote">
+            <output class="rateout" id="rateOut" for="rate">+5.0 s/d</output>
+          </div>
+          <ul class="drift">
+            <li><span>a day</span><b id="dDay">—</b></li>
+            <li><span>a week</span><b id="dWeek">—</b></li>
+            <li><span>a month</span><b id="dMonth">—</b></li>
+            <li><span>a year</span><b id="dYear">—</b></li>
+          </ul>
+          <p class="mini" id="driftNote">—</p>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lab">
+          <label for="tap">Timegrapher</label>
+          <small>tap on the beat</small>
+        </div>
+        <div>
+          <div class="taprow">
+            <button id="tap" class="tapbtn" type="button">TAP<kbd>T</kbd></button>
+            <span class="tapdots" id="tapDots" aria-hidden="true"></span>
+          </div>
+          <p class="mini" id="tapOut">Tap the beat eight or so times — the bench works out the rate from your rhythm.</p>
+          <button id="useTap" class="ghost" type="button" hidden>Use measured rate</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="run" class="btn primary" type="button">Stop</button>
+        <button id="sound" class="btn" type="button" aria-pressed="false">Tick sound: off</button>
+        <button id="surprise" class="btn" type="button">Surprise me</button>
+        <button id="copy" class="btn" type="button">Copy bench record</button>
+        <button id="save" class="btn" type="button">Download .json</button>
+        <button id="reset" class="btn" type="button">Reset</button>
+      </div>
+
+      <details class="about">
+        <summary>What this is for</summary>
+        <p>A mechanical watch does not run smoothly: a hairspring swings a balance wheel back and forth, and an escape wheel lets it out one tooth at a time. One swing in each direction is a <b>beat</b>, so a 28,800 vph movement beats 8 times a second (4 Hz) and the seconds hand steps 8 times a second. <b>Beat rate</b> sets that rhythm. <b>Rate</b> is how far the watch gains or loses each day — a chronometer is certified inside about −4 to +6 seconds a day. The <b>timegrapher</b> reads the beat from your tapping, the way a real one reads it from a microphone. Keys: ↑ ↓ change the beat, Space starts or stops the balance, T taps.</p>
+      </details>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>Escapement · a Daily Drop tool</span>
+    <span class="eggline" id="eggline">You found the word in the margin — tempus fugit, and it beats 86,400 times a day.</span>
+    <span class="hint" id="hint" title="the watchmaker left a word in the margin">†</span>
+  </footer>
+</main>
+
+<!-- the watchmaker left one word in the margin: type it while the dial is in view -->
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- dial ---------- */
+  var NS = 'http://www.w3.org/2000/svg';
+  var C = 200, SDX = 200, SDY = 298, SDR = 52, BALR = 31;
+  var dial = document.getElementById('dial');
+  function mk(tag, attrs){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  dial.appendChild(mk('circle', {cx:C, cy:C, r:196, fill:'#fbf9f2', stroke:'#151a1f', 'stroke-width':3}));
+  dial.appendChild(mk('circle', {cx:C, cy:C, r:189, fill:'none', stroke:'#c8c2b3', 'stroke-width':1}));
+
+  var i, a, r1, r2;
+  for (i = 0; i < 60; i++){
+    a = i * 6 * Math.PI / 180;
+    r1 = 187; r2 = (i % 5 === 0) ? 170 : 179;
+    dial.appendChild(mk('line', {
+      x1: (C + r1 * Math.sin(a)).toFixed(2), y1: (C - r1 * Math.cos(a)).toFixed(2),
+      x2: (C + r2 * Math.sin(a)).toFixed(2), y2: (C - r2 * Math.cos(a)).toFixed(2),
+      stroke: (i % 5 === 0) ? '#151a1f' : '#9a968a',
+      'stroke-width': (i % 5 === 0) ? 2.6 : 1.1,
+      'stroke-linecap': 'round'
+    }));
+  }
+
+  var ROM = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  for (i = 0; i < 12; i++){
+    if (i === 6) continue; /* the open heart sits where VI would be */
+    a = i * 30 * Math.PI / 180;
+    var rr = 141;
+    var tt = mk('text', {
+      x: (C + rr * Math.sin(a)).toFixed(2), y: (C - rr * Math.cos(a) + 1).toFixed(2),
+      'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-family': '"Gilda Display", Georgia, serif',
+      'font-size': (i === 0) ? 30 : 25, fill: '#151a1f'
+    });
+    tt.textContent = ROM[i];
+    dial.appendChild(tt);
+  }
+
+  /* open-heart sub-dial: the balance wheel */
+  dial.appendChild(mk('circle', {cx:SDX, cy:SDY, r:SDR, fill:'#f0ece1', stroke:'#c8c2b3', 'stroke-width':1.2}));
+  dial.appendChild(mk('circle', {cx:SDX, cy:SDY, r:SDR - 5, fill:'none', stroke:'#ded8c9', 'stroke-width':1}));
+
+  var dots = [];
+  for (i = 0; i < 8; i++){
+    a = i * 45 * Math.PI / 180;
+    var d = mk('circle', {
+      cx: (SDX + 44 * Math.sin(a)).toFixed(2), cy: (SDY - 44 * Math.cos(a)).toFixed(2),
+      r: 3.2, fill: '#d2ccbd'
+    });
+    dial.appendChild(d); dots.push(d);
+  }
+
+  var balG = mk('g', {});
+  balG.appendChild(mk('circle', {cx:SDX, cy:SDY, r:BALR, fill:'none', stroke:'#1d4e89', 'stroke-width':3}));
+  for (i = 0; i < 3; i++){
+    a = i * 120 * Math.PI / 180;
+    balG.appendChild(mk('line', {
+      x1: SDX, y1: SDY,
+      x2: (SDX + BALR * Math.sin(a)).toFixed(2), y2: (SDY - BALR * Math.cos(a)).toFixed(2),
+      stroke:'#1d4e89', 'stroke-width':2.4
+    }));
+  }
+  balG.appendChild(mk('circle', {cx:SDX, cy:SDY, r:5, fill:'#1d4e89'}));
+  dial.appendChild(balG);
+
+  var hourG = mk('g', {id:'hourG'});
+  hourG.appendChild(mk('path', {d:'M200 124 L206 192 L200 206 L194 192 Z', fill:'#151a1f'}));
+  dial.appendChild(hourG);
+
+  var minG = mk('g', {id:'minG'});
+  minG.appendChild(mk('path', {d:'M200 80 L205 192 L200 206 L195 192 Z', fill:'#151a1f'}));
+  dial.appendChild(minG);
+
+  var secG = mk('g', {id:'secG'});
+  secG.appendChild(mk('line', {x1:200, y1:238, x2:200, y2:52, stroke:'#c33a2c', 'stroke-width':1.6, 'stroke-linecap':'round'}));
+  secG.appendChild(mk('circle', {cx:200, cy:236, r:4.5, fill:'#c33a2c'}));
+  dial.appendChild(secG);
+
+  dial.appendChild(mk('circle', {cx:C, cy:C, r:7, fill:'#151a1f'}));
+  dial.appendChild(mk('circle', {cx:C, cy:C, r:2.6, fill:'#fbf9f2'}));
+
+  var inscription = mk('text', {
+    x: C, y: 363, 'text-anchor':'middle', 'font-family':'"Tenor Sans", Arial, sans-serif',
+    'font-size': 8.5, 'letter-spacing': 3.6, fill:'#a67c00', opacity: 0
+  });
+  inscription.textContent = 'TEMPUS FUGIT';
+  dial.appendChild(inscription);
+
+  /* ---------- state ---------- */
+  var PRESETS = [18000, 19800, 21600, 28800, 36000, 43200];
+  var NOTES = {
+    18000: 'Slow beat — the older pocket-watch standard.',
+    19800: 'A 2.75 Hz beat, common on 1960s movements.',
+    21600: '3 Hz — a very common vintage rate.',
+    28800: '4 Hz — the modern standard. Eight beats a second.',
+    36000: '5 Hz — a high-beat movement.',
+    43200: '6 Hz — very high beat; the seconds hand nearly glides.'
+  };
+  var KEY = 'dd-escapement-v1';
+  var state = { vph: 28800, rate: 5, sound: false, running: true, egg: false };
+
+  var seg = document.getElementById('seg');
+  var beatNote = document.getElementById('beatNote');
+  var beatline = document.getElementById('beatline');
+  var clockEl = document.getElementById('clock');
+  var rHz = document.getElementById('rHz'), rBps = document.getElementById('rBps'),
+      rInt = document.getElementById('rInt'), rDay = document.getElementById('rDay');
+  var rateEl = document.getElementById('rate'), rateOut = document.getElementById('rateOut');
+  var dDay = document.getElementById('dDay'), dWeek = document.getElementById('dWeek'),
+      dMonth = document.getElementById('dMonth'), dYear = document.getElementById('dYear');
+  var driftNote = document.getElementById('driftNote');
+  var tapBtn = document.getElementById('tap'), tapDots = document.getElementById('tapDots'),
+      tapOut = document.getElementById('tapOut'), useTap = document.getElementById('useTap');
+  var runBtn = document.getElementById('run'), soundBtn = document.getElementById('sound');
+  var eggline = document.getElementById('eggline'), hint = document.getElementById('hint');
+
+  /* ---------- formatting ---------- */
+  function nf(n){ return Math.round(n).toLocaleString('en-US'); }
+  function fmtDur(sec){
+    var s = Math.abs(sec);
+    if (s < 60) return (s < 10 ? s.toFixed(1) : Math.round(s)) + ' s';
+    if (s < 3600){ var m = Math.floor(s / 60), r = Math.round(s % 60); return m + ' min ' + r + ' s'; }
+    if (s < 86400){ var h = Math.floor(s / 3600), mm = Math.round((s % 3600) / 60); return h + ' h ' + mm + ' min'; }
+    var dd = Math.floor(s / 86400), hh = Math.round((s % 86400) / 3600);
+    return dd + ' d ' + hh + ' h';
+  }
+  function signedDur(sec){
+    if (Math.abs(sec) < 0.05) return '0 s';
+    return (sec > 0 ? '+' : '\u2212') + fmtDur(sec);
+  }
+
+  /* ---------- controls render ---------- */
+  function renderSeg(){
+    var html = '';
+    for (var k = 0; k < PRESETS.length; k++){
+      html += '<button type="button" data-vph="' + PRESETS[k] + '" aria-pressed="' +
+        (state.vph === PRESETS[k] ? 'true' : 'false') + '">' + nf(PRESETS[k]) + '</button>';
+    }
+    seg.innerHTML = html;
+  }
+  seg.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-vph]');
+    if (!b) return;
+    state.vph = parseInt(b.getAttribute('data-vph'), 10);
+    renderSeg(); updateAll(); save();
+  });
+
+  function updateReadouts(){
+    var vph = state.vph;
+    rHz.textContent = (vph / 7200).toFixed(2) + ' Hz';
+    rBps.textContent = (vph / 3600).toFixed(2);
+    rInt.textContent = (3600000 / vph).toFixed(1) + ' ms';
+    rDay.textContent = nf(vph * 24);
+    beatNote.textContent = NOTES[vph] || ('Measured rate — ' + nf(vph) + ' vph.');
+  }
+
+  function updateDrift(){
+    var rate = state.rate;
+    rateOut.textContent = (rate > 0 ? '+' : rate < 0 ? '\u2212' : '') + Math.abs(rate).toFixed(1) + ' s/d';
+    dDay.textContent = signedDur(rate);
+    dWeek.textContent = signedDur(rate * 7);
+    dMonth.textContent = signedDur(rate * 30);
+    dYear.textContent = signedDur(rate * 365);
+    if (Math.abs(rate) < 0.05){
+      driftNote.textContent = 'Dead on — a watch that neither gains nor loses.';
+    } else {
+      var word = rate > 0 ? 'fast' : 'slow';
+      var verb = rate > 0 ? 'gaining' : 'losing';
+      var days = Math.max(1, Math.round(60 / Math.abs(rate)));
+      driftNote.textContent = 'This watch is ' + verb + ' ' + fmtDur(Math.abs(rate)) + ' a day — a minute ' +
+        word + ' in ' + days + (days === 1 ? ' day.' : ' days.');
+    }
+  }
+
+  function updateAll(){
+    updateReadouts();
+    updateDrift();
+    renderSeg();
+    rateEl.value = String(state.rate);
+    runBtn.textContent = state.running ? 'Stop' : 'Start';
+    soundBtn.textContent = 'Tick sound: ' + (state.sound ? 'on' : 'off');
+    soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    if (state.egg) applyEgg(false);
+  }
+
+  /* ---------- persistence ---------- */
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) {}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      if (typeof o.vph === 'number' && isFinite(o.vph) && o.vph >= 3600 && o.vph <= 86400) state.vph = Math.round(o.vph);
+      if (typeof o.rate === 'number' && isFinite(o.rate) && Math.abs(o.rate) <= 60) state.rate = o.rate;
+      if (typeof o.sound === 'boolean') state.sound = o.sound;
+      if (typeof o.running === 'boolean') state.running = o.running;
+      if (o.egg === true) state.egg = true;
+    } catch (err) {}
+  }
+
+  /* ---------- animation ---------- */
+  var lastBeat = -1, beatCount = 0;
+  var running = true;
+  function frame(ts){
+    var t = ts / 1000;
+    var bps = state.vph / 3600;
+    var beatFloat = t * bps;
+    var beat = Math.floor(beatFloat);
+
+    if (state.running && beat !== lastBeat){
+      var n = beat - lastBeat;
+      if (lastBeat >= 0 && n > 0 && n < 60) beatCount += n;
+      lastBeat = beat;
+      if (state.running) onBeat();
+    }
+
+    if (state.running){
+      var now = new Date();
+      var ms = ((now.getHours() % 12) * 3600 + now.getMinutes() * 60 + now.getSeconds()) * 1000 + now.getMilliseconds();
+      hourG.setAttribute('transform', 'rotate(' + (ms / 43200000 * 360).toFixed(3) + ' 200 200)');
+      minG.setAttribute('transform', 'rotate(' + (ms / 3600000 * 360).toFixed(3) + ' 200 200)');
+      var secs = now.getSeconds() + now.getMilliseconds() / 1000;
+      var qsec = Math.floor(secs * bps) / bps;
+      secG.setAttribute('transform', 'rotate(' + ((qsec % 60) * 6).toFixed(3) + ' 200 200)');
+      var hz = bps / 2;
+      var ang = 42 * Math.sin(2 * Math.PI * hz * t);
+      balG.setAttribute('transform', 'rotate(' + ang.toFixed(2) + ' ' + SDX + ' ' + SDY + ')');
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function onBeat(){
+    var idx = beatCount % 8;
+    for (var k = 0; k < 8; k++) dots[k].setAttribute('fill', k === idx ? '#c33a2c' : '#d2ccbd');
+    beatline.textContent = nf(beatCount);
+    click(beatCount % 2 === 0);
+  }
+
+  /* ---------- sound ---------- */
+  var actx = null;
+  function ensureAudio(){
+    if (!actx){
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') { actx.resume(); }
+  }
+  function click(alt){
+    if (!state.sound || !actx) return;
+    var t0 = actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(alt ? 1900 : 2400, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t0); o.stop(t0 + 0.05);
+  }
+
+  /* ---------- clock text ---------- */
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function tickClock(){
+    var d = new Date();
+    clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  setInterval(tickClock, 200);
+
+  /* ---------- rate slider ---------- */
+  rateEl.addEventListener('input', function(){
+    var v = parseFloat(rateEl.value);
+    if (!isFinite(v)) v = 0;
+    state.rate = Math.max(-60, Math.min(60, Math.round(v * 2) / 2));
+    updateDrift(); save();
+  });
+
+  /* ---------- timegrapher ---------- */
+  var taps = [];
+  function drawTaps(){
+    var html = '';
+    for (var k = 0; k < 8; k++) html += '<i' + (k < Math.min(taps.length, 8) ? ' class="on"' : '') + '></i>';
+    tapDots.innerHTML = html;
+  }
+  function doTap(){
+    var now = performance.now();
+    if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
+    taps.push(now);
+    if (taps.length > 10) taps.shift();
+    drawTaps();
+    if (taps.length < 3){
+      tapOut.textContent = 'Keep tapping on the beat — ' + (3 - taps.length) + ' more to start reading.';
+      useTap.hidden = true;
+      return;
+    }
+    var gaps = [];
+    for (var k = 1; k < taps.length; k++) gaps.push(taps[k] - taps[k - 1]);
+    var use = gaps.slice(-8);
+    var sum = 0;
+    for (k = 0; k < use.length; k++) sum += use[k];
+    var mean = sum / use.length;
+    if (!(mean > 40)) { tapOut.textContent = 'Too fast to read — tap once per beat.'; useTap.hidden = true; return; }
+    var bps = 1000 / mean;
+    var vph = bps * 3600;
+    if (vph < 3600 || vph > 86400){
+      tapOut.textContent = 'That rhythm reads ' + nf(vph) + ' vph — outside any movement. Tap once per beat, about ' + (bps < 1 ? 'once a second' : '8 times a second') + '.';
+      useTap.hidden = true;
+      return;
+    }
+    tapOut.textContent = 'Measured ' + nf(vph) + ' vph — ' + bps.toFixed(2) + ' beats a second (' + (bps / 2).toFixed(2) + ' Hz), from ' + use.length + ' gaps.';
+    useTap.hidden = false;
+    useTap.setAttribute('data-vph', String(Math.round(vph / 100) * 100));
+  }
+  tapBtn.addEventListener('click', doTap);
+  useTap.addEventListener('click', function(){
+    var v = parseInt(useTap.getAttribute('data-vph'), 10);
+    if (isFinite(v)) { state.vph = Math.max(3600, Math.min(86400, v)); updateAll(); save(); }
+    useTap.hidden = true;
+  });
+
+  /* ---------- actions ---------- */
+  function toggleRun(){
+    state.running = !state.running;
+    runBtn.textContent = state.running ? 'Stop' : 'Start';
+    save();
+  }
+  runBtn.addEventListener('click', toggleRun);
+
+  soundBtn.addEventListener('click', function(){
+    state.sound = !state.sound;
+    if (state.sound) ensureAudio();
+    soundBtn.textContent = 'Tick sound: ' + (state.sound ? 'on' : 'off');
+    soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    save();
+  });
+
+  document.getElementById('surprise').addEventListener('click', function(){
+    var v = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+    var r = (Math.floor(Math.random() * 41) - 20) / 2; /* -10 .. +10, halves */
+    state.vph = v; state.rate = r;
+    updateAll(); save();
+  });
+
+  document.getElementById('reset').addEventListener('click', function(){
+    state.vph = 28800; state.rate = 5; state.sound = false; state.running = true;
+    taps = []; drawTaps(); useTap.hidden = true;
+    tapOut.textContent = 'Tap the beat eight or so times — the bench works out the rate from your rhythm.';
+    updateAll(); save();
+  });
+
+  function recordText(){
+    var vph = state.vph, bps = vph / 3600, hz = vph / 7200;
+    var lines = [
+      'ESCAPEMENT — watch bench record',
+      'Beat rate        ' + nf(vph) + ' vph  (' + hz.toFixed(2) + ' Hz, ' + bps.toFixed(2) + ' beats/s)',
+      'Beat interval    ' + (3600000 / vph).toFixed(1) + ' ms',
+      'Beats a day      ' + nf(vph * 24),
+      'Rate             ' + (state.rate > 0 ? '+' : state.rate < 0 ? '-' : '') + Math.abs(state.rate).toFixed(1) + ' s/day',
+      'Drift            ' + signedDur(state.rate) + ' a day · ' + signedDur(state.rate * 7) + ' a week · ' +
+        signedDur(state.rate * 30) + ' a month · ' + signedDur(state.rate * 365) + ' a year',
+      'Recorded         ' + new Date().toString().slice(0, 24)
+    ];
+    return lines.join('\n');
+  }
+
+  document.getElementById('copy').addEventListener('click', function(){
+    var btn = this, text = recordText();
+    function done(){ var old = btn.textContent; btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = old; }, 1400); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  });
+
+  document.getElementById('save').addEventListener('click', function(){
+    var data = {
+      tool: 'escapement',
+      vph: state.vph,
+      hz: +(state.vph / 7200).toFixed(3),
+      beatsPerSecond: +(state.vph / 3600).toFixed(3),
+      beatIntervalMs: +(3600000 / state.vph).toFixed(2),
+      beatsPerDay: state.vph * 24,
+      rateSecondsPerDay: state.rate,
+      drift: {
+        day: state.rate,
+        week: state.rate * 7,
+        month: state.rate * 30,
+        year: state.rate * 365
+      },
+      savedAt: new Date().toISOString()
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    var url = URL.createObjectURL(blob);
+    var aEl = document.createElement('a');
+    aEl.href = url; aEl.download = 'escapement-' + state.vph + 'vph.json';
+    document.body.appendChild(aEl); aEl.click(); document.body.removeChild(aEl);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  });
+
+  /* ---------- keyboard ---------- */
+  var buf = '';
+  function cycle(dir){
+    var idx = PRESETS.indexOf(state.vph);
+    if (idx < 0){
+      /* custom value: jump to the nearest preset in that direction */
+      var best = 0;
+      for (var k = 0; k < PRESETS.length; k++) if (Math.abs(PRESETS[k] - state.vph) < Math.abs(PRESETS[best] - state.vph)) best = k;
+      idx = best;
+      if (dir > 0 && PRESETS[idx] < state.vph) idx = Math.min(PRESETS.length - 1, idx + 1);
+    } else {
+      idx = Math.max(0, Math.min(PRESETS.length - 1, idx + dir));
+    }
+    state.vph = PRESETS[idx];
+    updateAll(); save();
+  }
+
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight'){ e.preventDefault(); cycle(1); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft'){ e.preventDefault(); cycle(-1); return; }
+    if (e.key === ' '){
+      if (tag === 'button' || tag === 'summary') return;
+      e.preventDefault(); toggleRun(); return;
+    }
+    if (e.key.length === 1 && /[a-z]/i.test(e.key)){
+      buf = (buf + e.key.toLowerCase()).slice(-10);
+      if (buf.slice(-4) === 'tick'){ buf = ''; applyEgg(true); return; }
+      if (e.key.toLowerCase() === 't'){ doTap(); }
+    }
+  });
+
+  /* ---------- the word in the margin ---------- */
+  function applyEgg(announce){
+    state.egg = true;
+    document.body.classList.add('egg');
+    inscription.setAttribute('opacity', '1');
+    if (announce) save();
+  }
+  /* ---------- boot ---------- */
+  load();
+  updateAll();
+  drawTaps();
+  tickClock();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
