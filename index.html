@@ -4,169 +4,140 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Drop</title>
-<meta name="description" content="Daily Drop — a shelf of small browser tools. Search the list, open one, and it runs in the tab.">
-<meta name="theme-color" content="#f2ebdc">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ebdc'/%3E%3Crect x='4' y='4' width='24' height='24' fill='%238c2f1f'/%3E%3Cpath d='M10 22V10h6a4 4 0 0 1 0 8h-6' stroke='%23f2ebdc' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Daily Drop — a wall of small browser tools, each one a single page you can open and use straight away.">
+<meta name="theme-color" content="#22262b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2322262b'/%3E%3Crect x='7' y='9' width='18' height='14' fill='%23f5f2e9'/%3E%3Ccircle cx='11' cy='14' r='1.6' fill='%23d2452f'/%3E%3Crect x='14' y='13' width='7' height='1.6' fill='%2322262b'/%3E%3Crect x='11' y='18' width='10' height='1.4' fill='%237b8288'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Red+Hat+Text:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{ box-sizing:border-box; }
   html,body{ margin:0; }
   html{ -webkit-text-size-adjust:100%; }
   :root{
-    --paper:#f2ebdc;
-    --sheet:#fbf7ec;
-    --ink:#17140f;
-    --red:#8c2f1f;
-    --mute:#6d6552;
-    --rule:#c6b99f;
-    --display:"Krona One", "Trebuchet MS", sans-serif;
-    --text:"Red Hat Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wall:#22262b;
+    --wall-hi:#2b3037;
+    --label:#f5f2e9;
+    --ink:#1d2226;
+    --grey:#7b8288;
+    --grey-soft:#a9b0b6;
+    --accent:#d2452f;
+    --display:"Libre Caslon Display", "Iowan Old Style", Georgia, serif;
+    --text:"Assistant", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   body{
-    background:var(--paper);
+    background:var(--wall);
     background-image:
-      radial-gradient(120% 90% at 100% 0%, rgba(140,47,31,.10), transparent 60%),
-      radial-gradient(90% 70% at 0% 100%, rgba(23,20,15,.07), transparent 55%);
+      radial-gradient(90% 60% at 12% -10%, rgba(210,69,47,.14), transparent 60%),
+      radial-gradient(70% 50% at 100% 0%, rgba(120,160,190,.10), transparent 60%);
     background-attachment:fixed;
-    color:var(--ink);
+    color:var(--label);
     font-family:var(--text);
     font-size:15px;
     line-height:1.5;
     min-height:100vh;
   }
-  .wrap{ max-width:1180px; margin:0 auto; padding:clamp(18px,3.2vw,44px) clamp(16px,3vw,40px) 26px; }
+  .wall{ max-width:1240px; margin:0 auto; padding:clamp(18px,3.2vw,44px) clamp(14px,3vw,40px) 26px; }
 
   /* ---------- header ---------- */
-  .head{ border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:18px; }
-  .masthead{
-    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px 24px;
-  }
+  .plaque{ display:flex; align-items:center; gap:10px; margin:0; }
+  .dot{ width:9px; height:9px; background:var(--accent); border-radius:50%; flex:none; }
+  .plaque span{ font-size:10.5px; letter-spacing:.34em; text-transform:uppercase; color:var(--grey-soft); }
   h1{
     font-family:var(--display); font-weight:400;
-    font-size:clamp(38px,8.4vw,96px); line-height:.9; letter-spacing:-.03em;
-    margin:0; text-transform:uppercase;
+    font-size:clamp(40px,7.6vw,84px); line-height:1.02; letter-spacing:-.01em;
+    margin:10px 0 0;
   }
-  h1 em{ font-style:normal; color:var(--red); }
-  .stamp{
-    font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:var(--mute);
-    text-align:right; padding-bottom:8px; line-height:1.9;
-  }
-  .stamp b{ display:block; color:var(--ink); font-size:11px; letter-spacing:.2em; }
-  .lede{
-    margin:14px 0 0; max-width:46ch; font-size:13.5px; color:var(--mute);
-  }
+  .lede{ margin:10px 0 0; max-width:52ch; color:var(--grey-soft); font-size:14.5px; }
 
   /* ---------- search ---------- */
-  .searchrow{
-    display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--ink);
-    padding:2px 2px 8px; margin-bottom:14px;
+  .search{
+    display:flex; align-items:center; gap:14px; margin-top:22px;
+    border-bottom:1px solid rgba(245,242,233,.28); padding-bottom:7px;
   }
-  .searchrow label{
-    font-family:var(--display); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--red);
+  .search label{
+    font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent);
     flex:none;
   }
   #q{
-    flex:1; min-width:0; border:0; background:transparent; color:var(--ink);
-    font-family:var(--text); font-size:clamp(18px,3.4vw,26px); font-weight:500; padding:2px 0;
-    outline:none;
+    flex:1; min-width:0; border:0; background:transparent; color:var(--label);
+    font-family:var(--text); font-size:clamp(17px,3vw,24px); font-weight:600; padding:2px 0; outline:none;
   }
-  #q::placeholder{ color:var(--rule); font-weight:400; }
-  #q:focus{ background:rgba(140,47,31,.06); }
-  .tally{
-    flex:none; font-size:11.5px; color:var(--mute); font-variant-numeric:tabular-nums; letter-spacing:.04em;
-  }
+  #q::placeholder{ color:rgba(245,242,233,.34); font-weight:400; }
+  #q:focus{ background:rgba(245,242,233,.06); }
+  .tally{ flex:none; font-size:12px; color:var(--grey-soft); font-variant-numeric:tabular-nums; }
 
   /* ---------- the scroll box ---------- */
   .box{
     max-height:70vh; overflow-y:auto; overscroll-behavior:auto;
-    background:var(--sheet);
-    border:1px solid var(--ink);
-    box-shadow:7px 7px 0 rgba(23,20,15,.9);
-    padding:14px 18px 18px;
-    scrollbar-width:thin; scrollbar-color:var(--rule) transparent;
+    margin-top:16px; padding:6px 8px 18px 4px;
+    scrollbar-width:thin; scrollbar-color:rgba(245,242,233,.3) transparent;
   }
-  .box:focus-visible{ outline:2px solid var(--red); outline-offset:3px; }
-  .box::-webkit-scrollbar{ width:8px; }
+  .box:focus-visible{ outline:2px solid var(--accent); outline-offset:6px; }
+  .box::-webkit-scrollbar{ width:9px; }
   .box::-webkit-scrollbar-track{ background:transparent; }
-  .box::-webkit-scrollbar-thumb{ background:var(--rule); border-radius:4px; }
-  .box::-webkit-scrollbar-thumb:hover{ background:var(--mute); }
+  .box::-webkit-scrollbar-thumb{ background:rgba(245,242,233,.22); border-radius:6px; }
+  .box::-webkit-scrollbar-thumb:hover{ background:rgba(245,242,233,.4); }
 
-  ul{ list-style:none; margin:0; padding:0; }
-  li{ border-bottom:1px dotted var(--rule); }
-  li:last-child{ border-bottom:0; }
-  a.card{
-    display:grid; grid-template-columns:46px minmax(0,1fr); gap:0 14px;
-    padding:13px 10px 13px 6px; text-decoration:none; color:inherit;
-    transition:background .12s, color .12s, padding .12s;
+  .grid{ list-style:none; margin:0; padding:0; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); }
+  a.label{
+    display:block; height:100%; background:var(--label); color:var(--ink);
+    text-decoration:none; padding:16px 18px 14px;
+    border-left:3px solid transparent;
+    box-shadow:0 10px 24px rgba(0,0,0,.28);
+    transition:transform .13s, border-color .13s, box-shadow .13s;
   }
-  a.card:hover, a.card:focus-visible{
-    background:var(--ink); color:var(--paper); outline:none; padding-left:14px;
+  a.label:hover, a.label:focus-visible{
+    border-left-color:var(--accent); transform:translateY(-2px);
+    box-shadow:0 16px 30px rgba(0,0,0,.38); outline:none;
   }
-  a.card:hover .no, a.card:focus-visible .no{ color:#f0b7a5; }
-  a.card:hover .blurb, a.card:focus-visible .blurb{ color:#cfc5b1; }
-  a.card:hover .meta span, a.card:focus-visible .meta span{ color:#cfc5b1; border-color:#6a6252; }
-  .no{
-    font-family:var(--display); font-size:13px; color:var(--red); padding-top:4px;
-    font-variant-numeric:tabular-nums;
+  .top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .no{ font-family:var(--display); font-size:13px; color:var(--grey); font-variant-numeric:tabular-nums; }
+  .cat{ font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  a.label h2{
+    font-family:var(--display); font-weight:400; font-size:clamp(20px,2.2vw,24px);
+    line-height:1.16; letter-spacing:-.005em; margin:8px 0 0;
   }
-  .body h2{
-    margin:0; font-size:clamp(16px,2.1vw,20px); font-weight:700; letter-spacing:-.01em; line-height:1.25;
-  }
-  .blurb{ margin:3px 0 0; font-size:13px; color:var(--mute); line-height:1.45; }
-  .meta{ display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:8px; }
-  .meta span{
-    font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--mute);
-    border:1px solid var(--rule); border-radius:2px; padding:2px 6px;
-  }
-  .meta span.cat{ color:var(--red); border-color:var(--red); font-weight:700; }
-  a.card:hover .meta span.cat, a.card:focus-visible .meta span.cat{ color:#f0b7a5; border-color:#f0b7a5; }
-  li.none{ padding:26px 8px; color:var(--mute); font-size:14px; }
+  .blurb{ margin:7px 0 0; font-size:13.5px; line-height:1.45; color:#4a5157; }
+  .meta{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:11px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--grey); }
+  li.none{ grid-column:1/-1; padding:30px 6px; color:var(--grey-soft); font-size:14.5px; }
 
   /* ---------- footer ---------- */
   footer{
-    display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center;
-    margin-top:22px; padding-top:14px; border-top:1px solid var(--rule);
-    font-size:12px; color:var(--mute);
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px;
+    margin-top:18px; padding-top:14px; border-top:1px solid rgba(245,242,233,.18);
+    font-size:12.5px; color:var(--grey-soft);
   }
-  footer a{
-    color:var(--ink); text-decoration:none; border-bottom:2px solid var(--red); padding-bottom:1px;
-  }
-  footer a:hover, footer a:focus-visible{ background:var(--red); color:var(--paper); border-bottom-color:var(--red); }
+  footer a{ color:var(--label); text-decoration:none; border-bottom:1px solid var(--accent); padding-bottom:1px; }
+  footer a:hover, footer a:focus-visible{ color:var(--accent); border-bottom-color:var(--accent); }
   footer .sp{ flex:1; }
 
   @media (max-width:700px){
-    .box{ padding:10px 10px 14px; box-shadow:5px 5px 0 rgba(23,20,15,.9); }
-    a.card{ grid-template-columns:34px minmax(0,1fr); gap:0 8px; padding:12px 6px; }
-    .stamp{ display:none; }
-    .searchrow{ flex-wrap:wrap; gap:4px 12px; }
+    .grid{ grid-template-columns:1fr; gap:12px; }
+    .search{ flex-wrap:wrap; gap:4px 12px; }
     .tally{ flex-basis:100%; }
+    .lede{ font-size:13.5px; }
   }
-  @media (prefers-reduced-motion:reduce){ a.card{ transition:none; } }
+  @media (prefers-reduced-motion:reduce){ a.label{ transition:none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wall">
 
-  <header class="head">
-    <div class="masthead">
-      <h1>Daily <em>Drop</em></h1>
-      <div class="stamp">
-        <b>the shelf</b>
-      </div>
-    </div>
-    <p class="lede">Every entry is one page that runs on its own — open it and it works.</p>
+  <header>
+    <p class="plaque"><span class="dot"></span><span>Daily Drop</span></p>
+    <h1>The collection</h1>
+    <p class="lede">Every entry is a single page that runs on its own — open one and it works, here in the tab.</p>
   </header>
 
-  <div class="searchrow">
-    <label for="q">Find</label>
+  <div class="search">
+    <label for="q">Search</label>
     <input id="q" type="search" placeholder="a word, a subject, a tool…" autocomplete="off" spellcheck="false">
     <div class="tally" id="tally"></div>
   </div>
 
   <div class="box" id="box" tabindex="0" role="region" aria-label="All drops, scrollable list">
-    <ul id="cards"></ul>
+    <ul class="grid" id="cards"></ul>
   </div>
 
   <footer>
@@ -205,27 +176,20 @@
     });
     if(!hits.length){
       cards.innerHTML = '<li class="none">' + (data.length
-        ? 'Nothing on the shelf for <b>' + esc(q.value.trim()) + '</b>. Try a shorter word.'
+        ? 'Nothing on the wall for <b>' + esc(q.value.trim()) + '</b>. Try a shorter word.'
         : 'Could not read drops.json from here.') + '</li>';
     } else {
       cards.innerHTML = hits.map(function(d, i){
-        return '<li><a class="card" href="' + esc(d.file) + '">' +
-          '<span class="no">' + (i + 1) + '</span>' +
-          '<span class="body">' +
-            '<h2>' + esc(d.title) + '</h2>' +
-            '<p class="blurb">' + esc(d.blurb) + '</p>' +
-            '<span class="meta">' +
-              '<span class="cat">' + esc(d.category) + '</span>' +
-              '<span>' + esc(d.theme) + '</span>' +
-              '<span>' + esc(dateBits(d.date)) + '</span>' +
-            '</span>' +
-          '</span>' +
+        return '<li><a class="label" href="' + esc(d.file) + '">' +
+          '<span class="top"><span class="no">\u2116 ' + (i + 1) + '</span>' +
+          '<span class="cat">' + esc(d.category) + '</span></span>' +
+          '<h2>' + esc(d.title) + '</h2>' +
+          '<p class="blurb">' + esc(d.blurb) + '</p>' +
+          '<span class="meta"><span>' + esc(dateBits(d.date)) + '</span><span>' + esc(d.theme) + '</span></span>' +
           '</a></li>';
       }).join('');
     }
-    tally.innerHTML = data.length
-      ? '<b>' + hits.length + '</b> of ' + data.length
-      : '';
+    tally.innerHTML = data.length ? '<b>' + hits.length + '</b> of ' + data.length : '';
     box.scrollTop = 0;
   }
 
@@ -244,7 +208,7 @@
   q.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){ q.value = ''; render(); }
     if(e.key === 'Enter'){
-      var first = cards.querySelector('.card');
+      var first = cards.querySelector('.label');
       if(first){ e.preventDefault(); first.focus(); }
     }
   });

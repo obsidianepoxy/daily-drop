@@ -1,1308 +1,1321 @@
 [
- {
-  "slug": "overlap-finder",
-  "title": "Overlap — meeting-hour finder",
-  "blurb": "Pick a few cities and see which hours of the day are workable for everyone, on one grid.",
-  "category": "time",
-  "date": "2026-12-29",
-  "file": "drops/overlap-finder/index.html",
-  "theme": "comic-book",
-  "fonts": [
-   "Fraunces",
-   "JetBrains Mono"
-  ]
- },
- {
-  "slug": "fretwork",
-  "title": "Fretwork — fret spacing & note calculator",
-  "blurb": "Type a scale length and it lays out every fret wire to scale, names each note and gives its frequency — click to hear it.",
-  "category": "music",
-  "theme": "scientific-instrument",
-  "date": "2026-12-29",
-  "file": "drops/fretwork/index.html",
-  "fonts": [
-   "Instrument Serif",
-   "IBM Plex Mono"
-  ]
- },
- {
-  "slug": "cup-ledger",
-  "title": "Cup Ledger — Indian kitchen cups to grams",
-  "blurb": "Choose a staple — atta, dal, ghee, sugar — move the cup measure and read the weight in grams, plus tablespoons and millilitres.",
-  "category": "kitchen",
-  "theme": "editorial-print",
-  "date": "2026-12-29",
-  "file": "drops/cup-ledger/index.html",
-  "fonts": [
-   "Bricolage Grotesque",
-   "Space Mono"
-  ]
- },
- {
-  "slug": "pixel-forge",
-  "title": "Pixel Forge — neon sprite editor & favicon maker",
-  "blurb": "Paint a tiny pixel sprite on an 8, 16 or 32 grid, see it as a favicon at three sizes, then export a PNG or a CSS box-shadow sprite.",
-  "category": "graphics",
-  "theme": "neon-arcade",
-  "date": "2026-12-29",
-  "file": "drops/pixel-forge/index.html",
-  "fonts": [
-   "Space Grotesk",
-   "Chivo Mono"
-  ]
- },
- {
-  "slug": "split-exe",
-  "title": "SPLIT.EXE — who pays whom",
-  "blurb": "Type what each person put down, set a tip, and it names the fewest payments that leave everyone square — shares can be weighted.",
-  "category": "money",
-  "theme": "retro-OS",
-  "date": "2026-12-30",
-  "file": "drops/split-exe/index.html",
-  "fonts": [
-   "Syne",
-   "DM Mono"
-  ]
- },
- {
-  "slug": "gnomon",
-  "title": "Gnomon — your sundial, right now",
-  "blurb": "Set a latitude and a date; a shadow instrument draws the hour marks a vertical stick casts, then shows where its shadow lies at this minute — scrub or play through the day.",
-  "category": "sky",
-  "theme": "zen-calm",
-  "date": "2026-12-30",
-  "file": "drops/gnomon/index.html",
-  "fonts": [
-   "Unbounded",
-   "JetBrains Mono"
-  ]
- },
- {
-  "slug": "groutline",
-  "title": "Groutline — wall tile layout & tile count",
-  "blurb": "Set the wall and a tile, and it draws every whole tile and every cut in true proportion — then says how many tiles and boxes to buy, wastage included.",
-  "category": "build",
-  "theme": "brutalist",
-  "date": "2026-12-30",
-  "file": "drops/groutline/index.html",
-  "fonts": [
-   "Archivo Black",
-   "IBM Plex Mono"
-  ]
- },
- {
-  "slug": "roof-rain",
-  "title": "Roof Rain — how much rainwater your roof can catch",
-  "blurb": "Set your roof area, pick your city's rainfall and a tank size: it works out the litres your roof catches in a year, how often the tank fills, how long a full tank lasts and how much of your yearly water need that covers.",
-  "category": "water",
-  "theme": "advanced-minimal",
-  "date": "2026-12-30",
-  "file": "drops/roof-rain/index.html",
-  "fonts": [
-   "DM Serif Display",
-   "Space Mono"
-  ]
- },
- {
-  "slug": "mandala-matic",
-  "title": "Mandala-Matic — drag to draw, it mirrors you",
-  "blurb": "Drag on the wheel and every stroke comes back around it: pick 2 to 24 folds, a brush and an ink, and save the mandala as a PNG.",
-  "category": "play",
-  "theme": "goofy-toy",
-  "date": "2026-12-30",
-  "file": "drops/mandala-matic/index.html",
-  "fonts": [
-   "Playfair Display",
-   "Chivo Mono"
-  ]
- },
- {
-  "slug": "watt-bill",
-  "title": "Watt Bill — what each appliance costs on the meter",
-  "blurb": "Add the appliances you run, set your unit rate, and it prices each one by the month — ranked biggest-draw first, with a yearly total printed as a receipt.",
-  "category": "power",
-  "theme": "risograph-print",
-  "date": "2026-12-30",
-  "file": "drops/watt-bill/index.html",
-  "fonts": [
-   "Newsreader",
-   "DM Mono"
-  ]
- },
- {
-  "slug": "chalkline",
-  "title": "Chalkline — your bike's gears on a slate",
-  "blurb": "Write your chainrings and cassette, pick a wheel and a cadence: every gear's speed and gear inches fill a chalk table, and the chain turns on a chalk-drawn board.",
-  "category": "cycling",
-  "theme": "chalkboard",
-  "date": "2026-12-30",
-  "file": "drops/chalkline/index.html",
-  "fonts": [
-   "Sora",
-   "JetBrains Mono"
-  ]
- },
- {
-  "slug": "dice-tray",
-  "title": "The Felt — a dice tray that shows the odds",
-  "blurb": "Roll one to three dice on a velvet tray and read the odds for every total underneath — the chart lights up the total you rolled.",
-  "category": "chance",
-  "theme": "midnight-velvet",
-  "date": "2026-12-30",
-  "file": "drops/dice-tray/index.html",
-  "fonts": [
-   "Outfit",
-   "IBM Plex Mono"
-  ]
- },
- {
-  "slug": "cheque-writer",
-  "title": "Cheque Writer — any amount, written out in words",
-  "blurb": "Type a payee and an amount: the cheque fills itself in — the sum in words the Indian way (thousand, lakh, crore), the figure boxes, the paise and today's date, with an A/c Payee stamp you can cross.",
-  "category": "money",
-  "theme": "cheque-leaf",
-  "date": "2026-12-30",
-  "file": "drops/cheque-writer/index.html",
-  "fonts": [
-   "Rubik Mono One",
-   "Space Mono"
-  ]
- },
- {
-  "slug": "kontrast",
-  "title": "Kontrast — does this text pass on that colour?",
-  "blurb": "Pick a text colour and a ground colour: read the WCAG contrast ratio, see every size pass or fail, and one click nudges the colour until it passes.",
-  "category": "colour",
-  "theme": "bauhaus-poster",
-  "date": "2026-12-30",
-  "file": "drops/kontrast/index.html",
-  "fonts": [
-   "Silkscreen",
-   "Chivo Mono"
-  ]
- },
- {
-  "slug": "graphite",
-  "title": "Graphite — sketch any y = f(x) on squared paper",
-  "blurb": "Write a formula and a pencil draws its curve on squared paper: drag across the sheet, or arrow along it, to read any point on the curve.",
-  "category": "math",
-  "theme": "paper-sketch",
-  "date": "2026-12-30",
-  "file": "drops/graphite/index.html",
-  "fonts": [
-   "VT323",
-   "DM Mono"
-  ]
- },
- {
-  "slug": "soroban",
-  "title": "Soroban — the bead abacus, in your browser",
-  "blurb": "Drag, tap or type on a 13-rod soroban: each rod reads 0 to 9, the number is spelled out in Indian digits, and a target game asks you to build a random number on the beads.",
-  "category": "counting",
-  "theme": "lacquer-and-hinoki",
-  "date": "2026-12-30",
-  "file": "drops/soroban/index.html",
-  "fonts": [
-   "Major Mono Display",
-   "JetBrains Mono"
-  ]
- },
- {
-  "slug": "berth-board",
-  "title": "Berth Board — which berth is your seat?",
-  "blurb": "Type your seat number and coach class — SL, 3E, 3A, 2A or 1A — and the bay is drawn with your berth lit up: lower, middle, upper, side lower or side upper.",
-  "category": "travel",
-  "theme": "enamel-station-sign",
-  "date": "2026-12-30",
-  "file": "drops/berth-board/index.html",
-  "fonts": [
-   "Caveat",
-   "IBM Plex Mono"
-  ]
- },
- {
-  "slug": "matchbox",
-  "title": "Matchbox — move one match, make the sum true",
-  "blurb": "Each sum is laid out in matchsticks and is false: lift one match, set it down on another spot and make the sum true — thirty puzzles, one move each.",
-  "category": "puzzle",
-  "theme": "matchbox-label",
-  "date": "2026-12-30",
-  "file": "drops/matchbox/index.html",
-  "fonts": [
-   "Bodoni Moda",
-   "Space Mono"
-  ]
- },
- {
-  "slug": "nodal",
-  "title": "Nodal — room mode finder",
-  "blurb": "Set your room's length, width and height: it lists the bass notes the room rings at, draws the standing-wave field in 3D and plays any mode you click.",
-  "category": "sound",
-  "theme": "cyanotype-blueprint",
-  "date": "2026-12-30",
-  "file": "drops/nodal/index.html",
-  "fonts": [
-   "Space Grotesk",
-   "IBM Plex Mono"
-  ]
- },
- {
-  "slug": "patang",
-  "title": "Patang — fly a kite on real wind",
-  "blurb": "Drag the flyer, set the wind and pay out the line: a paper kite on real lift-and-drag physics climbs to its own ceiling, and your best height is kept.",
-  "category": "play",
-  "theme": "kite-festival-poster",
-  "date": "2026-12-30",
-  "file": "drops/patang/index.html",
-  "fonts": [
-   "Anton",
-   "Kalam"
-  ]
- },
- {
-  "slug": "keylight",
-  "title": "Keylight — Morse code on a lamp and a key",
-  "blurb": "Type a message and it flashes out in Morse on a lamp with the beeps to match; hold the key (or the space bar) to send dits and dahs and watch them decode to text, then save the sound as a .wav.",
-  "category": "signal",
-  "theme": "field-telegraph",
-  "date": "2026-12-30",
-  "file": "drops/keylight/index.html",
-  "fonts": [
-   "Saira Stencil One",
-   "Overpass Mono"
-  ]
- },
- {
-  "slug": "spinewise",
-  "title": "Spinewise — how thick your book will be",
-  "blurb": "Set the trim size, page count and paper: the book's spine widens in front of you and the bench reads off the spine width, the full cover wrap with bleed, the signature count and the book's weight.",
-  "category": "print",
-  "theme": "bookbinder-bench",
-  "date": "2026-12-30",
-  "file": "drops/spinewise/index.html",
-  "fonts": [
-   "Cinzel",
-   "Crimson Pro",
-   "Azeret Mono"
-  ]
- },
- {
-  "slug": "heliotilt",
-  "title": "Heliotilt — the angle your rooftop solar panel wants",
-  "blurb": "Set your latitude, the date and a panel tilt: the sky chart draws that day's sun path, the panel's normal and the angle the sun strikes at, then gives the best tilt for the day and a clear-sky energy estimate.",
-  "category": "sun",
-  "theme": "sun-bleached-sky-chart",
-  "date": "2026-12-30",
-  "file": "drops/heliotilt/index.html",
-  "fonts": [
-   "Darker Grotesque",
-   "Manrope",
-   "Roboto Mono"
-  ]
- },
- {
-  "slug": "chaseboard",
-  "title": "The Chase Board — your run chase, solved ball by ball",
-  "blurb": "Set the runs needed, the balls left, the wickets in hand and how hard you are swinging; the LED board lights up with the required rate and the chance of getting there, with three what-if chips.",
-  "category": "cricket",
-  "theme": "night-stadium-scoreboard",
-  "date": "2026-12-30",
-  "file": "drops/chaseboard/index.html",
-  "fonts": [
-   "Bebas Neue",
-   "Barlow Condensed",
-   "Martian Mono"
-  ]
- },
- {
-  "slug": "tana-bana",
-  "title": "Tana-Bana — weave a pattern on a handloom draft",
-  "blurb": "Give each of sixteen warp threads a shaft, tie the four treadles and set the picks: the cloth draws itself in your two colours, with floats counted, and saves as a PNG.",
-  "category": "weaving",
-  "theme": "indigo-madder-handloom",
-  "date": "2026-12-30",
-  "file": "drops/tana-bana/index.html",
-  "fonts": [
-   "Yeseva One",
-   "Karla",
-   "Tiro Devanagari Hindi"
-  ]
- },
- {
-  "slug": "stopdown",
-  "title": "Stopdown — depth of field off the lens barrel",
-  "blurb": "Drag the focus ring, stop the aperture down and read exactly what stays sharp — near limit, far limit, hyperfocal distance, diffraction and a depth ruler you can save as a PNG.",
-  "category": "optics",
-  "theme": "lens-barrel-cutaway",
-  "date": "2026-12-30",
-  "file": "drops/stopdown/index.html",
-  "fonts": [
-   "Michroma",
-   "Instrument Sans",
-   "Share Tech Mono"
-  ]
- },
- {
-  "slug": "kagaz",
-  "title": "Kagaz — a paper plane in the margin",
-  "blurb": "Steer a paper dart through pen rings on a ruled notebook page: arrows, WASD or a drag, three ink blots and the page is done — your best run is kept.",
-  "category": "game",
-  "theme": "ruled-notebook-doodle",
-  "date": "2026-12-30",
-  "file": "drops/kagaz/index.html",
-  "fonts": [
-   "Patrick Hand",
-   "Courier Prime"
-  ]
- },
- {
-  "slug": "metrognome",
-  "title": "Metrognome — tap a tempo, keep the beat",
-  "blurb": "Drag the dial or tap a rhythm and it sets the beats per minute, then clicks out your time signature with a swinging arm, a light for every beat, three click sounds and subdivisions you can switch mid-bar.",
-  "category": "music",
-  "theme": "terrazzo-pastel",
-  "date": "2026-12-30",
-  "file": "drops/metrognome/index.html",
-  "fonts": [
-   "Gabarito",
-   "DM Sans",
-   "Fira Code"
-  ]
- },
- {
-  "slug": "tithi",
-  "title": "Tithi — the Moon's day in brass",
-  "blurb": "Pick any moment and read the lunar day it falls in: tithi and paksha, the nakshatra and rashi, moon age and illumination, the next tithi, Purnima and Amavasya — then scrub the whole lunation on a brass dial.",
-  "category": "sky",
-  "theme": "art-deco-observatory",
-  "date": "2026-12-30",
-  "file": "drops/tithi/index.html",
-  "fonts": [
-   "Poiret One",
-   "Josefin Sans",
-   "Cutive Mono"
-  ]
- },
- {
-  "slug": "ballast",
-  "title": "Ballast — keep the caique level",
-  "blurb": "Load a Greek caique's hold crate by crate and watch her list, trim and freeboard move with every weight — balance the manifest inside the wind's limits and she sails true.",
-  "category": "cargo",
-  "theme": "aegean-whitewash-noticeboard",
-  "date": "2026-12-31",
-  "file": "drops/ballast/index.html",
-  "fonts": [
-   "Bungee",
-   "Familjen Grotesk",
-   "Sometype Mono"
-  ]
- },
- {
-  "slug": "ohmwork",
-  "title": "Ohmwork — read, find and divide resistors",
-  "blurb": "Click the colour bands to read a resistor's value and tolerance, type a target to find the nearest standard part plus a two-resistor series or parallel match, and check a divider's output, current and heat.",
-  "category": "electronics",
-  "theme": "phosphor-bench-oscilloscope",
-  "date": "2026-12-31",
-  "file": "drops/ohmwork/index.html",
-  "fonts": [
-   "Chakra Petch",
-   "Spline Sans Mono"
-  ]
- },
- {
-  "slug": "sandwave",
-  "title": "Sandwave — a Chladni plate of sand on steel",
-  "blurb": "Pick a vibration mode on a square steel plate and watch the sand walk to its nodal lines: shake it, switch the symmetric or antisymmetric family, read the relative pitch, save the figure as a PNG and share the mode.",
-  "category": "acoustics",
-  "theme": "sand-on-steel-specimen-plaque",
-  "date": "2026-12-31",
-  "file": "drops/sandwave/index.html",
-  "fonts": [
-   "Alfa Slab One",
-   "Jost",
-   "Geist Mono"
-  ]
- },
- {
-  "slug": "sixdot",
-  "title": "Sixdot — text to embossed braille card",
-  "blurb": "Type a word and it embosses it as a Grade 1 braille card — click any cell to read its letter and dot numbers, copy the braille text or save the card as a PNG.",
-  "category": "accessibility",
-  "theme": "embossed-ivory-card-on-cobalt-desk",
-  "date": "2026-12-31",
-  "file": "drops/sixdot/index.html",
-  "fonts": [
-   "Young Serif",
-   "Atkinson Hyperlegible",
-   "Fragment Mono"
-  ]
- },
- {
-  "slug": "transfer-window",
-  "title": "Transfer Window — the cheapest route between two planets",
-  "blurb": "Pick two planets and it works out the Hohmann transfer — the burn to leave, the burn to arrive, the coast time and the lead angle the target needs — then flies the route on a stitched mission patch you can save as a PNG.",
-  "category": "space",
-  "theme": "embroidered-flight-patch",
-  "date": "2026-12-31",
-  "file": "drops/transfer-window/index.html",
-  "fonts": [
-   "Staatliches",
-   "Red Hat Mono"
-  ]
- },
- {
-  "slug": "oware",
-  "title": "Oware — the Akan seed-sowing board game",
-  "blurb": "Lift every seed from one of your six pits and sow them one by one anticlockwise: land on two or three to take them, play again when your last seed falls at home. A thinking opponent, a friend, undo, hints and a copyable record.",
-  "category": "board-game",
-  "theme": "adinkra-stamped-clay-board",
-  "date": "2026-12-31",
-  "file": "drops/oware/index.html",
-  "fonts": [
-   "Chango",
-   "Kufam",
-   "Inconsolata"
-  ]
- },
- {
-  "slug": "seedbed",
-  "title": "Seedbed — plant a vegetable bed to scale",
-  "blurb": "Draw your raised bed in centimetres, take a seed packet off the rack and click the soil: every plant lands with the room it needs, and the bed counts itself. Save the plan as PNG, CSV or JSON.",
-  "category": "garden",
-  "theme": "potting-shed-seed-rack",
-  "date": "2026-12-31",
-  "file": "drops/seedbed/index.html",
-  "fonts": [
-   "Cormorant Garamond",
-   "Rubik",
-   "B612 Mono"
-  ]
- },
- {
-  "slug": "waggle",
-  "title": "Waggle — read a honeybee's dance",
-  "blurb": "Drag the waggle run on the comb and the bee's figure of eight turns into a bearing and a distance — or drop the food on the map and watch the dance answer.",
-  "category": "nature",
-  "theme": "amber-comb-on-walnut",
-  "date": "2026-12-31",
-  "file": "drops/waggle/index.html",
-  "fonts": [
-   "Titan One",
-   "Kodchasan",
-   "Kode Mono"
-  ]
- },
- {
-  "slug": "barycentre",
-  "title": "Barycentre — a gravity sandbox in three dimensions",
-  "blurb": "Drop bodies onto an empty sheet of space and watch Newton's inverse-square law make orbits, trojans, slingshots and a figure-eight choreography.",
-  "category": "science",
-  "theme": "constructivist-space-poster",
-  "date": "2026-12-31",
-  "file": "drops/barycentre/index.html",
-  "fonts": [
-   "Ruslan Display",
-   "PT Sans",
-   "PT Mono"
-  ]
- },
- {
-  "slug": "bakelite",
-  "title": "Bakelite — an Enigma cipher machine on your desk",
-  "blurb": "Pick three rotors, set rings and a plugboard, then type: every letter is scrambled through the drums, with the ciphertext, the lit lamp and the letter's whole route shown step by step.",
-  "category": "cipher",
-  "theme": "hut-desk-manila-and-oxblood",
-  "date": "2026-12-31",
-  "file": "drops/bakelite/index.html",
-  "fonts": [
-   "Special Elite",
-   "Anonymous Pro"
-  ]
- },
- {
-  "slug": "cloister",
-  "title": "Cloister — Cistercian numerals on one stave",
-  "blurb": "Write any number up to 9,999 as a medieval Cistercian numeral: click a quadrant to change its digit, type a number, save a PNG or quiz yourself on reading the signs.",
-  "category": "numerals",
-  "theme": "candlelit-scriptorium",
-  "date": "2026-12-31",
-  "file": "drops/cloister/index.html",
-  "fonts": [
-   "Uncial Antiqua",
-   "IM Fell English"
-  ]
- },
- {
-  "slug": "pondlife",
-  "title": "Pondlife — a microscope slide of Conway's Life",
-  "blurb": "A round drop of pond water whose organisms live or die by their neighbours: paint cells, change the rule, stamp a glider, watch the population, save a PNG or copy the RLE.",
-  "category": "simulation",
-  "theme": "brightfield-microscope-slide",
-  "date": "2026-12-31",
-  "file": "drops/pondlife/index.html",
-  "fonts": [
-   "Zilla Slab",
-   "Spectral",
-   "Xanh Mono"
-  ]
- },
- {
-  "slug": "second-choice",
-  "title": "Second Choice — ranked-choice vote count",
-  "blurb": "Type the candidates and the ballots, one ranking per line; it runs the instant-runoff count round by round and shows who crosses the majority line.",
-  "category": "civic",
-  "theme": "signal-yellow-polling-station-tally",
-  "date": "2026-12-31",
-  "file": "drops/second-choice/index.html",
-  "fonts": [
-   "Big Shoulders Display",
-   "Archivo",
-   "Cousine"
-  ]
- },
- {
-  "slug": "cube-clock",
-  "title": "Cube Clock — a speedcubing timer with inspection",
-  "blurb": "Hold space, let go, solve, then hit any key: it times your cube, runs the 15-second inspection with +2 and DNF, and keeps your best, Ao5 and Ao12.",
-  "category": "puzzle",
-  "theme": "pool-tile-mosaic",
-  "date": "2026-12-31",
-  "file": "drops/cube-clock/index.html",
-  "fonts": [
-   "Bowlby One",
-   "Fira Mono"
-  ]
- },
- {
-  "slug": "belfry",
-  "title": "Belfry — ring a change-ringing method on six bells",
-  "blurb": "Pick a method and watch the treble's blue line hunt down the board: hear every bell, step through the changes, ring the next one yourself on the number keys, or write your own method in place notation.",
-  "category": "bells",
-  "theme": "belfry-limewash-and-bell-bronze",
-  "date": "2026-12-31",
-  "file": "drops/belfry/index.html",
-  "fonts": [
-   "Gloock",
-   "Piazzolla",
-   "Lekton"
-  ]
- },
- {
-  "slug": "siteswap",
-  "title": "Siteswap — juggling patterns by the numbers",
-  "blurb": "Type a juggling pattern in siteswap notation: it checks that no two balls land on the same beat, counts the balls, draws the ladder diagram and animates every throw.",
-  "category": "juggling",
-  "theme": "night-practice-hall",
-  "date": "2026-12-31",
-  "file": "drops/siteswap/index.html",
-  "fonts": [
-   "Passion One",
-   "Geist",
-   "Noto Sans Mono"
-  ]
- },
- {
-  "slug": "hoist",
-  "title": "Hoist — spell it in maritime signal flags",
-  "blurb": "Type a message and it runs up the halyard in International Code of Signals flags, each with its code word, its meaning flown alone and a PNG to save.",
-  "category": "flags",
-  "theme": "admiralty-chart-plate",
-  "date": "2026-12-31",
-  "file": "drops/hoist/index.html",
-  "fonts": [
-   "Marcellus",
-   "Libre Franklin",
-   "Victor Mono"
-  ]
- },
- {
-  "slug": "open-frame",
-  "title": "Open Frame — read any DNA in all six reading frames",
-  "blurb": "Paste a DNA sequence and it translates all six reading frames at once, lists the open reading frames, hunts restriction sites, and reports GC content and melting temperature.",
-  "category": "genomics",
-  "theme": "plum-sequencer-readout",
-  "date": "2026-12-31",
-  "file": "drops/open-frame/index.html",
-  "fonts": [
-   "Anybody",
-   "Ubuntu Sans Mono"
-  ]
- },
- {
-  "slug": "zugzwang",
-  "title": "Zugzwang — a two-player chess clock",
-  "blurb": "Set a time control, press Space after each move and watch the Fischer increment land — two chrome clocks, editable names, a low-time tick, and a game sheet you can copy or save as JSON.",
-  "category": "clock",
-  "theme": "chrome-y2k",
-  "date": "2026-12-31",
-  "file": "drops/zugzwang/index.html",
-  "fonts": [
-   "Audiowide",
-   "Figtree",
-   "Source Code Pro"
-  ]
- },
- {
-  "slug": "interference",
-  "title": "Interference — an op-art moiré studio",
-  "blurb": "Lay two gratings over each other and a pattern appears that is in neither: drag and turn them, read the fringe spacing in pixels, and save the plate as a PNG.",
-  "category": "op-art",
-  "theme": "op-art-black-on-white",
-  "date": "2026-12-31",
-  "file": "drops/interference/index.html",
-  "fonts": [
-   "Monoton",
-   "Inter Tight",
-   "Doto"
-  ]
- },
- {
-  "slug": "double-out",
-  "title": "Double Out — every way to finish a leg of darts",
-  "blurb": "Type a score from 2 to 170 and see every way to check out on a double, up to the darts in hand. Step through the darts, click the live board to throw your own, and save the card as a PNG.",
-  "category": "darts",
-  "theme": "pub-league-card",
-  "date": "2026-12-31",
-  "file": "drops/double-out/index.html",
-  "fonts": [
-   "Teko",
-   "Onest"
-  ]
- },
- {
-  "slug": "spring-tide",
-  "title": "Spring Tide — tide heights and high-water times for any port",
-  "blurb": "Pick a port and a day: drag along the tide curve to read the water height at any minute, list every high and low water, and watch spring and neap ranges across a fortnight.",
-  "category": "ocean",
-  "theme": "bioluminescent-tide-glass",
-  "date": "2026-12-31",
-  "file": "drops/spring-tide/index.html",
-  "fonts": [
-   "Orbitron",
-   "Rajdhani",
-   "Sono"
-  ]
- },
- {
-  "slug": "tegel",
-  "title": "Tegel — a Delft tile sliding puzzle",
-  "blurb": "Slide a wall of blue-and-white Delft tiles back into order — three sizes, a painted windmill picture mode, a 3×3 solver, timer, shareable links and a PNG of your wall.",
-  "category": "puzzle",
-  "theme": "delft-tin-glaze-tile-wall",
-  "date": "2026-12-31",
-  "file": "drops/tegel/index.html",
-  "fonts": [
-   "Prata",
-   "Work Sans",
-   "Reddit Mono"
-  ]
- },
- {
-  "slug": "jamo",
-  "title": "Jamo — build a Hangul syllable block",
-  "blurb": "Pick an initial consonant, a vowel and a final and watch the three snap into one Hangul syllable — romanised typing, the Unicode code point, a saved PNG card and your own history.",
-  "category": "language",
-  "theme": "celadon-glaze-tile",
-  "date": "2026-12-31",
-  "file": "drops/jamo/index.html",
-  "fonts": [
-   "Hahmlet",
-   "Gowun Batang",
-   "Nanum Gothic Coding"
-  ]
- },
- {
-  "slug": "new-year-2027",
-  "title": "Happy New Year 2027",
-  "blurb": "A midnight sky to set off fireworks in, a clock that counts 2027 in, and a greeting card you can write, save as a PNG and send.",
-  "category": "celebration",
-  "theme": "midnight-gold-leaf",
-  "date": "2027-01-01",
-  "file": "drops/new-year-2027/index.html",
-  "fonts": [
-   "Italiana",
-   "Hanken Grotesk",
-   "Nova Mono"
-  ]
- },
- {
-  "slug": "levain",
-  "title": "Levain — a loaf from baker's percentages",
-  "blurb": "Set the flour, the water and the salt: the bench weighs out a whole bread recipe in grams, names the loaf, gives your water temperature and lays the day out on the clock.",
-  "category": "baking",
-  "theme": "cobalt-awning-bakery",
-  "date": "2027-01-01",
-  "file": "drops/levain/index.html",
-  "fonts": [
-   "Caprasimo",
-   "Public Sans",
-   "Intel One Mono"
-  ]
- },
- {
-  "slug": "drift",
-  "title": "Drift — the wind triangle on a flight computer",
-  "blurb": "Set a course, an airspeed and a wind on a draggable compass card: Drift returns the heading to fly, the ground speed you will make, the headwind and crosswind, the time and fuel for the leg, and the density altitude at the field.",
-  "category": "aviation",
-  "theme": "hi-vis-airfield-apron",
-  "date": "2027-01-01",
-  "file": "drops/drift/index.html",
-  "fonts": [
-   "Antonio",
-   "Syne Mono",
-   "Barlow"
-  ]
- },
- {
-  "slug": "golden-number",
-  "title": "Golden Number — when Easter falls",
-  "blurb": "Pick any year and it works out Easter by the computus, step by step, lists the feasts that move with it, lays them across the year, and exports them as a calendar file.",
-  "category": "calendar",
-  "theme": "rubricated-parchment",
-  "date": "2027-01-01",
-  "file": "drops/golden-number/index.html",
-  "fonts": [
-   "UnifrakturMaguntia",
-   "EB Garamond",
-   "Ubuntu Mono"
-  ]
- },
- {
-  "slug": "blotter",
-  "title": "Blotter — a perfumery bench for your own accord",
-  "blurb": "Pick notes from the perfumer's shelf, set their shares, and watch the blend dry down hour by hour — longevity, sillage, and a formula card you can copy, save as PNG or JSON.",
-  "category": "scent",
-  "theme": "sage-blotter-apothecary",
-  "date": "2027-01-01",
-  "file": "drops/blotter/index.html",
-  "fonts": [
-   "Kalnia",
-   "Be Vietnam Pro",
-   "Oxygen Mono"
-  ]
- },
- {
-  "slug": "fifteen-two",
-  "title": "Fifteen Two — cribbage hand scorer",
-  "blurb": "Pick four cards and the cut from a 52-card pack and every point of the cribbage hand is counted out — fifteens, pairs, runs, the flush and his nobs, pegged on a board, called the way it is called across the table, and saved as a PNG.",
-  "category": "cards",
-  "theme": "card-box-cream-and-vermilion",
-  "date": "2027-01-01",
-  "file": "drops/fifteen-two/index.html",
-  "fonts": [
-   "Ultra",
-   "Instrument Sans",
-   "Azeret Mono"
-  ]
- },
- {
-  "slug": "domewright",
-  "title": "Domewright — geodesic sphere strut lengths",
-  "blurb": "Set a frequency and a diameter and it builds the strut schedule of a class-I geodesic sphere: every chord factor, length, count and hub, a wireframe you can turn, and a CSV cut list.",
-  "category": "geometry",
-  "theme": "deep-moss-wireframe-bench",
-  "date": "2027-01-01",
-  "file": "drops/domewright/index.html",
-  "fonts": [
-   "Lilita One",
-   "Reddit Sans",
-   "Cascadia Mono"
-  ]
- },
- {
-  "slug": "whipper",
-  "title": "Whipper — fall factor & impact force",
-  "blurb": "Set how far the rope is out and how far you fall: the fall factor, the peak force the rope puts on you, how much it stretches, and whether the catch stays under the rope's rating.",
-  "category": "climbing",
-  "theme": "climbing-gym-concrete-and-chalk",
-  "date": "2027-01-01",
-  "file": "drops/whipper/index.html",
-  "fonts": [
-   "Fjalla One",
-   "Schibsted Grotesk"
-  ]
- },
- {
-  "slug": "seismo",
-  "title": "Seismo — the drum recorder",
-  "blurb": "Set a quake's magnitude and how far off it struck: a drum seismograph draws the record it would leave — a P wave, a bigger S wave, the gap between them, the energy released and the rough shaking out there.",
-  "category": "earthquake",
-  "theme": "chart-recorder-sepia",
-  "date": "2027-01-01",
-  "file": "drops/seismo/index.html",
-  "fonts": [
-   "Graduate",
-   "Wix Madefor Text",
-   "Atkinson Hyperlegible Mono"
-  ]
- },
- {
-  "slug": "pick-and-mix",
-  "title": "Pick & Mix — spot the three-card set",
-  "blurb": "Twelve cards on a sweets counter: click three that share every flavour or share none of them. A wrong pick costs a miss, a hint rings a set, and your score, timer and deal stay in the tab.",
-  "category": "game",
-  "theme": "sweetshop-pick-and-mix",
-  "date": "2027-01-01",
-  "file": "drops/pick-and-mix/index.html",
-  "fonts": [
-   "Shrikhand",
-   "Nunito",
-   "SUSE Mono"
-  ]
- },
- {
-  "slug": "reach",
-  "title": "Reach — finger travel on your keyboard",
-  "blurb": "Paste any text and it adds up how far each finger travels to type it, on QWERTY, Dvorak, Colemak or Workman — drawn on a to-scale keyboard.",
-  "category": "typing",
-  "date": "2027-01-01",
-  "file": "drops/reach/index.html",
-  "theme": "dot-matrix-wordprocessor-manual",
-  "fonts": [
-   "DotGothic16",
-   "Zen Kaku Gothic New",
-   "M PLUS 1 Code"
-  ]
- },
- {
-  "slug": "brew-receipt",
-  "title": "Brew Receipt — your cup, itemised on the till",
-  "blurb": "Type in your dose, brew water, what landed in the cup and the TDS reading; the till prints the brew ratio, the extraction yield, a verdict and your spot on the brewing control chart.",
-  "category": "coffee",
-  "theme": "thermal-till-receipt",
-  "date": "2027-01-01",
-  "file": "drops/brew-receipt/index.html",
-  "fonts": [
-   "Jersey 15",
-   "Overpass"
-  ]
- },
- {
-  "slug": "bank-shot",
-  "title": "Bank Shot — where to hit the cushion",
-  "blurb": "Drag the cue ball and the object ball, pick a pocket and how many cushions the object ball may touch. Bank Shot unfolds the pocket across the rail and gives the bounce point, the ghost ball and the cut angle.",
-  "category": "billiards",
-  "theme": "1970s rec-room wood panel and avocado",
-  "date": "2027-01-01",
-  "file": "drops/bank-shot/index.html",
-  "fonts": [
-   "Righteous",
-   "Fredoka"
-  ]
- },
- {
-  "slug": "bottom-time",
-  "title": "Bottom Time — gas for your dive, before you splash",
-  "blurb": "Set the depth, the bottom time, the cylinder and your breathing rate: it adds up the gas for the descent, the bottom, the ascent and the safety stop, then gives the pressure you surface with, the pressure to turn on and the longest bottom time the fill allows.",
-  "category": "diving",
-  "theme": "mid-century-aqua-lung-poster",
-  "date": "2027-01-01",
-  "file": "drops/bottom-time/index.html",
-  "fonts": [
-   "Bevan",
-   "League Spartan",
-   "Electrolize"
-  ]
- },
- {
-  "slug": "yumi",
-  "title": "Yumi — the 28-metre drop",
-  "blurb": "Set the draw weight, draw length and arrow of a Japanese bow: Yumi models the shot with gravity and air drag and gives the launch speed, the flight time, where a level shot lands on the 36 cm mato, and how far above the centre to hold at 28 metres.",
-  "category": "archery",
-  "theme": "kyudo-hanging-scroll-washi-and-indigo",
-  "date": "2027-01-01",
-  "file": "drops/yumi/index.html",
-  "fonts": [
-   "Shippori Mincho B1",
-   "Noto Sans JP"
-  ]
- },
- {
-  "slug": "calico-cut",
-  "title": "Calico Cut — a quilt block and its cutting list",
-  "blurb": "Pick a patchwork block, a finished size, a layout and a few fabrics: Calico Cut draws the quilt on the cutting mat and writes out every piece to cut, with finished size, cut size and count for the whole quilt.",
-  "category": "textiles",
-  "theme": "cutting-mat-green-and-calico",
-  "date": "2027-01-01",
-  "file": "drops/calico-cut/index.html",
-  "fonts": [
-   "Calistoga",
-   "Mulish"
-  ]
- },
- {
-  "slug": "slipstick",
-  "title": "Slipstick — multiply on a slide rule",
-  "blurb": "Drag the slide, set the brass hairline and read the A, B, C and D scales: a working ten-inch slide rule that lays out a product for you and reads the answer off the rule.",
-  "category": "arithmetic",
-  "theme": "oxblood-leather-and-ivory-celluloid",
-  "date": "2027-01-01",
-  "file": "drops/slipstick/index.html",
-  "fonts": [
-   "Saira Condensed",
-   "IBM Plex Sans"
-  ]
- },
- {
-  "slug": "gyle",
-  "title": "Gyle — brew day on a label",
-  "blurb": "Set a grain bill and a hop schedule and the label works itself out: original and final gravity, alcohol, bitterness in IBU, colour in SRM and a pint drawn in the beer's own shade, with the recipe to copy, export as JSON or save as a PNG label.",
-  "category": "brewing",
-  "theme": "bottle-green-brewery-label",
-  "date": "2027-01-01",
-  "file": "drops/gyle/index.html",
-  "fonts": [
-   "Abril Fatface",
-   "Cabin",
-   "Fira Mono"
-  ]
- },
- {
-  "slug": "plate-room",
-  "title": "Plate Room — barbell loading, solved",
-  "blurb": "Type the weight you want on the bar and it finds the plates from the rack you actually own, says plainly when the number can't be made, builds a warm-up ramp, and saves the loading as text, a link or a PNG.",
-  "category": "sport",
-  "theme": "powder-coat-orange-and-steel-gym",
-  "date": "2027-01-01",
-  "file": "drops/plate-room/index.html",
-  "fonts": [
-   "Bakbak One",
-   "Khand",
-   "Cascadia Code"
-  ]
- },
- {
-  "slug": "fall-line",
-  "title": "Fall Line — a slalom down the piste",
-  "blurb": "Set the slope, the gate spacing and the snow, then ski the gates with the arrow keys — a timed slalom that prices every clipped pole in seconds.",
-  "category": "game",
-  "theme": "ski-piste-map",
-  "date": "2027-01-01",
-  "file": "drops/fall-line/index.html",
-  "fonts": [
-   "Baloo 2",
-   "Albert Sans",
-   "Handjet"
-  ]
- },
- {
-  "slug": "straw-to-blue",
-  "title": "Straw to Blue — a smith's heat chart",
-  "blurb": "Drag the heat rule and pick a steel: the page reads out the colour the steel shows at that temperature, the oxide film a temper draws on it, the hardness a temper at that heat leaves, and the temperature that lands the hardness a knife edge, chisel, axe, punch or spring wants.",
-  "category": "metalwork",
-  "theme": "soot-black-smithy-heat-gauge",
-  "date": "2027-01-01",
-  "file": "drops/straw-to-blue/index.html",
-  "fonts": [
-   "Rye",
-   "Oswald",
-   "Nunito Sans"
-  ]
- },
- {
-  "slug": "leaded-light",
-  "title": "Leaded Light — design a stained-glass panel",
-  "blurb": "Lay glass in a grid and the bench works out the pieces, the lead came, the solder joints and the weight — then save the panel as SVG, PNG or a cut list.",
-  "category": "craft",
-  "theme": "cathedral-glass-and-lead-came",
-  "date": "2027-01-01",
-  "file": "drops/leaded-light/index.html",
-  "fonts": [
-   "Cinzel Decorative",
-   "Alegreya Sans"
-  ]
- },
- {
-  "slug": "thrown",
-  "title": "Thrown — pull a pot on the wheel",
-  "blurb": "Draw the wall of a pot in cross-section and the wheel does the arithmetic: the clay the shape eats, the wall thickness, the fired size, the weight after the kiln and how much it holds — then save the spec as a PNG card or copy the numbers.",
-  "category": "ceramics",
-  "theme": "studio-docket-oxide-on-bone-paper",
-  "date": "2027-01-01",
-  "file": "drops/thrown/index.html",
-  "fonts": [
-   "Gravitas One",
-   "Lexend",
-   "Sixtyfour"
-  ]
- },
- {
-  "slug": "boule-piste",
-  "title": "Boule — one end of pétanque on your screen",
-  "blurb": "Throw three boules at the little jack, let the other side throw theirs, then count who lies closest — real collisions, proper pétanque scoring, first to 13.",
-  "category": "boules",
-  "theme": "sun-baked-gravel-and-chalk",
-  "date": "2027-01-01",
-  "file": "drops/boule-piste/index.html",
-  "fonts": [
-   "Vidaloka",
-   "Glegoo"
-  ]
- },
- {
-  "slug": "stops",
-  "title": "Stops — the exposure bench on a lightbox",
-  "blurb": "Pick what you are shooting, then dial in ISO, aperture, shutter, an ND filter and exposure compensation. Stops says how many stops off the meter you are, solves the missing dial for you, and lays out every other exposure that fits the same light as a strip of frames you can click.",
-  "category": "photography",
-  "theme": "photographic-lightbox-film-strip",
-  "date": "2027-01-02",
-  "file": "drops/stops/index.html",
-  "fonts": [
-   "Smooch Sans",
-   "Sen"
-  ]
- },
- {
-  "slug": "tapehead",
-  "title": "Tapehead — a Turing machine on a core plane",
-  "blurb": "Click the rings to set the tape, write a rule for each state-and-symbol pair, then step it or let it run — the verdict strip runs ahead and tells you whether the machine ever halts.",
-  "category": "computing",
-  "date": "2027-01-02",
-  "file": "drops/tapehead/index.html",
-  "theme": "ferrite-core-memory-plane",
-  "fonts": [
-   "Ibarra Real Nova",
-   "Golos Text"
-  ]
- },
- {
-  "slug": "lunation",
-  "title": "Lunation — the Moon on any date",
-  "blurb": "Name any date and the Moon is drawn as it looks that night: its age, how much of it is lit, the next full and new moons with their times, and every full moon of the year — drag the disc or step through the month.",
-  "category": "astronomy",
-  "date": "2027-01-02",
-  "file": "drops/lunation/index.html",
-  "theme": "observatory-almanac-silver-ink",
-  "fonts": [
-   "Bellefair",
-   "Faustina"
-  ]
- },
- {
-  "slug": "light-character",
-  "title": "Light Character — read a lighthouse's rhythm",
-  "blurb": "Type the light character printed on a chart, like Fl(2) 10s 24m 14M, and the beam sweeps to its rhythm: a timeline you can scrub, flash and eclipse lengths, flashes per minute, colours, height and range.",
-  "category": "navigation",
-  "theme": "night-watch-beam-on-ink",
-  "date": "2027-01-02",
-  "file": "drops/light-character/index.html",
-  "fonts": [
-   "Syncopate",
-   "Exo 2"
-  ]
- },
- {
-  "slug": "tiltbox",
-  "title": "Tiltbox — a marble tilt maze you lean with the keys",
-  "blurb": "Lean the board with the arrow keys or a drag and the marble rolls under real gravity, bumps the walls and has to drop into the hole. Every seed builds its own maze, with a timer, best times and a party mode hidden in four letters.",
-  "category": "game",
-  "theme": "sunny-playroom-toybox",
-  "date": "2027-01-02",
-  "file": "drops/tiltbox/index.html",
-  "fonts": [
-   "Grandstander",
-   "Varela Round",
-   "Pixelify Sans"
-  ]
- },
- {
-  "slug": "blazon",
-  "title": "Blazon — build a coat of arms",
-  "blurb": "Pick a field, a division, an ordinary and a charge; the shield redraws itself, the blazon writes in proper heraldic wording, and the rule of tincture flags any clash.",
-  "category": "heraldry",
-  "theme": "heraldic-enamel-plate",
-  "date": "2027-01-02",
-  "file": "drops/blazon/index.html",
-  "fonts": [
-   "Bona Nova",
-   "Montserrat"
-  ]
- },
- {
-  "slug": "beaufort",
-  "title": "Beaufort — read the wind by eye",
-  "blurb": "Tap the line that matches what you see outside — smoke drifting, leaves stirring, white horses on the water — and the Beaufort force appears: an animated sea, speeds in four units, wave heights, a speed-to-force converter and a logbook.",
-  "category": "weather",
-  "theme": "harbour-weather-bulletin",
-  "date": "2027-01-02",
-  "file": "drops/beaufort/index.html",
-  "fonts": [
-   "Squada One",
-   "Sofia Sans"
-  ]
- },
- {
-  "slug": "folio",
-  "title": "Folio — the paper workbench",
-  "blurb": "Pick any sheet from the A, B or C series and fold it down: read its true size, what it weighs at your gsm, which C envelope takes it, the copier scale to another sheet and how many tiles make a poster.",
-  "category": "stationery",
-  "theme": "flat-pack-instruction-sheet",
-  "date": "2027-01-02",
-  "file": "drops/folio/index.html",
-  "fonts": [
-   "League Gothic",
-   "Commissioner"
-  ]
- },
- {
-  "slug": "spoke",
-  "title": "Spoke — spoke lengths for the wheel you're building",
-  "blurb": "Type your rim ERD, hub flange PCD and flange offsets, pick a cross count, and read both spoke lengths, the dish, the bracing angle and the tension split — with the lacing drawn to scale.",
-  "category": "cycling",
-  "theme": "xerox-zine-bike-co-op",
-  "date": "2027-01-02",
-  "file": "drops/spoke/index.html",
-  "fonts": [
-   "Londrina Solid",
-   "Permanent Marker",
-   "Workbench"
-  ]
- },
- {
-  "slug": "gearbox",
-  "title": "Gearbox — build a gear train, read the output",
-  "blurb": "Tap gears from the rack and mesh them in a row: set a drive speed and the bench works out every shaft's rpm, the overall ratio, the torque multiplier and the shaft span in millimetres — plus the closest pair of gears for a speed you want.",
-  "category": "machines",
-  "theme": "charcoal-machine-bay-with-lime-readout",
-  "date": "2027-01-02",
-  "file": "drops/gearbox/index.html",
-  "fonts": [
-   "Russo One",
-   "Urbanist"
-  ]
- },
- {
-  "slug": "knights-tour",
-  "title": "Knight's Tour — walk every square once",
-  "blurb": "A lone knight on a chessboard: land on every square exactly once. Click a square or press a number key to jump, undo, let the solver finish the rest, and copy the finished tour.",
-  "category": "puzzle",
-  "theme": "walnut-chess-club-brass-and-ivory",
-  "date": "2027-01-02",
-  "file": "drops/knights-tour/index.html",
-  "fonts": [
-   "Oranienbaum",
-   "Literata"
-  ]
- },
- {
-  "slug": "euclid",
-  "title": "Euclid's Drum — k beats spread over n steps",
-  "blurb": "Four drum voices, each spreading k beats over n steps by Euclid's algorithm and drawn as a ring of dots. Turn the sliders, click a dot to flip a beat, press play for a polymeter, then copy the pattern or save it as JSON.",
-  "category": "rhythm",
-  "theme": "attic-black-figure-terracotta",
-  "date": "2027-01-02",
-  "file": "drops/euclid/index.html",
-  "fonts": [
-   "Philosopher",
-   "Tinos",
-   "Julius Sans One"
-  ]
- },
- {
-  "slug": "quiet-zone",
-  "title": "Quiet Zone — a barcode studio that scans",
-  "blurb": "Type a product number or a word: it works out the check digit, draws real EAN-13 or Code 39 bars, spells out what each part encodes, and saves the label as a PNG or an SVG.",
-  "category": "barcode",
-  "date": "2027-01-02",
-  "file": "drops/quiet-zone/index.html",
-  "theme": "corrugated-kraft-carton-black-ink",
-  "fonts": [
-   "Hepta Slab",
-   "Bai Jamjuree"
-  ]
- },
- {
-  "slug": "escapement",
-  "title": "Escapement — the beat of a mechanical watch",
-  "blurb": "Set the vibrations per hour, watch a balance wheel swing against a live dial, tap a timegrapher to measure a beat, and read how many minutes a watch drifts in a year.",
-  "category": "horology",
-  "date": "2027-01-02",
-  "file": "drops/escapement/index.html",
-  "theme": "porcelain-dial-blued-steel",
-  "fonts": [
-   "Gilda Display",
-   "Tenor Sans"
-  ]
- },
- {
-  "slug": "bar-spoon",
-  "title": "Bar Spoon — how strong is your drink?",
-  "blurb": "List the pours, choose neat, stirred, shaken or blended, and the glass fills: final strength after dilution, alcohol in grams, standard drinks, a rough time to zero and a saved shelf of recipes.",
-  "category": "drinks",
-  "theme": "tiki-carved-sign-bamboo-and-hibiscus",
-  "date": "2027-01-02",
-  "file": "drops/bar-spoon/index.html",
-  "fonts": [
-   "Modak",
-   "Plus Jakarta Sans"
-  ]
- },
- {
-  "slug": "wet-mix",
-  "title": "Wet Mix — what two pigments really make",
-  "blurb": "Pick up to four tubes from the rack and drag the parts: a reflectance-curve mixing model turns the slab the colour they actually make, with the spectrum, hex, saved swatches and a PNG or JSON export.",
-  "category": "paint",
-  "theme": "gesso-slab-in-studio-light",
-  "date": "2027-01-02",
-  "file": "drops/wet-mix/index.html",
-  "fonts": [
-   "Rozha One",
-   "Epilogue"
-  ]
- },
- {
-  "slug": "rise",
-  "title": "Rise — a hot-air balloon's lift and ceiling",
-  "blurb": "Set the envelope, the burner, the load and the morning air: it works out the lift, the all-up mass and the exact height where the balloon settles, then flies it up the altitude ladder and logs the flight.",
-  "category": "ballooning",
-  "theme": "balloon-meet-poster-wicker-and-canvas",
-  "date": "2027-01-02",
-  "file": "drops/rise/index.html",
-  "fonts": [
-   "Luckiest Guy",
-   "Quicksand",
-   "B612"
-  ]
- },
- {
-  "slug": "traverse",
-  "title": "Traverse — a compass walk that closes",
-  "blurb": "Give each leg a bearing and a distance; it plots the walk, measures how far off the finish you land, and nudges every leg so the loop closes.",
-  "category": "navigation",
-  "theme": "night-plotting-sheet",
-  "date": "2027-01-02",
-  "file": "drops/traverse/index.html",
-  "fonts": [
-   "Six Caps",
-   "Fira Sans Condensed",
-   "Fira Sans"
-  ]
- },
- {
-  "slug": "brilliant",
-  "title": "Brilliant — what a round brilliant's angles do to its light",
-  "blurb": "Drag the crown, pavilion and table and the cross-section redraws while a ray trace follows light into the stone and counts what comes back out; each proportion is checked against the published ideal ranges, with a saved ledger and a report to copy, export or save as PNG.",
-  "category": "gemmology",
-  "theme": "holographic-foil-assay-slab",
-  "date": "2027-01-02",
-  "file": "drops/brilliant/index.html",
-  "fonts": [
-   "Tilt Prism",
-   "Anek Latin"
-  ]
- },
- {
-  "slug": "catenoid",
-  "title": "Catenoid — the soap film between two rings",
-  "blurb": "Set two rings and the gap between them: it solves the soap film that spans them, draws it in 3D, and says whether the film holds, turns metastable or snaps.",
-  "category": "physics",
-  "theme": "iridescent-soap-film-on-ink",
-  "date": "2027-01-02",
-  "fonts": [
-   "Nabla",
-   "Gantari"
-  ],
-  "file": "drops/catenoid/index.html"
- }
+  {
+    "slug": "overlap-finder",
+    "title": "Overlap — meeting-hour finder",
+    "blurb": "Pick a few cities and see which hours of the day are workable for everyone, on one grid.",
+    "category": "time",
+    "date": "2026-12-29",
+    "file": "drops/overlap-finder/index.html",
+    "theme": "comic-book",
+    "fonts": [
+      "Fraunces",
+      "JetBrains Mono"
+    ]
+  },
+  {
+    "slug": "fretwork",
+    "title": "Fretwork — fret spacing & note calculator",
+    "blurb": "Type a scale length and it lays out every fret wire to scale, names each note and gives its frequency — click to hear it.",
+    "category": "music",
+    "theme": "scientific-instrument",
+    "date": "2026-12-29",
+    "file": "drops/fretwork/index.html",
+    "fonts": [
+      "Instrument Serif",
+      "IBM Plex Mono"
+    ]
+  },
+  {
+    "slug": "cup-ledger",
+    "title": "Cup Ledger — Indian kitchen cups to grams",
+    "blurb": "Choose a staple — atta, dal, ghee, sugar — move the cup measure and read the weight in grams, plus tablespoons and millilitres.",
+    "category": "kitchen",
+    "theme": "editorial-print",
+    "date": "2026-12-29",
+    "file": "drops/cup-ledger/index.html",
+    "fonts": [
+      "Bricolage Grotesque",
+      "Space Mono"
+    ]
+  },
+  {
+    "slug": "pixel-forge",
+    "title": "Pixel Forge — neon sprite editor & favicon maker",
+    "blurb": "Paint a tiny pixel sprite on an 8, 16 or 32 grid, see it as a favicon at three sizes, then export a PNG or a CSS box-shadow sprite.",
+    "category": "graphics",
+    "theme": "neon-arcade",
+    "date": "2026-12-29",
+    "file": "drops/pixel-forge/index.html",
+    "fonts": [
+      "Space Grotesk",
+      "Chivo Mono"
+    ]
+  },
+  {
+    "slug": "split-exe",
+    "title": "SPLIT.EXE — who pays whom",
+    "blurb": "Type what each person put down, set a tip, and it names the fewest payments that leave everyone square — shares can be weighted.",
+    "category": "money",
+    "theme": "retro-OS",
+    "date": "2026-12-30",
+    "file": "drops/split-exe/index.html",
+    "fonts": [
+      "Syne",
+      "DM Mono"
+    ]
+  },
+  {
+    "slug": "gnomon",
+    "title": "Gnomon — your sundial, right now",
+    "blurb": "Set a latitude and a date; a shadow instrument draws the hour marks a vertical stick casts, then shows where its shadow lies at this minute — scrub or play through the day.",
+    "category": "sky",
+    "theme": "zen-calm",
+    "date": "2026-12-30",
+    "file": "drops/gnomon/index.html",
+    "fonts": [
+      "Unbounded",
+      "JetBrains Mono"
+    ]
+  },
+  {
+    "slug": "groutline",
+    "title": "Groutline — wall tile layout & tile count",
+    "blurb": "Set the wall and a tile, and it draws every whole tile and every cut in true proportion — then says how many tiles and boxes to buy, wastage included.",
+    "category": "build",
+    "theme": "brutalist",
+    "date": "2026-12-30",
+    "file": "drops/groutline/index.html",
+    "fonts": [
+      "Archivo Black",
+      "IBM Plex Mono"
+    ]
+  },
+  {
+    "slug": "roof-rain",
+    "title": "Roof Rain — how much rainwater your roof can catch",
+    "blurb": "Set your roof area, pick your city's rainfall and a tank size: it works out the litres your roof catches in a year, how often the tank fills, how long a full tank lasts and how much of your yearly water need that covers.",
+    "category": "water",
+    "theme": "advanced-minimal",
+    "date": "2026-12-30",
+    "file": "drops/roof-rain/index.html",
+    "fonts": [
+      "DM Serif Display",
+      "Space Mono"
+    ]
+  },
+  {
+    "slug": "mandala-matic",
+    "title": "Mandala-Matic — drag to draw, it mirrors you",
+    "blurb": "Drag on the wheel and every stroke comes back around it: pick 2 to 24 folds, a brush and an ink, and save the mandala as a PNG.",
+    "category": "play",
+    "theme": "goofy-toy",
+    "date": "2026-12-30",
+    "file": "drops/mandala-matic/index.html",
+    "fonts": [
+      "Playfair Display",
+      "Chivo Mono"
+    ]
+  },
+  {
+    "slug": "watt-bill",
+    "title": "Watt Bill — what each appliance costs on the meter",
+    "blurb": "Add the appliances you run, set your unit rate, and it prices each one by the month — ranked biggest-draw first, with a yearly total printed as a receipt.",
+    "category": "power",
+    "theme": "risograph-print",
+    "date": "2026-12-30",
+    "file": "drops/watt-bill/index.html",
+    "fonts": [
+      "Newsreader",
+      "DM Mono"
+    ]
+  },
+  {
+    "slug": "chalkline",
+    "title": "Chalkline — your bike's gears on a slate",
+    "blurb": "Write your chainrings and cassette, pick a wheel and a cadence: every gear's speed and gear inches fill a chalk table, and the chain turns on a chalk-drawn board.",
+    "category": "cycling",
+    "theme": "chalkboard",
+    "date": "2026-12-30",
+    "file": "drops/chalkline/index.html",
+    "fonts": [
+      "Sora",
+      "JetBrains Mono"
+    ]
+  },
+  {
+    "slug": "dice-tray",
+    "title": "The Felt — a dice tray that shows the odds",
+    "blurb": "Roll one to three dice on a velvet tray and read the odds for every total underneath — the chart lights up the total you rolled.",
+    "category": "chance",
+    "theme": "midnight-velvet",
+    "date": "2026-12-30",
+    "file": "drops/dice-tray/index.html",
+    "fonts": [
+      "Outfit",
+      "IBM Plex Mono"
+    ]
+  },
+  {
+    "slug": "cheque-writer",
+    "title": "Cheque Writer — any amount, written out in words",
+    "blurb": "Type a payee and an amount: the cheque fills itself in — the sum in words the Indian way (thousand, lakh, crore), the figure boxes, the paise and today's date, with an A/c Payee stamp you can cross.",
+    "category": "money",
+    "theme": "cheque-leaf",
+    "date": "2026-12-30",
+    "file": "drops/cheque-writer/index.html",
+    "fonts": [
+      "Rubik Mono One",
+      "Space Mono"
+    ]
+  },
+  {
+    "slug": "kontrast",
+    "title": "Kontrast — does this text pass on that colour?",
+    "blurb": "Pick a text colour and a ground colour: read the WCAG contrast ratio, see every size pass or fail, and one click nudges the colour until it passes.",
+    "category": "colour",
+    "theme": "bauhaus-poster",
+    "date": "2026-12-30",
+    "file": "drops/kontrast/index.html",
+    "fonts": [
+      "Silkscreen",
+      "Chivo Mono"
+    ]
+  },
+  {
+    "slug": "graphite",
+    "title": "Graphite — sketch any y = f(x) on squared paper",
+    "blurb": "Write a formula and a pencil draws its curve on squared paper: drag across the sheet, or arrow along it, to read any point on the curve.",
+    "category": "math",
+    "theme": "paper-sketch",
+    "date": "2026-12-30",
+    "file": "drops/graphite/index.html",
+    "fonts": [
+      "VT323",
+      "DM Mono"
+    ]
+  },
+  {
+    "slug": "soroban",
+    "title": "Soroban — the bead abacus, in your browser",
+    "blurb": "Drag, tap or type on a 13-rod soroban: each rod reads 0 to 9, the number is spelled out in Indian digits, and a target game asks you to build a random number on the beads.",
+    "category": "counting",
+    "theme": "lacquer-and-hinoki",
+    "date": "2026-12-30",
+    "file": "drops/soroban/index.html",
+    "fonts": [
+      "Major Mono Display",
+      "JetBrains Mono"
+    ]
+  },
+  {
+    "slug": "berth-board",
+    "title": "Berth Board — which berth is your seat?",
+    "blurb": "Type your seat number and coach class — SL, 3E, 3A, 2A or 1A — and the bay is drawn with your berth lit up: lower, middle, upper, side lower or side upper.",
+    "category": "travel",
+    "theme": "enamel-station-sign",
+    "date": "2026-12-30",
+    "file": "drops/berth-board/index.html",
+    "fonts": [
+      "Caveat",
+      "IBM Plex Mono"
+    ]
+  },
+  {
+    "slug": "matchbox",
+    "title": "Matchbox — move one match, make the sum true",
+    "blurb": "Each sum is laid out in matchsticks and is false: lift one match, set it down on another spot and make the sum true — thirty puzzles, one move each.",
+    "category": "puzzle",
+    "theme": "matchbox-label",
+    "date": "2026-12-30",
+    "file": "drops/matchbox/index.html",
+    "fonts": [
+      "Bodoni Moda",
+      "Space Mono"
+    ]
+  },
+  {
+    "slug": "nodal",
+    "title": "Nodal — room mode finder",
+    "blurb": "Set your room's length, width and height: it lists the bass notes the room rings at, draws the standing-wave field in 3D and plays any mode you click.",
+    "category": "sound",
+    "theme": "cyanotype-blueprint",
+    "date": "2026-12-30",
+    "file": "drops/nodal/index.html",
+    "fonts": [
+      "Space Grotesk",
+      "IBM Plex Mono"
+    ]
+  },
+  {
+    "slug": "patang",
+    "title": "Patang — fly a kite on real wind",
+    "blurb": "Drag the flyer, set the wind and pay out the line: a paper kite on real lift-and-drag physics climbs to its own ceiling, and your best height is kept.",
+    "category": "play",
+    "theme": "kite-festival-poster",
+    "date": "2026-12-30",
+    "file": "drops/patang/index.html",
+    "fonts": [
+      "Anton",
+      "Kalam"
+    ]
+  },
+  {
+    "slug": "keylight",
+    "title": "Keylight — Morse code on a lamp and a key",
+    "blurb": "Type a message and it flashes out in Morse on a lamp with the beeps to match; hold the key (or the space bar) to send dits and dahs and watch them decode to text, then save the sound as a .wav.",
+    "category": "signal",
+    "theme": "field-telegraph",
+    "date": "2026-12-30",
+    "file": "drops/keylight/index.html",
+    "fonts": [
+      "Saira Stencil One",
+      "Overpass Mono"
+    ]
+  },
+  {
+    "slug": "spinewise",
+    "title": "Spinewise — how thick your book will be",
+    "blurb": "Set the trim size, page count and paper: the book's spine widens in front of you and the bench reads off the spine width, the full cover wrap with bleed, the signature count and the book's weight.",
+    "category": "print",
+    "theme": "bookbinder-bench",
+    "date": "2026-12-30",
+    "file": "drops/spinewise/index.html",
+    "fonts": [
+      "Cinzel",
+      "Crimson Pro",
+      "Azeret Mono"
+    ]
+  },
+  {
+    "slug": "heliotilt",
+    "title": "Heliotilt — the angle your rooftop solar panel wants",
+    "blurb": "Set your latitude, the date and a panel tilt: the sky chart draws that day's sun path, the panel's normal and the angle the sun strikes at, then gives the best tilt for the day and a clear-sky energy estimate.",
+    "category": "sun",
+    "theme": "sun-bleached-sky-chart",
+    "date": "2026-12-30",
+    "file": "drops/heliotilt/index.html",
+    "fonts": [
+      "Darker Grotesque",
+      "Manrope",
+      "Roboto Mono"
+    ]
+  },
+  {
+    "slug": "chaseboard",
+    "title": "The Chase Board — your run chase, solved ball by ball",
+    "blurb": "Set the runs needed, the balls left, the wickets in hand and how hard you are swinging; the LED board lights up with the required rate and the chance of getting there, with three what-if chips.",
+    "category": "cricket",
+    "theme": "night-stadium-scoreboard",
+    "date": "2026-12-30",
+    "file": "drops/chaseboard/index.html",
+    "fonts": [
+      "Bebas Neue",
+      "Barlow Condensed",
+      "Martian Mono"
+    ]
+  },
+  {
+    "slug": "tana-bana",
+    "title": "Tana-Bana — weave a pattern on a handloom draft",
+    "blurb": "Give each of sixteen warp threads a shaft, tie the four treadles and set the picks: the cloth draws itself in your two colours, with floats counted, and saves as a PNG.",
+    "category": "weaving",
+    "theme": "indigo-madder-handloom",
+    "date": "2026-12-30",
+    "file": "drops/tana-bana/index.html",
+    "fonts": [
+      "Yeseva One",
+      "Karla",
+      "Tiro Devanagari Hindi"
+    ]
+  },
+  {
+    "slug": "stopdown",
+    "title": "Stopdown — depth of field off the lens barrel",
+    "blurb": "Drag the focus ring, stop the aperture down and read exactly what stays sharp — near limit, far limit, hyperfocal distance, diffraction and a depth ruler you can save as a PNG.",
+    "category": "optics",
+    "theme": "lens-barrel-cutaway",
+    "date": "2026-12-30",
+    "file": "drops/stopdown/index.html",
+    "fonts": [
+      "Michroma",
+      "Instrument Sans",
+      "Share Tech Mono"
+    ]
+  },
+  {
+    "slug": "kagaz",
+    "title": "Kagaz — a paper plane in the margin",
+    "blurb": "Steer a paper dart through pen rings on a ruled notebook page: arrows, WASD or a drag, three ink blots and the page is done — your best run is kept.",
+    "category": "game",
+    "theme": "ruled-notebook-doodle",
+    "date": "2026-12-30",
+    "file": "drops/kagaz/index.html",
+    "fonts": [
+      "Patrick Hand",
+      "Courier Prime"
+    ]
+  },
+  {
+    "slug": "metrognome",
+    "title": "Metrognome — tap a tempo, keep the beat",
+    "blurb": "Drag the dial or tap a rhythm and it sets the beats per minute, then clicks out your time signature with a swinging arm, a light for every beat, three click sounds and subdivisions you can switch mid-bar.",
+    "category": "music",
+    "theme": "terrazzo-pastel",
+    "date": "2026-12-30",
+    "file": "drops/metrognome/index.html",
+    "fonts": [
+      "Gabarito",
+      "DM Sans",
+      "Fira Code"
+    ]
+  },
+  {
+    "slug": "tithi",
+    "title": "Tithi — the Moon's day in brass",
+    "blurb": "Pick any moment and read the lunar day it falls in: tithi and paksha, the nakshatra and rashi, moon age and illumination, the next tithi, Purnima and Amavasya — then scrub the whole lunation on a brass dial.",
+    "category": "sky",
+    "theme": "art-deco-observatory",
+    "date": "2026-12-30",
+    "file": "drops/tithi/index.html",
+    "fonts": [
+      "Poiret One",
+      "Josefin Sans",
+      "Cutive Mono"
+    ]
+  },
+  {
+    "slug": "ballast",
+    "title": "Ballast — keep the caique level",
+    "blurb": "Load a Greek caique's hold crate by crate and watch her list, trim and freeboard move with every weight — balance the manifest inside the wind's limits and she sails true.",
+    "category": "cargo",
+    "theme": "aegean-whitewash-noticeboard",
+    "date": "2026-12-31",
+    "file": "drops/ballast/index.html",
+    "fonts": [
+      "Bungee",
+      "Familjen Grotesk",
+      "Sometype Mono"
+    ]
+  },
+  {
+    "slug": "ohmwork",
+    "title": "Ohmwork — read, find and divide resistors",
+    "blurb": "Click the colour bands to read a resistor's value and tolerance, type a target to find the nearest standard part plus a two-resistor series or parallel match, and check a divider's output, current and heat.",
+    "category": "electronics",
+    "theme": "phosphor-bench-oscilloscope",
+    "date": "2026-12-31",
+    "file": "drops/ohmwork/index.html",
+    "fonts": [
+      "Chakra Petch",
+      "Spline Sans Mono"
+    ]
+  },
+  {
+    "slug": "sandwave",
+    "title": "Sandwave — a Chladni plate of sand on steel",
+    "blurb": "Pick a vibration mode on a square steel plate and watch the sand walk to its nodal lines: shake it, switch the symmetric or antisymmetric family, read the relative pitch, save the figure as a PNG and share the mode.",
+    "category": "acoustics",
+    "theme": "sand-on-steel-specimen-plaque",
+    "date": "2026-12-31",
+    "file": "drops/sandwave/index.html",
+    "fonts": [
+      "Alfa Slab One",
+      "Jost",
+      "Geist Mono"
+    ]
+  },
+  {
+    "slug": "sixdot",
+    "title": "Sixdot — text to embossed braille card",
+    "blurb": "Type a word and it embosses it as a Grade 1 braille card — click any cell to read its letter and dot numbers, copy the braille text or save the card as a PNG.",
+    "category": "accessibility",
+    "theme": "embossed-ivory-card-on-cobalt-desk",
+    "date": "2026-12-31",
+    "file": "drops/sixdot/index.html",
+    "fonts": [
+      "Young Serif",
+      "Atkinson Hyperlegible",
+      "Fragment Mono"
+    ]
+  },
+  {
+    "slug": "transfer-window",
+    "title": "Transfer Window — the cheapest route between two planets",
+    "blurb": "Pick two planets and it works out the Hohmann transfer — the burn to leave, the burn to arrive, the coast time and the lead angle the target needs — then flies the route on a stitched mission patch you can save as a PNG.",
+    "category": "space",
+    "theme": "embroidered-flight-patch",
+    "date": "2026-12-31",
+    "file": "drops/transfer-window/index.html",
+    "fonts": [
+      "Staatliches",
+      "Red Hat Mono"
+    ]
+  },
+  {
+    "slug": "oware",
+    "title": "Oware — the Akan seed-sowing board game",
+    "blurb": "Lift every seed from one of your six pits and sow them one by one anticlockwise: land on two or three to take them, play again when your last seed falls at home. A thinking opponent, a friend, undo, hints and a copyable record.",
+    "category": "board-game",
+    "theme": "adinkra-stamped-clay-board",
+    "date": "2026-12-31",
+    "file": "drops/oware/index.html",
+    "fonts": [
+      "Chango",
+      "Kufam",
+      "Inconsolata"
+    ]
+  },
+  {
+    "slug": "seedbed",
+    "title": "Seedbed — plant a vegetable bed to scale",
+    "blurb": "Draw your raised bed in centimetres, take a seed packet off the rack and click the soil: every plant lands with the room it needs, and the bed counts itself. Save the plan as PNG, CSV or JSON.",
+    "category": "garden",
+    "theme": "potting-shed-seed-rack",
+    "date": "2026-12-31",
+    "file": "drops/seedbed/index.html",
+    "fonts": [
+      "Cormorant Garamond",
+      "Rubik",
+      "B612 Mono"
+    ]
+  },
+  {
+    "slug": "waggle",
+    "title": "Waggle — read a honeybee's dance",
+    "blurb": "Drag the waggle run on the comb and the bee's figure of eight turns into a bearing and a distance — or drop the food on the map and watch the dance answer.",
+    "category": "nature",
+    "theme": "amber-comb-on-walnut",
+    "date": "2026-12-31",
+    "file": "drops/waggle/index.html",
+    "fonts": [
+      "Titan One",
+      "Kodchasan",
+      "Kode Mono"
+    ]
+  },
+  {
+    "slug": "barycentre",
+    "title": "Barycentre — a gravity sandbox in three dimensions",
+    "blurb": "Drop bodies onto an empty sheet of space and watch Newton's inverse-square law make orbits, trojans, slingshots and a figure-eight choreography.",
+    "category": "science",
+    "theme": "constructivist-space-poster",
+    "date": "2026-12-31",
+    "file": "drops/barycentre/index.html",
+    "fonts": [
+      "Ruslan Display",
+      "PT Sans",
+      "PT Mono"
+    ]
+  },
+  {
+    "slug": "bakelite",
+    "title": "Bakelite — an Enigma cipher machine on your desk",
+    "blurb": "Pick three rotors, set rings and a plugboard, then type: every letter is scrambled through the drums, with the ciphertext, the lit lamp and the letter's whole route shown step by step.",
+    "category": "cipher",
+    "theme": "hut-desk-manila-and-oxblood",
+    "date": "2026-12-31",
+    "file": "drops/bakelite/index.html",
+    "fonts": [
+      "Special Elite",
+      "Anonymous Pro"
+    ]
+  },
+  {
+    "slug": "cloister",
+    "title": "Cloister — Cistercian numerals on one stave",
+    "blurb": "Write any number up to 9,999 as a medieval Cistercian numeral: click a quadrant to change its digit, type a number, save a PNG or quiz yourself on reading the signs.",
+    "category": "numerals",
+    "theme": "candlelit-scriptorium",
+    "date": "2026-12-31",
+    "file": "drops/cloister/index.html",
+    "fonts": [
+      "Uncial Antiqua",
+      "IM Fell English"
+    ]
+  },
+  {
+    "slug": "pondlife",
+    "title": "Pondlife — a microscope slide of Conway's Life",
+    "blurb": "A round drop of pond water whose organisms live or die by their neighbours: paint cells, change the rule, stamp a glider, watch the population, save a PNG or copy the RLE.",
+    "category": "simulation",
+    "theme": "brightfield-microscope-slide",
+    "date": "2026-12-31",
+    "file": "drops/pondlife/index.html",
+    "fonts": [
+      "Zilla Slab",
+      "Spectral",
+      "Xanh Mono"
+    ]
+  },
+  {
+    "slug": "second-choice",
+    "title": "Second Choice — ranked-choice vote count",
+    "blurb": "Type the candidates and the ballots, one ranking per line; it runs the instant-runoff count round by round and shows who crosses the majority line.",
+    "category": "civic",
+    "theme": "signal-yellow-polling-station-tally",
+    "date": "2026-12-31",
+    "file": "drops/second-choice/index.html",
+    "fonts": [
+      "Big Shoulders Display",
+      "Archivo",
+      "Cousine"
+    ]
+  },
+  {
+    "slug": "cube-clock",
+    "title": "Cube Clock — a speedcubing timer with inspection",
+    "blurb": "Hold space, let go, solve, then hit any key: it times your cube, runs the 15-second inspection with +2 and DNF, and keeps your best, Ao5 and Ao12.",
+    "category": "puzzle",
+    "theme": "pool-tile-mosaic",
+    "date": "2026-12-31",
+    "file": "drops/cube-clock/index.html",
+    "fonts": [
+      "Bowlby One",
+      "Fira Mono"
+    ]
+  },
+  {
+    "slug": "belfry",
+    "title": "Belfry — ring a change-ringing method on six bells",
+    "blurb": "Pick a method and watch the treble's blue line hunt down the board: hear every bell, step through the changes, ring the next one yourself on the number keys, or write your own method in place notation.",
+    "category": "bells",
+    "theme": "belfry-limewash-and-bell-bronze",
+    "date": "2026-12-31",
+    "file": "drops/belfry/index.html",
+    "fonts": [
+      "Gloock",
+      "Piazzolla",
+      "Lekton"
+    ]
+  },
+  {
+    "slug": "siteswap",
+    "title": "Siteswap — juggling patterns by the numbers",
+    "blurb": "Type a juggling pattern in siteswap notation: it checks that no two balls land on the same beat, counts the balls, draws the ladder diagram and animates every throw.",
+    "category": "juggling",
+    "theme": "night-practice-hall",
+    "date": "2026-12-31",
+    "file": "drops/siteswap/index.html",
+    "fonts": [
+      "Passion One",
+      "Geist",
+      "Noto Sans Mono"
+    ]
+  },
+  {
+    "slug": "hoist",
+    "title": "Hoist — spell it in maritime signal flags",
+    "blurb": "Type a message and it runs up the halyard in International Code of Signals flags, each with its code word, its meaning flown alone and a PNG to save.",
+    "category": "flags",
+    "theme": "admiralty-chart-plate",
+    "date": "2026-12-31",
+    "file": "drops/hoist/index.html",
+    "fonts": [
+      "Marcellus",
+      "Libre Franklin",
+      "Victor Mono"
+    ]
+  },
+  {
+    "slug": "open-frame",
+    "title": "Open Frame — read any DNA in all six reading frames",
+    "blurb": "Paste a DNA sequence and it translates all six reading frames at once, lists the open reading frames, hunts restriction sites, and reports GC content and melting temperature.",
+    "category": "genomics",
+    "theme": "plum-sequencer-readout",
+    "date": "2026-12-31",
+    "file": "drops/open-frame/index.html",
+    "fonts": [
+      "Anybody",
+      "Ubuntu Sans Mono"
+    ]
+  },
+  {
+    "slug": "zugzwang",
+    "title": "Zugzwang — a two-player chess clock",
+    "blurb": "Set a time control, press Space after each move and watch the Fischer increment land — two chrome clocks, editable names, a low-time tick, and a game sheet you can copy or save as JSON.",
+    "category": "clock",
+    "theme": "chrome-y2k",
+    "date": "2026-12-31",
+    "file": "drops/zugzwang/index.html",
+    "fonts": [
+      "Audiowide",
+      "Figtree",
+      "Source Code Pro"
+    ]
+  },
+  {
+    "slug": "interference",
+    "title": "Interference — an op-art moiré studio",
+    "blurb": "Lay two gratings over each other and a pattern appears that is in neither: drag and turn them, read the fringe spacing in pixels, and save the plate as a PNG.",
+    "category": "op-art",
+    "theme": "op-art-black-on-white",
+    "date": "2026-12-31",
+    "file": "drops/interference/index.html",
+    "fonts": [
+      "Monoton",
+      "Inter Tight",
+      "Doto"
+    ]
+  },
+  {
+    "slug": "double-out",
+    "title": "Double Out — every way to finish a leg of darts",
+    "blurb": "Type a score from 2 to 170 and see every way to check out on a double, up to the darts in hand. Step through the darts, click the live board to throw your own, and save the card as a PNG.",
+    "category": "darts",
+    "theme": "pub-league-card",
+    "date": "2026-12-31",
+    "file": "drops/double-out/index.html",
+    "fonts": [
+      "Teko",
+      "Onest"
+    ]
+  },
+  {
+    "slug": "spring-tide",
+    "title": "Spring Tide — tide heights and high-water times for any port",
+    "blurb": "Pick a port and a day: drag along the tide curve to read the water height at any minute, list every high and low water, and watch spring and neap ranges across a fortnight.",
+    "category": "ocean",
+    "theme": "bioluminescent-tide-glass",
+    "date": "2026-12-31",
+    "file": "drops/spring-tide/index.html",
+    "fonts": [
+      "Orbitron",
+      "Rajdhani",
+      "Sono"
+    ]
+  },
+  {
+    "slug": "tegel",
+    "title": "Tegel — a Delft tile sliding puzzle",
+    "blurb": "Slide a wall of blue-and-white Delft tiles back into order — three sizes, a painted windmill picture mode, a 3×3 solver, timer, shareable links and a PNG of your wall.",
+    "category": "puzzle",
+    "theme": "delft-tin-glaze-tile-wall",
+    "date": "2026-12-31",
+    "file": "drops/tegel/index.html",
+    "fonts": [
+      "Prata",
+      "Work Sans",
+      "Reddit Mono"
+    ]
+  },
+  {
+    "slug": "jamo",
+    "title": "Jamo — build a Hangul syllable block",
+    "blurb": "Pick an initial consonant, a vowel and a final and watch the three snap into one Hangul syllable — romanised typing, the Unicode code point, a saved PNG card and your own history.",
+    "category": "language",
+    "theme": "celadon-glaze-tile",
+    "date": "2026-12-31",
+    "file": "drops/jamo/index.html",
+    "fonts": [
+      "Hahmlet",
+      "Gowun Batang",
+      "Nanum Gothic Coding"
+    ]
+  },
+  {
+    "slug": "new-year-2027",
+    "title": "Happy New Year 2027",
+    "blurb": "A midnight sky to set off fireworks in, a clock that counts 2027 in, and a greeting card you can write, save as a PNG and send.",
+    "category": "celebration",
+    "theme": "midnight-gold-leaf",
+    "date": "2027-01-01",
+    "file": "drops/new-year-2027/index.html",
+    "fonts": [
+      "Italiana",
+      "Hanken Grotesk",
+      "Nova Mono"
+    ]
+  },
+  {
+    "slug": "levain",
+    "title": "Levain — a loaf from baker's percentages",
+    "blurb": "Set the flour, the water and the salt: the bench weighs out a whole bread recipe in grams, names the loaf, gives your water temperature and lays the day out on the clock.",
+    "category": "baking",
+    "theme": "cobalt-awning-bakery",
+    "date": "2027-01-01",
+    "file": "drops/levain/index.html",
+    "fonts": [
+      "Caprasimo",
+      "Public Sans",
+      "Intel One Mono"
+    ]
+  },
+  {
+    "slug": "drift",
+    "title": "Drift — the wind triangle on a flight computer",
+    "blurb": "Set a course, an airspeed and a wind on a draggable compass card: Drift returns the heading to fly, the ground speed you will make, the headwind and crosswind, the time and fuel for the leg, and the density altitude at the field.",
+    "category": "aviation",
+    "theme": "hi-vis-airfield-apron",
+    "date": "2027-01-01",
+    "file": "drops/drift/index.html",
+    "fonts": [
+      "Antonio",
+      "Syne Mono",
+      "Barlow"
+    ]
+  },
+  {
+    "slug": "golden-number",
+    "title": "Golden Number — when Easter falls",
+    "blurb": "Pick any year and it works out Easter by the computus, step by step, lists the feasts that move with it, lays them across the year, and exports them as a calendar file.",
+    "category": "calendar",
+    "theme": "rubricated-parchment",
+    "date": "2027-01-01",
+    "file": "drops/golden-number/index.html",
+    "fonts": [
+      "UnifrakturMaguntia",
+      "EB Garamond",
+      "Ubuntu Mono"
+    ]
+  },
+  {
+    "slug": "blotter",
+    "title": "Blotter — a perfumery bench for your own accord",
+    "blurb": "Pick notes from the perfumer's shelf, set their shares, and watch the blend dry down hour by hour — longevity, sillage, and a formula card you can copy, save as PNG or JSON.",
+    "category": "scent",
+    "theme": "sage-blotter-apothecary",
+    "date": "2027-01-01",
+    "file": "drops/blotter/index.html",
+    "fonts": [
+      "Kalnia",
+      "Be Vietnam Pro",
+      "Oxygen Mono"
+    ]
+  },
+  {
+    "slug": "fifteen-two",
+    "title": "Fifteen Two — cribbage hand scorer",
+    "blurb": "Pick four cards and the cut from a 52-card pack and every point of the cribbage hand is counted out — fifteens, pairs, runs, the flush and his nobs, pegged on a board, called the way it is called across the table, and saved as a PNG.",
+    "category": "cards",
+    "theme": "card-box-cream-and-vermilion",
+    "date": "2027-01-01",
+    "file": "drops/fifteen-two/index.html",
+    "fonts": [
+      "Ultra",
+      "Instrument Sans",
+      "Azeret Mono"
+    ]
+  },
+  {
+    "slug": "domewright",
+    "title": "Domewright — geodesic sphere strut lengths",
+    "blurb": "Set a frequency and a diameter and it builds the strut schedule of a class-I geodesic sphere: every chord factor, length, count and hub, a wireframe you can turn, and a CSV cut list.",
+    "category": "geometry",
+    "theme": "deep-moss-wireframe-bench",
+    "date": "2027-01-01",
+    "file": "drops/domewright/index.html",
+    "fonts": [
+      "Lilita One",
+      "Reddit Sans",
+      "Cascadia Mono"
+    ]
+  },
+  {
+    "slug": "whipper",
+    "title": "Whipper — fall factor & impact force",
+    "blurb": "Set how far the rope is out and how far you fall: the fall factor, the peak force the rope puts on you, how much it stretches, and whether the catch stays under the rope's rating.",
+    "category": "climbing",
+    "theme": "climbing-gym-concrete-and-chalk",
+    "date": "2027-01-01",
+    "file": "drops/whipper/index.html",
+    "fonts": [
+      "Fjalla One",
+      "Schibsted Grotesk"
+    ]
+  },
+  {
+    "slug": "seismo",
+    "title": "Seismo — the drum recorder",
+    "blurb": "Set a quake's magnitude and how far off it struck: a drum seismograph draws the record it would leave — a P wave, a bigger S wave, the gap between them, the energy released and the rough shaking out there.",
+    "category": "earthquake",
+    "theme": "chart-recorder-sepia",
+    "date": "2027-01-01",
+    "file": "drops/seismo/index.html",
+    "fonts": [
+      "Graduate",
+      "Wix Madefor Text",
+      "Atkinson Hyperlegible Mono"
+    ]
+  },
+  {
+    "slug": "pick-and-mix",
+    "title": "Pick & Mix — spot the three-card set",
+    "blurb": "Twelve cards on a sweets counter: click three that share every flavour or share none of them. A wrong pick costs a miss, a hint rings a set, and your score, timer and deal stay in the tab.",
+    "category": "game",
+    "theme": "sweetshop-pick-and-mix",
+    "date": "2027-01-01",
+    "file": "drops/pick-and-mix/index.html",
+    "fonts": [
+      "Shrikhand",
+      "Nunito",
+      "SUSE Mono"
+    ]
+  },
+  {
+    "slug": "reach",
+    "title": "Reach — finger travel on your keyboard",
+    "blurb": "Paste any text and it adds up how far each finger travels to type it, on QWERTY, Dvorak, Colemak or Workman — drawn on a to-scale keyboard.",
+    "category": "typing",
+    "date": "2027-01-01",
+    "file": "drops/reach/index.html",
+    "theme": "dot-matrix-wordprocessor-manual",
+    "fonts": [
+      "DotGothic16",
+      "Zen Kaku Gothic New",
+      "M PLUS 1 Code"
+    ]
+  },
+  {
+    "slug": "brew-receipt",
+    "title": "Brew Receipt — your cup, itemised on the till",
+    "blurb": "Type in your dose, brew water, what landed in the cup and the TDS reading; the till prints the brew ratio, the extraction yield, a verdict and your spot on the brewing control chart.",
+    "category": "coffee",
+    "theme": "thermal-till-receipt",
+    "date": "2027-01-01",
+    "file": "drops/brew-receipt/index.html",
+    "fonts": [
+      "Jersey 15",
+      "Overpass"
+    ]
+  },
+  {
+    "slug": "bank-shot",
+    "title": "Bank Shot — where to hit the cushion",
+    "blurb": "Drag the cue ball and the object ball, pick a pocket and how many cushions the object ball may touch. Bank Shot unfolds the pocket across the rail and gives the bounce point, the ghost ball and the cut angle.",
+    "category": "billiards",
+    "theme": "1970s rec-room wood panel and avocado",
+    "date": "2027-01-01",
+    "file": "drops/bank-shot/index.html",
+    "fonts": [
+      "Righteous",
+      "Fredoka"
+    ]
+  },
+  {
+    "slug": "bottom-time",
+    "title": "Bottom Time — gas for your dive, before you splash",
+    "blurb": "Set the depth, the bottom time, the cylinder and your breathing rate: it adds up the gas for the descent, the bottom, the ascent and the safety stop, then gives the pressure you surface with, the pressure to turn on and the longest bottom time the fill allows.",
+    "category": "diving",
+    "theme": "mid-century-aqua-lung-poster",
+    "date": "2027-01-01",
+    "file": "drops/bottom-time/index.html",
+    "fonts": [
+      "Bevan",
+      "League Spartan",
+      "Electrolize"
+    ]
+  },
+  {
+    "slug": "yumi",
+    "title": "Yumi — the 28-metre drop",
+    "blurb": "Set the draw weight, draw length and arrow of a Japanese bow: Yumi models the shot with gravity and air drag and gives the launch speed, the flight time, where a level shot lands on the 36 cm mato, and how far above the centre to hold at 28 metres.",
+    "category": "archery",
+    "theme": "kyudo-hanging-scroll-washi-and-indigo",
+    "date": "2027-01-01",
+    "file": "drops/yumi/index.html",
+    "fonts": [
+      "Shippori Mincho B1",
+      "Noto Sans JP"
+    ]
+  },
+  {
+    "slug": "calico-cut",
+    "title": "Calico Cut — a quilt block and its cutting list",
+    "blurb": "Pick a patchwork block, a finished size, a layout and a few fabrics: Calico Cut draws the quilt on the cutting mat and writes out every piece to cut, with finished size, cut size and count for the whole quilt.",
+    "category": "textiles",
+    "theme": "cutting-mat-green-and-calico",
+    "date": "2027-01-01",
+    "file": "drops/calico-cut/index.html",
+    "fonts": [
+      "Calistoga",
+      "Mulish"
+    ]
+  },
+  {
+    "slug": "slipstick",
+    "title": "Slipstick — multiply on a slide rule",
+    "blurb": "Drag the slide, set the brass hairline and read the A, B, C and D scales: a working ten-inch slide rule that lays out a product for you and reads the answer off the rule.",
+    "category": "arithmetic",
+    "theme": "oxblood-leather-and-ivory-celluloid",
+    "date": "2027-01-01",
+    "file": "drops/slipstick/index.html",
+    "fonts": [
+      "Saira Condensed",
+      "IBM Plex Sans"
+    ]
+  },
+  {
+    "slug": "gyle",
+    "title": "Gyle — brew day on a label",
+    "blurb": "Set a grain bill and a hop schedule and the label works itself out: original and final gravity, alcohol, bitterness in IBU, colour in SRM and a pint drawn in the beer's own shade, with the recipe to copy, export as JSON or save as a PNG label.",
+    "category": "brewing",
+    "theme": "bottle-green-brewery-label",
+    "date": "2027-01-01",
+    "file": "drops/gyle/index.html",
+    "fonts": [
+      "Abril Fatface",
+      "Cabin",
+      "Fira Mono"
+    ]
+  },
+  {
+    "slug": "plate-room",
+    "title": "Plate Room — barbell loading, solved",
+    "blurb": "Type the weight you want on the bar and it finds the plates from the rack you actually own, says plainly when the number can't be made, builds a warm-up ramp, and saves the loading as text, a link or a PNG.",
+    "category": "sport",
+    "theme": "powder-coat-orange-and-steel-gym",
+    "date": "2027-01-01",
+    "file": "drops/plate-room/index.html",
+    "fonts": [
+      "Bakbak One",
+      "Khand",
+      "Cascadia Code"
+    ]
+  },
+  {
+    "slug": "fall-line",
+    "title": "Fall Line — a slalom down the piste",
+    "blurb": "Set the slope, the gate spacing and the snow, then ski the gates with the arrow keys — a timed slalom that prices every clipped pole in seconds.",
+    "category": "game",
+    "theme": "ski-piste-map",
+    "date": "2027-01-01",
+    "file": "drops/fall-line/index.html",
+    "fonts": [
+      "Baloo 2",
+      "Albert Sans",
+      "Handjet"
+    ]
+  },
+  {
+    "slug": "straw-to-blue",
+    "title": "Straw to Blue — a smith's heat chart",
+    "blurb": "Drag the heat rule and pick a steel: the page reads out the colour the steel shows at that temperature, the oxide film a temper draws on it, the hardness a temper at that heat leaves, and the temperature that lands the hardness a knife edge, chisel, axe, punch or spring wants.",
+    "category": "metalwork",
+    "theme": "soot-black-smithy-heat-gauge",
+    "date": "2027-01-01",
+    "file": "drops/straw-to-blue/index.html",
+    "fonts": [
+      "Rye",
+      "Oswald",
+      "Nunito Sans"
+    ]
+  },
+  {
+    "slug": "leaded-light",
+    "title": "Leaded Light — design a stained-glass panel",
+    "blurb": "Lay glass in a grid and the bench works out the pieces, the lead came, the solder joints and the weight — then save the panel as SVG, PNG or a cut list.",
+    "category": "craft",
+    "theme": "cathedral-glass-and-lead-came",
+    "date": "2027-01-01",
+    "file": "drops/leaded-light/index.html",
+    "fonts": [
+      "Cinzel Decorative",
+      "Alegreya Sans"
+    ]
+  },
+  {
+    "slug": "thrown",
+    "title": "Thrown — pull a pot on the wheel",
+    "blurb": "Draw the wall of a pot in cross-section and the wheel does the arithmetic: the clay the shape eats, the wall thickness, the fired size, the weight after the kiln and how much it holds — then save the spec as a PNG card or copy the numbers.",
+    "category": "ceramics",
+    "theme": "studio-docket-oxide-on-bone-paper",
+    "date": "2027-01-01",
+    "file": "drops/thrown/index.html",
+    "fonts": [
+      "Gravitas One",
+      "Lexend",
+      "Sixtyfour"
+    ]
+  },
+  {
+    "slug": "boule-piste",
+    "title": "Boule — one end of pétanque on your screen",
+    "blurb": "Throw three boules at the little jack, let the other side throw theirs, then count who lies closest — real collisions, proper pétanque scoring, first to 13.",
+    "category": "boules",
+    "theme": "sun-baked-gravel-and-chalk",
+    "date": "2027-01-01",
+    "file": "drops/boule-piste/index.html",
+    "fonts": [
+      "Vidaloka",
+      "Glegoo"
+    ]
+  },
+  {
+    "slug": "stops",
+    "title": "Stops — the exposure bench on a lightbox",
+    "blurb": "Pick what you are shooting, then dial in ISO, aperture, shutter, an ND filter and exposure compensation. Stops says how many stops off the meter you are, solves the missing dial for you, and lays out every other exposure that fits the same light as a strip of frames you can click.",
+    "category": "photography",
+    "theme": "photographic-lightbox-film-strip",
+    "date": "2027-01-02",
+    "file": "drops/stops/index.html",
+    "fonts": [
+      "Smooch Sans",
+      "Sen"
+    ]
+  },
+  {
+    "slug": "tapehead",
+    "title": "Tapehead — a Turing machine on a core plane",
+    "blurb": "Click the rings to set the tape, write a rule for each state-and-symbol pair, then step it or let it run — the verdict strip runs ahead and tells you whether the machine ever halts.",
+    "category": "computing",
+    "date": "2027-01-02",
+    "file": "drops/tapehead/index.html",
+    "theme": "ferrite-core-memory-plane",
+    "fonts": [
+      "Ibarra Real Nova",
+      "Golos Text"
+    ]
+  },
+  {
+    "slug": "lunation",
+    "title": "Lunation — the Moon on any date",
+    "blurb": "Name any date and the Moon is drawn as it looks that night: its age, how much of it is lit, the next full and new moons with their times, and every full moon of the year — drag the disc or step through the month.",
+    "category": "astronomy",
+    "date": "2027-01-02",
+    "file": "drops/lunation/index.html",
+    "theme": "observatory-almanac-silver-ink",
+    "fonts": [
+      "Bellefair",
+      "Faustina"
+    ]
+  },
+  {
+    "slug": "light-character",
+    "title": "Light Character — read a lighthouse's rhythm",
+    "blurb": "Type the light character printed on a chart, like Fl(2) 10s 24m 14M, and the beam sweeps to its rhythm: a timeline you can scrub, flash and eclipse lengths, flashes per minute, colours, height and range.",
+    "category": "navigation",
+    "theme": "night-watch-beam-on-ink",
+    "date": "2027-01-02",
+    "file": "drops/light-character/index.html",
+    "fonts": [
+      "Syncopate",
+      "Exo 2"
+    ]
+  },
+  {
+    "slug": "tiltbox",
+    "title": "Tiltbox — a marble tilt maze you lean with the keys",
+    "blurb": "Lean the board with the arrow keys or a drag and the marble rolls under real gravity, bumps the walls and has to drop into the hole. Every seed builds its own maze, with a timer, best times and a party mode hidden in four letters.",
+    "category": "game",
+    "theme": "sunny-playroom-toybox",
+    "date": "2027-01-02",
+    "file": "drops/tiltbox/index.html",
+    "fonts": [
+      "Grandstander",
+      "Varela Round",
+      "Pixelify Sans"
+    ]
+  },
+  {
+    "slug": "blazon",
+    "title": "Blazon — build a coat of arms",
+    "blurb": "Pick a field, a division, an ordinary and a charge; the shield redraws itself, the blazon writes in proper heraldic wording, and the rule of tincture flags any clash.",
+    "category": "heraldry",
+    "theme": "heraldic-enamel-plate",
+    "date": "2027-01-02",
+    "file": "drops/blazon/index.html",
+    "fonts": [
+      "Bona Nova",
+      "Montserrat"
+    ]
+  },
+  {
+    "slug": "beaufort",
+    "title": "Beaufort — read the wind by eye",
+    "blurb": "Tap the line that matches what you see outside — smoke drifting, leaves stirring, white horses on the water — and the Beaufort force appears: an animated sea, speeds in four units, wave heights, a speed-to-force converter and a logbook.",
+    "category": "weather",
+    "theme": "harbour-weather-bulletin",
+    "date": "2027-01-02",
+    "file": "drops/beaufort/index.html",
+    "fonts": [
+      "Squada One",
+      "Sofia Sans"
+    ]
+  },
+  {
+    "slug": "folio",
+    "title": "Folio — the paper workbench",
+    "blurb": "Pick any sheet from the A, B or C series and fold it down: read its true size, what it weighs at your gsm, which C envelope takes it, the copier scale to another sheet and how many tiles make a poster.",
+    "category": "stationery",
+    "theme": "flat-pack-instruction-sheet",
+    "date": "2027-01-02",
+    "file": "drops/folio/index.html",
+    "fonts": [
+      "League Gothic",
+      "Commissioner"
+    ]
+  },
+  {
+    "slug": "spoke",
+    "title": "Spoke — spoke lengths for the wheel you're building",
+    "blurb": "Type your rim ERD, hub flange PCD and flange offsets, pick a cross count, and read both spoke lengths, the dish, the bracing angle and the tension split — with the lacing drawn to scale.",
+    "category": "cycling",
+    "theme": "xerox-zine-bike-co-op",
+    "date": "2027-01-02",
+    "file": "drops/spoke/index.html",
+    "fonts": [
+      "Londrina Solid",
+      "Permanent Marker",
+      "Workbench"
+    ]
+  },
+  {
+    "slug": "gearbox",
+    "title": "Gearbox — build a gear train, read the output",
+    "blurb": "Tap gears from the rack and mesh them in a row: set a drive speed and the bench works out every shaft's rpm, the overall ratio, the torque multiplier and the shaft span in millimetres — plus the closest pair of gears for a speed you want.",
+    "category": "machines",
+    "theme": "charcoal-machine-bay-with-lime-readout",
+    "date": "2027-01-02",
+    "file": "drops/gearbox/index.html",
+    "fonts": [
+      "Russo One",
+      "Urbanist"
+    ]
+  },
+  {
+    "slug": "knights-tour",
+    "title": "Knight's Tour — walk every square once",
+    "blurb": "A lone knight on a chessboard: land on every square exactly once. Click a square or press a number key to jump, undo, let the solver finish the rest, and copy the finished tour.",
+    "category": "puzzle",
+    "theme": "walnut-chess-club-brass-and-ivory",
+    "date": "2027-01-02",
+    "file": "drops/knights-tour/index.html",
+    "fonts": [
+      "Oranienbaum",
+      "Literata"
+    ]
+  },
+  {
+    "slug": "euclid",
+    "title": "Euclid's Drum — k beats spread over n steps",
+    "blurb": "Four drum voices, each spreading k beats over n steps by Euclid's algorithm and drawn as a ring of dots. Turn the sliders, click a dot to flip a beat, press play for a polymeter, then copy the pattern or save it as JSON.",
+    "category": "rhythm",
+    "theme": "attic-black-figure-terracotta",
+    "date": "2027-01-02",
+    "file": "drops/euclid/index.html",
+    "fonts": [
+      "Philosopher",
+      "Tinos",
+      "Julius Sans One"
+    ]
+  },
+  {
+    "slug": "quiet-zone",
+    "title": "Quiet Zone — a barcode studio that scans",
+    "blurb": "Type a product number or a word: it works out the check digit, draws real EAN-13 or Code 39 bars, spells out what each part encodes, and saves the label as a PNG or an SVG.",
+    "category": "barcode",
+    "date": "2027-01-02",
+    "file": "drops/quiet-zone/index.html",
+    "theme": "corrugated-kraft-carton-black-ink",
+    "fonts": [
+      "Hepta Slab",
+      "Bai Jamjuree"
+    ]
+  },
+  {
+    "slug": "escapement",
+    "title": "Escapement — the beat of a mechanical watch",
+    "blurb": "Set the vibrations per hour, watch a balance wheel swing against a live dial, tap a timegrapher to measure a beat, and read how many minutes a watch drifts in a year.",
+    "category": "horology",
+    "date": "2027-01-02",
+    "file": "drops/escapement/index.html",
+    "theme": "porcelain-dial-blued-steel",
+    "fonts": [
+      "Gilda Display",
+      "Tenor Sans"
+    ]
+  },
+  {
+    "slug": "bar-spoon",
+    "title": "Bar Spoon — how strong is your drink?",
+    "blurb": "List the pours, choose neat, stirred, shaken or blended, and the glass fills: final strength after dilution, alcohol in grams, standard drinks, a rough time to zero and a saved shelf of recipes.",
+    "category": "drinks",
+    "theme": "tiki-carved-sign-bamboo-and-hibiscus",
+    "date": "2027-01-02",
+    "file": "drops/bar-spoon/index.html",
+    "fonts": [
+      "Modak",
+      "Plus Jakarta Sans"
+    ]
+  },
+  {
+    "slug": "wet-mix",
+    "title": "Wet Mix — what two pigments really make",
+    "blurb": "Pick up to four tubes from the rack and drag the parts: a reflectance-curve mixing model turns the slab the colour they actually make, with the spectrum, hex, saved swatches and a PNG or JSON export.",
+    "category": "paint",
+    "theme": "gesso-slab-in-studio-light",
+    "date": "2027-01-02",
+    "file": "drops/wet-mix/index.html",
+    "fonts": [
+      "Rozha One",
+      "Epilogue"
+    ]
+  },
+  {
+    "slug": "rise",
+    "title": "Rise — a hot-air balloon's lift and ceiling",
+    "blurb": "Set the envelope, the burner, the load and the morning air: it works out the lift, the all-up mass and the exact height where the balloon settles, then flies it up the altitude ladder and logs the flight.",
+    "category": "ballooning",
+    "theme": "balloon-meet-poster-wicker-and-canvas",
+    "date": "2027-01-02",
+    "file": "drops/rise/index.html",
+    "fonts": [
+      "Luckiest Guy",
+      "Quicksand",
+      "B612"
+    ]
+  },
+  {
+    "slug": "traverse",
+    "title": "Traverse — a compass walk that closes",
+    "blurb": "Give each leg a bearing and a distance; it plots the walk, measures how far off the finish you land, and nudges every leg so the loop closes.",
+    "category": "navigation",
+    "theme": "night-plotting-sheet",
+    "date": "2027-01-02",
+    "file": "drops/traverse/index.html",
+    "fonts": [
+      "Six Caps",
+      "Fira Sans Condensed",
+      "Fira Sans"
+    ]
+  },
+  {
+    "slug": "brilliant",
+    "title": "Brilliant — what a round brilliant's angles do to its light",
+    "blurb": "Drag the crown, pavilion and table and the cross-section redraws while a ray trace follows light into the stone and counts what comes back out; each proportion is checked against the published ideal ranges, with a saved ledger and a report to copy, export or save as PNG.",
+    "category": "gemmology",
+    "theme": "holographic-foil-assay-slab",
+    "date": "2027-01-02",
+    "file": "drops/brilliant/index.html",
+    "fonts": [
+      "Tilt Prism",
+      "Anek Latin"
+    ]
+  },
+  {
+    "slug": "catenoid",
+    "title": "Catenoid — the soap film between two rings",
+    "blurb": "Set two rings and the gap between them: it solves the soap film that spans them, draws it in 3D, and says whether the film holds, turns metastable or snaps.",
+    "category": "physics",
+    "theme": "iridescent-soap-film-on-ink",
+    "date": "2027-01-02",
+    "fonts": [
+      "Nabla",
+      "Gantari"
+    ],
+    "file": "drops/catenoid/index.html"
+  },
+  {
+    "slug": "guilloche",
+    "title": "Guilloche — banknote rosette engraver",
+    "blurb": "Set the lobes, depth and strands of an engine-turned rosette, drag the plate to turn it, then save the note as a PNG or an SVG.",
+    "category": "print",
+    "theme": "intaglio-banknote-engraving",
+    "date": "2027-01-02",
+    "file": "drops/guilloche/index.html",
+    "fonts": [
+      "Old Standard TT",
+      "Chivo"
+    ]
+  }
 ]
