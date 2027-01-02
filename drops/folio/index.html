@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio — the paper workbench</title>
+<meta name="description" content="Pick any ISO sheet — A, B or C series — set a gsm and a sheet count, and read its size, weight, envelope match, copier scale and poster tiling. Click the stack to fold it in half.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e4e2d8'/%3E%3Crect x='9' y='4' width='15' height='24' fill='%23fbfaf4' stroke='%2312120f' stroke-width='2'/%3E%3Cpath d='M9 16h15' stroke='%23e02a1c' stroke-width='2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Commissioner:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --ink:#12120f;
+    --paper:#fbfaf4;
+    --ground:#e4e2d8;
+    --mut:#5b5a51;
+    --red:#e02a1c;
+    --yellow:#ffd84a;
+    --disp:"League Gothic","Arial Narrow",Impact,sans-serif;
+    --body:"Commissioner",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  body{
+    background-color:var(--ground);
+    background-image:radial-gradient(rgba(18,18,15,.14) 1px, transparent 1.3px);
+    background-size:7px 7px;
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.45;
+    padding:clamp(8px,2vw,22px);
+  }
+  .wrap{ max-width:1100px; margin:0 auto; }
+  .sheet{
+    background:var(--paper);
+    border:2.5px solid var(--ink);
+    box-shadow:9px 9px 0 rgba(18,18,15,.18);
+    padding:clamp(15px,2.3vw,28px) clamp(13px,2.3vw,32px) clamp(16px,2.3vw,24px);
+  }
+
+  /* ---------- masthead ---------- */
+  .head{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px 12px; }
+  .stamp{
+    justify-self:start; display:inline-block; border:2px solid var(--ink); padding:3px 9px;
+    font-size:11.5px; letter-spacing:.2em; text-transform:uppercase; font-weight:800;
+    text-decoration:none; color:var(--ink); background:var(--paper);
+  }
+  .stamp:hover, .stamp:focus-visible{ background:var(--yellow); }
+  .meta{ font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); font-weight:600; }
+  h1{
+    grid-column:1/-1; margin:4px 0 0; font-family:var(--disp); font-weight:400; text-transform:uppercase;
+    font-size:clamp(4.6rem,17vw,9.6rem); line-height:.8; letter-spacing:.01em;
+  }
+  .dek{ grid-column:1/-1; margin:4px 0 4px; max-width:52ch; font-size:15.5px; color:#3a3931; }
+
+  /* ---------- grid ---------- */
+  .grid{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); column-gap:clamp(18px,3vw,40px); }
+  .stack{ display:flex; flex-direction:column; min-width:0; }
+  .panel{ border-top:2.5px solid var(--ink); padding:15px 0 6px; margin-top:4px; min-width:0; }
+  .h{
+    display:flex; align-items:center; gap:9px; margin:0 0 12px; font-family:var(--disp); font-weight:400;
+    font-size:clamp(1.55rem,3.2vw,2.05rem); text-transform:uppercase; letter-spacing:.02em; line-height:1;
+  }
+  .h .n{
+    display:inline-grid; place-items:center; width:1.6em; height:1.6em; background:var(--ink);
+    color:var(--paper); font-size:.64em; flex:none;
+  }
+
+  /* ---------- the sheet diagram ---------- */
+  .diagram{ width:100%; height:auto; display:block; cursor:pointer; touch-action:manipulation; }
+  .diagram:focus-visible{ outline:3px solid var(--red); outline-offset:3px; }
+  .diagram rect, .diagram line{ vector-effect:non-scaling-stroke; }
+  .diagram .ghost{ fill:none; stroke:var(--ink); stroke-width:1.2; stroke-dasharray:5 5; opacity:.32; }
+  .diagram .next{ fill:none; stroke:var(--red); stroke-width:1.4; stroke-dasharray:2 5; opacity:.8; }
+  .diagram .cur{
+    fill:#fff; stroke:var(--ink); stroke-width:3.2; stroke-dasharray:1; stroke-dashoffset:1;
+    animation:draw .5s ease-out forwards;
+  }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  .diagram .fold{ stroke:var(--red); stroke-width:1.6; stroke-dasharray:7 6; }
+  .diagram .foldt{
+    font-family:var(--disp); font-size:22px; fill:var(--red); text-transform:uppercase; letter-spacing:1px;
+  }
+  .cap{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:6px 0 0; }
+  .cap b{ font-family:var(--disp); font-weight:400; font-size:2.7rem; line-height:.9; }
+  .cap span{ font-size:14px; color:var(--mut); font-weight:600; }
+
+  /* ---------- controls ---------- */
+  button{
+    font-family:var(--body); font-size:14px; font-weight:600; color:var(--ink); background:#fff;
+    border:2px solid var(--ink); padding:7px 12px; cursor:pointer; box-shadow:3px 3px 0 var(--ink);
+    transition:transform .08s, box-shadow .08s, background .12s;
+  }
+  button:hover{ background:var(--yellow); }
+  button:active{ transform:translate(3px,3px); box-shadow:0 0 0 var(--ink); }
+  button:focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+  .btn-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; }
+  .chip{ padding:5px 9px; font-size:13.5px; box-shadow:2px 2px 0 var(--ink); min-width:46px; }
+  .chip[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .chip[aria-pressed="true"]:hover{ background:#34332d; }
+  .field{
+    display:flex; flex-direction:column; gap:4px; font-size:11.5px; letter-spacing:.13em;
+    text-transform:uppercase; font-weight:800; color:var(--mut); min-width:0;
+  }
+  .field b{ color:var(--ink); }
+  .field input, .field select{
+    font-family:var(--body); font-size:16px; font-weight:600; color:var(--ink); background:#fff;
+    border:2px solid var(--ink); padding:6px 8px; width:100%; min-width:0; letter-spacing:0;
+    text-transform:none; border-radius:0;
+  }
+  .field input:focus, .field select:focus{ outline:3px solid var(--red); outline-offset:1px; }
+  .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+  .row .field{ flex:1 1 120px; }
+  .row button{ flex:none; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:28px; background:transparent; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track{ height:6px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:20px; height:20px; background:var(--red); border:2px solid var(--ink); margin-top:-7px; }
+  input[type=range]::-moz-range-track{ height:6px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{ width:18px; height:18px; background:var(--red); border:2px solid var(--ink); border-radius:0; }
+  input[type=range]:focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+
+  /* ---------- figures ---------- */
+  .facts-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(142px,1fr)); gap:8px; margin:0; }
+  .fact{ border:1.5px solid var(--ink); padding:7px 9px; background:#fff; }
+  .fact dt{ font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:800; color:var(--mut); }
+  .fact dd{ margin:2px 0 0; font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .fact dd small{ display:block; font-size:12px; font-weight:600; color:var(--mut); }
+
+  .big{ margin:12px 0 2px; font-family:var(--disp); font-weight:400; font-size:clamp(2.3rem,6vw,3.5rem); line-height:1; text-transform:uppercase; }
+  .hint{ margin:2px 0 0; font-size:13.5px; color:var(--mut); }
+  .tgrid{ margin-top:10px; }
+  .tgrid svg{ width:100%; max-width:270px; height:auto; display:block; }
+  .tgrid .tile{ fill:#fff; stroke:var(--ink); stroke-width:1.2; }
+  .tgrid .touter{ fill:none; stroke:var(--ink); stroke-width:2.6; }
+  .lines p{ margin:0 0 7px; font-size:15px; }
+  .lines b{ font-weight:800; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; border-top:2.5px solid var(--ink);
+    margin-top:22px; padding-top:12px; font-size:12px; letter-spacing:.13em; text-transform:uppercase; font-weight:800;
+  }
+  .foot a{ color:var(--ink); text-decoration:none; border-bottom:2px solid var(--red); }
+  .foot a:hover, .foot a:focus-visible{ background:var(--yellow); }
+  .egg{
+    margin-left:auto; font-size:17px; letter-spacing:0; border:0; background:none; box-shadow:none;
+    padding:2px 6px; color:var(--ink);
+  }
+  .egg:hover{ background:var(--yellow); }
+
+  /* ---------- toast & paper planes ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%,18px); background:var(--ink);
+    color:var(--paper); padding:9px 16px; font-weight:600; font-size:14px; opacity:0;
+    pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .plane{ position:fixed; z-index:55; width:34px; height:34px; pointer-events:none; animation:fly 2s linear forwards; }
+  .plane svg{ width:100%; height:100%; fill:var(--ink); stroke:var(--ink); stroke-width:1.4; }
+  @keyframes fly{
+    from{ transform:translate(0,0) rotate(-24deg) scale(.5); opacity:0; }
+    18%{ opacity:1; }
+    to{ transform:translate(var(--dx),var(--dy)) rotate(12deg) scale(1.25); opacity:0; }
+  }
+
+  @media (max-width:820px){
+    .grid{ grid-template-columns:minmax(0,1fr); }
+    .stack{ display:block; }
+  }
+  @media (max-width:420px){
+    .cap b{ font-size:2.2rem; }
+    .row .field{ flex:1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="sheet">
+
+  <header class="head">
+    <a class="stamp" href="../../index.html" title="Daily Drop — the shelf">Daily Drop</a>
+    <span class="meta">ISO 216 · mm · gsm · %</span>
+    <h1>Folio</h1>
+    <p class="dek">A paper workbench: pick a sheet, fold it down, and read its size, weight, envelope and copier scale.</p>
+  </header>
+
+  <div class="grid">
+
+    <section class="panel fig" aria-labelledby="h1t">
+      <h2 class="h" id="h1t"><span class="n">1</span> The sheet</h2>
+      <svg id="diagram" class="diagram" viewBox="0 0 600 600" role="img" aria-label="Nested sheet outlines" tabindex="0"></svg>
+      <div class="cap"><b id="capSize">A4</b><span id="capDim">210 × 297 mm</span></div>
+      <div class="btn-row">
+        <button id="btnFold" type="button">Fold in half ↓</button>
+        <button id="btnUnfold" type="button">Unfold ↑</button>
+      </div>
+      <p class="hint">Click the stack, or use the ← → keys, to fold the sheet again.</p>
+    </section>
+
+    <div class="stack">
+
+      <section class="panel">
+        <h2 class="h"><span class="n">2</span> Pick &amp; weigh</h2>
+
+        <div class="field" style="margin-bottom:12px">
+          <span>Series</span>
+          <div class="chips" role="group" aria-label="Series">
+            <button class="chip" data-series="A" type="button" aria-pressed="true">A</button>
+            <button class="chip" data-series="B" type="button" aria-pressed="false">B</button>
+            <button class="chip" data-series="C" type="button" aria-pressed="false">C</button>
+          </div>
+        </div>
+
+        <label class="field" for="foldRange">Fold down from <b id="lblRange">A0</b>
+          <input id="foldRange" type="range" min="0" max="8" step="1" value="4">
+        </label>
+
+        <div class="field" style="margin-top:10px">
+          <span>Size</span>
+          <div class="chips" id="sizeChips" role="group" aria-label="Size"></div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <label class="field" for="gsm">Paper weight (gsm)
+            <input id="gsm" type="number" min="10" max="1000" step="1" inputmode="numeric" value="80">
+          </label>
+          <label class="field" for="sheets">Sheets
+            <input id="sheets" type="number" min="1" max="1000000" step="1" inputmode="numeric" value="500">
+          </label>
+        </div>
+
+        <div class="chips" style="margin-top:10px" role="group" aria-label="Common paper weights">
+          <button class="chip" data-gsm="70" type="button">70</button>
+          <button class="chip" data-gsm="80" type="button">80</button>
+          <button class="chip" data-gsm="100" type="button">100</button>
+          <button class="chip" data-gsm="120" type="button">120</button>
+          <button class="chip" data-gsm="160" type="button">160</button>
+          <button class="chip" data-gsm="250" type="button">250</button>
+          <button class="chip" data-gsm="350" type="button">350</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnSurprise" type="button">Surprise me</button>
+          <button id="btnReset" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="h"><span class="n">3</span> The figures</h2>
+        <dl class="facts-grid" id="facts"></dl>
+      </section>
+
+    </div>
+
+    <section class="panel">
+      <h2 class="h"><span class="n">4</span> Copier scale</h2>
+      <div class="row">
+        <label class="field" for="sFrom">From<select id="sFrom"></select></label>
+        <button id="sSwap" type="button" title="Swap the two sizes" aria-label="Swap the two sizes">⇄</button>
+        <label class="field" for="sTo">To<select id="sTo"></select></label>
+      </div>
+      <p class="big" id="sOut">141%</p>
+      <p class="hint" id="sHint"></p>
+    </section>
+
+    <section class="panel">
+      <h2 class="h"><span class="n">5</span> Poster tiling</h2>
+      <div class="row">
+        <label class="field" for="tTarget">Poster<select id="tTarget"></select></label>
+        <label class="field" for="tTile">Tile<select id="tTile"></select></label>
+        <label class="field" for="tOv">Overlap (mm)
+          <input id="tOv" type="number" min="0" max="40" step="1" inputmode="numeric" value="0">
+        </label>
+      </div>
+      <p class="big" id="tOut">2 × 2</p>
+      <p class="hint" id="tHint"></p>
+      <div class="tgrid" id="tGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="h"><span class="n">6</span> Envelope</h2>
+      <div class="lines" id="envOut"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="h"><span class="n">7</span> Take it away</h2>
+      <p class="hint" style="margin:0 0 10px">Copy the spec as plain text, or save it as a small JSON file.</p>
+      <div class="btn-row" style="margin-top:0">
+        <button id="btnCopy" type="button">Copy spec</button>
+        <button id="btnJson" type="button">Download JSON</button>
+      </div>
+      <p class="hint" id="outMsg" aria-live="polite" style="min-height:1.5em"></p>
+    </section>
+
+  </div>
+
+  <footer class="foot">
+    <span>Daily Drop</span>
+    <a href="../../index.html">All drops</a>
+    <!-- psst: three clicks on the little plane, or say the paper word out loud (in lowercase, no spaces) -->
+    <button class="egg" id="egg" type="button" title="a small secret, three times over" aria-label="a small secret">✈</button>
+  </footer>
+
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- data ---------- */
+  var ISO = {
+    A: [[841,1189],[594,841],[420,594],[297,420],[210,297],[148,210],[105,148],[74,105],[52,74]],
+    B: [[1000,1414],[707,1000],[500,707],[353,500],[250,353],[176,250],[125,176],[88,125],[62,88]],
+    C: [[917,1297],[648,917],[458,648],[324,458],[229,324],[162,229],[114,162],[81,114],[57,81]]
+  };
+  var OTHER = { Letter:[215.9,279.4], Legal:[215.9,355.6], Tabloid:[279.4,431.8] };
+  var MAXN = 8;
+  var LS = 'dd-folio-v1';
+  var SERIES = ['A','B','C'];
+  var TARGETS = ['A0','A1','A2','A3','A4','A5','A6'];
+  var TILES = ['A3','A4','A5','A6','A7','A8','Letter'];
+
+  function $(id){ return document.getElementById(id); }
+  function dims(k){ if(OTHER[k]) return OTHER[k]; return ISO[k.charAt(0)][+k.slice(1)]; }
+  function area(k){ var d = dims(k); return d[0]*d[1]/1e6; }
+  function clampNum(v, lo, hi, fb){ v = Number(v); if(!isFinite(v)) return fb; return Math.min(hi, Math.max(lo, v)); }
+  function validKey(k){ return !!k && (Object.prototype.hasOwnProperty.call(OTHER, k) || /^[ABC][0-8]$/.test(k)); }
+  function num(v, d){
+    if(!isFinite(v)) return '—';
+    return new Intl.NumberFormat('en', { maximumFractionDigits: (d == null ? 2 : d) }).format(v);
+  }
+  function mass(g){
+    if(!isFinite(g)) return '—';
+    if(g >= 1e6) return num(g/1000, 0) + ' kg';
+    if(g >= 1000) return num(g/1000, 2) + ' kg';
+    if(g >= 1) return num(g, 2) + ' g';
+    return num(g*1000, 1) + ' mg';
+  }
+
+  /* ---------- state ---------- */
+  function defaults(){
+    return { series:'A', n:4, gsm:80, sheets:500, scaleFrom:'A4', scaleTo:'A3',
+             tileTarget:'A1', tileTile:'A4', overlap:0 };
+  }
+  var state = load();
+  var cur = {};
+
+  function load(){
+    var s = defaults();
+    try{
+      var raw = localStorage.getItem(LS);
+      if(!raw) return s;
+      var o = JSON.parse(raw);
+      if(o && typeof o === 'object'){
+        if(SERIES.indexOf(o.series) !== -1) s.series = o.series;
+        s.n = Math.round(clampNum(o.n, 0, MAXN, 4));
+        s.gsm = clampNum(o.gsm, 10, 1000, 80);
+        s.sheets = Math.round(clampNum(o.sheets, 1, 1000000, 500));
+        if(validKey(o.scaleFrom)) s.scaleFrom = o.scaleFrom;
+        if(validKey(o.scaleTo)) s.scaleTo = o.scaleTo;
+        if(TARGETS.indexOf(o.tileTarget) !== -1) s.tileTarget = o.tileTarget;
+        if(TILES.indexOf(o.tileTile) !== -1) s.tileTile = o.tileTile;
+        s.overlap = clampNum(o.overlap, 0, 40, 0);
+      }
+    }catch(e){ /* keep defaults */ }
+    return s;
+  }
+  function save(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+
+  /* ---------- build the fixed bits ---------- */
+  var ALL_KEYS = [];
+  SERIES.forEach(function(s){ for(var i = 0; i <= MAXN; i++) ALL_KEYS.push(s + i); });
+  Object.keys(OTHER).forEach(function(k){ ALL_KEYS.push(k); });
+
+  function fillSelect(el, keys, val){
+    el.innerHTML = keys.map(function(k){
+      var d = dims(k);
+      return '<option value="' + k + '"' + (k === val ? ' selected' : '') + '>' + k +
+             ' · ' + d[0] + '×' + d[1] + ' mm</option>';
+    }).join('');
+  }
+  fillSelect($('sFrom'), ALL_KEYS, state.scaleFrom);
+  fillSelect($('sTo'), ALL_KEYS, state.scaleTo);
+  fillSelect($('tTarget'), TARGETS, state.tileTarget);
+  fillSelect($('tTile'), TILES, state.tileTile);
+
+  var chipsHtml = '';
+  for(var i = 0; i <= MAXN; i++){
+    chipsHtml += '<button class="chip" type="button" data-n="' + i + '" aria-pressed="false">' + state.series + i + '</button>';
+  }
+  $('sizeChips').innerHTML = chipsHtml;
+
+  /* ---------- calculation ---------- */
+  function compute(){
+    var k = state.series + state.n, d = dims(k), a = d[0]*d[1]/1e6;
+    cur.key = k; cur.w = d[0]; cur.h = d[1]; cur.area = a;
+    cur.one = a * state.gsm;
+    cur.run = cur.one * state.sheets;
+    cur.ream = cur.one * 500;
+
+    cur.pct = Math.sqrt(area(state.scaleTo) / area(state.scaleFrom)) * 100;
+    cur.pctShown = cur.pct >= 10 ? Math.round(cur.pct) : Math.round(cur.pct*10)/10;
+
+    var T = dims(state.tileTarget), S = dims(state.tileTile);
+    var ov = Math.max(0, Math.min(state.overlap, Math.min(S[0], S[1]) - 8));
+    cur.ov = ov;
+    function fit(W, H, a2, b2){
+      var cols = Math.max(1, Math.ceil((W - ov) / (a2 - ov)));
+      var rows = Math.max(1, Math.ceil((H - ov) / (b2 - ov)));
+      return { cols: cols, rows: rows, count: cols*rows };
+    }
+    var f0 = fit(T[0], T[1], S[0], S[1]);
+    var f1 = fit(T[0], T[1], S[1], S[0]);
+    cur.rot = f1.count < f0.count;
+    cur.fit = cur.rot ? f1 : f0;
+    cur.tileW = cur.rot ? S[1] : S[0];
+    cur.tileH = cur.rot ? S[0] : S[1];
+    cur.targetW = T[0]; cur.targetH = T[1];
+
+    // envelope, as plain text
+    if(state.series === 'A'){
+      cur.envText = 'A' + state.n + ' → C' + state.n + ' envelope' +
+        (state.n < MAXN ? '; folded once → C' + (state.n+1) : '');
+    } else if(state.series === 'B'){
+      cur.envText = 'B' + state.n + ' sits between A' + state.n + ' and A' + (state.n+1) + '; C envelopes are cut for the A series';
+    } else {
+      cur.envText = 'C' + state.n + ' holds an A' + state.n + ' flat' + (state.n < MAXN ? ' or an A' + (state.n+1) + ' folded once' : '');
+    }
+  }
+
+  /* ---------- renderers ---------- */
+  function renderControls(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-series]'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-series') === state.series ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#sizeChips .chip'), function(b){
+      b.setAttribute('aria-pressed', (+b.getAttribute('data-n')) === state.n ? 'true' : 'false');
+      b.textContent = state.series + b.getAttribute('data-n');
+    });
+    $('foldRange').value = state.n;
+    $('lblRange').textContent = state.series + '0';
+    if(document.activeElement !== $('gsm')) $('gsm').value = state.gsm;
+    if(document.activeElement !== $('sheets')) $('sheets').value = state.sheets;
+    if(document.activeElement !== $('tOv')) $('tOv').value = state.overlap;
+    $('sFrom').value = state.scaleFrom;
+    $('sTo').value = state.scaleTo;
+    $('tTarget').value = state.tileTarget;
+    $('tTile').value = state.tileTile;
+  }
+
+  function renderDiagram(){
+    var s = state.series, n = state.n, s0 = ISO[s][0];
+    var sc = 512 / s0[1];
+    var w0 = s0[0]*sc, h0 = s0[1]*sc;
+    var ox = (600 - w0)/2, oy = 44;
+    var out = '', i, dd, ww, hh;
+
+    for(i = 0; i < n; i++){
+      dd = ISO[s][i]; ww = dd[0]*sc; hh = dd[1]*sc;
+      out += '<rect class="ghost" x="' + ox + '" y="' + oy + '" width="' + ww + '" height="' + hh + '"/>';
+    }
+    var cd = ISO[s][n], cw = cd[0]*sc, ch = cd[1]*sc;
+    if(n < MAXN){
+      var nd = ISO[s][n+1];
+      out += '<rect class="next" x="' + ox + '" y="' + oy + '" width="' + (nd[0]*sc) + '" height="' + (nd[1]*sc) + '"/>';
+    }
+    out += '<rect class="cur" pathLength="1" x="' + ox + '" y="' + oy + '" width="' + cw + '" height="' + ch + '"/>';
+    if(n < MAXN){
+      var cy = oy + ch/2;
+      out += '<line class="fold" x1="' + (ox + 4) + '" y1="' + cy + '" x2="' + (ox + cw - 4) + '" y2="' + cy + '"/>';
+      out += '<text class="foldt" x="' + (ox + cw + 10) + '" y="' + (cy + 7) + '">fold</text>';
+    }
+    var svg = $('diagram');
+    svg.innerHTML = out;
+    svg.setAttribute('aria-label', 'Sheet ' + state.series + n + ' drawn inside the ' + state.series + '0 outline' +
+      (n < MAXN ? '. Press right arrow to fold it in half.' : '. Smallest sheet on the chart.'));
+
+    $('capSize').textContent = cur.key;
+    $('capDim').textContent = cur.w + ' × ' + cur.h + ' mm · ' +
+      num(cur.w/25.4, 2) + ' × ' + num(cur.h/25.4, 2) + ' in';
+  }
+
+  function renderFacts(){
+    var letterA = OTHER.Letter[0]*OTHER.Letter[1]/1e6;
+    var per0 = Math.pow(2, state.n);
+    var art = state.series === 'A' ? 'an' : 'a';
+    var facts = [
+      ['Size', cur.w + ' × ' + cur.h + ' mm', num(cur.w/25.4, 2) + ' × ' + num(cur.h/25.4, 2) + ' in'],
+      ['Area', num(cur.area, 4) + ' m²', num(cur.area*10000, 1) + ' cm² · ' + num(cur.area*1550.0031, 1) + ' in²'],
+      ['One sheet', mass(cur.one), 'at ' + state.gsm + ' gsm'],
+      ['Your run', mass(cur.run), state.sheets + (state.sheets === 1 ? ' sheet' : ' sheets')],
+      ['Inside ' + state.series + '0', per0 === 1 ? '1' : '1/' + per0,
+        per0 === 1 ? 'the whole ' + state.series + '0' : 'of ' + art + ' ' + state.series + '0 sheet'],
+      ['vs US Letter', num(cur.area/letterA, 2) + '×', 'area of a Letter sheet']
+    ];
+    $('facts').innerHTML = facts.map(function(f){
+      return '<div class="fact"><dt>' + f[0] + '</dt><dd>' + f[1] +
+             (f[2] ? '<small>' + f[2] + '</small>' : '') + '</dd></div>';
+    }).join('');
+  }
+
+  function renderScale(){
+    var out = $('sOut'), hint = $('sHint');
+    out.textContent = cur.pctShown + '%';
+    if(Math.abs(cur.pct - 100) < 0.05){
+      hint.textContent = 'Same sheet both ways — 100% changes nothing.';
+    } else if(cur.pct > 100){
+      hint.textContent = 'Set the copier to ' + cur.pctShown + '% to grow ' + state.scaleFrom + ' into ' + state.scaleTo + '.';
+    } else {
+      hint.textContent = 'Set the copier to ' + cur.pctShown + '% to shrink ' + state.scaleFrom + ' into ' + state.scaleTo + '.';
+    }
+  }
+
+  function renderTile(){
+    var f = cur.fit;
+    $('tOut').textContent = f.cols + ' × ' + f.rows;
+    var bits = '= ' + f.count + (f.count === 1 ? ' sheet' : ' sheets') + ' of ' + state.tileTile +
+               ' for ' + (state.tileTarget.charAt(0) === 'A' ? 'an ' : 'a ') + state.tileTarget;
+    if(cur.rot) bits += ', every tile turned 90°';
+    if(cur.ov > 0) bits += ', ' + cur.ov + ' mm overlap';
+    bits += '.';
+    if(cur.ov === 0){
+      var ideal = (cur.targetW * cur.targetH) / (cur.tileW * cur.tileH);
+      var near = Math.round(ideal);
+      if(ideal > 1.05 && Math.abs(ideal - near) < 0.05 && f.count > near){
+        bits += ' The mm rounding of ISO sizes costs a sheet — ' + near + ' would do at exact size.';
+      }
+    }
+    $('tHint').textContent = bits;
+
+    var sc = 300 / cur.targetW, hh = cur.targetH * sc;
+    var rects = '', r, c, x, y;
+    for(r = 0; r < f.rows; r++){
+      for(c = 0; c < f.cols; c++){
+        x = c * (cur.tileW - cur.ov) * sc;
+        y = r * (cur.tileH - cur.ov) * sc;
+        rects += '<rect class="tile" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' +
+                 (cur.tileW*sc).toFixed(1) + '" height="' + (cur.tileH*sc).toFixed(1) + '"/>';
+      }
+    }
+    $('tGrid').innerHTML =
+      '<svg viewBox="0 0 300 ' + hh.toFixed(1) + '" role="img" aria-label="A grid of ' + f.cols + ' by ' + f.rows +
+      ' tiles covering the poster">' +
+      '<defs><clipPath id="tclip"><rect x="0" y="0" width="300" height="' + hh.toFixed(1) + '"/></clipPath></defs>' +
+      '<g clip-path="url(#tclip)">' + rects + '</g>' +
+      '<rect class="touter" x="0" y="0" width="300" height="' + hh.toFixed(1) + '"/></svg>';
+  }
+
+  function renderEnv(){
+    var s = state.series, n = state.n, out = '';
+    function cd(k){ var d = dims(k); return d[0] + ' × ' + d[1] + ' mm'; }
+    if(s === 'A'){
+      out += '<p><b>A' + n + '</b> slides into a <b>C' + n + '</b> envelope (' + cd('C' + n) + ').</p>';
+      if(n < MAXN){
+        out += '<p>Folded once it is <b>A' + (n+1) + '</b> and fits a <b>C' + (n+1) + '</b> (' + cd('C' + (n+1)) + ').</p>';
+      } else {
+        out += '<p>Nothing smaller on the chart to fold it into.</p>';
+      }
+    } else if(s === 'B'){
+      out += '<p><b>B' + n + '</b> (' + cd('B' + n) + ') sits between A' + (n+1) + ' and A' + n + ' — the in-between size.</p>';
+      out += '<p>C envelopes are cut for the A series. Switch to A to see which one fits.</p>';
+    } else {
+      out += '<p><b>C' + n + '</b> (' + cd('C' + n) + ') is an envelope: it holds an <b>A' + n + '</b> sheet flat.</p>';
+      if(n < MAXN) out += '<p>Or an <b>A' + (n+1) + '</b> (' + cd('A' + (n+1)) + ') folded once.</p>';
+    }
+    $('envOut').innerHTML = out;
+  }
+
+  function render(){
+    compute();
+    renderControls();
+    renderDiagram();
+    renderFacts();
+    renderScale();
+    renderTile();
+    renderEnv();
+  }
+
+  /* ---------- export ---------- */
+  function specText(){
+    return [
+      'FOLIO — sheet spec',
+      cur.key + ' · ' + cur.w + ' × ' + cur.h + ' mm · ' + num(cur.w/25.4, 2) + ' × ' + num(cur.h/25.4, 2) + ' in',
+      'Area ' + num(cur.area, 4) + ' m² · at ' + state.gsm + ' gsm one sheet weighs ' + mass(cur.one),
+      state.sheets + ' sheets: ' + mass(cur.run),
+      'Copier: ' + state.scaleFrom + ' → ' + state.scaleTo + ' at ' + cur.pctShown + '%',
+      'Poster: ' + state.tileTarget + ' from ' + state.tileTile + ' = ' + cur.fit.cols + ' × ' + cur.fit.rows +
+        ' = ' + cur.fit.count + ' sheets' + (cur.ov > 0 ? ' (' + cur.ov + ' mm overlap)' : ''),
+      'Envelope: ' + cur.envText,
+      'Daily Drop'
+    ].join('\n');
+  }
+
+  var msgTimer = null;
+  function msg(text){
+    var el = $('outMsg');
+    el.textContent = text;
+    if(msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(function(){ el.textContent = ''; }, 5000);
+  }
+
+  function copySpec(){
+    var text = specText();
+    function done(ok){
+      msg(ok ? 'Spec copied to the clipboard.' : 'Clipboard blocked here — use Download JSON instead.');
+    }
+    function fallback(){
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        ta.remove();
+        done(ok);
+      }catch(e){ done(false); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function downloadJson(){
+    var data = {
+      tool: 'folio',
+      savedAt: new Date().toISOString(),
+      state: state,
+      sheet: {
+        name: cur.key, mm: [cur.w, cur.h], area_m2: +cur.area.toFixed(6),
+        one_sheet_g: +cur.one.toFixed(3), run_g: +cur.run.toFixed(2),
+        copier_pct: cur.pctShown,
+        tiles: { cols: cur.fit.cols, rows: cur.fit.rows, count: cur.fit.count },
+        envelope: cur.envText
+      }
+    };
+    var name = 'folio-' + cur.key + '-' + state.gsm + 'gsm.json';
+    try{
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+      msg('Saved ' + name);
+    }catch(e){
+      msg('Could not build the file here.');
+    }
+  }
+
+  /* ---------- toast & the small secret ---------- */
+  var toastTimer = null;
+  function toast(text){
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+
+  var planeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3l-7 18-3.5-7z"/></svg>';
+  function paperStorm(){
+    for(var i = 0; i < 16; i++){
+      var el = document.createElement('div');
+      el.className = 'plane';
+      el.style.left = (-8 + Math.random()*16) + 'vw';
+      el.style.top = (8 + Math.random()*78) + 'vh';
+      el.style.setProperty('--dx', (55 + Math.random()*70) + 'vw');
+      el.style.setProperty('--dy', (-35 + Math.random()*60) + 'vh');
+      el.style.animationDuration = (1.4 + Math.random()*1.4) + 's';
+      el.style.animationDelay = (Math.random()*0.5) + 's';
+      el.innerHTML = planeSvg;
+      document.body.appendChild(el);
+      (function(node){ setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 3400); })(el);
+    }
+    toast('Origami mode — every sheet folds itself.');
+  }
+
+  /* ---------- events ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-series]'), function(b){
+    b.addEventListener('click', function(){
+      state.series = b.getAttribute('data-series');
+      render(); save();
+    });
+  });
+  $('sizeChips').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if(!b) return;
+    state.n = +b.getAttribute('data-n');
+    render(); save();
+  });
+  $('foldRange').addEventListener('input', function(){
+    state.n = +this.value;
+    render(); save();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gsm]'), function(b){
+    b.addEventListener('click', function(){
+      state.gsm = +b.getAttribute('data-gsm');
+      $('gsm').value = state.gsm;
+      render(); save();
+    });
+  });
+  $('gsm').addEventListener('input', function(){
+    var v = parseFloat(this.value);
+    if(isFinite(v) && v >= 10 && v <= 1000){ state.gsm = v; render(); save(); }
+  });
+  $('gsm').addEventListener('change', function(){
+    var v = parseFloat(this.value);
+    if(!isFinite(v) || v < 10 || v > 1000) this.value = state.gsm;
+  });
+  $('sheets').addEventListener('input', function(){
+    var v = Math.round(Number(this.value));
+    if(isFinite(v) && v >= 1 && v <= 1000000){ state.sheets = v; render(); save(); }
+  });
+  $('sheets').addEventListener('change', function(){
+    var v = Math.round(Number(this.value));
+    if(!isFinite(v) || v < 1 || v > 1000000) this.value = state.sheets;
+  });
+  function foldOnce(){
+    if(state.n < MAXN){ state.n++; render(); save(); }
+    else toast(state.series + MAXN + ' is as small as this chart goes.');
+  }
+  function unfoldOnce(){
+    if(state.n > 0){ state.n--; render(); save(); }
+  }
+  $('btnFold').addEventListener('click', foldOnce);
+  $('btnUnfold').addEventListener('click', unfoldOnce);
+  $('diagram').addEventListener('click', foldOnce);
+  $('diagram').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); foldOnce(); }
+  });
+  $('btnSurprise').addEventListener('click', function(){
+    var gsms = [60,70,80,90,100,120,160,200,250,300,350,400];
+    var runs = [1,10,50,100,250,500,1000,2500];
+    state.series = SERIES[Math.floor(Math.random()*SERIES.length)];
+    state.n = Math.floor(Math.random()*(MAXN+1));
+    state.gsm = gsms[Math.floor(Math.random()*gsms.length)];
+    state.sheets = runs[Math.floor(Math.random()*runs.length)];
+    render(); save();
+  });
+  $('btnReset').addEventListener('click', function(){
+    var d = defaults();
+    Object.keys(d).forEach(function(k){ state[k] = d[k]; });
+    render(); save();
+    msg('Back to A4 at 80 gsm.');
+  });
+  $('sFrom').addEventListener('change', function(){ state.scaleFrom = this.value; render(); save(); });
+  $('sTo').addEventListener('change', function(){ state.scaleTo = this.value; render(); save(); });
+  $('sSwap').addEventListener('click', function(){
+    var t = state.scaleFrom; state.scaleFrom = state.scaleTo; state.scaleTo = t;
+    render(); save();
+  });
+  $('tTarget').addEventListener('change', function(){ state.tileTarget = this.value; render(); save(); });
+  $('tTile').addEventListener('change', function(){ state.tileTile = this.value; render(); save(); });
+  $('tOv').addEventListener('input', function(){
+    var v = Math.round(Number(this.value));
+    if(isFinite(v) && v >= 0 && v <= 40){ state.overlap = v; render(); save(); }
+  });
+  $('tOv').addEventListener('change', function(){
+    var v = Math.round(Number(this.value));
+    if(!isFinite(v) || v < 0 || v > 40) this.value = state.overlap;
+  });
+  $('btnCopy').addEventListener('click', copySpec);
+  $('btnJson').addEventListener('click', downloadJson);
+
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    var tag = (t && t.tagName) ? t.tagName.toUpperCase() : '';
+    var typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if(!typing && !e.ctrlKey && !e.metaKey && !e.altKey){
+      if(e.key === 'ArrowRight'){ e.preventDefault(); foldOnce(); return; }
+      if(e.key === 'ArrowLeft'){ e.preventDefault(); unfoldOnce(); return; }
+    }
+    if(!typing && e.key && e.key.length === 1){
+      secretBuf = (secretBuf + e.key.toLowerCase()).slice(-10);
+      if(secretBuf.indexOf('origami') !== -1){ secretBuf = ''; paperStorm(); }
+    }
+  });
+  var secretBuf = '';
+
+  var eggClicks = 0;
+  $('egg').addEventListener('click', function(){
+    eggClicks++;
+    if(eggClicks >= 3){ eggClicks = 0; paperStorm(); }
+    else toast('…' + (3 - eggClicks) + ' more');
+  });
+
+  /* ---------- go ---------- */
+  render();
+})();
+</script>
+</body>
+</html>
