@@ -1330,5 +1330,18 @@
       "Cormorant Infant",
       "Kumbh Sans"
     ]
+  },
+  {
+    "slug": "dot-six",
+    "title": "Dot Six — set any line in braille",
+    "blurb": "Type a line and it punches out as six-dot braille cells — copy the Unicode or save the plate as a PNG.",
+    "category": "accessibility",
+    "theme": "navy braille slate on pale grey bench",
+    "date": "2027-01-02",
+    "file": "drops/dot-six/index.html",
+    "fonts": [
+      "Zen Dots",
+      "Wix Madefor Display"
+    ]
   }
 ]
