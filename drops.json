@@ -1317,5 +1317,18 @@
       "Old Standard TT",
       "Chivo"
     ]
+  },
+  {
+    "slug": "orb-web",
+    "title": "Orb — an orb-weaver's web, measured",
+    "blurb": "Set the frame, the radii and the mesh gap and an orb-weaver's web draws itself to scale: click a thread to hear the note it would ring, and read the silk it costs her in metres and milligrams.",
+    "category": "nature",
+    "theme": "dew-lit-hedge-at-first-light",
+    "date": "2027-01-02",
+    "file": "drops/orb-web/index.html",
+    "fonts": [
+      "Cormorant Infant",
+      "Kumbh Sans"
+    ]
   }
 ]

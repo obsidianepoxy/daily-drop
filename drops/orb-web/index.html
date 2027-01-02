@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orb — an orb-weaver's web, measured</title>
+<meta name="description" content="Set the frame, the radii and the mesh gap and an orb-weaver's web draws itself: click a thread to hear the note it would ring, and read the silk it costs her in metres and milligrams.">
+<meta name="theme-color" content="#0c1726">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c1726'/%3E%3Cg fill='none' stroke='%23dfeaf2' stroke-width='1'%3E%3Cpath d='M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17'/%3E%3Cpath d='M16 9l7 7-7 7-7-7z'/%3E%3Cpath d='M16 13l3 3-3 3-3-3z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Infant:ital,wght@0,300;0,400;0,600;1,300&family=Kumbh+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --night:#0c1726;
+    --thread:#e6eff6;
+    --dim:#9fb2c1;
+    --dimmer:#7b8ea0;
+    --gold:#f2b878;
+    --mist:#93bcc0;
+    --serif:"Cormorant Infant","Iowan Old Style",Georgia,"Times New Roman",serif;
+    --sans:"Kumbh Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  }
+  body{
+    background-color:#0b1524;
+    background-image:
+      radial-gradient(62% 44% at 50% 74%, rgba(236,158,92,.46), rgba(236,158,92,0) 72%),
+      radial-gradient(90% 60% at 82% 4%, rgba(58,96,138,.34), rgba(58,96,138,0) 68%),
+      linear-gradient(180deg,#0a1423 0%,#0f1d2f 42%,#16283a 74%,#1d3145 100%);
+    background-attachment:fixed;
+    color:var(--thread);
+    font-family:var(--sans);
+    font-weight:300;
+    font-size:15px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .page{
+    max-width:860px;
+    margin:0 auto;
+    padding:clamp(16px,3.4vw,34px) clamp(14px,3vw,30px) 22px;
+  }
+
+  /* ---------- masthead ---------- */
+  .eyebrow{
+    margin:0; font-size:10.5px; letter-spacing:.32em; text-transform:uppercase;
+    color:var(--dimmer); font-weight:400;
+  }
+  h1{
+    font-family:var(--serif); font-weight:300;
+    font-size:clamp(66px,17vw,168px); line-height:.82; letter-spacing:-.02em;
+    margin:.02em 0 -.12em; text-align:center;
+    color:var(--thread);
+    text-shadow:0 0 46px rgba(10,20,34,.9), 0 2px 30px rgba(8,16,28,.7);
+    position:relative; z-index:2; pointer-events:none;
+  }
+  .line{
+    text-align:center; margin:0 0 2px;
+    font-family:var(--serif); font-style:italic; font-weight:300;
+    font-size:clamp(15px,2.3vw,19px); color:var(--mist);
+  }
+
+  /* ---------- the web ---------- */
+  .stage{
+    position:relative; width:min(100%,620px); margin:clamp(2px,1.4vw,10px) auto 0;
+    aspect-ratio:1/1;
+  }
+  #web{
+    display:block; width:100%; height:100%;
+    touch-action:none; cursor:crosshair;
+    outline:none; border-radius:2px;
+  }
+  #web:focus-visible{ outline:1px solid var(--gold); outline-offset:6px; }
+  .spider{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:46px; height:46px; padding:0; border:0; border-radius:50%;
+    background:transparent; color:rgba(14,24,38,.92);
+    cursor:pointer; touch-action:none; -webkit-user-select:none; user-select:none;
+    display:grid; place-items:center;
+  }
+  .spider svg{ width:30px; height:30px; display:block; filter:drop-shadow(0 0 7px rgba(240,190,140,.55)); }
+  .spider:focus-visible{ outline:1px solid var(--gold); outline-offset:0; }
+  .spider:hover{ color:#0a1420; }
+  .stagehint{
+    margin:6px auto 0; text-align:center; font-size:11.5px; letter-spacing:.06em;
+    color:var(--dimmer); max-width:56ch;
+  }
+  .stagehint b{ color:var(--mist); font-weight:400; }
+
+  /* ---------- readings ---------- */
+  .ledger{
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:1px; margin:16px 0 0;
+    border-top:1px solid rgba(230,239,246,.16);
+    border-bottom:1px solid rgba(230,239,246,.16);
+    background:rgba(230,239,246,.12);
+  }
+  .fig{ background:#0d1a2a; padding:9px 10px 8px; min-width:0; }
+  .figk{
+    display:block; font-size:9px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--dimmer); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .figv{
+    display:block; font-family:var(--serif); font-weight:400;
+    font-size:clamp(17px,2.6vw,23px); line-height:1.15; color:var(--thread);
+    font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .figv small{ font-family:var(--sans); font-size:10.5px; letter-spacing:.04em; color:var(--dim); font-weight:300; }
+
+  /* ---------- dials ---------- */
+  .dials{
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px clamp(14px,2.6vw,26px); margin:18px 0 0;
+  }
+  .dial label{
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+    font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dimmer);
+  }
+  .dial output{
+    font-family:var(--serif); font-weight:400; font-size:15px; letter-spacing:0;
+    text-transform:none; color:var(--thread); font-variant-numeric:tabular-nums;
+  }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:22px; margin:2px 0 0;
+    background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:1px; background:rgba(230,239,246,.34); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:12px; height:12px; margin-top:-5.5px;
+    border-radius:50%; background:var(--gold); border:0;
+    box-shadow:0 0 0 3px rgba(242,184,120,.16);
+  }
+  input[type=range]::-moz-range-track{ height:1px; background:rgba(230,239,246,.34); }
+  input[type=range]::-moz-range-thumb{
+    width:12px; height:12px; border-radius:50%; background:var(--gold); border:0;
+    box-shadow:0 0 0 3px rgba(242,184,120,.16);
+  }
+  input[type=range]:focus-visible{ outline:1px solid var(--gold); outline-offset:3px; }
+
+  /* ---------- actions ---------- */
+  .acts{ display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 0; }
+  button.chip{
+    font-family:var(--sans); font-weight:400; font-size:10.5px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--thread);
+    background:rgba(230,239,246,.04);
+    border:1px solid rgba(230,239,246,.24); border-radius:2px;
+    padding:9px 13px; cursor:pointer; transition:background .14s, color .14s, border-color .14s;
+  }
+  button.chip:hover, button.chip:focus-visible{ background:var(--gold); color:#0b1524; border-color:var(--gold); outline:none; }
+  button.chip.strong{ border-color:rgba(242,184,120,.55); color:var(--gold); }
+  button.chip.strong:hover, button.chip.strong:focus-visible{ background:var(--gold); color:#0b1524; }
+
+  .about{
+    margin:20px 0 0; max-width:74ch;
+    font-family:var(--serif); font-weight:400; font-size:15.5px; line-height:1.55;
+    color:var(--dim);
+  }
+  .about b{ color:var(--thread); font-weight:400; }
+  .about kbd{
+    font-family:var(--sans); font-size:10.5px; letter-spacing:.08em;
+    border:1px solid rgba(230,239,246,.24); padding:1px 5px; border-radius:2px; color:var(--thread);
+  }
+  .eggnote{
+    display:none; margin:16px 0 0; max-width:74ch; padding:2px 0 2px 16px;
+    border-left:2px solid var(--gold);
+    font-family:var(--serif); font-size:15.5px; line-height:1.55; color:var(--thread);
+  }
+  body.egg .eggnote{ display:block; }
+
+  footer{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px;
+    margin-top:22px; padding-top:13px;
+    border-top:1px solid rgba(230,239,246,.14);
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dimmer);
+  }
+  footer a{ color:var(--thread); text-decoration:none; border-bottom:1px solid rgba(242,184,120,.6); padding-bottom:2px; }
+  footer a:hover, footer a:focus-visible{ color:var(--gold); border-bottom-color:var(--gold); }
+  footer .sp{ flex:1 1 20px; }
+
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  @media (max-width:720px){
+    .ledger{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dials{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:430px){
+    .ledger{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dials{ grid-template-columns:1fr; gap:8px; }
+    .acts button.chip{ flex:1 1 44%; text-align:center; }
+    h1{ margin-bottom:-.06em; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <p class="eyebrow">Orb web &middot; a field note</p>
+  <h1>Orb</h1>
+  <p class="line">An orb-weaver&rsquo;s web, drawn from her own numbers and priced in silk.</p>
+
+  <div class="stage">
+    <canvas id="web" tabindex="0" role="img" aria-label="A drawing of an orb web. Use the arrow keys to move along the threads and Enter to pluck one."></canvas>
+    <!-- the weaver: press and hold her for a moment -->
+    <button class="spider" id="spider" type="button" title="the weaver — she is sitting at the hub" aria-label="the weaver, sitting at the hub of the web">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M16 13.5v7"/>
+          <path d="M13.4 15.4 8 11.6M13.2 17.6 6.6 17.2M13.4 20 8.4 23.6M14.2 22.2 11 26.8"/>
+          <path d="M18.6 15.4 24 11.6M18.8 17.6 25.4 17.2M18.6 20 23.6 23.6M17.8 22.2 21 26.8"/>
+        </g>
+        <ellipse cx="16" cy="20.4" rx="3.5" ry="4.6" fill="currentColor"/>
+        <circle cx="16" cy="14.2" r="2.4" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+  <p class="stagehint">Click a thread to hear the note it rings &middot; drag to stir a breeze &middot; <b>Tab</b> into the web and use the arrows</p>
+
+  <div class="ledger" id="ledger" aria-label="Readings from this web">
+    <div class="fig"><span class="figk">Silk</span><span class="figv" id="rSilk">&mdash;</span></div>
+    <div class="fig"><span class="figk">Dry mass</span><span class="figv" id="rMass">&mdash;</span></div>
+    <div class="fig"><span class="figk">Radii</span><span class="figv" id="rRadii">&mdash;</span></div>
+    <div class="fig"><span class="figk">Turns</span><span class="figv" id="rTurns">&mdash;</span></div>
+    <div class="fig"><span class="figk">Capture</span><span class="figv" id="rArea">&mdash;</span></div>
+    <div class="fig"><span class="figk">Outer note</span><span class="figv" id="rNote">&mdash;</span></div>
+  </div>
+
+  <div class="dials">
+    <div class="dial">
+      <label for="fD">Frame diameter <output id="oD">240 mm</output></label>
+      <input id="fD" type="range" min="60" max="420" step="10" value="240">
+    </div>
+    <div class="dial">
+      <label for="fN">Radii <output id="oN">16</output></label>
+      <input id="fN" type="range" min="8" max="32" step="1" value="16">
+    </div>
+    <div class="dial">
+      <label for="fG">Mesh gap <output id="oG">3.0 mm</output></label>
+      <input id="fG" type="range" min="1" max="8" step="0.5" value="3">
+    </div>
+    <div class="dial">
+      <label for="fT">Thread tension <output id="oT">0.50 mN</output></label>
+      <input id="fT" type="range" min="0.1" max="3" step="0.05" value="0.5">
+    </div>
+    <div class="dial">
+      <label for="fS">Silk diameter <output id="oS">4.0 &micro;m</output></label>
+      <input id="fS" type="range" min="1" max="8" step="0.5" value="4">
+    </div>
+    <div class="dial">
+      <label for="fW">Dew <output id="oW">35%</output></label>
+      <input id="fW" type="range" min="0" max="100" step="1" value="35">
+    </div>
+  </div>
+
+  <div class="acts">
+    <button class="chip strong" id="bRand" type="button">Surprise me</button>
+    <button class="chip" id="bReset" type="button">Reset</button>
+    <button class="chip" id="bPng" type="button">Save PNG</button>
+    <button class="chip" id="bSvg" type="button">Save SVG</button>
+    <button class="chip" id="bCopy" type="button">Copy report</button>
+  </div>
+
+  <p class="about">
+    An orb weaver spins in three passes: a <b>frame</b> of anchor lines to the twigs, a set of <b>radii</b> from the hub outwards,
+    then a <b>capture spiral</b> laid across them at a gap set by the length of her legs. This page draws that geometry to scale
+    and prices it &mdash; the metres of silk, the dry weight at 1.3&nbsp;g/cm&sup3;, the area the spiral guards. Each thread is a
+    stretched string, so its pitch follows from <i>f</i>&nbsp;=&nbsp;(1/2<i>L</i>)&radic;(<i>T</i>/&mu;) with &mu; the silk&rsquo;s own
+    mass per metre: pluck a radius and you hear it. <kbd>&larr;</kbd> <kbd>&rarr;</kbd> walk round the hub, <kbd>&uarr;</kbd> <kbd>&darr;</kbd>
+    step ring by ring, <kbd>Enter</kbd> plucks the radius, <kbd>P</kbd> plucks the ring thread. Everything you set is kept for next time.
+  </p>
+
+  <p class="eggnote" id="eggnote">
+    The weaver has laid a <b>stabilimentum</b> &mdash; the zigzag band some orb weavers spin across the hub. Nobody has settled
+    why: it may advertise the web to birds before they fly into it, or make the spider look too big to argue with. It costs her
+    <span id="eggLen">&mdash;</span> more silk and about <span id="eggPct">&mdash;</span> more weight.
+  </p>
+
+  <footer>
+    <a href="../../index.html">&larr; all drops</a>
+    <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    <span class="sp"></span>
+    <span>Daily Drop</span>
+  </footer>
+</div>
+
+<p class="sr" id="say" aria-live="polite"></p>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var cv = $('web');
+  var ctx = cv.getContext('2d');
+  var say = $('say');
+
+  /* ---------- state ---------- */
+  var DEF = { d:240, n:16, gap:3, T:0.5, dia:4, dew:35, seed:7 };
+  var st = { d:DEF.d, n:DEF.n, gap:DEF.gap, T:DEF.T, dia:DEF.dia, dew:DEF.dew, seed:DEF.seed };
+  var egg = false;
+  var sel = { i:0, j:0 };
+  var geo = null;
+  var plucks = [];
+  var wind = { x:0, y:0 };
+  var S = 600;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var raf = null;
+  var lastNow = 0;
+  var KEY = 'daily-drop-orb-web-v1';
+
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  function rnd(i){
+    var x = Math.sin((i + 1) * 12.9898 + st.seed * 0.007) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  /* ---------- the geometry ---------- */
+  function compute(){
+    var R = st.d / 2;
+    var rh = clamp(R * 0.10, 2.5, 14);
+    var turns = Math.floor((R - rh) / st.gap);
+    var capped = false;
+    if (turns > 60){ turns = 60; capped = true; }
+    if (turns < 2){ turns = 2; }
+    var gap = (R - rh) / turns;
+
+    var ang = [], hub = [], tips = [], i;
+    for (i = 0; i < st.n; i++){
+      var jit = (rnd(i * 7 + 1) - 0.5) * 0.55 * (2 * Math.PI / st.n);
+      ang.push(i * 2 * Math.PI / st.n + jit);
+      hub.push({ x: rh * Math.cos(ang[i]), y: rh * Math.sin(ang[i]), r: rh });
+      tips.push({ x: R * Math.cos(ang[i]), y: R * Math.sin(ang[i]), r: R });
+    }
+
+    var N = turns * st.n;
+    var nodes = [], k;
+    for (k = 0; k <= N; k++){
+      var ii = k % st.n, jj = Math.floor(k / st.n);
+      var r = rh + (R - rh) * (k / N);
+      nodes.push({
+        x: r * Math.cos(ang[ii]), y: r * Math.sin(ang[ii]), r: r, i: ii, j: jj,
+        bead: rnd(k * 3 + 11) < st.dew / 100,
+        size: 0.7 + rnd(k * 5 + 3) * 1.5
+      });
+    }
+    var lenSpiral = 0;
+    for (k = 0; k < N; k++) lenSpiral += dist(nodes[k], nodes[k + 1]);
+
+    var lenSpoke = st.n * (R - rh);
+    var lenFrame = st.n * 2 * R * Math.sin(Math.PI / st.n);
+    var lenHub = st.n * 2 * rh * Math.sin(Math.PI / st.n);
+
+    var anchors = [], lenAnchor = 0, a;
+    for (a = 0; a < 4; a++){
+      var A = 0.55 + a * 1.5708 + (rnd(a + 40) - 0.5) * 0.6;
+      var bi = 0, bd = 9;
+      for (i = 0; i < st.n; i++){
+        var dd = Math.abs(Math.atan2(Math.sin(ang[i] - A), Math.cos(ang[i] - A)));
+        if (dd < bd){ bd = dd; bi = i; }
+      }
+      var A2 = A + (rnd(a + 50) - 0.5) * 0.5;
+      var p2 = { x: 1.42 * R * Math.cos(A2), y: 1.42 * R * Math.sin(A2), r: 1.42 * R };
+      anchors.push([tips[bi], p2]);
+      lenAnchor += dist(tips[bi], p2);
+    }
+
+    /* the zigzag band across the hub (only when the weaver has spun it) */
+    var zig = [], lenZig = 0, zs;
+    var zSteps = 14;
+    for (zs = 0; zs <= zSteps; zs++){
+      var zy = -rh * 1.8 + (rh * 3.6) * (zs / zSteps);
+      var zx = (zs % 2 ? 1 : -1) * rh * 0.34;
+      zig.push({ x: zx, y: zy, r: Math.hypot(zx, zy) });
+    }
+    for (zs = 0; zs < zSteps; zs++) lenZig += dist(zig[zs], zig[zs + 1]);
+
+    /* silk: a cylinder of 1.3 g/cm3 */
+    var areaM2 = Math.PI * Math.pow(st.dia * 1e-6 / 2, 2);
+    var mu = 1300 * areaM2;                       /* kg per metre */
+    var lenMM = lenSpiral + lenSpoke + lenFrame + lenHub + lenAnchor + (egg ? lenZig : 0);
+    var metres = lenMM / 1000;
+    var massKg = mu * metres;
+    var Tn = st.T / 1000;                          /* mN -> N */
+    var soundSpeed = Math.sqrt(Tn / mu);           /* m/s, sqrt(T/mu) */
+
+    return {
+      R: R, rh: rh, turns: turns, gap: gap, capped: capped,
+      ang: ang, hub: hub, tips: tips, nodes: nodes, N: N,
+      anchors: anchors, zig: zig,
+      lenSpiral: lenSpiral, lenSpoke: lenSpoke, lenFrame: lenFrame, lenHub: lenHub,
+      lenAnchor: lenAnchor, lenZig: lenZig,
+      metres: metres, massKg: massKg, mu: mu, soundSpeed: soundSpeed,
+      frameChord: lenFrame / st.n, radialLen: R - rh
+    };
+  }
+
+  function freqOf(lenMM){
+    if (!(lenMM > 0)) return 0;
+    return geo.soundSpeed / (2 * (lenMM / 1000));
+  }
+  var NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function noteOf(f){
+    if (!(f > 0) || !isFinite(f)) return '—';
+    var m = Math.round(12 * Math.log2(f / 440) + 69);
+    m = clamp(m, 0, 119);
+    return NOTES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  }
+
+  /* ---------- audio ---------- */
+  var ac = null;
+  function tone(f){
+    try{
+      if (!ac){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime;
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(clamp(f, 45, 7000), t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.17, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + 1.05);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(t);
+      o.stop(t + 1.15);
+    }catch(e){ /* sound is a bonus, never a failure */ }
+  }
+
+  /* ---------- drawing ---------- */
+  function drawWeb(c, size, opt){
+    opt = opt || {};
+    var now = opt.now || 0;
+    var clean = !!opt.clean;
+    var w = clean ? { x:0, y:0 } : wind;
+    var k = (size * 0.40) / geo.R;
+    var cx = size / 2, cy = size / 2;
+    var lw = Math.max(0.55, size / 640);
+    var px = function(p){
+      var f = Math.pow(Math.min(p.r / geo.R, 1.5), 1.6);
+      return [cx + (p.x + w.x * f) * k, cy + (p.y + w.y * f) * k];
+    };
+    var i, q, A, B;
+
+    c.clearRect(0, 0, size, size);
+    if (opt.bg){
+      var g = c.createLinearGradient(0, 0, 0, size);
+      g.addColorStop(0, '#0a1423');
+      g.addColorStop(0.42, '#132437');
+      g.addColorStop(0.74, '#2a3a49');
+      g.addColorStop(1, '#6d4a35');
+      c.fillStyle = g;
+      c.fillRect(0, 0, size, size);
+      var sg = c.createRadialGradient(size * 0.5, size * 0.80, 0, size * 0.5, size * 0.80, size * 0.52);
+      sg.addColorStop(0, 'rgba(240,158,92,.55)');
+      sg.addColorStop(1, 'rgba(240,158,92,0)');
+      c.fillStyle = sg;
+      c.fillRect(0, 0, size, size);
+    }
+
+    c.lineCap = 'round';
+
+    /* anchor lines out to the twigs */
+    c.strokeStyle = 'rgba(226,236,244,.18)';
+    c.lineWidth = lw;
+    c.beginPath();
+    for (i = 0; i < geo.anchors.length; i++){
+      A = px(geo.anchors[i][0]); B = px(geo.anchors[i][1]);
+      c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]);
+    }
+    c.stroke();
+
+    c.shadowColor = 'rgba(150,196,226,.45)';
+    c.shadowBlur = size / 95;
+
+    /* the frame: a polygon of chords between the spoke tips */
+    c.strokeStyle = 'rgba(233,242,249,.62)';
+    c.lineWidth = lw * 1.35;
+    c.beginPath();
+    for (i = 0; i < geo.tips.length; i++){
+      q = px(geo.tips[i]);
+      if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]);
+    }
+    c.closePath();
+    c.stroke();
+
+    /* the radii */
+    c.strokeStyle = 'rgba(226,238,247,.40)';
+    c.lineWidth = lw;
+    c.beginPath();
+    for (i = 0; i < geo.tips.length; i++){
+      A = px(geo.hub[i]); B = px(geo.tips[i]);
+      c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]);
+    }
+    c.stroke();
+
+    /* the hub */
+    c.beginPath();
+    for (i = 0; i < geo.hub.length; i++){
+      q = px(geo.hub[i]);
+      if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]);
+    }
+    c.closePath();
+    c.stroke();
+
+    /* the capture spiral, laid as straight chords spoke to spoke */
+    c.strokeStyle = 'rgba(237,245,251,.60)';
+    c.lineWidth = lw * 0.85;
+    c.beginPath();
+    for (i = 0; i < geo.nodes.length; i++){
+      q = px(geo.nodes[i]);
+      if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]);
+    }
+    c.stroke();
+    c.shadowBlur = 0;
+
+    /* dew */
+    if (st.dew > 0){
+      c.fillStyle = 'rgba(243,250,255,.88)';
+      c.beginPath();
+      var rad = 0;
+      for (i = 0; i < geo.nodes.length; i++){
+        if (!geo.nodes[i].bead) continue;
+        q = px(geo.nodes[i]);
+        rad = geo.nodes[i].size * (size / 620) * (0.55 + st.dew / 200);
+        if (rad < 0.35) continue;
+        c.moveTo(q[0] + rad, q[1]);
+        c.arc(q[0], q[1], rad, 0, 6.2832);
+      }
+      c.fill();
+    }
+
+    /* the stabilimentum */
+    if (egg){
+      c.strokeStyle = 'rgba(252,246,235,.88)';
+      c.lineWidth = lw * 2.1;
+      c.beginPath();
+      for (i = 0; i < geo.zig.length; i++){
+        q = px(geo.zig[i]);
+        if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]);
+      }
+      c.stroke();
+    }
+
+    if (clean) return;
+
+    /* the chosen thread */
+    if (geo.N > 0){
+      var kk = clamp(sel.j * st.n + sel.i, 0, geo.N - 1);
+      c.strokeStyle = 'rgba(242,184,120,.85)';
+      c.lineWidth = lw * 1.6;
+      c.beginPath();
+      A = px(geo.hub[sel.i]); B = px(geo.tips[sel.i]);
+      c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]);
+      A = px(geo.nodes[kk]); B = px(geo.nodes[kk + 1]);
+      c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]);
+      c.stroke();
+      c.fillStyle = 'rgba(242,184,120,.95)';
+      c.beginPath();
+      c.arc(A[0], A[1], lw * 2.6, 0, 6.2832);
+      c.fill();
+    }
+
+    /* plucked threads wobble */
+    for (i = 0; i < plucks.length; i++){
+      var p = plucks[i];
+      var dt = now - p.t0;
+      if (dt < 0) continue;
+      var decay = Math.exp(-dt / 0.62);
+      if (decay < 0.02) continue;
+      var wob = Math.sin(2 * Math.PI * p.fv * dt) * decay * p.amp;
+      if (p.kind === 'radial'){
+        A = px(geo.hub[p.idx]); B = px(geo.tips[p.idx]);
+      } else {
+        A = px(geo.nodes[p.idx]); B = px(geo.nodes[p.idx + 1]);
+      }
+      c.strokeStyle = 'rgba(255,226,180,.95)';
+      c.lineWidth = lw * 1.7;
+      c.beginPath();
+      c.moveTo(A[0], A[1]);
+      var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+      var dx = B[0] - A[0], dy = B[1] - A[1];
+      var ln = Math.hypot(dx, dy) || 1;
+      var nx = -dy / ln, ny = dx / ln;
+      c.quadraticCurveTo(mx + nx * wob * 2, my + ny * wob * 2, B[0], B[1]);
+      c.stroke();
+    }
+  }
+
+  /* ---------- frame loop ---------- */
+  function kick(){
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function frame(t){
+    raf = null;
+    lastNow = t / 1000;
+    if (!geo) return;
+    drawWeb(ctx, S, { now: lastNow });
+    plucks = plucks.filter(function(p){ return lastNow - p.t0 < 2.6; });
+    wind.x *= 0.93; wind.y *= 0.93;
+    if (Math.abs(wind.x) < 0.004) wind.x = 0;
+    if (Math.abs(wind.y) < 0.004) wind.y = 0;
+    if (plucks.length || wind.x || wind.y) raf = requestAnimationFrame(frame);
+  }
+
+  /* ---------- readings ---------- */
+  function fmtMass(kg){
+    var mg = kg * 1e6;
+    if (mg < 1) return (mg * 1000).toFixed(0) + ' <small>µg</small>';
+    if (mg < 100) return mg.toFixed(2) + ' <small>mg</small>';
+    return mg.toFixed(1) + ' <small>mg</small>';
+  }
+  function updateLedger(){
+    var area = Math.PI * (geo.R * geo.R - geo.rh * geo.rh) / 100;
+    var f = freqOf(geo.frameChord);
+    $('rSilk').innerHTML = geo.metres.toFixed(2) + ' <small>m</small>';
+    $('rMass').innerHTML = fmtMass(geo.massKg);
+    $('rRadii').innerHTML = String(st.n);
+    $('rTurns').innerHTML = String(geo.turns) + ' <small>@ ' + geo.gap.toFixed(1) + ' mm</small>';
+    $('rArea').innerHTML = area.toFixed(0) + ' <small>cm²</small>';
+    $('rNote').innerHTML = noteOf(f) + ' <small>' + Math.round(f) + ' Hz</small>';
+    $('eggLen').textContent = (geo.lenZig / 1000).toFixed(2) + ' m';
+    var pct = geo.metres > 0 ? (geo.lenZig / 1000) / geo.metres * 100 : 0;
+    $('eggPct').textContent = pct.toFixed(1) + '%';
+    cv.setAttribute('aria-label',
+      'An orb web ' + st.d + ' millimetres across, ' + st.n + ' radii, ' + geo.turns +
+      ' turns of capture spiral at a ' + geo.gap.toFixed(1) + ' millimetre gap. ' +
+      geo.metres.toFixed(2) + ' metres of silk. Use the arrow keys to move along the threads and Enter to pluck one.');
+  }
+
+  /* ---------- rebuild ---------- */
+  function rebuild(keepSel){
+    geo = compute();
+    if (!keepSel){ sel.i = 0; sel.j = 0; }
+    sel.i = ((sel.i % st.n) + st.n) % st.n;
+    sel.j = clamp(sel.j, 0, geo.turns);
+    updateLedger();
+    kick();
+    save();
+  }
+
+  function resize(){
+    var r = cv.getBoundingClientRect();
+    S = Math.max(240, Math.round(r.width));
+    cv.width = Math.round(S * dpr);
+    cv.height = Math.round(S * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    kick();
+  }
+
+  /* ---------- plucking ---------- */
+  function announce(msg){ say.textContent = msg; }
+  function doPluck(kind, idx){
+    if (!geo) return;
+    var len, label;
+    if (kind === 'radial'){
+      idx = clamp(idx, 0, st.n - 1);
+      len = geo.radialLen;
+      label = 'radius ' + (idx + 1);
+    } else {
+      idx = clamp(idx, 0, geo.N - 1);
+      len = dist(geo.nodes[idx], geo.nodes[idx + 1]);
+      label = 'ring thread ' + (idx + 1);
+    }
+    var f = freqOf(len);
+    plucks.push({
+      kind: kind, idx: idx, t0: lastNow || performance.now() / 1000,
+      fv: clamp(f / 28, 5, 26), amp: S / 150, real: f
+    });
+    if (plucks.length > 12) plucks.shift();
+    tone(f);
+    announce(label + ': ' + noteOf(f) + ', ' + Math.round(f) + ' hertz.');
+    kick();
+  }
+
+  /* ---------- pointer on the web ---------- */
+  function toWorld(ev){
+    var r = cv.getBoundingClientRect();
+    var x = (ev.clientX - r.left) * (S / r.width);
+    var y = (ev.clientY - r.top) * (S / r.height);
+    var k = (S * 0.40) / geo.R;
+    return { x: (x - S / 2) / k, y: (y - S / 2) / k };
+  }
+  function nearest(pt){
+    var best = null, bd = Infinity, i, d;
+    var k = (S * 0.40) / geo.R;
+    var thresh = 14 / k;
+    for (i = 0; i < st.n; i++){
+      d = segDist(pt, geo.hub[i], geo.tips[i]);
+      if (d < thresh && d * 0.75 < bd){ bd = d * 0.75; best = { kind:'radial', idx:i }; }
+    }
+    for (i = 0; i < geo.N; i++){
+      d = segDist(pt, geo.nodes[i], geo.nodes[i + 1]);
+      if (d < thresh && d < bd){ bd = d; best = { kind:'spiral', idx:i }; }
+    }
+    return best;
+  }
+  function segDist(p, a, b){
+    var vx = b.x - a.x, vy = b.y - a.y;
+    var wx = p.x - a.x, wy = p.y - a.y;
+    var l2 = vx * vx + vy * vy;
+    var t = l2 > 0 ? clamp((wx * vx + wy * vy) / l2, 0, 1) : 0;
+    return Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
+  }
+
+  var downX = 0, downY = 0, downAt = 0, moved = false, pid = null;
+  cv.addEventListener('pointerdown', function(ev){
+    if (!geo) return;
+    pid = ev.pointerId;
+    downX = ev.clientX; downY = ev.clientY;
+    downAt = performance.now();
+    moved = false;
+    try{ cv.setPointerCapture(pid); }catch(e){}
+  });
+  cv.addEventListener('pointermove', function(ev){
+    if (!geo) return;
+    if (pid === null || ev.pointerId !== pid) return;
+    var dx = ev.clientX - downX, dy = ev.clientY - downY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (moved){
+      var r = cv.getBoundingClientRect();
+      var k = (S * 0.40) / geo.R;
+      var w = 0.14 * geo.R;                        /* mm of sway at the rim */
+      wind.x = clamp((ev.clientX - downX) / r.width * 2.2, -1, 1) * w;
+      wind.y = clamp((ev.clientY - downY) / r.height * 2.2, -1, 1) * w;
+      kick();
+    }
+  });
+  cv.addEventListener('pointerup', function(ev){
+    if (pid === null) return;
+    try{ cv.releasePointerCapture(pid); }catch(e){}
+    pid = null;
+    if (!geo) return;
+    if (!moved && performance.now() - downAt < 700){
+      var hit = nearest(toWorld(ev));
+      if (hit){
+        if (hit.kind === 'radial'){
+          sel.i = hit.idx;
+          doPluck('radial', hit.idx);
+        } else {
+          sel.i = geo.nodes[hit.idx].i;
+          sel.j = geo.nodes[hit.idx].j;
+          doPluck('spiral', hit.idx);
+        }
+      }
+    }
+  });
+  cv.addEventListener('pointercancel', function(){ pid = null; });
+
+  cv.addEventListener('keydown', function(ev){
+    if (!geo) return;
+    var handled = true;
+    if (ev.key === 'ArrowLeft'){ sel.i = (sel.i - 1 + st.n) % st.n; }
+    else if (ev.key === 'ArrowRight'){ sel.i = (sel.i + 1) % st.n; }
+    else if (ev.key === 'ArrowUp'){ sel.j = Math.min(geo.turns, sel.j + 1); }
+    else if (ev.key === 'ArrowDown'){ sel.j = Math.max(0, sel.j - 1); }
+    else if (ev.key === 'Enter' || ev.key === ' '){ doPluck('radial', sel.i); }
+    else if (ev.key === 'p' || ev.key === 'P'){ doPluck('spiral', clamp(sel.j * st.n + sel.i, 0, geo.N - 1)); }
+    else handled = false;
+    if (handled){
+      ev.preventDefault();
+      if (ev.key.indexOf('Arrow') === 0){
+        announce('Radius ' + (sel.i + 1) + ', ring ' + (sel.j + 1) + ' of ' + geo.turns + '.');
+      }
+      kick();
+      save();
+    }
+  });
+
+  /* ---------- dials ---------- */
+  var dials = [
+    ['fD', 'oD', 'd', function(v){ return v + ' mm'; }],
+    ['fN', 'oN', 'n', function(v){ return String(v); }],
+    ['fG', 'oG', 'gap', function(v){ return v.toFixed(1) + ' mm'; }],
+    ['fT', 'oT', 'T', function(v){ return v.toFixed(2) + ' mN'; }],
+    ['fS', 'oS', 'dia', function(v){ return v.toFixed(1) + ' µm'; }],
+    ['fW', 'oW', 'dew', function(v){ return v + '%'; }]
+  ];
+  function pushDials(){
+    dials.forEach(function(dd){
+      var el = $(dd[0]);
+      el.value = st[dd[2]];
+      $(dd[1]).textContent = dd[3](st[dd[2]]);
+    });
+  }
+  dials.forEach(function(dd){
+    var el = $(dd[0]);
+    el.addEventListener('input', function(){
+      var v = parseFloat(el.value);
+      if (!isFinite(v)) v = DEF[dd[2]];
+      st[dd[2]] = v;
+      $(dd[1]).textContent = dd[3](v);
+      rebuild(true);
+    });
+  });
+
+  /* ---------- actions ---------- */
+  $('bRand').addEventListener('click', function(){
+    st.d = 60 + Math.round(Math.random() * 36) * 10;
+    st.n = 8 + Math.floor(Math.random() * 25);
+    st.gap = 1 + Math.round(Math.random() * 12) * 0.5;
+    st.T = Math.round((0.15 + Math.random() * 1.6) * 20) / 20;
+    st.dia = Math.round((1.5 + Math.random() * 5) * 2) / 2;
+    st.dew = Math.floor(Math.random() * 101);
+    st.seed = Math.floor(Math.random() * 100000);
+    pushDials();
+    rebuild(false);
+    announce('A fresh web.');
+  });
+  $('bReset').addEventListener('click', function(){
+    st.d = DEF.d; st.n = DEF.n; st.gap = DEF.gap; st.T = DEF.T; st.dia = DEF.dia;
+    st.dew = DEF.dew; st.seed = DEF.seed;
+    pushDials();
+    rebuild(false);
+    announce('Back to the first web.');
+  });
+
+  function report(){
+    var area = Math.PI * (geo.R * geo.R - geo.rh * geo.rh) / 100;
+    var f = freqOf(geo.frameChord);
+    var fr = freqOf(geo.radialLen);
+    return [
+      'ORB WEB — ' + st.d + ' mm across, ' + st.n + ' radii',
+      'mesh gap        ' + geo.gap.toFixed(1) + ' mm' + (geo.capped ? ' (capped at 60 turns)' : ''),
+      'turns           ' + geo.turns,
+      'silk length     ' + geo.metres.toFixed(2) + ' m',
+      '  capture spiral ' + (geo.lenSpiral / 1000).toFixed(2) + ' m',
+      '  radii          ' + (geo.lenSpoke / 1000).toFixed(2) + ' m',
+      '  frame          ' + (geo.lenFrame / 1000).toFixed(2) + ' m',
+      '  anchors        ' + (geo.lenAnchor / 1000).toFixed(2) + ' m',
+      'dry mass        ' + (geo.massKg * 1e6).toFixed(3) + ' mg at 1.3 g/cm3, silk ' + st.dia.toFixed(1) + ' µm',
+      'capture area    ' + area.toFixed(0) + ' cm2',
+      'tension         ' + st.T.toFixed(2) + ' mN',
+      'radial note     ' + noteOf(fr) + ' (' + Math.round(fr) + ' Hz)',
+      'outer note      ' + noteOf(f) + ' (' + Math.round(f) + ' Hz)',
+      egg ? 'stabilimentum   ' + (geo.lenZig / 1000).toFixed(2) + ' m of zigzag at the hub' : '',
+      'Daily Drop — orb-web'
+    ].filter(Boolean).join('\n');
+  }
+
+  function saveBlob(blob, name){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+
+  $('bPng').addEventListener('click', function(){
+    try{
+      var size = 1400;
+      var c2 = document.createElement('canvas');
+      c2.width = size; c2.height = size;
+      var x2 = c2.getContext('2d');
+      var keepEgg = egg;
+      drawWeb(x2, size, { bg:true, clean:true });
+      egg = keepEgg;
+      c2.toBlob(function(b){
+        if (b) saveBlob(b, 'orb-web-' + st.d + 'mm.png');
+      }, 'image/png');
+      announce('PNG saved.');
+    }catch(e){ announce('Could not save the PNG here.'); }
+  });
+
+  $('bSvg').addEventListener('click', function(){
+    var R = geo.R, pad = R * 0.46, vw = 2 * (R + pad);
+    var n = function(v){ return v.toFixed(2); };
+    var s = [];
+    s.push('<?xml version="1.0" encoding="UTF-8"?>');
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + n(-R - pad) + ' ' + n(-R - pad) + ' ' + n(vw) + ' ' + n(vw) + '" width="1400" height="1400">');
+    s.push('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#0a1423"/><stop offset="0.42" stop-color="#132437"/>' +
+      '<stop offset="0.74" stop-color="#2a3a49"/><stop offset="1" stop-color="#6d4a35"/></linearGradient>' +
+      '<radialGradient id="sun" cx="0.5" cy="0.8" r="0.52"><stop offset="0" stop-color="#f09e5c" stop-opacity="0.55"/>' +
+      '<stop offset="1" stop-color="#f09e5c" stop-opacity="0"/></radialGradient></defs>');
+    s.push('<rect x="' + n(-R - pad) + '" y="' + n(-R - pad) + '" width="' + n(vw) + '" height="' + n(vw) + '" fill="url(#sky)"/>');
+    s.push('<rect x="' + n(-R - pad) + '" y="' + n(-R - pad) + '" width="' + n(vw) + '" height="' + n(vw) + '" fill="url(#sun)"/>');
+    s.push('<g fill="none" stroke-linecap="round">');
+    s.push('<g stroke="#e2ecf4" stroke-opacity="0.18" stroke-width="' + n(R / 60) + '">' +
+      geo.anchors.map(function(a){ return '<line x1="' + n(a[0].x) + '" y1="' + n(a[0].y) + '" x2="' + n(a[1].x) + '" y2="' + n(a[1].y) + '"/>'; }).join('') + '</g>');
+    s.push('<polygon points="' + geo.tips.map(function(p){ return n(p.x) + ',' + n(p.y); }).join(' ') + '" stroke="#e9f2f9" stroke-opacity="0.62" stroke-width="' + n(R / 48) + '"/>');
+    s.push('<g stroke="#e2eef7" stroke-opacity="0.40" stroke-width="' + n(R / 60) + '">' +
+      geo.hub.map(function(p, i){ return '<line x1="' + n(p.x) + '" y1="' + n(p.y) + '" x2="' + n(geo.tips[i].x) + '" y2="' + n(geo.tips[i].y) + '"/>'; }).join('') + '</g>');
+    s.push('<polygon points="' + geo.hub.map(function(p){ return n(p.x) + ',' + n(p.y); }).join(' ') + '" stroke="#e2eef7" stroke-opacity="0.5" stroke-width="' + n(R / 60) + '"/>');
+    s.push('<polyline points="' + geo.nodes.map(function(p){ return n(p.x) + ',' + n(p.y); }).join(' ') + '" stroke="#edf5fb" stroke-opacity="0.60" stroke-width="' + n(R / 72) + '"/>');
+    if (egg){
+      s.push('<polyline points="' + geo.zig.map(function(p){ return n(p.x) + ',' + n(p.y); }).join(' ') + '" stroke="#fcf6eb" stroke-opacity="0.88" stroke-width="' + n(R / 30) + '"/>');
+    }
+    if (st.dew > 0){
+      var beads = geo.nodes.filter(function(p){ return p.bead; }).map(function(p){
+        return '<circle cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(p.size * 0.55 * (0.55 + st.dew / 200)) + '"/>';
+      }).join('');
+      s.push('<g fill="#f3faff" fill-opacity="0.88" stroke="none">' + beads + '</g>');
+    }
+    s.push('</g></svg>');
+    saveBlob(new Blob([s.join('\n')], { type:'image/svg+xml' }), 'orb-web-' + st.d + 'mm.svg');
+    announce('SVG saved.');
+  });
+
+  $('bCopy').addEventListener('click', function(){
+    var txt = report();
+    var done = function(){ announce('Report copied.'); flash($('bCopy'), 'Copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  });
+  function fallbackCopy(txt, done){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    }catch(e){ announce('Could not reach the clipboard here.'); }
+  }
+  function flash(btn, word){
+    var old = btn.textContent;
+    btn.textContent = word;
+    setTimeout(function(){ btn.textContent = old; }, 1200);
+  }
+
+  /* ---------- the weaver: press and hold ---------- */
+  var spider = $('spider');
+  var lpTimer = null, lpFired = false;
+  function lpStart(){
+    lpFired = false;
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(function(){ lpFired = true; triggerEgg(); }, 1000);
+  }
+  function lpEnd(){
+    clearTimeout(lpTimer);
+    if (!lpFired) twitch();
+  }
+  spider.addEventListener('pointerdown', lpStart);
+  spider.addEventListener('pointerup', lpEnd);
+  spider.addEventListener('pointerleave', function(){ clearTimeout(lpTimer); });
+  spider.addEventListener('pointercancel', function(){ clearTimeout(lpTimer); });
+  spider.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  spider.addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); lpStart(); }
+  });
+  spider.addEventListener('keyup', function(e){
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); lpEnd(); }
+  });
+  spider.addEventListener('blur', function(){ clearTimeout(lpTimer); });
+
+  function twitch(){
+    plucks.push({ kind:'radial', idx:0, t0: lastNow || performance.now() / 1000,
+      fv: 9, amp: S / 190, real: 0 });
+    tone(freqOf(geo.radialLen) * 0.5);
+    kick();
+  }
+  function triggerEgg(){
+    if (egg){ twitch(); return; }
+    egg = true;
+    document.body.classList.add('egg');
+    geo = compute();
+    updateLedger();
+    plucks.push({ kind:'radial', idx:0, t0: lastNow || performance.now() / 1000, fv: 8, amp: S / 150, real: 0 });
+    announce('The weaver has added a stabilimentum: ' + (geo.lenZig / 1000).toFixed(2) + ' metres of zigzag across the hub.');
+    save();
+    kick();
+  }
+
+  /* ---------- persistence ---------- */
+  function save(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({
+        d: st.d, n: st.n, gap: st.gap, T: st.T, dia: st.dia, dew: st.dew, seed: st.seed,
+        egg: egg, i: sel.i, j: sel.j
+      }));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      ['d', 'n', 'gap', 'T', 'dia', 'dew', 'seed'].forEach(function(k){
+        if (typeof o[k] === 'number' && isFinite(o[k])) st[k] = o[k];
+      });
+      st.d = clamp(st.d, 60, 420);
+      st.n = clamp(Math.round(st.n), 8, 32);
+      st.gap = clamp(st.gap, 1, 8);
+      st.T = clamp(st.T, 0.1, 3);
+      st.dia = clamp(st.dia, 1, 8);
+      st.dew = clamp(st.dew, 0, 100);
+      if (o.egg){ egg = true; document.body.classList.add('egg'); }
+      if (typeof o.i === 'number') sel.i = clamp(Math.round(o.i), 0, st.n - 1);
+      if (typeof o.j === 'number') sel.j = clamp(Math.round(o.j), 0, 60);
+    }catch(e){}
+  }
+
+  /* ---------- go ---------- */
+  load();
+  pushDials();
+  resize();
+  rebuild(true);
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){ resize(); });
+    ro.observe(cv);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ kick(); });
+  }
+})();
+</script>
+</body>
+</html>
