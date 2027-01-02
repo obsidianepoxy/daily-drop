@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbler — pick a pin-tumbler lock</title>
+<meta name="description" content="Tumbler is a pin-tumbler lock you pick by feel: hold tension, lift each binding pin up to the shear line until it clicks, and the plug turns.">
+<meta name="theme-color" content="#0c3536">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3536'/%3E%3Ccircle cx='16' cy='13' r='5.4' fill='%23e3a72c'/%3E%3Cpath d='M14 16h4l1.6 10h-7.2z' fill='%23e3a72c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400..700&family=Readex+Pro:wght@200..700&family=Recursive:wght@300..800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --teal:#0c3536;
+    --teal2:#124a4b;
+    --teal3:#1c5f60;
+    --cream:#f6ecd4;
+    --cream2:#fdf8ea;
+    --ink:#152627;
+    --soft:#4c5d58;
+    --saffron:#e3a72c;
+    --clay:#bf4f2c;
+    --brass:#c9983f;
+    --brass-d:#8b6622;
+    --disp:"Reem Kufi","Trebuchet MS",sans-serif;
+    --body:"Readex Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Recursive",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  body{
+    min-height:100vh;
+    color:var(--cream);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.55;
+    background-color:var(--teal);
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2772%27%20viewBox%3D%270%200%2072%2072%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%231c5f60%27%20stroke-width%3D%271.4%27%3E%3Crect%20x%3D%2714%27%20y%3D%2714%27%20width%3D%2744%27%20height%3D%2744%27%2F%3E%3Cpath%20d%3D%27M36%204.9%20L67.1%2036%20L36%2067.1%20L4.9%2036%20Z%27%2F%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%231c5f60%27%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%270%27%20cy%3D%270%27%20r%3D%271.6%27%2F%3E%3Ccircle%20cx%3D%2772%27%20cy%3D%270%27%20r%3D%271.6%27%2F%3E%3Ccircle%20cx%3D%270%27%20cy%3D%2772%27%20r%3D%271.6%27%2F%3E%3Ccircle%20cx%3D%2772%27%20cy%3D%2772%27%20r%3D%271.6%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    background-size:72px 72px;
+  }
+  .band{
+    height:12px;
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2712%27%20viewBox%3D%270%200%2024%2012%27%3E%3Cpath%20d%3D%27M0%2012%20L12%200%20L24%2012%20Z%27%20fill%3D%27%23e3a72c%27%2F%3E%3Cpath%20d%3D%27M-12%2012%20L0%200%20L12%2012%20Z%27%20fill%3D%27%23bf4f2c%27%20opacity%3D%27.85%27%2F%3E%3C%2Fsvg%3E");
+    background-size:24px 12px;
+    background-repeat:repeat-x;
+  }
+  .wrap{ max-width:1060px; margin:0 auto; padding:clamp(14px,2.6vw,30px) clamp(12px,3vw,30px) 26px; }
+
+  /* ---------- header ---------- */
+  header{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px 22px; margin-bottom:clamp(12px,2vw,22px); }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .keyhole{
+    flex:none; width:44px; height:44px; border-radius:50%;
+    display:grid; place-items:center; cursor:pointer;
+    background:var(--saffron); color:var(--teal);
+    box-shadow:0 0 0 3px var(--teal2), 0 0 0 4px var(--saffron);
+    transition:transform .15s ease;
+  }
+  .keyhole:active{ transform:scale(.94); }
+  h1{
+    font-family:var(--disp); font-weight:700; font-size:clamp(30px,5.4vw,50px);
+    line-height:1; margin:0; letter-spacing:.005em; color:var(--cream);
+  }
+  .tag{ margin:5px 0 0; font-size:13.5px; font-weight:300; color:#a9c2b8; letter-spacing:.01em; }
+  .stats{ display:flex; gap:clamp(12px,2.4vw,26px); }
+  .stats div{ text-align:right; }
+  .stats b{
+    display:block; font-family:var(--mono); font-weight:600; font-variation-settings:"MONO" 1;
+    font-size:clamp(19px,2.4vw,26px); line-height:1.1; color:var(--saffron);
+  }
+  .stats span{ display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.14em; color:#8faea4; }
+
+  /* ---------- layout ---------- */
+  main{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(250px,.82fr); gap:clamp(14px,2vw,24px); align-items:start; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+
+  /* ---------- plate ---------- */
+  .plate{
+    position:relative;
+    background:linear-gradient(180deg,var(--cream2),var(--cream));
+    border-radius:12px;
+    padding:clamp(8px,1.4vw,16px);
+    box-shadow:0 0 0 1px var(--brass), 0 0 0 5px var(--teal2), 0 0 0 6px var(--brass-d), 0 16px 34px rgba(0,0,0,.32);
+  }
+  #lock{ display:block; width:100%; height:auto; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #lock .pin{ cursor:pointer; }
+  #lock .hit{ fill:transparent; }
+  #lock .selbox{ fill:none; stroke:var(--saffron); stroke-width:2.4; opacity:0; transition:opacity .12s; }
+  #lock .pin.sel .selbox{ opacity:.95; }
+  #lock .pin.set .selbox{ stroke:var(--brass); }
+  #lock .pinNum{ font-family:var(--mono); font-size:15px; fill:var(--soft); text-anchor:middle; font-variation-settings:"MONO" 1; }
+  #lock .pin.sel .pinNum{ fill:var(--clay); font-weight:700; }
+  #lock .spring{ fill:none; stroke:#6d4f1a; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+  #lock .keypin{ fill:url(#gKey); }
+  #lock .keypin.set{ fill:url(#gSet); }
+  #lock .keypin.over{ fill:#a12f1c; }
+  #lock .driver{ fill:url(#gDriver); }
+  #lock .driver.over{ fill:#8a4a3a; }
+  #lock .shear{ stroke:#4a3410; stroke-width:1.6; stroke-dasharray:7 5; opacity:.75; }
+  #lock .sheartag{ font-family:var(--body); font-size:11px; letter-spacing:.16em; fill:#6d4f1a; text-transform:uppercase; }
+  #lock #plug{ transform-origin:210px 271px; transform-box:view-box; transition:transform .42s cubic-bezier(.3,1.5,.5,1); }
+  #lock .lockhint{ font-family:var(--disp); font-size:13px; fill:#6d4f1a; }
+
+  .stamp{
+    position:absolute; right:clamp(14px,3vw,30px); top:clamp(14px,3vw,30px);
+    display:none; padding:6px 14px 4px;
+    font-family:var(--disp); font-weight:700; font-size:clamp(20px,3.2vw,30px); letter-spacing:.1em;
+    color:var(--clay); border:3px solid var(--clay); border-radius:6px;
+    background:rgba(253,248,234,.82); transform:rotate(-9deg);
+    box-shadow:0 0 0 2px rgba(253,248,234,.6);
+  }
+  .stamp.on{ display:block; animation:stampIn .32s cubic-bezier(.2,1.6,.5,1); }
+  .stamp small{ display:block; font-family:var(--mono); font-weight:500; font-size:11px; letter-spacing:.02em; text-align:center; border:0; }
+  @keyframes stampIn{ from{ transform:rotate(-9deg) scale(1.7); opacity:0; } to{ transform:rotate(-9deg) scale(1); opacity:1; } }
+
+  .status{
+    margin:10px 4px 2px; min-height:22px;
+    font-size:13.5px; color:var(--ink); letter-spacing:.005em;
+  }
+  .status b{ font-family:var(--mono); font-variation-settings:"MONO" 1; font-weight:600; }
+
+  /* ---------- side ---------- */
+  .side{ display:flex; flex-direction:column; gap:12px; }
+  .card{
+    background:rgba(9,38,39,.62);
+    border:1px solid rgba(227,167,44,.34);
+    border-radius:12px; padding:14px;
+  }
+  button{
+    font-family:var(--body); font-size:14px; color:var(--cream);
+    background:var(--teal2); border:1px solid rgba(227,167,44,.4);
+    border-radius:9px; padding:10px 12px; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition:background .14s, border-color .14s, transform .08s;
+  }
+  button:hover{ background:var(--teal3); border-color:var(--saffron); }
+  button:active{ transform:translateY(1px); }
+  button:focus-visible{ outline:2px solid var(--saffron); outline-offset:2px; }
+  kbd{
+    font-family:var(--mono); font-size:10.5px; font-variation-settings:"MONO" 1;
+    border:1px solid rgba(246,236,212,.3); border-radius:4px; padding:1px 5px; color:#b9cfc6;
+  }
+  .tension{
+    width:100%; justify-content:space-between; padding:14px 16px;
+    font-family:var(--disp); font-weight:600; font-size:19px; letter-spacing:.02em;
+    background:var(--teal2); border-width:2px;
+  }
+  .tension .t-state{ font-family:var(--mono); font-variation-settings:"MONO" 1; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:#9db9ae; }
+  .tension[aria-pressed="true"]{ background:var(--saffron); color:#20302c; border-color:#fff0c0; }
+  .tension[aria-pressed="true"] .t-state{ color:#3a2c08; }
+  .tension[aria-pressed="true"] kbd{ color:#3a2c08; border-color:rgba(32,48,44,.35); }
+  .lbl{ display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.14em; color:#8faea4; margin-bottom:6px; }
+  .seg{ display:flex; gap:6px; }
+  .seg button{ flex:1; }
+  .seg button[aria-pressed="true"]{ background:var(--saffron); color:#20302c; border-color:#fff0c0; font-weight:600; }
+  .acts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .about{ margin:0; font-size:12.5px; line-height:1.6; color:#b8cec5; font-weight:300; }
+  .eggNote{
+    margin:0; padding:10px 12px; border-left:3px solid var(--saffron);
+    font-size:12.5px; line-height:1.6; color:#f3e5c4; background:rgba(227,167,44,.1); border-radius:0 8px 8px 0;
+  }
+  .eggNote b{ font-family:var(--mono); font-variation-settings:"MONO" 1; font-weight:600; color:var(--saffron); }
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:clamp(18px,3vw,30px); padding-top:14px;
+    border-top:1px solid rgba(227,167,44,.25);
+    display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline;
+    font-size:12.5px;
+  }
+  footer a{ color:var(--saffron); text-decoration:none; border-bottom:1px solid rgba(227,167,44,.45); }
+  footer a:hover{ border-bottom-color:var(--saffron); }
+  footer .mark{ margin-left:auto; font-family:var(--disp); letter-spacing:.14em; text-transform:uppercase; font-size:10.5px; color:#7fa096; }
+
+  .toast{
+    position:fixed; left:50%; bottom:20px; transform:translate(-50%,20px);
+    background:var(--cream); color:var(--ink); font-size:13px;
+    padding:9px 16px; border-radius:999px; border:1px solid var(--brass);
+    box-shadow:0 10px 26px rgba(0,0,0,.4);
+    opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; z-index:20;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  @media (max-width:520px){
+    .stats{ gap:14px; }
+    .stats span{ font-size:9.5px; }
+    .acts{ grid-template-columns:1fr 1fr; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    #lock #plug{ transition:none; }
+    .stamp.on{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="band" aria-hidden="true"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="keyhole" id="keyhole" role="img" aria-label="keyhole" title="a word opens this">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="8" r="4.4" fill="currentColor"/><path d="M9 10.5h4l1.5 8.5h-7z" fill="currentColor"/></svg>
+      </span>
+      <div>
+        <h1>Tumbler</h1>
+        <p class="tag">A pin-tumbler lock, picked by feel.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div><b id="stPicked">0</b><span>opened</span></div>
+      <div><b id="stBest">&mdash;</b><span>best</span></div>
+      <div><b id="stTime">0.0s</b><span>this lock</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="plate">
+      <svg id="lock" viewBox="0 0 420 372" role="img" aria-label="Cross-section of a pin tumbler lock: springs, driver pins, key pins and the plug."></svg>
+      <div class="stamp" id="stamp">OPEN<small id="stampTime"></small></div>
+      <p class="status" id="status" aria-live="polite">Turn the tension on, then lift a pin.</p>
+    </section>
+
+    <aside class="side">
+      <button class="tension" id="tension" aria-pressed="false">
+        <span>Tension</span><span class="t-state" id="tState">off</span><kbd>T</kbd>
+      </button>
+
+      <div class="card">
+        <span class="lbl">Pins in this lock</span>
+        <div class="seg" role="group" aria-label="Pin count">
+          <button type="button" data-n="3">3</button>
+          <button type="button" data-n="5" aria-pressed="true">5</button>
+          <button type="button" data-n="7">7</button>
+        </div>
+      </div>
+
+      <div class="acts">
+        <button type="button" id="new">New random lock <kbd>N</kbd></button>
+        <button type="button" id="reset">Reset <kbd>R</kbd></button>
+        <button type="button" id="copy">Copy code <kbd>C</kbd></button>
+        <button type="button" id="json">Save JSON</button>
+      </div>
+
+      <p class="about">Every pin has to sit exactly on the shear line before the plug will turn. Hold tension, then push a pin up with the pick: the binding pin is the stiff one, it rises slowly and clicks when it reaches the line. Push any pin past the line and it oversets &mdash; release the tension and the whole stack drops back.</p>
+
+      <p class="eggNote" id="eggNote" hidden></p>
+    </aside>
+  </main>
+
+  <footer>
+    <a href="../../index.html">&larr; all drops</a>
+    <a href="https://github.com/obsidianepoxy/daily-drop" target="_blank" rel="noopener">source</a>
+    <span class="mark">Daily Drop</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- egg: type it, or tap the keyhole five times -->
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var LS = 'tumbler-v1';
+
+  /* geometry (SVG user units) */
+  var HX = 24, HW = 372, TOP = 8, BOT = 332;
+  var DRIVER_TOP = 92, SHEAR = 210, KEY_BASE = 320;
+  var DRIVER_LEN = 46;
+  var OVER = 13;                 /* px above the shear line that counts as overset */
+  var SPEED_TIGHT = 58, SPEED_FREE = 165, SPEED_FALL = 260;  /* px per second */
+
+  var lock = { n: 5, bitting: [], order: [] };
+  var st = { tension: false, lift: [], set: [], over: [], sel: 0, open: false, start: 0, elapsed: 0 };
+  var stats = { picked: 0, best: null };
+  var eggOn = false;
+  var hold = -1;
+
+  var el = { pin: [], drv: [], key: [], num: [], cx: [], cw: 30, plug: null };
+
+  /* ------------------------------------------------------------------ lock maths */
+  function keyLen(d){ return 20 + d * 7; }              /* key pin length in px, d 1..6 */
+  function setLift(i){ return KEY_BASE - keyLen(lock.bitting[i]) - SHEAR; }
+
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function newLock(n){
+    n = n || lock.n;
+    lock.n = n;
+    lock.bitting = [];
+    for (var i = 0; i < n; i++) lock.bitting.push(1 + Math.floor(Math.random() * 6));
+    lock.order = shuffle(Array.apply(null, { length: n }).map(function(_, k){ return k; }));
+    resetState();
+    buildSVG();
+    save();
+    setStatus('A fresh ' + n + '-pin lock. Turn the tension on, then lift a pin.');
+  }
+
+  function resetState(){
+    var n = lock.n;
+    st.lift = []; st.set = []; st.over = [];
+    for (var i = 0; i < n; i++){ st.lift.push(0); st.set.push(false); st.over.push(false); }
+    st.tension = false; st.open = false; st.start = 0; st.elapsed = 0;
+    st.sel = Math.min(st.sel, n - 1);
+    hold = -1;
+    $('stamp').classList.remove('on');
+    $('tension').setAttribute('aria-pressed', 'false');
+    $('tState').textContent = 'off';
+  }
+
+  function bindingPin(){
+    for (var k = 0; k < lock.order.length; k++){
+      var i = lock.order[k];
+      if (!st.set[i]) return i;
+    }
+    return -1;
+  }
+  function allSet(){
+    for (var i = 0; i < lock.n; i++) if (!st.set[i]) return false;
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ svg */
+  function springPath(cx, y0, y1){
+    var seg = 7, amp = 7;
+    var d = 'M' + (cx - amp) + ' ' + y0;
+    for (var k = 1; k <= seg; k++){
+      var y = y0 + (y1 - y0) * k / seg;
+      var x = cx + (k % 2 ? amp : -amp);
+      d += ' L' + x + ' ' + y;
+    }
+    return d;
+  }
+
+  function buildSVG(){
+    var n = lock.n;
+    var cw = n <= 5 ? 30 : 22;
+    el.cw = cw; el.cx = []; el.pin = []; el.drv = []; el.key = []; el.num = []; el.spr = [];
+    var cx = el.cx, i, s = '';
+
+    for (i = 0; i < n; i++) cx.push(HX + (i + 0.5) * HW / n);
+
+    s += '<defs>'
+      + '<linearGradient id="gHousing" x1="0" y1="0" x2="0" y2="1">'
+      +   '<stop offset="0" stop-color="#e6bb5e"/><stop offset=".48" stop-color="#c9983f"/><stop offset="1" stop-color="#8b6622"/></linearGradient>'
+      + '<linearGradient id="gPlug" x1="0" y1="0" x2="0" y2="1">'
+      +   '<stop offset="0" stop-color="#c2923a"/><stop offset="1" stop-color="#8a6626"/></linearGradient>'
+      + '<linearGradient id="gDriver" x1="0" y1="0" x2="1" y2="0">'
+      +   '<stop offset="0" stop-color="#f3d693"/><stop offset=".45" stop-color="#d8ab4d"/><stop offset="1" stop-color="#a9802f"/></linearGradient>'
+      + '<linearGradient id="gKey" x1="0" y1="0" x2="1" y2="0">'
+      +   '<stop offset="0" stop-color="#e08a5c"/><stop offset=".45" stop-color="#c2542f"/><stop offset="1" stop-color="#8f3a1e"/></linearGradient>'
+      + '<linearGradient id="gSet" x1="0" y1="0" x2="1" y2="0">'
+      +   '<stop offset="0" stop-color="#fff6d8"/><stop offset=".45" stop-color="#f4cf74"/><stop offset="1" stop-color="#c9983f"/></linearGradient>'
+      + '<clipPath id="clipHouse"><rect x="' + HX + '" y="' + TOP + '" width="' + HW + '" height="' + (BOT - TOP) + '" rx="16"/></clipPath>'
+      + '</defs>';
+
+    s += '<rect x="' + HX + '" y="' + TOP + '" width="' + HW + '" height="' + (BOT - TOP) + '" rx="16" fill="url(#gHousing)" stroke="#6d4f1a" stroke-width="2"/>';
+
+    s += '<g clip-path="url(#clipHouse)">';
+    /* upper chambers (in the housing) */
+    s += '<g id="wells">';
+    for (i = 0; i < n; i++){
+      s += '<rect x="' + (cx[i] - cw / 2 - 2) + '" y="34" width="' + (cw + 4) + '" height="' + (SHEAR - 34) + '" rx="3" fill="#5b4316" opacity=".45"/>';
+    }
+    s += '</g>';
+    /* the plug, which turns */
+    s += '<g id="plug">';
+    s += '<rect x="' + HX + '" y="' + SHEAR + '" width="' + HW + '" height="' + (BOT - SHEAR) + '" fill="url(#gPlug)"/>';
+    for (i = 0; i < n; i++){
+      s += '<rect x="' + (cx[i] - cw / 2 - 2) + '" y="' + SHEAR + '" width="' + (cw + 4) + '" height="' + (BOT - SHEAR - 6) + '" rx="3" fill="#5b4316" opacity=".42"/>';
+    }
+    for (i = 0; i < n; i++){
+      s += '<rect class="keypin" id="kp' + i + '" x="' + (cx[i] - cw / 2) + '" y="' + (KEY_BASE - 30) + '" width="' + cw + '" height="30" rx="3"/>';
+    }
+    s += '</g>';
+    /* shear line */
+    s += '<line class="shear" x1="' + HX + '" y1="' + SHEAR + '" x2="' + (HX + HW) + '" y2="' + SHEAR + '"/>';
+    /* springs */
+    for (i = 0; i < n; i++) s += '<path class="spring" id="sp' + i + '" d="' + springPath(cx[i], 42, 92) + '"/>';
+    /* driver pins */
+    for (i = 0; i < n; i++){
+      s += '<rect class="driver" id="dr' + i + '" x="' + (cx[i] - cw / 2) + '" y="' + DRIVER_TOP + '" width="' + cw + '" height="60" rx="3"/>';
+    }
+    /* per-pin hit areas and selection frames */
+    for (i = 0; i < n; i++){
+      s += '<g class="pin" id="pin' + i + '" data-i="' + i + '">'
+        + '<rect class="selbox" x="' + (cx[i] - cw / 2 - 5) + '" y="30" width="' + (cw + 10) + '" height="298" rx="7"/>'
+        + '<rect class="hit" x="' + (cx[i] - cw / 2 - 7) + '" y="26" width="' + (cw + 14) + '" height="304"/>'
+        + '</g>';
+    }
+    s += '</g>';
+    /* pin numbers under the lock */
+    for (i = 0; i < n; i++){
+      s += '<text class="pinNum" id="nm' + i + '" x="' + cx[i] + '" y="356">' + (i + 1) + '</text>';
+    }
+    $('lock').innerHTML = s;
+
+    el.plug = $('plug');
+    for (i = 0; i < n; i++){
+      el.pin.push($('pin' + i));
+      el.drv.push($('dr' + i));
+      el.key.push($('kp' + i));
+      el.num.push($('nm' + i));
+      el.spr.push($('sp' + i));
+    }
+    render();
+  }
+
+  function render(){
+    var n = lock.n, i, L, lift, keyTop;
+    for (i = 0; i < n; i++){
+      L = keyLen(lock.bitting[i]);
+      lift = st.lift[i];
+      keyTop = KEY_BASE - L - lift;
+      var drvTop = keyTop - DRIVER_LEN;
+      el.drv[i].setAttribute('y', drvTop);
+      el.drv[i].setAttribute('height', DRIVER_LEN);
+      el.spr[i].setAttribute('d', springPath(el.cx[i], 42, Math.max(52, drvTop)));
+      el.key[i].setAttribute('y', keyTop);
+      el.key[i].setAttribute('height', L);
+      el.key[i].setAttribute('class', 'keypin' + (st.set[i] ? ' set' : '') + (st.over[i] ? ' over' : ''));
+      el.drv[i].setAttribute('class', 'driver' + (st.over[i] ? ' over' : ''));
+      el.pin[i].setAttribute('class', 'pin' + (st.sel === i ? ' sel' : '') + (st.set[i] ? ' set' : ''));
+      el.num[i].setAttribute('class', 'pinNum' + (st.sel === i ? ' sel' : ''));
+    }
+    var ang = st.open ? 24 : (st.tension ? 2.4 : 0);
+    el.plug.style.transform = 'rotate(' + ang + 'deg)';
+  }
+
+  /* ------------------------------------------------------------------ sound */
+  var ac = null;
+  function audio(){
+    if (ac) return ac;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    return ac;
+  }
+  function tone(freq, dur, type, vol){
+    var a = audio(); if (!a) return;
+    if (a.state === 'suspended') { try { a.resume(); } catch (e) {} }
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.03, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime + dur + 0.02);
+  }
+  function sSet(){ tone(1500, 0.035, 'square', 0.05); tone(2400, 0.02, 'triangle', 0.03); }
+  function sOver(){ tone(180, 0.09, 'sawtooth', 0.05); }
+  function sTension(on){ tone(on ? 300 : 220, 0.05, 'triangle', 0.05); }
+  function sOpen(){ tone(330, 0.12, 'triangle', 0.07); setTimeout(function(){ tone(494, 0.16, 'triangle', 0.07); }, 110); setTimeout(function(){ tone(660, 0.3, 'triangle', 0.06); }, 240); }
+
+  /* ------------------------------------------------------------------ ui bits */
+  var toastT = null;
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('on'); }, 1900);
+  }
+  function setStatus(html){ $('status').innerHTML = html; }
+
+  function save(){
+    try {
+      localStorage.setItem(LS, JSON.stringify({
+        lock: { n: lock.n, bitting: lock.bitting, order: lock.order },
+        stats: stats, egg: eggOn
+      }));
+    } catch (e) {}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && o.lock && o.lock.n >= 3 && o.lock.n <= 7 && o.lock.bitting && o.lock.bitting.length === o.lock.n && o.lock.order && o.lock.order.length === o.lock.n){
+        lock.n = o.lock.n; lock.bitting = o.lock.bitting; lock.order = o.lock.order;
+      }
+      if (o && o.stats){ stats.picked = o.stats.picked | 0; stats.best = (typeof o.stats.best === 'number') ? o.stats.best : null; }
+      if (o && o.egg){ eggOn = true; }
+    } catch (e) {}
+  }
+
+  function fmtTime(s){ return (s || 0).toFixed(1) + 's'; }
+
+  function refreshStats(){
+    $('stPicked').textContent = stats.picked;
+    $('stBest').textContent = stats.best === null ? '\u2014' : fmtTime(stats.best);
+    $('stTime').textContent = fmtTime(st.elapsed);
+  }
+
+  /* ------------------------------------------------------------------ game moves */
+  function setTension(on){
+    if (st.open) return;
+    st.tension = on;
+    $('tension').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('tState').textContent = on ? 'on' : 'off';
+    if (!on){
+      for (var i = 0; i < lock.n; i++){ st.lift[i] = 0; st.set[i] = false; st.over[i] = false; }
+      setStatus('Tension off &mdash; the stack drops back to rest.');
+    } else {
+      if (!st.start) st.start = performance.now();
+      setStatus('Tension on. Lift a pin &mdash; the stiff one is the binding pin.');
+    }
+    sTension(on);
+    render();
+  }
+
+  function selectPin(i){
+    st.sel = Math.max(0, Math.min(lock.n - 1, i));
+    render();
+  }
+
+  function startHold(i){
+    if (st.open) return;
+    selectPin(i);
+    if (!st.tension){ setStatus('Turn the tension on first &mdash; press <b>T</b> or tap the tension button.'); return; }
+    if (st.over[i]) { setStatus('Pin ' + (i + 1) + ' is overset. Release the tension to reset it.'); return; }
+    hold = i;
+    if (!st.start) st.start = performance.now();
+  }
+
+  function endHold(){ hold = -1; }
+
+  function checkOpen(){
+    if (st.open || !allSet()) return;
+    st.open = true;
+    st.elapsed = st.start ? (performance.now() - st.start) / 1000 : 0;
+    stats.picked += 1;
+    if (stats.best === null || st.elapsed < stats.best) stats.best = st.elapsed;
+    $('stampTime').textContent = fmtTime(st.elapsed);
+    $('stamp').classList.add('on');
+    setStatus('All pins at the shear line. <b>The plug turns.</b>');
+    sOpen();
+    refreshStats();
+    save();
+  }
+
+  /* ------------------------------------------------------------------ the frame loop */
+  var lastT = performance.now();
+  function loop(t){
+    var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+    var i;
+
+    if (st.tension && !st.open && hold >= 0 && !st.over[hold]){
+      i = hold;
+      var bind = bindingPin();
+      var sl = setLift(i);
+      var speed = (st.set[i] || bind === i) ? SPEED_TIGHT : SPEED_FREE;
+      st.lift[i] = Math.min(st.lift[i] + speed * dt, 140);
+      if (!st.set[i] && bind === i && st.lift[i] >= sl){
+        st.set[i] = true;
+        st.lift[i] = sl;
+        sSet();
+        var left = lock.n - lock.order.filter(function(k){ return st.set[k]; }).length;
+        setStatus('Pin ' + (i + 1) + ' set' + (left > 0 ? ' &mdash; ' + left + ' to go.' : '.'));
+        checkOpen();
+      }
+      if (!st.open && st.lift[i] > sl + OVER){
+        st.over[i] = true;
+        st.set[i] = false;
+        st.lift[i] = sl + OVER;
+        sOver();
+        setStatus('Pin ' + (i + 1) + ' is overset. Release the tension to drop the stack.');
+      }
+    }
+
+    /* pins that are not held fall back */
+    for (i = 0; i < lock.n; i++){
+      if (i === hold && st.tension && !st.open) continue;
+      if (!st.set[i] && !st.over[i] && st.lift[i] > 0){
+        st.lift[i] = Math.max(0, st.lift[i] - SPEED_FALL * dt);
+      }
+    }
+
+    if (st.start && !st.open) st.elapsed = (performance.now() - st.start) / 1000;
+
+    render();
+    refreshStats();
+    requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------------ export */
+  function report(){
+    var code = lock.bitting.join('-');
+    var state = st.open ? fmtTime(st.elapsed) : 'not picked';
+    return 'TUMBLER \u2014 ' + lock.n + '-pin lock\n'
+      + 'code ' + code + '\n'
+      + 'this lock: ' + state + '\n'
+      + 'opened ' + stats.picked + ' \u00b7 best ' + (stats.best === null ? '\u2014' : fmtTime(stats.best));
+  }
+
+  function copyText(text, okMsg){
+    var done = function(ok){ toast(ok ? okMsg : 'Copy failed \u2014 the text is in the console.'); if (!ok) console.log(text); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallback(); });
+    } else fallback();
+
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); done(ok);
+    }
+  }
+
+  function saveJSON(){
+    var data = {
+      tool: 'tumbler',
+      lock: { pins: lock.n, code: lock.bitting.slice(), bindingOrder: lock.order.map(function(k){ return k + 1; }) },
+      opened: stats.picked,
+      bestSeconds: stats.best === null ? null : Math.round(stats.best * 10) / 10,
+      thisLockSeconds: st.open ? Math.round(st.elapsed * 10) / 10 : null,
+      egg: eggOn
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tumbler-' + lock.n + 'pin-' + lock.bitting.join('') + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    toast('Lock saved as JSON.');
+  }
+
+  /* ------------------------------------------------------------------ egg */
+  function egg(){
+    if (eggOn) return;
+    eggOn = true;
+    document.body.classList.add('egg');
+    $('eggNote').hidden = false;
+    $('eggNote').innerHTML = 'A master-keyed cylinder carries an extra thin wafer in each chamber, so one key can open every lock in the building. On this lock the binding order is <b>'
+      + lock.order.map(function(k){ return k + 1; }).join(' \u2192 ') + '</b>.';
+    save();
+    toast('Open, sesame.');
+    tone(880, 0.12, 'triangle', 0.05);
+  }
+
+  var typed = '', taps = 0, tapT = null;
+  document.addEventListener('keydown', function(e){
+    if (e.key && e.key.length === 1){
+      typed = (typed + e.key.toLowerCase()).slice(-10);
+      if (typed.indexOf('sesame') >= 0) egg();
+    }
+  });
+  $('keyhole').addEventListener('click', function(){
+    taps++;
+    clearTimeout(tapT);
+    tapT = setTimeout(function(){ taps = 0; }, 2600);
+    if (taps >= 5){ taps = 0; egg(); }
+  });
+
+  /* ------------------------------------------------------------------ wiring */
+  $('tension').addEventListener('click', function(){ setTension(!st.tension); this.blur(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function(b){
+    b.addEventListener('click', function(){
+      var n = +this.getAttribute('data-n');
+      Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      newLock(n);
+      this.blur();
+    });
+  });
+
+  $('new').addEventListener('click', function(){ newLock(); this.blur(); });
+  $('reset').addEventListener('click', function(){
+    resetState(); render(); refreshStats();
+    setStatus('Reset. Same lock, pins back at rest.');
+    this.blur();
+  });
+  $('copy').addEventListener('click', function(){ copyText(report(), 'Lock code copied.'); this.blur(); });
+  $('json').addEventListener('click', function(){ saveJSON(); this.blur(); });
+
+  $('lock').addEventListener('pointerdown', function(e){
+    var g = e.target.closest ? e.target.closest('.pin') : null;
+    if (!g) return;
+    e.preventDefault();
+    startHold(+g.getAttribute('data-i'));
+  });
+  document.addEventListener('pointerup', endHold);
+  document.addEventListener('pointercancel', endHold);
+  window.addEventListener('blur', endHold);
+
+  document.addEventListener('keydown', function(e){
+    var t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === ' ' || k === 'Spacebar'){
+      if (tag === 'button') return;
+      e.preventDefault();
+      if (!e.repeat && hold < 0) startHold(st.sel);
+      return;
+    }
+    if (k === 'ArrowUp'){ e.preventDefault(); if (hold < 0) startHold(st.sel); return; }
+    if (k === 'ArrowDown'){ e.preventDefault(); endHold(); return; }
+    if (k === 'ArrowLeft'){ e.preventDefault(); selectPin(st.sel - 1); return; }
+    if (k === 'ArrowRight'){ e.preventDefault(); selectPin(st.sel + 1); return; }
+    if (k >= '1' && k <= '7' && k.length === 1){ var i = +k - 1; if (i < lock.n) selectPin(i); return; }
+    var lk = k.toLowerCase();
+    if (lk === 't'){ e.preventDefault(); setTension(!st.tension); }
+    else if (lk === 'r'){ e.preventDefault(); resetState(); render(); refreshStats(); setStatus('Reset. Same lock, pins back at rest.'); }
+    else if (lk === 'n'){ e.preventDefault(); newLock(); }
+    else if (lk === 'c'){ e.preventDefault(); copyText(report(), 'Lock code copied.'); }
+    else if (lk === 'e'){ /* nothing */ }
+  });
+  document.addEventListener('keyup', function(e){
+    if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'ArrowUp') endHold();
+  });
+
+  /* ------------------------------------------------------------------ boot */
+  load();
+  if (!lock.bitting.length){ newLock(5); }
+  else {
+    resetState();
+    buildSVG();
+    if (eggOn){
+      document.body.classList.add('egg');
+      $('eggNote').hidden = false;
+      $('eggNote').innerHTML = 'A master-keyed cylinder carries an extra thin wafer in each chamber, so one key can open every lock in the building. On this lock the binding order is <b>'
+        + lock.order.map(function(k){ return k + 1; }).join(' \u2192 ') + '</b>.';
+    }
+    setStatus('The same lock as before. Turn the tension on, then lift a pin.');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function(o){
+    o.setAttribute('aria-pressed', (+o.getAttribute('data-n') === lock.n) ? 'true' : 'false');
+  });
+  refreshStats();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

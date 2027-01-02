@@ -1356,5 +1356,19 @@
       "Chonburi",
       "Asap"
     ]
+  },
+  {
+    "slug": "tumbler",
+    "title": "Tumbler — pick a pin-tumbler lock",
+    "blurb": "Hold tension and lift each pin up to the shear line: the binding pin rises stiffly and clicks into place, one overset pin jams the stack, and the plug turns when the last one sets.",
+    "category": "game",
+    "theme": "zellige-and-brass-on-deep-teal",
+    "date": "2027-01-03",
+    "file": "drops/tumbler/index.html",
+    "fonts": [
+      "Reem Kufi",
+      "Readex Pro",
+      "Recursive"
+    ]
   }
 ]
