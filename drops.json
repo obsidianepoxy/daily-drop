@@ -1144,5 +1144,19 @@
    "League Gothic",
    "Commissioner"
   ]
+ },
+ {
+  "slug": "spoke",
+  "title": "Spoke — spoke lengths for the wheel you're building",
+  "blurb": "Type your rim ERD, hub flange PCD and flange offsets, pick a cross count, and read both spoke lengths, the dish, the bracing angle and the tension split — with the lacing drawn to scale.",
+  "category": "cycling",
+  "theme": "xerox-zine-bike-co-op",
+  "date": "2027-01-02",
+  "file": "drops/spoke/index.html",
+  "fonts": [
+   "Londrina Solid",
+   "Permanent Marker",
+   "Workbench"
+  ]
  }
 ]

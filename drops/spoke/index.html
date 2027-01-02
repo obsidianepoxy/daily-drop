@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoke — spoke lengths for the wheel you're building</title>
+<meta name="description" content="Type your rim ERD, hub flange PCD and flange offsets, pick a cross count, and read left and right spoke lengths, bracing angle, tension split and the lacing drawn to scale.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e4d5'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2314140e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2314140e'/%3E%3Cpath d='M16 16 27 11M16 16 5 21M16 16 16 4M16 16 16 28' stroke='%232233c8' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid&family=Permanent+Marker&family=Workbench&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  :root{
+    --paper:#e8e4d5;
+    --sheet:#f6f3e7;
+    --ink:#14140e;
+    --dim:#6b6754;
+    --pen:#2233c8;
+    --hi:#f2e524;
+    --red:#d43b1f;
+    --disp:"Londrina Solid",Impact,"Arial Narrow",sans-serif;
+    --mono:"Workbench",ui-monospace,"Courier New",monospace;
+    --hand:"Permanent Marker","Comic Sans MS",cursive;
+  }
+  body{
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(rgba(20,20,14,.13) 1px, transparent 1.4px),
+      radial-gradient(rgba(20,20,14,.07) 1px, transparent 1.4px);
+    background-size:6px 6px, 11px 11px;
+    background-position:0 0, 4px 7px;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:15px;
+    line-height:1.5;
+    padding:clamp(12px,2.6vw,30px) clamp(10px,2.4vw,26px) 34px;
+    overflow-x:hidden;
+  }
+  .zine{ max-width:1160px; margin:0 auto; }
+  a{ color:var(--pen); }
+
+  /* ---------- masthead ---------- */
+  .mast{ position:relative; padding:6px 0 2px; }
+  .tagrow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    border:2px solid var(--ink); padding:3px 8px; background:var(--sheet);
+  }
+  .tag b{ background:var(--ink); color:var(--hi); padding:0 4px; font-weight:400; }
+  .tag.rot{ transform:rotate(-1.4deg); }
+  .tag.plain{ border-style:dashed; color:var(--dim); }
+  .title{
+    margin:2px 0 4px; display:flex; gap:clamp(3px,.9vw,10px); flex-wrap:wrap;
+    font-family:var(--disp); font-weight:400; line-height:.86;
+    font-size:clamp(3.6rem,15vw,9.4rem); letter-spacing:-.02em;
+  }
+  .title span{
+    display:inline-block; padding:0 .1em .04em; border:3px solid var(--ink);
+  }
+  .title span:nth-child(1){ background:var(--ink); color:var(--paper); transform:rotate(-3.5deg); }
+  .title span:nth-child(2){ background:var(--hi); color:var(--ink); transform:rotate(2deg); }
+  .title span:nth-child(3){ background:var(--sheet); color:var(--ink); transform:rotate(-1.6deg); }
+  .title span:nth-child(4){ background:var(--ink); color:var(--hi); transform:rotate(2.6deg); }
+  .title span:nth-child(5){ background:var(--pen); color:var(--paper); transform:rotate(-2.2deg); }
+  .marker{
+    font-family:var(--hand); font-size:clamp(15px,2.6vw,21px); line-height:1.35;
+    margin:12px 0 0; transform:rotate(-.8deg); max-width:36ch;
+    text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px;
+  }
+  .tape{
+    position:absolute; width:118px; height:26px; background:rgba(242,229,36,.62);
+    border-left:1px solid rgba(20,20,14,.18); border-right:1px solid rgba(20,20,14,.18);
+    box-shadow:0 1px 0 rgba(20,20,14,.1); pointer-events:none;
+  }
+  .tape.t1{ top:-12px; right:6%; transform:rotate(4deg); }
+  .tape.t2{ top:52px; right:34%; transform:rotate(-3deg); width:88px; }
+
+  /* ---------- spread ---------- */
+  .spread{
+    display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    gap:clamp(16px,2.6vw,32px); margin-top:clamp(18px,3vw,30px); align-items:start;
+  }
+  .sheet{
+    position:relative; background:var(--sheet); border:2.5px solid var(--ink);
+    padding:14px 14px 12px;
+  }
+  .sheet::after{
+    content:""; position:absolute; inset:6px -8px -8px 8px; border:1px dashed rgba(20,20,14,.28);
+    z-index:-1;
+  }
+  .diagram canvas{ display:block; width:100%; }
+  #wheel{ aspect-ratio:1/1; height:auto; }
+  #dish{ height:148px; margin-top:8px; border-top:2px dotted rgba(20,20,14,.4); }
+  .cap{
+    font-family:var(--mono); font-size:12px; letter-spacing:.04em; color:var(--dim);
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:6px 2px 0;
+  }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; }
+  .legend i{ display:inline-block; width:18px; height:0; border-top:3px solid var(--ink); vertical-align:middle; margin-right:5px; }
+  .legend i.l{ border-top-color:var(--pen); }
+  .spinrow{ display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .mini{
+    font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+    border:2px solid var(--ink); background:var(--sheet); color:var(--ink);
+    padding:6px 12px; cursor:pointer;
+  }
+  .mini:hover, .mini:focus-visible{ background:var(--hi); outline:none; }
+  .mini[aria-pressed="true"]{ background:var(--ink); color:var(--hi); }
+  .mini:focus-visible{ outline:2px dashed var(--ink); outline-offset:2px; }
+
+  /* ---------- panels ---------- */
+  .panel{ display:grid; gap:clamp(14px,2.2vw,22px); }
+  .box{
+    position:relative; background:var(--sheet); border:2.5px solid var(--ink);
+    padding:20px 14px 14px;
+  }
+  .box::before{
+    content:attr(data-step); position:absolute; top:-13px; left:10px;
+    background:var(--ink); color:var(--hi); font-family:var(--mono);
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; padding:3px 9px;
+  }
+  .box:nth-of-type(2){ transform:rotate(.35deg); }
+
+  .field{ padding:10px 0 12px; border-bottom:2px dotted rgba(20,20,14,.35); }
+  .field:last-of-type{ border-bottom:0; }
+  .field label{
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+    font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px;
+  }
+  .field label .u{ color:var(--dim); letter-spacing:.06em; }
+  .row2{ display:grid; grid-template-columns:112px minmax(0,1fr); gap:10px; align-items:center; }
+  input[type=number]{
+    width:100%; font-family:var(--mono); font-size:21px; line-height:1.1;
+    padding:5px 7px; color:var(--ink); background:var(--paper);
+    border:2px solid var(--ink); border-radius:0;
+    -moz-appearance:textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]:focus{ outline:2px dashed var(--pen); outline-offset:1px; background:var(--sheet); }
+  input[type=number]:invalid{ border-color:var(--red); }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:24px;
+    background:transparent; cursor:pointer; margin:0;
+  }
+  input[type=range]::-webkit-slider-runnable-track{ height:4px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; margin-top:-7px;
+    background:var(--hi); border:2px solid var(--ink); border-radius:0;
+  }
+  input[type=range]::-moz-range-track{ height:4px; background:var(--ink); }
+  input[type=range]::-moz-range-thumb{
+    width:16px; height:16px; background:var(--hi); border:2px solid var(--ink); border-radius:0;
+  }
+  input[type=range]:focus-visible{ outline:2px dashed var(--pen); outline-offset:2px; }
+  .note{ font-size:12px; line-height:1.45; color:var(--dim); margin:5px 0 0; }
+
+  .seg{ display:flex; flex-wrap:wrap; gap:7px; margin-top:2px; }
+  .seg button{
+    font-family:var(--mono); font-size:15px; padding:7px 13px; cursor:pointer;
+    border:2px solid var(--ink); background:var(--paper); color:var(--ink);
+  }
+  .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--hi); }
+  .seg button:disabled{ opacity:.32; cursor:not-allowed; border-style:dashed; }
+  .seg button:focus-visible{ outline:2px dashed var(--pen); outline-offset:2px; }
+  select{
+    font-family:var(--mono); font-size:19px; padding:5px 7px; border:2px solid var(--ink);
+    background:var(--paper); color:var(--ink); border-radius:0; width:100%;
+  }
+  select:focus-visible{ outline:2px dashed var(--pen); outline-offset:1px; }
+  .presets{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .presets button{
+    font-family:var(--hand); font-size:15px; padding:4px 12px; cursor:pointer;
+    background:var(--hi); border:2px solid var(--ink); color:var(--ink); transform:rotate(-1deg);
+  }
+  .presets button:nth-child(2){ transform:rotate(1.2deg); background:var(--sheet); }
+  .presets button:nth-child(3){ transform:rotate(-.6deg); background:var(--pen); color:var(--paper); }
+  .presets button:focus-visible{ outline:2px dashed var(--pen); outline-offset:2px; }
+
+  /* ---------- results ---------- */
+  .res{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .rescol{ border:2px solid var(--ink); padding:8px 10px 10px; background:var(--paper); }
+  .rescol .k{ display:block; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .rescol .big{
+    display:inline-block; font-family:var(--mono); font-size:clamp(2rem,6.4vw,3rem); line-height:1.05;
+    padding:0 2px; background:linear-gradient(transparent 66%, var(--hi) 66%);
+  }
+  .rescol .mm{ display:block; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-top:2px; }
+  .rescol .ord{ display:block; font-size:12px; margin-top:4px; color:var(--dim); }
+  .rescol .ord b{ color:var(--ink); font-weight:400; border-bottom:2px solid var(--hi); }
+  .rescol.l .big{ color:var(--pen); }
+  .rescol.l{ border-color:var(--pen); }
+
+  .facts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:8px 14px; margin-top:14px; }
+  .facts div{ border-top:2px solid var(--ink); padding-top:4px; }
+  .facts span{ display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .facts b{ font-weight:400; font-size:17px; }
+
+  .cmp{ margin-top:16px; }
+  .cmphead, .cmprow{
+    display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:8px; align-items:center;
+    font-size:14px; text-align:right; padding:5px 8px;
+  }
+  .cmphead{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); border-bottom:2px solid var(--ink); padding-bottom:3px; }
+  .cmphead span:first-child, .cmprow span:first-child{ text-align:left; }
+  .cmprow{
+    width:100%; border:0; border-bottom:1px dotted rgba(20,20,14,.3); background:transparent;
+    color:var(--ink); font-family:var(--mono); cursor:pointer;
+  }
+  .cmprow:hover, .cmprow:focus-visible{ background:var(--hi); outline:none; }
+  .cmprow[aria-pressed="true"]{ background:var(--ink); color:var(--hi); }
+  .cmprow[aria-pressed="true"] span{ color:var(--hi); }
+  .cmprow:disabled{ opacity:.35; cursor:not-allowed; text-decoration:line-through; }
+  .cmpnote{ font-size:11.5px; color:var(--dim); margin:8px 0 0; }
+
+  .err{
+    margin:10px 0 0; padding:8px 10px; background:#fff0ec; border:2px solid var(--red);
+    color:#8c2410; font-size:13px; line-height:1.4;
+  }
+  .err b{ font-weight:400; text-transform:uppercase; letter-spacing:.1em; font-size:11px; display:block; }
+  .warn{ margin:8px 0 0; font-size:12px; color:#8a6a00; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .actions button{
+    font-family:var(--mono); font-size:13px; letter-spacing:.04em; cursor:pointer;
+    border:2px dashed var(--ink); background:var(--sheet); color:var(--ink); padding:8px 12px;
+  }
+  .actions button:hover, .actions button:focus-visible{ background:var(--ink); color:var(--hi); border-style:solid; outline:none; }
+
+  /* ---------- footer ---------- */
+  .foot{ margin-top:clamp(22px,3vw,34px); border-top:2.5px solid var(--ink); padding-top:12px;
+    display:flex; flex-wrap:wrap; gap:10px 24px; align-items:flex-start; justify-content:space-between; }
+  .foot p{ margin:0; font-size:13px; line-height:1.5; max-width:62ch; }
+  .foot .hand{ font-family:var(--hand); font-size:15px; }
+  .foot .keys{ font-size:12px; color:var(--dim); letter-spacing:.04em; }
+  .foot .keys kbd{ font-family:var(--mono); border:1.5px solid var(--ink); padding:0 4px; background:var(--sheet); }
+  .foot a{ text-decoration:none; border-bottom:2px solid var(--pen); }
+  .foot a:hover, .foot a:focus-visible{ background:var(--hi); }
+  .hint{ cursor:help; border-bottom:1px dotted var(--dim); }
+
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%,20px);
+    background:var(--ink); color:var(--hi); font-size:13px; padding:8px 14px;
+    border:2px solid var(--hi); opacity:0; pointer-events:none; transition:opacity .18s, transform .18s;
+    z-index:20; max-width:90vw;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  body.trued .title span{ background:var(--hi) !important; color:var(--ink) !important; }
+  #egg{ display:none; }
+  #egg.on{ display:block; }
+
+  @media (max-width:880px){
+    .spread{ grid-template-columns:1fr; }
+    .tape.t2{ display:none; }
+  }
+  @media (max-width:420px){
+    .row2{ grid-template-columns:92px minmax(0,1fr); }
+    input[type=number]{ font-size:18px; }
+    .res{ gap:8px; }
+    .rescol{ padding:6px 7px 8px; }
+    .cmphead, .cmprow{ font-size:13px; padding:5px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="zine">
+
+  <header class="mast">
+    <span class="tape t1" aria-hidden="true"></span>
+    <span class="tape t2" aria-hidden="true"></span>
+    <div class="tagrow">
+      <span class="tag rot"><b>Daily Drop</b></span>
+      <span class="tag plain">wheelbuilding desk</span>
+    </div>
+    <h1 class="title" aria-label="Spoke"><span>S</span><span>P</span><span>O</span><span>K</span><span>E</span></h1>
+    <p class="marker">spoke lengths for the wheel you're building</p>
+  </header>
+
+  <main class="spread">
+
+    <section class="sheet diagram" aria-label="Lacing diagram">
+      <canvas id="wheel" role="img" aria-label="Wheel lacing drawn to scale from the numbers you type"></canvas>
+      <div class="cap">
+        <span class="legend"><span><i class="l"></i>left spokes</span><span><i></i>right spokes</span></span>
+        <span id="capfit">to scale</span>
+      </div>
+      <canvas id="dish" role="img" aria-label="Cross-section of the hub showing flange offsets from the rim"></canvas>
+      <div class="cap"><span>hub cross-section — flange offsets from the rim</span><span id="capdish">—</span></div>
+      <div class="spinrow">
+        <button class="mini" id="spinbtn" type="button" aria-pressed="false">spin the wheel</button>
+        <button class="mini" id="copylink" type="button">copy this build</button>
+      </div>
+    </section>
+
+    <div class="panel">
+
+      <section class="box" data-step="1 — the numbers" aria-label="Wheel measurements">
+        <div class="field">
+          <label for="erd-n">Rim ERD <span class="u">mm</span></label>
+          <div class="row2">
+            <input id="erd-n" type="number" inputmode="decimal" step="1" min="250" max="800" value="600" aria-describedby="erd-h">
+            <input id="erd-r" type="range" min="250" max="800" step="1" value="600" aria-label="Rim ERD slider">
+          </div>
+          <p class="note" id="erd-h">Measure across the rim, spoke bed to spoke bed, inside face to inside face. Don't trust the box.</p>
+        </div>
+        <div class="field">
+          <label for="pcd-n">Hub flange PCD <span class="u">mm</span></label>
+          <div class="row2">
+            <input id="pcd-n" type="number" inputmode="decimal" step="1" min="10" max="150" value="45" aria-describedby="pcd-h">
+            <input id="pcd-r" type="range" min="10" max="150" step="1" value="45" aria-label="Hub flange PCD slider">
+          </div>
+          <p class="note" id="pcd-h">Flange diameter, centre of one spoke hole to the opposite one.</p>
+        </div>
+        <div class="field">
+          <label for="dL-n">Centre → left flange <span class="u">mm</span></label>
+          <div class="row2">
+            <input id="dL-n" type="number" inputmode="decimal" step="0.5" min="5" max="80" value="35" aria-describedby="dL-h">
+            <input id="dL-r" type="range" min="5" max="80" step="0.5" value="35" aria-label="Centre to left flange slider">
+          </div>
+          <p class="note" id="dL-h">Along the axle, from the hub's centre line to the left flange.</p>
+        </div>
+        <div class="field">
+          <label for="dR-n">Centre → right flange <span class="u">mm</span></label>
+          <div class="row2">
+            <input id="dR-n" type="number" inputmode="decimal" step="0.5" min="5" max="80" value="20" aria-describedby="dR-h">
+            <input id="dR-r" type="range" min="5" max="80" step="0.5" value="20" aria-label="Centre to right flange slider">
+          </div>
+          <p class="note" id="dR-h">Same on the right. A rear hub is dished: the drive side is usually the shorter offset.</p>
+        </div>
+        <div class="field">
+          <label for="spokes">Spokes <span class="u">total</span></label>
+          <select id="spokes" aria-describedby="spokes-h">
+            <option value="16">16</option>
+            <option value="20">20</option>
+            <option value="24">24</option>
+            <option value="28">28</option>
+            <option value="32">32</option>
+            <option value="36" selected>36</option>
+            <option value="40">40</option>
+            <option value="48">48</option>
+          </select>
+          <p class="note" id="spokes-h">Half go to each flange. Spokes are sold in even numbers for a reason.</p>
+        </div>
+        <div class="field">
+          <label id="crosslab">Crosses <span class="u">how many spokes each one passes</span></label>
+          <div class="seg" role="group" aria-labelledby="crosslab" id="seg">
+            <button type="button" data-c="0" aria-pressed="false">radial</button>
+            <button type="button" data-c="1" aria-pressed="false">1×</button>
+            <button type="button" data-c="2" aria-pressed="false">2×</button>
+            <button type="button" data-c="3" aria-pressed="true">3×</button>
+            <button type="button" data-c="4" aria-pressed="false">4×</button>
+          </div>
+          <p class="note">Radial is light and stiff for a front disc hub. Three-cross is the classic all-round choice.</p>
+        </div>
+        <div class="presets">
+          <button type="button" id="pFront">front hub — even offsets</button>
+          <button type="button" id="pRear">rear hub — dished</button>
+          <button type="button" id="pSurprise">surprise me</button>
+        </div>
+      </section>
+
+      <section class="box" data-step="2 — cut the spokes" aria-label="Results" id="results">
+        <div class="res">
+          <div class="rescol l">
+            <span class="k">left spokes</span>
+            <span class="big" id="outL">—</span><span class="mm">mm</span>
+            <span class="ord">order <b id="outLord">—</b> mm</span>
+          </div>
+          <div class="rescol">
+            <span class="k">right spokes</span>
+            <span class="big" id="outR">—</span><span class="mm">mm</span>
+            <span class="ord">order <b id="outRord">—</b> mm</span>
+          </div>
+        </div>
+        <p class="err" id="err" hidden></p>
+        <p class="warn" id="warn" hidden></p>
+        <div class="facts">
+          <div><span>spoke angle</span><b id="outAngle">—</b></div>
+          <div><span>left bracing</span><b id="outBL">—</b></div>
+          <div><span>right bracing</span><b id="outBR">—</b></div>
+          <div><span>tension L / R</span><b id="outTension">—</b></div>
+          <div><span>dish</span><b id="outDish">—</b></div>
+          <div><span>spokes</span><b id="outCount">—</b></div>
+        </div>
+
+        <div class="cmp">
+          <div class="cmphead"><span>crosses</span><span>left mm</span><span>right mm</span></div>
+          <div id="cmprows" role="group" aria-label="Spoke length for every cross count"></div>
+          <p class="cmpnote">Click a row to lace it that way. Bracing is the angle the spoke leaves the wheel's plane; the tension split is the approximate share of the total, from the flange offsets alone.</p>
+        </div>
+      </section>
+
+      <section class="box" data-step="3 — keep it" aria-label="Export">
+        <div class="actions">
+          <button type="button" id="copyBtn">copy the list</button>
+          <button type="button" id="csvBtn">download CSV</button>
+          <button type="button" id="jsonBtn">download JSON</button>
+          <button type="button" id="resetBtn">reset</button>
+        </div>
+        <p class="note">Your numbers stay in this browser, so the wheel is still on the bench when you come back.</p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>You have a rim and a hub and no idea what to order. Type the four measurements and the cross count; this works out both spoke lengths, how far the rim sits off centre, and how the tension splits between the flanges. <span class="hand" id="egg">perfectly true — go ride.</span></p>
+    <p class="keys">keys: <kbd>R</kbd> surprise · <kbd>C</kbd> copy · <kbd>space</kbd> spin · <span class="hint" title="what you do to a wheel that won't run straight — just type it">⌇</span></p>
+    <p><a href="../../index.html">Daily Drop</a></p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'spoke.v1';
+  var DEFAULTS = { erd: 600, pcd: 45, dL: 35, dR: 20, spokes: 36, crosses: 3 };
+  var SPOKES = [16, 20, 24, 28, 32, 36, 40, 48];
+  var FIELDS = ['erd', 'pcd', 'dL', 'dR'];
+  var NAMES = { erd: 'Rim ERD', pcd: 'Flange PCD', dL: 'Left flange offset', dR: 'Right flange offset' };
+  var BUILDS = [
+    { n: '36h 3× rear tourer', v: { erd: 601, pcd: 45, dL: 35, dR: 20, spokes: 36, crosses: 3 } },
+    { n: '32h radial front disc', v: { erd: 590, pcd: 58, dL: 32, dR: 32, spokes: 32, crosses: 0 } },
+    { n: '32h 2× rear road', v: { erd: 598, pcd: 45, dL: 37, dR: 18, spokes: 32, crosses: 2 } },
+    { n: '24h 2× front aero', v: { erd: 585, pcd: 38, dL: 34, dR: 34, spokes: 24, crosses: 2 } },
+    { n: '36h 4× heavy tourer', v: { erd: 615, pcd: 47, dL: 36, dR: 21, spokes: 36, crosses: 4 } },
+    { n: '20h radial track front', v: { erd: 577, pcd: 32, dL: 31, dR: 31, spokes: 20, crosses: 0 } },
+    { n: '32h 3× gravel rear', v: { erd: 605, pcd: 52, dL: 38, dR: 22, spokes: 32, crosses: 3 } },
+    { n: '28h 2× front', v: { erd: 593, pcd: 44, dL: 33, dR: 33, spokes: 28, crosses: 2 } },
+    { n: '40h 3× tandem rear', v: { erd: 608, pcd: 50, dL: 40, dR: 24, spokes: 40, crosses: 3 } },
+    { n: '16h radial front', v: { erd: 560, pcd: 34, dL: 30, dR: 30, spokes: 16, crosses: 0 } },
+    { n: '28h 2× rear', v: { erd: 592, pcd: 43, dL: 36, dR: 19, spokes: 28, crosses: 2 } },
+    { n: '36h 3× front', v: { erd: 600, pcd: 45, dL: 32, dR: 32, spokes: 36, crosses: 3 } }
+  ];
+
+  var S = { erd: 600, pcd: 45, dL: 35, dR: 20, spokes: 36, crosses: 3 };
+  var spinning = false, spinSpeed = 0.75, rot = 0, raf = 0, eggBuf = '';
+  var lastResult = null;
+
+  function $(id){ return document.getElementById(id); }
+  function r1(x){ return Math.round(x * 10) / 10; }
+  function evenMm(x){ return 2 * Math.round(x / 2); }
+  function pad2(x){ return String(x).padStart(2, '0'); }
+
+  /* ---------- maths ---------- */
+  function sideLen(erd, pcd, d, crosses, spokes){
+    var R = erd / 2, r = pcd / 2, n = spokes / 2;
+    var theta = n ? (360 * crosses) / n : 0;
+    var t = theta * Math.PI / 180;
+    var inplane = Math.sqrt(Math.pow(R - r * Math.cos(t), 2) + Math.pow(r * Math.sin(t), 2));
+    return {
+      L: Math.sqrt(inplane * inplane + d * d),
+      inplane: inplane,
+      brace: Math.atan2(d, inplane) * 180 / Math.PI,
+      theta: theta
+    };
+  }
+
+  function validate(){
+    var errs = [], warns = [];
+    for (var i = 0; i < FIELDS.length; i++){
+      var k = FIELDS[i];
+      if (S[k] === null || !isFinite(S[k])) errs.push(NAMES[k] + ' is empty.');
+    }
+    if (errs.length) return { ok: false, errs: errs, warns: warns };
+    if (S.erd < S.pcd + 120) errs.push('An ERD of ' + S.erd + ' mm is too small for a ' + S.pcd + ' mm flange.');
+    if (S.dL <= 0 || S.dR <= 0) errs.push('Both flange offsets must be above zero.');
+    var n = S.spokes / 2;
+    if (S.crosses > 0 && n < 2 * S.crosses) errs.push(S.crosses + '-cross needs at least ' + (4 * S.crosses) + ' spokes.');
+    if (!errs.length){
+      if (S.erd < 250 || S.erd > 800) warns.push('ERD outside 250–800 mm — measure it again.');
+      if (S.pcd < 20 || S.pcd > 110) warns.push('A flange PCD of ' + S.pcd + ' mm is unusual.');
+      if (S.dL > 60 || S.dR > 60) warns.push('A flange more than 60 mm from centre is unusual.');
+      if (Math.abs(S.dL - S.dR) > 25) warns.push('Big difference between the offsets — expect a strongly dished wheel.');
+    }
+    return { ok: errs.length === 0, errs: errs, warns: warns };
+  }
+
+  function compute(){
+    var L = sideLen(S.erd, S.pcd, S.dL, S.crosses, S.spokes);
+    var Rr = sideLen(S.erd, S.pcd, S.dR, S.crosses, S.spokes);
+    var wl = 1 / S.dL, wr = 1 / S.dR;
+    var pctL = wl / (wl + wr) * 100;
+    return {
+      left: L.L, right: Rr.L,
+      angle: L.theta,
+      braceL: L.brace, braceR: Rr.brace,
+      pctL: pctL, pctR: 100 - pctL,
+      dish: (S.dL - S.dR) / 2
+    };
+  }
+
+  /* ---------- rendering ---------- */
+  function setOut(id, txt){ $(id).textContent = txt; }
+
+  function render(){
+    var v = validate();
+    var errEl = $('err'), warnEl = $('warn');
+    if (!v.ok){
+      errEl.hidden = false;
+      errEl.innerHTML = '<b>not yet</b>' + v.errs.join(' ');
+      warnEl.hidden = true;
+      ['outL','outR'].forEach(function(id){ setOut(id, '—'); });
+      setOut('outLord', '—'); setOut('outRord', '—');
+      setOut('outAngle', '—'); setOut('outBL', '—'); setOut('outBR', '—');
+      setOut('outTension', '—'); setOut('outDish', '—'); setOut('outCount', '—');
+      $('capfit').textContent = 'waiting for numbers';
+      $('capdish').textContent = '—';
+      lastResult = null;
+      drawCmp(null);
+      drawWheel(); drawDish();
+      return;
+    }
+    errEl.hidden = true; errEl.textContent = '';
+    if (v.warns.length){ warnEl.hidden = false; warnEl.textContent = 'Check: ' + v.warns.join(' '); }
+    else warnEl.hidden = true;
+
+    var c = compute();
+    lastResult = c;
+    setOut('outL', c.left.toFixed(1));
+    setOut('outR', c.right.toFixed(1));
+    setOut('outLord', String(evenMm(c.left)));
+    setOut('outRord', String(evenMm(c.right)));
+    setOut('outAngle', c.angle.toFixed(1) + '°');
+    setOut('outBL', c.braceL.toFixed(1) + '°');
+    setOut('outBR', c.braceR.toFixed(1) + '°');
+    setOut('outTension', Math.round(c.pctL) + ' / ' + Math.round(c.pctR));
+    setOut('outDish', Math.abs(c.dish) < 0.05 ? 'dead centre' : Math.round(Math.abs(c.dish) * 10) / 10 + ' mm ' + (c.dish > 0 ? 'left' : 'right'));
+    setOut('outCount', S.spokes + ' (' + (S.spokes / 2) + ' + ' + (S.spokes / 2) + ')');
+    $('capfit').textContent = S.spokes + 'h · ' + (S.crosses === 0 ? 'radial' : S.crosses + '-cross');
+    $('capdish').textContent = 'L ' + S.dL + ' mm · R ' + S.dR + ' mm';
+    drawCmp(c);
+    drawWheel(); drawDish();
+  }
+
+  function drawCmp(c){
+    var host = $('cmprows');
+    var n = S.spokes / 2;
+    var html = '';
+    for (var cr = 0; cr <= 4; cr++){
+      var allowed = cr === 0 || n >= 2 * cr;
+      var l = '—', r = '—';
+      if (allowed && c){
+        l = sideLen(S.erd, S.pcd, S.dL, cr, S.spokes).L.toFixed(1);
+        r = sideLen(S.erd, S.pcd, S.dR, cr, S.spokes).L.toFixed(1);
+      }
+      html += '<button type="button" class="cmprow" data-c="' + cr + '" aria-pressed="' + (cr === S.crosses) + '"' +
+              (allowed ? '' : ' disabled') + '>' +
+              '<span>' + (cr === 0 ? 'radial' : cr + '×') + '</span><span>' + l + '</span><span>' + r + '</span></button>';
+    }
+    host.innerHTML = html;
+  }
+
+  /* ---------- canvases ---------- */
+  function prep(canvas){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = canvas.clientWidth || 320;
+    var h = canvas.clientHeight || 320;
+    var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+    if (canvas.width !== tw || canvas.height !== th){ canvas.width = tw; canvas.height = th; }
+    var g = canvas.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    return { g: g, w: w, h: h };
+  }
+
+  function idleText(f, msg){
+    f.g.fillStyle = '#8a8672';
+    f.g.font = '15px "Workbench", monospace';
+    f.g.textAlign = 'center';
+    f.g.textBaseline = 'middle';
+    f.g.fillText(msg, f.w / 2, f.h / 2);
+  }
+
+  function drawWheel(){
+    var f = prep($('wheel')), g = f.g, w = f.w, h = f.h;
+    var v = validate();
+    if (!v.ok){ idleText(f, 'waiting for numbers'); return; }
+
+    var R = S.erd / 2, r = S.pcd / 2, n = S.spokes / 2;
+    var theta = n ? (360 * S.crosses) / n : 0;
+    var cx = w / 2, cy = h / 2;
+    var sc = (Math.min(w, h) / 2 - 26) / (R + 20);
+    var rad = function(deg){ return (deg + rot) * Math.PI / 180; };
+
+    /* rim band */
+    g.beginPath(); g.arc(cx, cy, (R + 7) * sc, 0, Math.PI * 2);
+    g.lineWidth = 14 * sc; g.strokeStyle = '#d6cfb6'; g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = '#14140e';
+    g.beginPath(); g.arc(cx, cy, R * sc, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, (R + 14) * sc, 0, Math.PI * 2); g.stroke();
+
+    /* highlighter decal so you can see it turn */
+    g.beginPath(); g.arc(cx, cy, (R + 7) * sc, rad(8), rad(46));
+    g.lineWidth = 14 * sc; g.strokeStyle = '#f2e524'; g.stroke();
+
+    /* valve stem */
+    var va = rad(72);
+    g.beginPath();
+    g.moveTo(cx + Math.cos(va) * (R + 2) * sc, cy + Math.sin(va) * (R + 2) * sc);
+    g.lineTo(cx + Math.cos(va) * (R + 20) * sc, cy + Math.sin(va) * (R + 20) * sc);
+    g.lineWidth = Math.max(2, 4 * sc); g.strokeStyle = '#d43b1f'; g.lineCap = 'round'; g.stroke();
+
+    /* spokes: right (ink) first, then left (pen) */
+    for (var side = 1; side >= 0; side--){
+      g.strokeStyle = side ? '#14140e' : '#2233c8';
+      g.lineWidth = Math.max(1, 1.5 * sc + 0.5);
+      for (var i = 0; i < n; i++){
+        var rimA = 360 * i / n + (side ? 180 / n : 0);
+        var hubA = rimA + ((i % 2 === 0) ? -theta : theta);
+        var a1 = (rimA + rot) * Math.PI / 180, a2 = (hubA + rot) * Math.PI / 180;
+        var x1 = cx + Math.cos(a1) * R * sc, y1 = cy + Math.sin(a1) * R * sc;
+        var x2 = cx + Math.cos(a2) * r * sc, y2 = cy + Math.sin(a2) * r * sc;
+        g.beginPath(); g.moveTo(x2, y2); g.lineTo(x1, y1); g.stroke();
+        g.beginPath(); g.arc(x1, y1, Math.max(1.4, 2.4 * sc), 0, Math.PI * 2);
+        g.fillStyle = g.strokeStyle; g.fill();
+      }
+    }
+
+    /* hub */
+    g.beginPath(); g.arc(cx, cy, r * sc, 0, Math.PI * 2);
+    g.fillStyle = '#f6f3e7'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#14140e'; g.stroke();
+    g.beginPath(); g.arc(cx, cy, r * 0.44 * sc, 0, Math.PI * 2);
+    g.fillStyle = '#14140e'; g.fill();
+    g.beginPath(); g.arc(cx, cy, r * 0.16 * sc, 0, Math.PI * 2);
+    g.fillStyle = '#e8e4d5'; g.fill();
+
+    /* scale bar */
+    var barPx = 100 * sc;
+    var bx = 12, by = h - 16;
+    g.strokeStyle = '#14140e'; g.lineWidth = 2; g.lineCap = 'butt';
+    g.beginPath();
+    g.moveTo(bx, by); g.lineTo(bx + barPx, by);
+    g.moveTo(bx, by - 5); g.lineTo(bx, by + 5);
+    g.moveTo(bx + barPx, by - 5); g.lineTo(bx + barPx, by + 5);
+    g.stroke();
+    g.fillStyle = '#6b6754'; g.font = '11px "Workbench", monospace';
+    g.textAlign = 'left'; g.textBaseline = 'bottom';
+    g.fillText('100 mm', bx, by - 8);
+  }
+
+  function drawDish(){
+    var f = prep($('dish')), g = f.g, w = f.w, h = f.h;
+    var v = validate();
+    if (!v.ok){ idleText(f, 'no hub yet'); return; }
+    var dL = S.dL, dR = S.dR;
+    var maxd = Math.max(dL, dR, 1);
+    var sc = (w * 0.4) / maxd;
+    var cx = w / 2, rimY = h * 0.26, hubY = h * 0.78;
+
+    /* centre line */
+    g.strokeStyle = 'rgba(20,20,14,.45)'; g.lineWidth = 1.5;
+    g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(cx, rimY - 14); g.lineTo(cx, hubY + 14); g.stroke();
+    g.setLineDash([]);
+
+    /* rim bar */
+    g.lineWidth = 9; g.strokeStyle = '#d6cfb6'; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 46, rimY); g.lineTo(cx + 46, rimY); g.stroke();
+    g.lineWidth = 1.6; g.strokeStyle = '#14140e';
+    g.beginPath(); g.moveTo(cx - 46, rimY - 5); g.lineTo(cx + 46, rimY - 5); g.stroke();
+
+    /* spokes */
+    g.lineWidth = 2.2;
+    g.strokeStyle = '#2233c8';
+    g.beginPath(); g.moveTo(cx, rimY); g.lineTo(cx - dL * sc, hubY); g.stroke();
+    g.strokeStyle = '#14140e';
+    g.beginPath(); g.moveTo(cx, rimY); g.lineTo(cx + dR * sc, hubY); g.stroke();
+
+    /* flanges + hub */
+    g.beginPath(); g.arc(cx - dL * sc, hubY, 5, 0, Math.PI * 2); g.fillStyle = '#2233c8'; g.fill();
+    g.beginPath(); g.arc(cx + dR * sc, hubY, 5, 0, Math.PI * 2); g.fillStyle = '#14140e'; g.fill();
+    g.beginPath(); g.arc(cx, hubY, 3, 0, Math.PI * 2); g.fillStyle = '#6b6754'; g.fill();
+
+    /* labels */
+    g.font = '12px "Workbench", monospace';
+    g.fillStyle = '#2233c8'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText('L ' + dL, Math.max(28, cx - dL * sc - 10), hubY - 16);
+    g.fillStyle = '#14140e'; g.textAlign = 'left';
+    g.fillText('R ' + dR, Math.min(w - 28, cx + dR * sc + 10), hubY - 16);
+
+    var off = Math.abs(dL - dR) / 2;
+    g.fillStyle = '#6b6754'; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillText(off < 0.05 ? 'rim is dead centre' : 'rim sits ' + (Math.round(off * 10) / 10) + ' mm ' + (dL > dR ? 'left' : 'right'), cx, 6);
+  }
+
+  /* ---------- animation ---------- */
+  function tick(){
+    rot = (rot + spinSpeed) % 360;
+    drawWheel();
+    raf = requestAnimationFrame(tick);
+  }
+  function setSpin(on){
+    spinning = !!on;
+    $('spinbtn').setAttribute('aria-pressed', spinning ? 'true' : 'false');
+    $('spinbtn').textContent = spinning ? 'stop the wheel' : 'spin the wheel';
+    if (spinning){ if (!raf) raf = requestAnimationFrame(tick); }
+    else { cancelAnimationFrame(raf); raf = 0; rot = 0; drawWheel(); }
+  }
+
+  /* ---------- export ---------- */
+  function summary(){
+    var c = lastResult;
+    if (!c) return 'Spoke — finish the numbers first.';
+    var lines = [
+      'SPOKE — wheel build',
+      'Rim ERD ' + S.erd + ' mm · flange PCD ' + S.pcd + ' mm',
+      'Centre to flange: left ' + S.dL + ' mm, right ' + S.dR + ' mm',
+      S.spokes + ' spokes · ' + (S.crosses === 0 ? 'radial' : S.crosses + '-cross'),
+      'Left spokes  ' + c.left.toFixed(1) + ' mm  (order ' + evenMm(c.left) + ' mm)',
+      'Right spokes ' + c.right.toFixed(1) + ' mm  (order ' + evenMm(c.right) + ' mm)',
+      'Spoke angle ' + c.angle.toFixed(1) + '° · bracing L ' + c.braceL.toFixed(1) + '° / R ' + c.braceR.toFixed(1) + '°',
+      'Tension split L ' + Math.round(c.pctL) + '% / R ' + Math.round(c.pctR) + '%',
+      'Dish: ' + (Math.abs(c.dish) < 0.05 ? 'dead centre' : Math.abs(c.dish).toFixed(1) + ' mm ' + (c.dish > 0 ? 'left' : 'right'))
+    ];
+    return lines.join('\n');
+  }
+
+  function csv(){
+    var c = lastResult;
+    var rows = [
+      ['field', 'value'],
+      ['rim_erd_mm', S.erd],
+      ['hub_flange_pcd_mm', S.pcd],
+      ['centre_to_left_flange_mm', S.dL],
+      ['centre_to_right_flange_mm', S.dR],
+      ['spokes_total', S.spokes],
+      ['crosses', S.crosses]
+    ];
+    if (c){
+      rows.push(['left_spoke_mm', c.left.toFixed(1)]);
+      rows.push(['right_spoke_mm', c.right.toFixed(1)]);
+      rows.push(['left_order_even_mm', evenMm(c.left)]);
+      rows.push(['right_order_even_mm', evenMm(c.right)]);
+      rows.push(['spoke_angle_deg', c.angle.toFixed(1)]);
+      rows.push(['left_bracing_deg', c.braceL.toFixed(1)]);
+      rows.push(['right_bracing_deg', c.braceR.toFixed(1)]);
+      rows.push(['left_tension_pct', Math.round(c.pctL)]);
+      rows.push(['right_tension_pct', Math.round(c.pctR)]);
+      rows.push(['dish_mm', (Math.abs(c.dish) < 0.05 ? 0 : Math.round(c.dish * 10) / 10)]);
+    }
+    rows.push(['crosses_compared', 'left_mm', 'right_mm']);
+    for (var cr = 0; cr <= 4; cr++){
+      var allowed = cr === 0 || (S.spokes / 2) >= 2 * cr;
+      rows.push([cr === 0 ? 'radial' : cr + 'x',
+        allowed ? sideLen(S.erd, S.pcd, S.dL, cr, S.spokes).L.toFixed(1) : '',
+        allowed ? sideLen(S.erd, S.pcd, S.dR, cr, S.spokes).L.toFixed(1) : '']);
+    }
+    return rows.map(function(r){ return r.join(','); }).join('\n') + '\n';
+  }
+
+  function json(){
+    var c = lastResult;
+    var table = [];
+    for (var cr = 0; cr <= 4; cr++){
+      var allowed = cr === 0 || (S.spokes / 2) >= 2 * cr;
+      if (allowed) table.push({
+        crosses: cr,
+        left_mm: r1(sideLen(S.erd, S.pcd, S.dL, cr, S.spokes).L),
+        right_mm: r1(sideLen(S.erd, S.pcd, S.dR, cr, S.spokes).L)
+      });
+    }
+    return JSON.stringify({
+      tool: 'Spoke',
+      inputs: { rim_erd_mm: S.erd, hub_flange_pcd_mm: S.pcd, left_flange_mm: S.dL, right_flange_mm: S.dR, spokes: S.spokes, crosses: S.crosses },
+      results: c ? {
+        left_spoke_mm: r1(c.left), right_spoke_mm: r1(c.right),
+        left_order_even_mm: evenMm(c.left), right_order_even_mm: evenMm(c.right),
+        spoke_angle_deg: r1(c.angle), left_bracing_deg: r1(c.braceL), right_bracing_deg: r1(c.braceR),
+        left_tension_pct: Math.round(c.pctL), right_tension_pct: Math.round(c.pctR),
+        dish_mm: r1(c.dish)
+      } : null,
+      by_crosses: table
+    }, null, 2);
+  }
+
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+  }
+
+  function copyText(text, msg){
+    function done(){ toast(msg || 'copied'); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e){ toast('copy failed — select the numbers by hand'); }
+      ta.remove();
+    }
+  }
+
+  function download(name, text, type){
+    try {
+      var blob = new Blob([text], { type: type });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1200);
+      toast('saved ' + name);
+    } catch (e){ toast('could not save the file here'); }
+  }
+
+  /* ---------- state ---------- */
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e){}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      for (var i = 0; i < FIELDS.length; i++){
+        var k = FIELDS[i];
+        if (typeof o[k] === 'number' && isFinite(o[k])) S[k] = o[k];
+      }
+      if (SPOKES.indexOf(o.spokes) >= 0) S.spokes = o.spokes;
+      if (typeof o.crosses === 'number' && o.crosses >= 0 && o.crosses <= 4) S.crosses = Math.round(o.crosses);
+    } catch (e){}
+  }
+  function syncInputs(){
+    for (var i = 0; i < FIELDS.length; i++){
+      var k = FIELDS[i];
+      var n = $(k + '-n'), r = $(k + '-r');
+      n.value = (S[k] === null || !isFinite(S[k])) ? '' : S[k];
+      if (S[k] !== null && isFinite(S[k])) r.value = Math.min(Number(r.max), Math.max(Number(r.min), S[k]));
+    }
+    $('spokes').value = String(S.spokes);
+    var btns = $('seg').querySelectorAll('button');
+    for (var b = 0; b < btns.length; b++){
+      btns[b].setAttribute('aria-pressed', Number(btns[b].dataset.c) === S.crosses ? 'true' : 'false');
+    }
+  }
+  function commit(){
+    syncInputs(); save(); render();
+  }
+
+  function applyBuild(v, name){
+    for (var i = 0; i < FIELDS.length; i++){ var k = FIELDS[i]; S[k] = v[k]; }
+    S.spokes = v.spokes; S.crosses = v.crosses;
+    commit();
+    if (name) toast(name);
+  }
+
+  function surprise(){
+    var pick = BUILDS[Math.floor(Math.random() * BUILDS.length)];
+    applyBuild(pick.v, 'build: ' + pick.n);
+  }
+
+  /* ---------- events ---------- */
+  FIELDS.forEach(function(k){
+    var n = $(k + '-n'), r = $(k + '-r');
+    n.addEventListener('input', function(){
+      var val = n.value.trim();
+      S[k] = val === '' ? null : Number(val);
+      if (S[k] !== null && isFinite(S[k])) r.value = Math.min(Number(r.max), Math.max(Number(r.min), S[k]));
+      save(); render();
+    });
+    r.addEventListener('input', function(){
+      S[k] = Number(r.value);
+      n.value = r.value;
+      save(); render();
+    });
+  });
+
+  $('spokes').addEventListener('change', function(){
+    S.spokes = Number(this.value);
+    var n = S.spokes / 2;
+    if (S.crosses > 0 && n < 2 * S.crosses) S.crosses = Math.max(0, Math.floor(n / 2));
+    commit();
+  });
+
+  $('seg').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    S.crosses = Number(b.dataset.c);
+    commit();
+  });
+
+  $('cmprows').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    S.crosses = Number(b.dataset.c);
+    commit();
+  });
+
+  $('spinbtn').addEventListener('click', function(){ setSpin(!spinning); });
+
+  $('copylink').addEventListener('click', function(){ copyText(summary(), 'build copied'); });
+  $('copyBtn').addEventListener('click', function(){ copyText(summary(), 'build copied'); });
+  $('csvBtn').addEventListener('click', function(){ download('spoke-build.csv', csv(), 'text/csv'); });
+  $('jsonBtn').addEventListener('click', function(){ download('spoke-build.json', json(), 'application/json'); });
+  $('resetBtn').addEventListener('click', function(){
+    for (var i = 0; i < FIELDS.length; i++){ var k = FIELDS[i]; S[k] = DEFAULTS[k]; }
+    S.spokes = DEFAULTS.spokes; S.crosses = DEFAULTS.crosses;
+    commit(); toast('back to a 36h 3-cross rear');
+  });
+
+  $('pFront').addEventListener('click', function(){
+    S.dR = S.dL; commit(); toast('front hub — even offsets');
+  });
+  $('pRear').addEventListener('click', function(){
+    S.dL = 35; S.dR = 20; commit(); toast('rear hub — dished');
+  });
+  $('pSurprise').addEventListener('click', surprise);
+
+  /* easter egg: type "truing" anywhere */
+  function egg(){
+    document.body.classList.add('trued');
+    $('egg').classList.add('on');
+    spinSpeed = 4.5; setSpin(true);
+    toast('true to a hair');
+    setTimeout(function(){
+      spinSpeed = 0.75;
+      document.body.classList.remove('trued');
+    }, 2600);
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length === 1){
+      eggBuf = (eggBuf + e.key.toLowerCase()).slice(-8);
+      if (eggBuf.indexOf('truing') !== -1){ eggBuf = ''; egg(); }
+    }
+    var t = e.target || {};
+    var tag = (t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+    if (e.key === 'r' || e.key === 'R'){ surprise(); }
+    else if (e.key === 'c' || e.key === 'C'){ copyText(summary(), 'build copied'); }
+    else if (e.key === ' ' && tag !== 'button'){ e.preventDefault(); setSpin(!spinning); }
+  });
+
+  window.addEventListener('resize', function(){
+    drawWheel(); drawDish();
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  syncInputs();
+  render();
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ drawWheel(); drawDish(); });
+  }
+})();
+</script>
+</body>
+</html>
